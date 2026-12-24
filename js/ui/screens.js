@@ -2681,6 +2681,74 @@ Game.Screens = (function () {
     ]);
   }
 
+  // ---- Loot that does not fit (REVIEW-2026-07-11.md UX #3) [invented]: the backpack is locked
+  // out during a battle, so the victory panel says up front what is too heavy and lets the player
+  // drop items to make room. Weights are checked in Game.Battle.claimLoot's order.
+  function lootRoom(battle, c) {
+    var free = Game.Inventory.carryCapacity(c) - Game.Inventory.currentWeight(c);
+    var bag = 0;
+    c.inventory.forEach(function (id) {
+      var it = Game.Inventory.getItem(id);
+      if (it) bag += it.weight;
+    });
+    var plan = { free: free, items: [], tooHeavy: [], noRoomForAll: [], fitsNow: [], weight: 0, need: 0 };
+    var room = free + bag; // the most that dropping everything could ever free
+    var emptyRoom = room;
+    var left = free;
+    [battle.pendingLoot, battle.pendingStolenLoot].forEach(function (id) {
+      var item = id ? Game.Inventory.getItem(id) : null;
+      if (!item) return;
+      if (item.weight <= left) { plan.fitsNow.push(item); left -= item.weight; }
+      if (item.weight > emptyRoom) { plan.tooHeavy.push(item); return; }
+      if (item.weight > room) { plan.noRoomForAll.push(item); return; }
+      room -= item.weight;
+      plan.items.push(item);
+      plan.weight += item.weight;
+    });
+    plan.need = Math.max(0, plan.weight - free);
+    return plan;
+  }
+
+  function renderLootRoom(outcome, battle, c) {
+    var plan = lootRoom(battle, c);
+    if (!plan.need && !plan.tooHeavy.length && !plan.noRoomForAll.length) {
+      battle.lootMessage = null; // an earlier "too heavy" no longer applies
+      return;
+    }
+    function line(text, bad) {
+      outcome.appendChild(el('div', { class: 'tinyfont mt4' + (bad ? ' req-bad' : '') }, [text]));
+    }
+    if (battle.lootMessage) line(battle.lootMessage, true);
+    plan.tooHeavy.forEach(function (item) {
+      line(item.name + ' weighs ' + item.weight + ' — more than you can carry, even with an empty backpack. ' +
+        'Continue leaves it behind.', true);
+    });
+    plan.noRoomForAll.forEach(function (item) {
+      line('There is no room for ' + item.name + ' as well, even with an empty backpack.', true);
+    });
+    if (!plan.need) return;
+
+    plan.items.forEach(function (item) {
+      line(item.name + ' weighs ' + item.weight + ' — you have ' + Math.max(0, plan.free) + ' free capacity.');
+    });
+    line('Drop at least ' + plan.need + ' weight to carry ' + (plan.items.length > 1 ? 'it all.' : 'it.'), true);
+    if (plan.fitsNow.length) {
+      line('Loot now takes only the ' + plan.fitsNow.map(function (it) { return it.name; }).join(' and ') + '.');
+    }
+
+    outcome.appendChild(el('div', { class: 'tcat2 mt8' }, ['Make room']));
+    var stacks = sortStacks(stackItems(c.inventory), 'weight').filter(function (st) { return st.item.weight > 0; });
+    stacks.forEach(function (stack, idx) {
+      // Weight sits beside Drop so both stay together in the narrow outcome column.
+      outcome.appendChild(itemRow(stack, idx, '', null, [
+        el('span', { class: 'tinyfont' }, ['wt ' + stack.item.weight + (stack.count > 1 ? ' each' : '')]),
+        itemButton('Drop', function () {
+          if (confirmDiscardOne(c, stack.id)) refreshBattleScreen();
+        })
+      ]));
+    });
+  }
+
   function renderBattle(root) {
     var battle = Game.Battle.getBattle();
     root.innerHTML = '';
@@ -2981,41 +3049,30 @@ Game.Screens = (function () {
           var lootRow = el('div', { class: 'mt8', style: 'display:flex; align-items:center; gap:4px; flex-wrap:wrap;' });
           if (battle.pendingLoot) {
             var lootItem = Game.Inventory.getItem(battle.pendingLoot);
-            lootRow.appendChild(Game.UI.icon(battle.pendingLoot, 32));
-            lootRow.appendChild(el('span', { class: 'loot-icon', title: lootItem ? lootItem.name : battle.pendingLoot }, ['🎁 ' + (lootItem ? lootItem.name : battle.pendingLoot) + ' ']));
+            lootRow.appendChild(el('span', { class: 'loot-entry' }, [
+              Game.UI.icon(battle.pendingLoot, 32),
+              el('span', { class: 'loot-icon', title: lootItem ? lootItem.name : battle.pendingLoot }, ['🎁 ' + (lootItem ? lootItem.name : battle.pendingLoot) + ' '])
+            ]));
           }
           if (battle.pendingStolenLoot) {
             // v1.2 Phase 1 item 4 (Thievery): a distinct icon/label for the bonus stolen item.
             var stolenItem = Game.Inventory.getItem(battle.pendingStolenLoot);
-            lootRow.appendChild(Game.UI.icon(battle.pendingStolenLoot, 32));
-            lootRow.appendChild(el('span', { class: 'loot-icon', title: stolenItem ? stolenItem.name : battle.pendingStolenLoot }, ['🗝️ ' + (stolenItem ? stolenItem.name : battle.pendingStolenLoot) + ' ']));
+            lootRow.appendChild(el('span', { class: 'loot-entry' }, [
+              Game.UI.icon(battle.pendingStolenLoot, 32),
+              el('span', { class: 'loot-icon', title: stolenItem ? stolenItem.name : battle.pendingStolenLoot }, ['🗝️ ' + (stolenItem ? stolenItem.name : battle.pendingStolenLoot) + ' '])
+            ]));
           }
           lootRow.appendChild(el('button', {
             class: 'button',
             onclick: function () {
               var res = Game.Battle.claimLoot();
-              if (!res.ok) alert(res.message);
+              if (!res.ok) notify(res.message);
               Game.persist();
               refreshBattleScreen();
             }
           }, ['Loot']));
           outcome.appendChild(lootRow);
-          if (battle.lootMessage) {
-            outcome.appendChild(el('div', { class: 'tinyfont req-bad mt4' }, [battle.lootMessage]));
-            // Fix #4a: name the exact shortfall (item weight vs. free capacity) instead of just
-            // "too much weight" — read-only math against js/core/inventory.js's own formulas.
-            var freeCapacity = Game.Inventory.carryCapacity(c) - Game.Inventory.currentWeight(c);
-            var stillPendingIds = [];
-            if (battle.pendingLoot) stillPendingIds.push(battle.pendingLoot);
-            if (battle.pendingStolenLoot) stillPendingIds.push(battle.pendingStolenLoot);
-            stillPendingIds.forEach(function (pendingId) {
-              var pendingItem = Game.Inventory.getItem(pendingId);
-              if (!pendingItem) return;
-              outcome.appendChild(el('div', { class: 'tinyfont mt4' }, [
-                pendingItem.name + ' weighs ' + pendingItem.weight + ' — you have ' + Math.max(0, freeCapacity) + ' free capacity.'
-              ]));
-            });
-          }
+          renderLootRoom(outcome, battle, c);
         }
       } else if (battle.phase === 'lost') {
         outcome.appendChild(el('div', {}, [el('b', { class: 'req-bad' }, ['Defeat...'])]));

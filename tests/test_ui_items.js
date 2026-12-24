@@ -290,6 +290,75 @@ button(mc, 'Withdraw all gold').click();
 assert(Game.Character.goldTotalAsGold(c) === carried && c.vault.platinum === 0 && c.vault.gold === 0,
   'Withdraw all gold brings it back');
 
+// ================= Making room for loot =================
+var HEAVY = 'heavy_body_plate_cuirass'; // weight 9
+var HIDE = 'quest_frostram_hide';       // weight 2
+
+function weight(id) { return Game.Inventory.getItem(id).weight; }
+
+// A won battle with pending loot and a backpack leaving exactly `free` capacity.
+function victory(bag, free, loot, stolen) {
+  var hero = makeCharacter([]);
+  Game.Battle._rng = function () { return 0.5; };
+  Game.Battle.start('plains_field_rat');
+  var battle = Game.Battle.getBattle();
+  hero.inventory = bag.slice();
+  while (Game.Inventory.carryCapacity(hero) - Game.Inventory.currentWeight(hero) - free >= weight(P)) hero.inventory.push(P);
+  battle.phase = 'won';
+  battle.rewards = { xp: 1, gold: 1, shards: 0, skillXp: {}, ap: 0 };
+  battle.pendingLoot = loot;
+  battle.pendingStolenLoot = stolen || null;
+  battle.lootMessage = null;
+  Game.Screens.navigate('battle');
+  return { c: hero, b: battle };
+}
+function text() { return mc.textContent; }
+
+var v = victory([HIDE, HIDE], 0, HEAVY);
+assert(text().indexOf('Plate Cuirass weighs 9 — you have 0 free capacity.') !== -1, 'shortfall is shown before any Loot click');
+assert(text().indexOf('Drop at least 9 weight') !== -1, 'and how much must go');
+assert(rows()[0] && rowName(rows()[0]) === 'Frost Ram Hide x2', 'heaviest backpack stack first');
+assert(rows().every(function (r) { return rowName(r).indexOf('Shortblade') === -1; }), 'equipped items are not listed');
+button(mc, 'Loot').click();
+assert(v.b.pendingLoot === HEAVY && /too much weight/.test(v.b.lootMessage), 'Loot fails while over weight');
+confirmAnswer = false;
+button(rows()[0], 'Drop').click();
+assert(countOf(v.c.inventory, HIDE) === 2, 'a declined confirm drops nothing');
+confirmAnswer = true;
+var drops = 0;
+while (rows().length && drops < 50) { button(rows()[0], 'Drop').click(); drops++; }
+assert(drops === 7, 'two hides then five potions free the 9 weight, took ' + drops);
+assert(text().indexOf('Make room') === -1 && text().indexOf('too much weight') === -1 && v.b.lootMessage === null,
+  'once it fits the section and the stale message go away');
+Game.Screens.navigate('inventory');
+assert(Game.Screens.getCurrentScreen() === 'battle', 'the battle nav lock holds while loot is pending');
+button(mc, 'Loot').click();
+assert(v.b.pendingLoot === null && countOf(v.c.inventory, HEAVY) === 1, 'the loot is claimed');
+Game.Battle.endBattle();
+
+// Two drops, only one of which fits as things stand.
+v = victory([HIDE], 1, HEAVY, P);
+assert(text().indexOf('Loot now takes only the Minor Healing Potion.') !== -1, 'says which item fits alone');
+assert(text().indexOf('Drop at least 9 weight') !== -1, 'need covers both items');
+button(mc, 'Loot').click();
+assert(v.b.pendingStolenLoot === null && v.b.pendingLoot === HEAVY, 'the lighter one is taken');
+assert(text().indexOf('Drop at least 9 weight') !== -1, 'the rest still needs room');
+Game.Battle.endBattle();
+
+// Heavier than the hero could carry with an empty backpack.
+v = victory([HIDE], 0, HEAVY);
+v.c.strength = 0;
+var realCapacity = Game.Inventory.carryCapacity;
+Game.Inventory.carryCapacity = function (hero) {
+  return Game.Inventory.currentWeight(hero) - weight(HIDE) + 3; // 3 to spare even with an empty bag
+};
+v.c.inventory = [HIDE];
+Game.Screens.navigate('battle');
+assert(text().indexOf('more than you can carry') !== -1, 'an impossible item is called out');
+assert(text().indexOf('Make room') === -1 && text().indexOf('Drop at least') === -1, 'and nothing is asked to be dropped');
+Game.Inventory.carryCapacity = realCapacity;
+Game.Battle.endBattle();
+
 // ================= done =================
 finished = true;
 if (failures) { console.error(failures + ' failure(s)'); process.exit(1); }

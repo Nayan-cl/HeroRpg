@@ -458,6 +458,7 @@ body {
   margin: 4px 0;
 }
 .itemlist-sort { margin: 2px 4px 2px auto; }
+.loot-entry { display: inline-flex; align-items: center; gap: 4px; }
 .itemlist-group {
   font-weight: bold;
   border-bottom: 1px solid #313131;
