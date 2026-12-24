@@ -58,6 +58,12 @@ Game.Battle = (function () {
     return mult < 0 ? 0 : mult; // invented floor: Fear cannot push a stat below zero
   }
 
+  // [invented] docs/SPEC-FEAR-OVERWHELM.md §1: the monster is far enough above the hero that its
+  // actions hit harder (monsterAct).
+  function isOverwhelmed(battle) {
+    return fearLevels(battle) >= BALANCE.FEAR_OVERWHELM_LEVELS;
+  }
+
   // ---------------- Secondary stats (docs/SPEC-SECONDARY-STATS.md §2.1, Fear interaction D8) ----------------
 
   // Battle-scoped wrapper around Game.Character.getSecondaryStat that applies the Fear rule (D8,
@@ -203,6 +209,13 @@ Game.Battle = (function () {
     return amount * (1 - res);
   }
 
+  // "The <monster>" for the log. Some names already carry the article, which is not repeated;
+  // midSentence gives "the <monster>".
+  function theName(monster, midSentence) {
+    var bare = monster.name.indexOf('The ') === 0 ? monster.name.slice(4) : monster.name;
+    return (midSentence ? 'the ' : 'The ') + bare;
+  }
+
   function log(battle, message) {
     battle.log.push(message);
   }
@@ -283,13 +296,16 @@ Game.Battle = (function () {
       }
     }
 
-    log(battle, 'A ' + monsterCopy.name + ' (Lv ' + def.level + ') appears!');
+    log(battle, (monsterCopy.name.indexOf('The ') === 0 ? monsterCopy.name : 'A ' + monsterCopy.name) + ' (Lv ' + def.level + ') appears!');
 
     if (monsterCopy.champion) {
       log(battle, 'A Champion prowls the area — it looks far stronger than its kin!');
       if (monsterCopy.affix) log(battle, AFFIX_ANNOUNCE[monsterCopy.affix]);
     }
-    if (fearLevels(battle) > 0) {
+    if (isOverwhelmed(battle)) {
+      // docs/SPEC-FEAR-OVERWHELM.md §1
+      log(battle, 'Fear overwhelms you — this foe is far above your level, and its blows land twice as hard.');
+    } else if (fearLevels(battle) > 0) {
       log(battle, 'A yellow bar of Fear creeps in — this foe is above your level.');
     }
 
@@ -301,7 +317,7 @@ Game.Battle = (function () {
       if (battle.ambush) {
         log(battle, 'You are ambushed while you sleep!');
       } else {
-        log(battle, 'The ' + battle.monster.name + ' is faster and strikes first!');
+        log(battle, theName(battle.monster) + ' is faster and strikes first!');
       }
       monsterAct(battle);
     }
@@ -325,7 +341,7 @@ Game.Battle = (function () {
     }
     if (battle.monster.hp <= 0) {
       battle.phase = 'won';
-      log(battle, 'The ' + battle.monster.name + ' has been defeated!');
+      log(battle, theName(battle.monster) + ' has been defeated!');
       onWin(battle);
       return true;
     }
@@ -334,7 +350,7 @@ Game.Battle = (function () {
       // will immediately escape from battle." Distinct 'monsterFled' phase with NO rewards —
       // the monster was not defeated, and only "If you win, you may get several things".
       battle.phase = 'monsterFled';
-      log(battle, "The " + battle.monster.name + "'s energy is spent — it escapes from battle! You gain nothing.");
+      log(battle, theName(battle.monster) + "'s energy is spent — it escapes from battle! You gain nothing.");
       // v1.3.1 fix 7: every other battle-end phase (win/loss/flee/cutoff-win) already ticks shrine
       // buffs down and persists (see the same call in onWin/onLoss/flee below) — monsterFled was
       // the one phase that skipped both, closing a player-favorable gap (a free battle-end that
@@ -478,7 +494,7 @@ Game.Battle = (function () {
         // but Fear and Curse discipline is preserved (P0-locked: a bleed cannot bypass Fear).
         var bleedDmg = Math.max(1, Math.round(st.power * fearMultiplier(battle) * playerCurseMultiplier(battle)));
         battle.monster.hp = Math.max(0, battle.monster.hp - bleedDmg);
-        log(battle, 'The ' + battle.monster.name + ' bleeds for ' + bleedDmg + ' damage.');
+        log(battle, theName(battle.monster) + ' bleeds for ' + bleedDmg + ' damage.');
       } else if (st.type === 'debuff' && st.debuffKind === 'burn' && battle.monster.hp > 0) {
         // v1.9 (SPEC-COMPANION-SYSTEM.md §2.4): the Fire companion's Burn DoT (applied by
         // js/core/companion.js act(), refreshed by tech_cmd_conflagration's detonation removing
@@ -488,7 +504,7 @@ Game.Battle = (function () {
         var burnRaw = applyResistance(battle.monster, 'Fire', st.power);
         var burnDmg = Math.max(1, Math.round(burnRaw * fearMultiplier(battle) * playerCurseMultiplier(battle)));
         battle.monster.hp = Math.max(0, battle.monster.hp - burnDmg);
-        log(battle, 'The ' + battle.monster.name + ' burns for ' + burnDmg + ' damage.');
+        log(battle, theName(battle.monster) + ' burns for ' + burnDmg + ' damage.');
       }
       st.turnsLeft -= 1;
       if (st.turnsLeft > 0) {
@@ -497,7 +513,7 @@ Game.Battle = (function () {
         // v1.8 P1 (SPEC-TECH-POLARITY.md §2.0 item 3): expiry reverts the stat reduction (no-op
         // for 'bleed'/'burn') and logs it wearing off.
         revertMonsterDebuff(battle.monster, st);
-        log(battle, 'The ' + battle.monster.name + "'s " + st.name + ' wears off.');
+        log(battle, theName(battle.monster) + "'s " + st.name + ' wears off.');
       }
     }
 
@@ -548,7 +564,7 @@ Game.Battle = (function () {
     var mitigation = grade ? battle.companion.magicArmor : battle.companion.armor;
     var dmg = Math.max(1, Math.round(raw - mitigation));
     battle.companion.hp = Math.max(0, battle.companion.hp - dmg);
-    log(battle, 'The ' + battle.monster.name + (actionName ? ' uses ' + actionName : ' attacks') +
+    log(battle, theName(battle.monster) + (actionName ? ' uses ' + actionName : ' attacks') +
       (glancing ? ' — a glancing blow —' : '') + ' at your ' + battle.companion.def.name + ' for ' + dmg + ' damage.');
     if (battle.companion.hp <= 0) {
       battle.companionDispersed = true;
@@ -621,6 +637,9 @@ Game.Battle = (function () {
     // unchanged) — its distinguishing behavior is the charge-hold reaction below, not a different
     // windup/tech roll. 'guardian' leaves windupChance/techChance at their defaults entirely (it
     // never telegraphs — its behavior is the pre-action guard check below, not a charge at all).
+    // 'relentless' (docs/SPEC-BOSS-CHARGED-ATTACKS.md §2) uses the base wind-up and tech chances,
+    // but winding up does not cost its turn: it goes on to act normally, and releases next turn at
+    // RELENTLESS_CHARGED_MULT.
     var windupChance = 0;
     var techChance = 0.5;
     if (monster.behavior === 'telegraph') {
@@ -632,6 +651,8 @@ Game.Battle = (function () {
       windupChance = BALANCE.TELEGRAPH_CHARGE_CHANCE;
       if (monster.hp / monster.hpMax < BALANCE.ENRAGE_HP_FRAC) windupChance *= BALANCE.ENRAGE_CHARGE_MULT;
     } else if (monster.behavior === 'reactive') {
+      windupChance = BALANCE.TELEGRAPH_CHARGE_CHANCE;
+    } else if (monster.behavior === 'relentless') {
       windupChance = BALANCE.TELEGRAPH_CHARGE_CHANCE;
     }
 
@@ -655,7 +676,7 @@ Game.Battle = (function () {
     if (releasing && monster.behavior === 'reactive' && defending &&
       (battle.charge.delays || 0) < BALANCE.REACTIVE_MAX_CHARGE_DELAYS) {
       battle.charge.delays = (battle.charge.delays || 0) + 1;
-      log(battle, 'The ' + monster.name + ' holds its charge, watching your guard.');
+      log(battle, theName(monster) + ' holds its charge, watching your guard.');
       checkEnd(battle);
       return;
     }
@@ -668,7 +689,7 @@ Game.Battle = (function () {
     // future archetype combination ever sets both.
     if (monster.behavior === 'guardian' && !releasing && rng() < BALANCE.GUARDIAN_CHANCE) {
       battle.monsterGuard = true; // battle-transient only, never the shared def, never persisted
-      log(battle, 'The ' + monster.name + ' raises its guard!');
+      log(battle, theName(monster) + ' raises its guard!');
       checkEnd(battle);
       return;
     }
@@ -676,13 +697,21 @@ Game.Battle = (function () {
     if (releasing) {
       chargeMult = battle.charge.mult;
       battle.charge = null;
+    } else if (monster.behavior === 'relentless') {
+      if (rng() < windupChance) {
+        // docs/SPEC-BOSS-CHARGED-ATTACKS.md §2: announce the charge, then take the normal action below.
+        // `releasing` was read above, so this turn's action is un-multiplied. Only bosses carry this
+        // behavior, and a boss's name stands without an added "The".
+        battle.charge = { mult: BALANCE.RELENTLESS_CHARGED_MULT };
+        log(battle, monster.name + ' gathers force for a charged blow, and keeps fighting!');
+      }
     } else if (windupChance > 0 && rng() < windupChance) {
       // Wind up instead of acting: no damage, no energy spent — but it still counts as the
       // monster's turn (monsterActionsTaken already incremented above). battle.charge lives only
       // on the battle object (never the shared monster def, never persisted) — same discipline as
       // the Frenzied affix's monsterActionsTaken counter.
       battle.charge = { mult: BALANCE.AFFIX_CHARGED_MULT };
-      log(battle, 'The ' + monster.name + ' rears back, gathering force!');
+      log(battle, theName(monster) + ' rears back, gathering force!');
       checkEnd(battle);
       return;
     }
@@ -697,6 +726,10 @@ Game.Battle = (function () {
       var list = monster.techs || [];
       for (var i = 0; i < list.length; i++) {
         var t = getTech(list[i]);
+        // [invented] docs/SPEC-COMPANION-TARGET-SPECIALS.md §2.1: a companion-targeting special is only
+        // in the pool while a live, un-suppressed companion is bound (no rng() call added/removed).
+        if (t && t.vsCompanion && !(battle.companion && battle.companion.hp > 0 &&
+          !(Game.Companion && Game.Companion.isSuppressed && Game.Companion.isSuppressed(battle)))) continue;
         if (t && t.energyCost <= monster.energy) affordable.push(t);
       }
       if (affordable.length > 0 && rng() < techChance) {
@@ -714,12 +747,16 @@ Game.Battle = (function () {
     // `tech.target` absent) is the PLAYER — unchanged. A monster TECH may declare an explicit
     // `target` ('player'|'companion'|'both'); a plain BASIC attack (no usedTech) instead consults
     // Taunt (Game.Companion.tauntActive) — a live Taunt on the companion (the Earth Golem's Stone
-    // Fist/Bulwark) redirects the basic onto it. 'companion' falls back to 'player' if no companion
+    // Fist/Bulwark) splits the basic with it (below). 'companion' falls back to 'player' if no companion
     // is bound/alive (spec: "falls back to the player").
     var target = (usedTech && usedTech.target) ? usedTech.target : 'player';
     var companionAlive = !!(battle.companion && battle.companion.hp > 0);
+    // docs/SPEC-COMPANION-BOSS-COST.md: Taunt SPLITS the basic attack — the companion takes
+    // BALANCE.COMPANION_TAUNT_SHARE of it, the player the rest through the normal hit path below.
+    var tauntSplit = false;
     if (!usedTech && companionAlive && Game.Companion && Game.Companion.tauntActive(battle)) {
-      target = 'companion';
+      target = 'both';
+      tauntSplit = true;
     }
     if (target === 'companion' && !companionAlive) target = 'player';
     var hitsPlayer = (target === 'player' || target === 'both');
@@ -735,6 +772,9 @@ Game.Battle = (function () {
     // `actionBase` BEFORE the rest of this pipeline (variance/glancing/mitigation/Fear/defending)
     // below — reuses it verbatim, same as every other action.
     if (releasing) actionBase *= chargeMult;
+    // [invented] docs/SPEC-FEAR-OVERWHELM.md §1: before variance/dodge/mitigation, and before the
+    // companion split so its share is multiplied too. The boss backlash is a max-HP share, unaffected.
+    if (isOverwhelmed(battle)) actionBase *= BALANCE.FEAR_OVERWHELM_DAMAGE_MULT;
     // v1.4 P3 (G2) Frenzied champion affix: escalating +5%/action, capped +40% (LOCKED by the P0
     // sim — docs/SPEC-V1.4-GAMEPLAY.md P0 RESULTS item 2; the uncapped version broke the >=85% win
     // floor at L90/100). Applies to the raw base power, upstream of the same variance/glancing/
@@ -747,18 +787,29 @@ Game.Battle = (function () {
     // v1.9: resolve the companion hit (if any) BEFORE the player's own dodge roll below, so a
     // 'companion'-only target never rolls the player's Dodge at all (nothing is aimed at them).
     if (hitsCompanion) {
-      damageCompanion(battle, actionBase, usedTech ? usedTech.grade : null,
+      var companionDmg = damageCompanion(battle, tauntSplit ? actionBase * BALANCE.COMPANION_TAUNT_SHARE : actionBase, usedTech ? usedTech.grade : null,
         releasing ? 'a charged blow' : (usedTech ? usedTech.name : null));
+      // docs/SPEC-COMPANION-TARGET-SPECIALS.md §2.2: a BOSS's backlash tech that lands on the companion
+      // also costs the summoner a flat share of max HP — unmitigated (no dodge/Armor/Fear/Block/
+      // Bracing/Defend; `defending` is NOT consumed here). Never from a Taunt-split basic or a
+      // regular monster.
+      if (usedTech && usedTech.backlash && monster.boss && companionDmg > 0) {
+        var lash = Math.round(BALANCE.COMPANION_BACKLASH_BOSS_FRAC * battle.player.hitPointsMax);
+        battle.player.hitPoints = Math.max(0, battle.player.hitPoints - lash);
+        log(battle, 'The severed bond lashes back at you for ' + lash + ' damage.');
+      }
     }
     if (!hitsPlayer) {
       checkEnd(battle);
       return;
     }
 
+    if (tauntSplit) actionBase = actionBase * (1 - BALANCE.COMPANION_TAUNT_SHARE);
+
     // Player dodge roll (Dodge skill + Dex). v1.2 Phase 1 item 3: a successful dodge grants Dodge
     // skill XP at the proc site (use-based skill system; addSkillXp already enforces the 2L+1 cap).
     if (rng() < playerDodgeChance(battle.player)) {
-      log(battle, 'You dodge the ' + monster.name + "'s " + (releasing ? 'charged blow' : (usedTech ? usedTech.name : 'attack')) + '!');
+      log(battle, 'You dodge ' + theName(monster, true) + "'s " + (releasing ? 'charged blow' : (usedTech ? usedTech.name : 'attack')) + '!');
       Game.Character.addSkillXp(battle.player, 'Dodge', BALANCE.DODGE_SKILL_XP_PER_PROC);
       checkEnd(battle);
       return;
@@ -813,9 +864,9 @@ Game.Battle = (function () {
 
     battle.player.hitPoints = Math.max(0, battle.player.hitPoints - dmg);
     if (blocked) {
-      log(battle, 'You catch the ' + monster.name + "'s attack on your shield! You take " + dmg + ' damage.');
+      log(battle, 'You catch ' + theName(monster, true) + "'s attack on your shield! You take " + dmg + ' damage.');
     } else {
-      log(battle, (releasing ? 'The ' + monster.name + ' unleashes its charged blow' : monster.name + (usedTech ? ' uses ' + usedTech.name : ' attacks')) +
+      log(battle, (releasing ? theName(monster) + ' unleashes its charged blow' : monster.name + (usedTech ? ' uses ' + usedTech.name : ' attacks')) +
         (glancing ? ' — a glancing blow —' : '') + ' for ' + dmg + ' damage.');
     }
 
@@ -826,7 +877,7 @@ Game.Battle = (function () {
       var vampiricHeal = Math.round(dmg * BALANCE.AFFIX_VAMPIRIC_LEECH);
       if (vampiricHeal > 0) {
         monster.hp = Math.min(monster.hpMax, monster.hp + vampiricHeal);
-        log(battle, 'The ' + monster.name + ' drinks your blood, healing ' + vampiricHeal + ' HP!');
+        log(battle, theName(monster) + ' drinks your blood, healing ' + vampiricHeal + ' HP!');
       }
     }
 
@@ -955,7 +1006,7 @@ Game.Battle = (function () {
     var threshold = Math.round(battle.monster.hpMax * BALANCE.INTERRUPT_THRESHOLD_HP_FRAC);
     if (isLimitBreak || dealtDamage >= threshold) {
       battle.charge = null;
-      log(battle, "The " + battle.monster.name + "'s charge collapses!");
+      log(battle, theName(battle.monster) + "'s charge collapses!");
     }
   }
 
@@ -1002,7 +1053,7 @@ Game.Battle = (function () {
       // docs/SPEC-SECONDARY-STATS.md §2.3: Accuracy reduces the monster's dodge chance on weapon
       // actions, floored at 0.
       if (rng() < Math.max(0, monsterDodgeChance(battle.monster) - secondaryStat(battle.player, 'accuracy'))) {
-        log(battle, 'The ' + battle.monster.name + ' dodges your attack!');
+        log(battle, theName(battle.monster) + ' dodges your attack!');
         continue;
       }
       var hv = rollHitVariance(battle.player, baseDamage);
@@ -1036,7 +1087,7 @@ Game.Battle = (function () {
         );
         var offhandBase = (Game.Character.getOffhandDamage(battle.player) + playerBuffDamageBonus(battle)) * fear * curseMult * dwMult;
         if (rng() < Math.max(0, monsterDodgeChance(battle.monster) - secondaryStat(battle.player, 'accuracy'))) {
-          log(battle, 'The ' + battle.monster.name + ' dodges your offhand strike!');
+          log(battle, theName(battle.monster) + ' dodges your offhand strike!');
         } else {
           var hvOff = rollHitVariance(battle.player, offhandBase);
           var rawOff = hvOff.raw, glancingOff = hvOff.glancing;
@@ -1133,7 +1184,10 @@ Game.Battle = (function () {
     if (tech.effect === 'heal') {
       // docs/SPEC-SECONDARY-STATS.md §2.6: Spell Power adds flat power to heals too, same slot as
       // the tech's own power, before the Int scaling term.
-      return Math.round((tech.power + secondaryStat(c, 'spellPower')) * (1 + c.intelligence * 0.01)); // invented: mild Int scaling for healing
+      // [invented] docs/SPEC-FEAR-OVERWHELM.md §2: a tech with `healStat` scales with the higher of
+      // Intelligence and that stat, same 1% per point.
+      var healScale = Math.max(c.intelligence, tech.healStat ? c[tech.healStat] : 0);
+      return Math.round((tech.power + secondaryStat(c, 'spellPower')) * (1 + healScale * 0.01)); // invented: mild Int scaling for healing
     }
     if (tech.effect === 'buff') {
       return tech.power; // flat +damage; buff/debuff techs are unchanged by Spell Power (§2.6)
@@ -1151,12 +1205,17 @@ Game.Battle = (function () {
     // synthetic {effect:'damage', power} tech through this exact function), so Attunement also
     // boosts servitor ticks — no special case, single pipeline (see SPEC-TECH-POLARITY.md §0
     // finding d; test_v18_engine.js documents this explicitly).
-    var spellpowerBuff = playerStatKindBuff('spellpower');
+    // docs/SPEC-COMPANION-SPELLPOWER.md §2.1 [invented]: a companion's own damage (tech.companion, set by
+    // js/core/companion.js) draws on NEITHER the Attunement buff NOR the Spell Power stat (D1, 0%). This
+    // reverses SPEC-TECH-POLARITY.md finding d and SPEC-SECONDARY-STATS.md D7 for companions only; hero
+    // spells, companion command techs cast via useTech, and heals are unaffected.
+    var spellpowerBuff = tech.companion ? 0 : playerStatKindBuff('spellpower');
+    var spellpowerStat = tech.companion ? 0 : secondaryStat(c, 'spellPower');
     // docs/SPEC-SECONDARY-STATS.md §2.6: Spell Power adds flat power in the same slot as the
     // Attunement typed buff above (both BEFORE the Int/magic-skill/Rod multipliers) — this is the
     // SAME pipeline the Conjurer servitor tick calls (tickMonsterStatuses), so Spell Power boosts
     // servitor ticks too (D7), with no special case.
-    return Math.round((tech.power + spellpowerBuff + secondaryStat(c, 'spellPower')) * (1 + c.intelligence * 0.02) * magicSkillMult * rodMult); // invented: Int spell-damage factor
+    return Math.round((tech.power + spellpowerBuff + spellpowerStat) * (1 + c.intelligence * 0.02) * magicSkillMult * rodMult); // invented: Int spell-damage factor
   }
 
   function useTech(techId) {
@@ -1199,6 +1258,13 @@ Game.Battle = (function () {
       if (!companionMatches) {
         var reqKindDef = Game.Companion ? Game.Companion.getKind(tech.requiresCompanion) : null;
         log(battle, tech.name + ' requires a bound ' + (reqKindDef ? reqKindDef.element : tech.requiresCompanion) + ' companion.');
+        return battle;
+      }
+      // [invented] docs/SPEC-CONTRACT-FIXES-V19-QUEUE.md §3 — Fear-suppressed companion refuses commands
+      // (before any Energy/shard cost).
+      if (Game.Companion && Game.Companion.isSuppressed && Game.Companion.isSuppressed(battle)) {
+        var supKind = Game.Companion.getKind(battle.companion.kindId);
+        log(battle, 'Your ' + (supKind && supKind.name ? supKind.name : 'companion') + ' is overwhelmed and cannot answer your command.');
         return battle;
       }
     }
@@ -1304,7 +1370,7 @@ Game.Battle = (function () {
       // already having confirmed the Golem is bound and alive).
       if (tech.refreshesCompanionTaunt && Game.Companion && battle.companion && battle.companion.hp > 0) {
         Game.Companion.setTaunt(battle, BALANCE.COMPANION_TAUNT_TURNS_BULWARK);
-        log(battle, 'Your ' + battle.companion.def.name + ' plants itself firmly, daring the ' + battle.monster.name + ' to strike.');
+        log(battle, 'Your ' + battle.companion.def.name + ' plants itself firmly, daring ' + theName(battle.monster, true) + ' to strike.');
       }
     } else if (tech.effect === 'debuff') {
 
@@ -1316,7 +1382,7 @@ Game.Battle = (function () {
       var debuffMissed = false;
       if (tech.weaponDebuff) {
         if (rng() < monsterDodgeChance(battle.monster)) {
-          log(battle, 'The ' + battle.monster.name + ' avoids your ' + tech.name + '!');
+          log(battle, theName(battle.monster) + ' avoids your ' + tech.name + '!');
           debuffMissed = true;
         }
       } else {
@@ -1351,9 +1417,9 @@ Game.Battle = (function () {
         keptMonsterStatuses.push(debuffEntry);
         battle.monster.statuses = keptMonsterStatuses;
         if (tech.debuffKind === 'bleed') {
-          log(battle, 'Your ' + tech.name + ' opens a bleeding wound on the ' + battle.monster.name + '!');
+          log(battle, 'Your ' + tech.name + ' opens a bleeding wound on ' + theName(battle.monster, true) + '!');
         } else {
-          log(battle, 'Your ' + tech.name + " weakens the " + battle.monster.name + "'s " + tech.debuffKind + '!');
+          log(battle, 'Your ' + tech.name + " weakens " + theName(battle.monster, true) + "'s " + tech.debuffKind + '!');
         }
       }
     } else if (tech.effect === 'summon') {
@@ -1419,7 +1485,7 @@ Game.Battle = (function () {
         // docs/SPEC-SECONDARY-STATS.md §2.3 (D2): Accuracy applies to the pre-cast roll of
         // physicalRoll techs too, same as weaponTech's per-hit roll below.
         if (rng() < Math.max(0, monsterDodgeChance(battle.monster) - secondaryStat(battle.player, 'accuracy'))) {
-          log(battle, 'The ' + battle.monster.name + ' dodges your ' + tech.name + '!');
+          log(battle, theName(battle.monster) + ' dodges your ' + tech.name + '!');
           if (checkEnd(battle)) return battle;
           finishRound(battle);
           return battle;
@@ -1429,7 +1495,7 @@ Game.Battle = (function () {
           BALANCE.INT_SPELL_HIT_BASE + BALANCE.INT_SPELL_HIT_PER_INT * battle.player.intelligence -
           BALANCE.INT_SPELL_HIT_PER_MON_LEVEL * battle.monster.level));
         if (rng() >= hitChance) {
-          log(battle, 'Your ' + tech.name + ' misses the ' + battle.monster.name + '!');
+          log(battle, 'Your ' + tech.name + ' misses ' + theName(battle.monster, true) + '!');
           if (checkEnd(battle)) return battle;
           finishRound(battle);
           return battle;
@@ -1452,27 +1518,39 @@ Game.Battle = (function () {
           // docs/SPEC-SECONDARY-STATS.md §2.3 (D2): Accuracy applies to the per-hit roll of
           // weapon techs.
           if (rng() < Math.max(0, monsterDodgeChance(battle.monster) - secondaryStat(battle.player, 'accuracy'))) {
-            log(battle, 'The ' + battle.monster.name + ' dodges your ' + tech.name + '!');
+            log(battle, theName(battle.monster) + ' dodges your ' + tech.name + '!');
             continue;
           }
-          base = Game.Character.getDamage(battle.player) * (tech.powerMult || 1) * fear * curseMult;
+          // docs/SPEC-ACADEMY-WEAPON-CHAINS.md §2.3 (C1) [invented]: the tech's powerMult is NOT applied here;
+          // it multiplies what gets through armor (see `dmg` below), so Fear can't be rescued by a x>1 tech.
+          base = Game.Character.getDamage(battle.player) * fear * curseMult;
           // docs/SPEC-SECONDARY-STATS.md §2.4: Armor Penetration stacks additively with the tech's
           // own armorPierce, capped in total. Never touches Magic Armor.
           var techPierce = Math.min(BALANCE.ARMOR_PEN_TOTAL_CAP, (tech.armorPierce || 0) + secondaryStat(battle.player, 'armorPen'));
+          // docs/SPEC-ACADEMY-WEAPON-CHAINS.md §2.4 (C3) [invented]: Fear scales the tech's total armor pierce.
+          techPierce *= fear;
           mitigation = battle.monster.armor * (1 - techPierce);
         } else {
           base = techEffectivePower(battle.player, tech) * fear * curseMult;
+          // docs/SPEC-COMPANION-BOSS-COST.md: a companion command's damage (Conflagration) is companion damage.
+          if (tech.requiresCompanion) base *= BALANCE.COMPANION_DAMAGE_MULT;
           // v1.2 Phase 1 item 7: non-elemental damage ignores defense — RULE [archived] (DESIGN.md
           // §4 / 2005 note), adopted here: a grade:null tech's mitigation is 0 regardless of the
-          // monster's Magic Armor; a graded (elemental) tech is still mitigated by it.
-          mitigation = tech.grade ? battle.monster.magicArmor : 0;
+          // monster's Armor / Magic Armor.
+          // docs/SPEC-SPELL-CHAINS-AND-ARMOR.md §2.2 [invented] (mirror of the v1.12 monster-tech rule,
+          // docs/SPEC-MONSTER-TECH-POWER.md §2.3): a graded (elemental) hero spell is mitigated by the
+          // monster's Magic Armor plus TECH_PHYSICAL_DEFENSE_SHARE of its Armor. Monster armor is not Fear-scaled.
+          mitigation = tech.grade ? battle.monster.magicArmor + BALANCE.TECH_PHYSICAL_DEFENSE_SHARE * battle.monster.armor : 0;
         }
         // docs/SPEC-SECONDARY-STATS.md §2.2 (U2): the same three-way roll, for both weapon techs
         // and damage/drain spell techs (U2 — one shared crit stat applies to both).
         var hvTech = rollHitVariance(battle.player, base);
         var raw = hvTech.raw, glancing = hvTech.glancing;
         raw = applyResistance(battle.monster, tech.grade, raw);
-        var dmg = Math.max(1, Math.round(raw - mitigation));
+        // §2.3 (C1): weapon techs multiply the post-armor remainder: round((hit - armor) x powerMult), floor 1.
+        var dmg = tech.weaponTech
+          ? Math.max(1, Math.round((raw - mitigation) * (tech.powerMult || 1)))
+          : Math.max(1, Math.round(raw - mitigation));
         // v1.5 P3 (docs/SPEC-V1.5-MONSTER-AI.md §3 'guardian'): a pending guard halves THIS
         // action's final damage-to-monster per hit, floored at 1 (same as attack()'s main hit).
         if (guarding) dmg = Math.max(1, Math.round(dmg * (1 - BALANCE.GUARDIAN_REDUCTION)));
@@ -1485,7 +1563,7 @@ Game.Battle = (function () {
           // Feature B: Haunting halves healing received, including Absorption drain returns.
           if (haunted) drained = Math.max(1, Math.round(drained * BALANCE.HAUNTING_HEAL_MULT));
           battle.player.hitPoints = Math.min(battle.player.hitPointsMax, battle.player.hitPoints + drained);
-          log(battle, 'You absorb ' + drained + ' HP from the ' + battle.monster.name + '.');
+          log(battle, 'You absorb ' + drained + ' HP from ' + theName(battle.monster, true) + '.');
         }
       }
 
@@ -1526,7 +1604,7 @@ Game.Battle = (function () {
         if (!battle.goldStealFiredChains[tech.chain]) {
           battle.goldStealFiredChains[tech.chain] = true;
           battle.goldStealBanked = (battle.goldStealBanked || 0) + tech.goldSteal;
-          log(battle, 'You lift ' + tech.goldSteal + ' gold from the ' + battle.monster.name + '.');
+          log(battle, 'You lift ' + tech.goldSteal + ' gold from ' + theName(battle.monster, true) + '.');
         }
       }
 
@@ -1548,7 +1626,7 @@ Game.Battle = (function () {
           );
           var fuOffhandBase = (Game.Character.getOffhandDamage(battle.player) + playerBuffDamageBonus(battle)) * fear * curseMult * fuDwMult;
           if (rng() < Math.max(0, monsterDodgeChance(battle.monster) - secondaryStat(battle.player, 'accuracy'))) {
-            log(battle, 'The ' + battle.monster.name + ' dodges your offhand strike!');
+            log(battle, theName(battle.monster) + ' dodges your offhand strike!');
           } else {
             var hvFu = rollHitVariance(battle.player, fuOffhandBase);
             var fuRaw = hvFu.raw, fuGlancing = hvFu.glancing;
@@ -1638,7 +1716,7 @@ Game.Battle = (function () {
 
     // Failure (user-directed): Fury is NOT reset, the battle stays active, and the monster gets
     // its normal counter-attack via the same finishRound path every other action uses.
-    log(battle, 'You fail to escape — the ' + battle.monster.name + ' blocks your path!');
+    log(battle, 'You fail to escape — ' + theName(battle.monster, true) + ' blocks your path!');
     if (checkEnd(battle)) return battle;
     finishRound(battle);
     return battle;
@@ -1759,7 +1837,7 @@ Game.Battle = (function () {
     var bypassDodge = (lbId === 'hurricane_blow');
     var lbDealtDmg = 0; // v1.5 P1: 0 when dodged — a Limit Break still always interrupts (below)
     if (!bypassDodge && rng() < monsterDodgeChance(battle.monster)) {
-      log(battle, 'The ' + battle.monster.name + ' dodges your ' + lbDef.name + '!');
+      log(battle, theName(battle.monster) + ' dodges your ' + lbDef.name + '!');
     } else {
       // D4 (docs/SPEC-SECONDARY-STATS.md §2.2): Limit Break keeps its plain glancing roll — no
       // crit — but Armor Penetration (§2.4) still applies to its physical damage.
@@ -1774,7 +1852,7 @@ Game.Battle = (function () {
       if (guarding) dmg = Math.max(1, Math.round(dmg * (1 - BALANCE.GUARDIAN_REDUCTION)));
       battle.monster.hp = Math.max(0, battle.monster.hp - dmg);
       lbDealtDmg = dmg;
-      log(battle, 'Your ' + lbDef.name + (glancing ? ' — a glancing blow —' : '') + ' slams into the ' + battle.monster.name + ' for ' + dmg + ' damage.' + (guarding ? ' (blunted by the guard)' : ''));
+      log(battle, 'Your ' + lbDef.name + (glancing ? ' — a glancing blow —' : '') + ' slams into ' + theName(battle.monster, true) + ' for ' + dmg + ' damage.' + (guarding ? ' (blunted by the guard)' : ''));
     }
 
     // v1.5 P1 (docs/SPEC-V1.5-MONSTER-AI.md §2a): a Limit Break ALWAYS interrupts a pending
@@ -1793,7 +1871,7 @@ Game.Battle = (function () {
       log(battle, 'Rage hardens your guard — Armor +' + BALANCE.LB_RAGE_ARMOR_BONUS + ' for ' + BALANCE.LB_RAGE_ARMOR_DURATION + ' turns.');
     } else if (lbId === 'dragon_kick') {
       battle.monster.dodgeDebuff = (battle.monster.dodgeDebuff || 0) + BALANCE.LB_DRAGON_KICK_DODGE_DEBUFF;
-      log(battle, 'Dragon Kick shatters the ' + battle.monster.name + "'s footing — its Dodge falters for the rest of the fight.");
+      log(battle, 'Dragon Kick shatters ' + theName(battle.monster, true) + "'s footing — its Dodge falters for the rest of the fight.");
     }
 
     if (checkEnd(battle)) return battle;
@@ -1890,10 +1968,10 @@ Game.Battle = (function () {
       if (cutoffLootId && cutoffLootId.indexOf('quest_') !== 0) cutoffLootId = null;
       battle.rewards = { xp: 0, gold: 0, shards: 0, skillXp: {}, loot: cutoffLootId, cutoff: true, ap: apGain };
       battle.pendingLoot = cutoffLootId;
-      log(battle, 'The ' + monster.name + ' was far beneath your level. You gain nothing but ' + apGain + ' Advantage Points.');
+      log(battle, theName(monster) + ' was far beneath your level. You gain nothing but ' + apGain + ' Advantage Points.');
       if (cutoffLootId) {
         var cutoffItem = Game.Inventory.getItem(cutoffLootId);
-        log(battle, 'The ' + monster.name + ' dropped: ' + (cutoffItem ? cutoffItem.name : cutoffLootId) + '. Click Loot to claim it.');
+        log(battle, theName(monster) + ' dropped: ' + (cutoffItem ? cutoffItem.name : cutoffLootId) + '. Click Loot to claim it.');
       }
       persistCompanionOnBattleEnd(battle); // v1.9: a cutoff win still writes back/disperses the companion
       if (Game.World && Game.World.tickShrineBuffsOnBattleEnd) Game.World.tickShrineBuffsOnBattleEnd(c);
@@ -2081,7 +2159,7 @@ Game.Battle = (function () {
     battle.pendingStolenLoot = stolenId;
     if (stolenId) {
       var stolenItem = Game.Inventory.getItem(stolenId);
-      log(battle, 'You lift an extra ' + (stolenItem ? stolenItem.name : stolenId) + ' from the ' + monster.name + '.');
+      log(battle, 'You lift an extra ' + (stolenItem ? stolenItem.name : stolenId) + ' from ' + theName(monster, true) + '.');
     }
     Game.Character.addSkillXp(c, 'Thievery', 1);
 
@@ -2108,7 +2186,7 @@ Game.Battle = (function () {
       (shardsGain ? ' You find an Anima Shard!' : ''));
     if (lootId) {
       var lootItem = Game.Inventory.getItem(lootId);
-      log(battle, 'The ' + monster.name + ' dropped: ' + (lootItem ? lootItem.name : lootId) + '. Click Loot to claim it.');
+      log(battle, theName(monster) + ' dropped: ' + (lootItem ? lootItem.name : lootId) + '. Click Loot to claim it.');
     }
 
     persistCompanionOnBattleEnd(battle); // v1.9: a normal win still writes back/disperses the companion
@@ -2301,6 +2379,7 @@ Game.Battle = (function () {
     techEffectivePower: techEffectivePower,
     effectiveTechEnergyCost: effectiveTechEnergyCost,
     fearLevels: fearLevels,
+    isOverwhelmed: isOverwhelmed,
     fearMultiplier: fearMultiplier,
     playerDodgeChance: playerDodgeChance,
     playerBraceFraction: playerBraceFraction,
@@ -2311,6 +2390,7 @@ Game.Battle = (function () {
     playerCurseMultiplier: playerCurseMultiplier,
     getTech: getTech,
     getMonsterDef: getMonsterDef,
+    theName: theName,
     rollVariance: rollVariance, // v1.9 (SPEC-COMPANION-SYSTEM.md): exported so js/core/companion.js's own damage pipeline reuses the exact same variance roll, never a second one
     applyResistance: applyResistance, // v1.9: exported for the same reason (companion damage vs. the monster's grade resistances)
     _rng: Math.random // overridable for deterministic tests

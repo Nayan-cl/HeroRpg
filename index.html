@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HeroRPG</title>
-<link rel="stylesheet" href="css/theme.css?v=1.13.0">
+<link rel="stylesheet" href="css/theme.css?v=1.15.0">
 </head>
 <body>
 <div id="app">
@@ -63,33 +63,34 @@
   <nav id="mobiletabs"></nav>
 </div>
 
-<script src="js/balance.js?v=1.13.0"></script>
-<script src="js/data/items.js?v=1.13.0"></script>
-<script src="js/data/monsters.js?v=1.13.0"></script>
-<script src="js/data/techs.js?v=1.13.0"></script>
-<script src="js/data/areas.js?v=1.13.0"></script>
-<script src="js/data/changelog.js?v=1.13.0"></script>
-<script src="js/data/shrine.js?v=1.13.0"></script>
-<script src="js/data/recipes.js?v=1.13.0"></script>
-<script src="js/data/quests.js?v=1.13.0"></script>
-<script src="js/data/story.js?v=1.13.0"></script>
-<script src="js/data/classes.js?v=1.13.0"></script>
-<script src="js/data/statinfo.js?v=1.13.0"></script>
-<script src="js/data/companions.js?v=1.13.0"></script>
-<script src="js/core/character.js?v=1.13.0"></script>
-<script src="js/core/inventory.js?v=1.13.0"></script>
-<script src="js/core/battle.js?v=1.13.0"></script>
-<script src="js/core/companion.js?v=1.13.0"></script>
-<script src="js/core/world.js?v=1.13.0"></script>
+<script src="js/balance.js?v=1.15.0"></script>
+<script src="js/data/items.js?v=1.15.0"></script>
+<script src="js/data/monsters.js?v=1.15.0"></script>
+<script src="js/data/techs.js?v=1.15.0"></script>
+<script src="js/data/areas.js?v=1.15.0"></script>
+<script src="js/data/changelog.js?v=1.15.0"></script>
+<script src="js/data/shrine.js?v=1.15.0"></script>
+<script src="js/data/recipes.js?v=1.15.0"></script>
+<script src="js/data/quests.js?v=1.15.0"></script>
+<script src="js/data/story.js?v=1.15.0"></script>
+<script src="js/data/classes.js?v=1.15.0"></script>
+<script src="js/data/statinfo.js?v=1.15.0"></script>
+<script src="js/data/companions.js?v=1.15.0"></script>
+<script src="js/core/character.js?v=1.15.0"></script>
+<script src="js/core/inventory.js?v=1.15.0"></script>
+<script src="js/core/battle.js?v=1.15.0"></script>
+<script src="js/core/companion.js?v=1.15.0"></script>
+<script src="js/core/world.js?v=1.15.0"></script>
 
-<script src="js/core/quests.js?v=1.13.0"></script>
-<script src="js/core/classes.js?v=1.13.0"></script>
-<script src="js/core/save.js?v=1.13.0"></script>
-<script src="js/ui/icons.js?v=1.13.0"></script>
-<script src="js/ui/screens.js?v=1.13.0"></script>
-<script src="js/ui/dragdrop.js?v=1.13.0"></script>
-<script src="js/ui/infobox.js?v=1.13.0"></script>
-<script src="js/debug.js?v=1.13.0"></script>
+<script src="js/core/quests.js?v=1.15.0"></script>
+<script src="js/core/classes.js?v=1.15.0"></script>
+<script src="js/core/save.js?v=1.15.0"></script>
+<script src="js/ui/icons.js?v=1.15.0"></script>
+<script src="js/ui/screens.js?v=1.15.0"></script>
+<script src="js/ui/dragdrop.js?v=1.15.0"></script>
+<script src="js/ui/infobox.js?v=1.15.0"></script>
+<script src="js/ui/keyboard.js?v=1.15.0"></script>
+<script src="js/debug.js?v=1.15.0"></script>
 <script>
 (function () {
   var Game = window.Game;
@@ -104,16 +105,25 @@
   // action while storage stays broken — and reset the flag as soon as a save succeeds again so a
   // NEW failure (e.g. storage comes back, fills up again later) re-warns.
   var saveFailureWarned = false;
+  // docs/SPEC-UNREADABLE-SAVES.md U6: the warning says why nothing was saved.
+  var SAVE_WARNINGS = {
+    newer: 'Warning: your progress was not saved. A newer version of HeroRPG has saved in this browser (perhaps in another tab). Reload the page to get the latest version.',
+    unkept: 'Warning: nothing was saved. The save that could not be opened could not be set aside (there may be too many Kept Saves, or browser storage is full or disabled), so it was left as it is.',
+    storage: 'Warning: your progress could not be saved (browser storage may be full or disabled). Play will continue, but recent changes may be lost if you close the game.'
+  };
   Game.persist = function () {
+    var hadProblem = !!Game.Save.getLoadProblem();
     var ok = Game.Save.save(Game.state);
     if (!ok) {
       if (!saveFailureWarned) {
         saveFailureWarned = true;
-        alert('Warning: your progress could not be saved (browser storage may be full or disabled). Play will continue, but recent changes may be lost if you close the game.');
+        alert(SAVE_WARNINGS[Game.Save.getLastSaveProblem()] || SAVE_WARNINGS.storage);
       }
     } else {
       saveFailureWarned = false;
     }
+    // Saving just set the old save aside, so the "Kept Saves" button has to appear.
+    if (hadProblem && !Game.Save.getLoadProblem()) renderSavePanel();
     return ok;
   };
 
@@ -392,14 +402,13 @@
     panel.appendChild(list);
   };
 
-  // v1.4 Mobile M3 (SPEC-MOBILE-UI.md §4 M3, audit A8): Export modal body — a readonly textarea
+  // v1.4 Mobile M3 (SPEC-MOBILE-UI.md §4 M3, audit A8): Export modal body (also used to copy
+  // unreadable and kept saves, docs/SPEC-UNREADABLE-SAVES.md U10) — a readonly textarea
   // holding the export string (select-all on open, per the brief) plus a clipboard-API Copy
   // button. The clipboard API needs a secure context (unavailable on a plain `file://` open), so
   // it's feature-detected; the textarea's own select-all is the universal fallback, exactly as
   // the brief specifies. Built via Game.Infobox.openPanel — no new overlay code.
-  function buildExportBody(body, closePanel) {
-    var str = Game.Save.exportString(Game.state);
-
+  function buildExportBody(str, body, closePanel) {
     var ta = document.createElement('textarea');
     ta.className = 'savebox-textarea';
     ta.readOnly = true;
@@ -412,12 +421,11 @@
     body.appendChild(status);
 
     var btnRow = document.createElement('div');
-    btnRow.className = 'mt8';
+    btnRow.className = 'btn-row mt8';
 
     var copyBtn = document.createElement('button');
     copyBtn.className = 'button';
     copyBtn.textContent = 'Copy';
-    copyBtn.style.marginRight = '4px';
     copyBtn.addEventListener('click', function () {
       if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(str).then(function () {
@@ -447,6 +455,24 @@
     ta.select();
   }
 
+  function openTextPanel(title, text) {
+    Game.Infobox.openPanel(title, function (body, closePanel) { buildExportBody(text, body, closePanel); });
+  }
+
+  var NEWER_SAVE_MESSAGE = 'This save was made by a newer version of HeroRPG. Reload the page to update, then try again.';
+
+  // Makes `state` the current character (Import, and opening a kept save). If it can't be saved,
+  // the current game stays as it was, so nothing is half-replaced.
+  function adoptState(state) {
+    var previous = Game.state;
+    Game.state = state;
+    if (Game.persist()) return true;
+    Game.state = previous;
+    return false;
+  }
+
+  var OVERWRITE_CONFIRM = 'This will permanently overwrite your current character with the imported save. Continue?';
+
   // Import modal body — empty textarea + Import button running the EXACT existing import flow,
   // including the v1.3.1 overwrite-confirmation (Fix #10) unchanged.
   function buildImportBody(body, closePanel) {
@@ -460,26 +486,28 @@
     body.appendChild(status);
 
     var btnRow = document.createElement('div');
-    btnRow.className = 'mt8';
+    btnRow.className = 'btn-row mt8';
 
     var importBtn = document.createElement('button');
     importBtn.className = 'button';
     importBtn.textContent = 'Import';
-    importBtn.style.marginRight = '4px';
     importBtn.addEventListener('click', function () {
       var str = ta.value;
       if (!str) { status.textContent = 'Paste a save string first.'; return; }
       var state = Game.Save.importString(str);
       var importNotes = Game.Save.getLastLoadNotes();
-      if (!state) { status.textContent = 'Import failed: invalid save string.'; return; }
+      if (!state) {
+        status.textContent = Game.Save.getLastImportProblem() === 'newer'
+          ? NEWER_SAVE_MESSAGE : 'Import failed: invalid save string.';
+        return;
+      }
       // Fix #10 (unchanged, v1.3.1): importing used to overwrite Game.state on any valid string
       // with no warning, unlike New Game (which does confirm). Only prompt when there's an
       // existing character to lose; wording parallels the New Game confirm below. Still a native
       // confirm() — an overwrite is exactly the kind of rare, high-stakes action the spec says
       // stays native.
-      if (Game.state.character && !window.confirm('This will permanently overwrite your current character with the imported save. Continue?')) return;
-      Game.state = state;
-      Game.persist();
+      if (Game.state.character && !window.confirm(OVERWRITE_CONFIRM)) return;
+      if (!adoptState(state)) { status.textContent = 'Import failed: the save could not be written.'; return; }
       closePanel();
       boot();
       showLoadNotes(importNotes);
@@ -495,6 +523,92 @@
     body.appendChild(btnRow);
   }
 
+  // ---------- Unreadable and kept saves (docs/SPEC-UNREADABLE-SAVES.md section 3) ----------
+
+  function openImport() {
+    Game.Infobox.openPanel('Import Save', buildImportBody);
+  }
+
+  // "Start a New Character" on the recovery screen, and New Game while a problem is pending.
+  function startNewCharacter() {
+    if (!Game.Save.keepUnreadable()) {
+      if (!window.confirm('The old save could not be set aside. Starting a new character will delete it for good. Continue?')) return;
+      Game.Save.wipe();
+    }
+    Game.state = { character: null };
+    renderSavePanel();
+    Game.Screens.resetWizard();
+    Game.Screens.navigate('creation');
+  }
+
+  function openKeptSave(key, status, closePanel) {
+    var read = Game.Save.readKept(key);
+    if (!read.state || !read.state.character) {
+      status.textContent = read.problem === 'newer'
+        ? NEWER_SAVE_MESSAGE : 'This save is damaged, so this version of the game can\'t read it.';
+      return;
+    }
+    if (Game.state.character && !window.confirm(OVERWRITE_CONFIRM)) return;
+    if (!adoptState(read.state)) { status.textContent = 'This save could not be opened: it could not be written.'; return; }
+    closePanel();
+    boot();
+    // Removed only once the new save is written and shows; if boot() rejected it, keep the copy.
+    if (!Game.Save.getLoadProblem()) {
+      Game.Save.deleteKept(key);
+      renderSavePanel();
+    }
+    showLoadNotes(read.notes);
+  }
+
+  function addButton(row, label, onClick) {
+    var btn = document.createElement('button');
+    btn.className = 'button';
+    btn.textContent = label;
+    btn.addEventListener('click', onClick);
+    row.appendChild(btn);
+  }
+
+  function buildKeptBody(body, closePanel) {
+    Game.Save.listKept().forEach(function (kept) {
+      var entry = document.createElement('div');
+      entry.className = 'mt8';
+      var label = document.createElement('div');
+      label.className = 'smallfont';
+      label.textContent = kept.name === null ? 'Unreadable save'
+        : kept.name + (kept.level === null ? '' : ' — Level ' + kept.level);
+      entry.appendChild(label);
+
+      var status = document.createElement('div');
+      status.className = 'smallfont req-bad mt4';
+      var row = document.createElement('div');
+      row.className = 'btn-row mt4';
+      addButton(row, 'Open', function () { openKeptSave(kept.key, status, closePanel); });
+      addButton(row, 'Copy Text', function () { openTextPanel('Save Text', Game.Save.keptText(kept.key)); });
+      addButton(row, 'Delete', function () {
+        if (!window.confirm('Delete this kept save for good?')) return;
+        Game.Save.deleteKept(kept.key);
+        renderSavePanel();
+        if (Game.Save.listKept().length) Game.Infobox.openPanel('Kept Saves', buildKeptBody);
+        else closePanel();
+      });
+      entry.appendChild(row);
+      entry.appendChild(status);
+      body.appendChild(entry);
+    });
+
+    var closeRow = document.createElement('div');
+    closeRow.className = 'btn-row mt8';
+    addButton(closeRow, 'Close', closePanel);
+    body.appendChild(closeRow);
+  }
+
+  // Used by the recovery screen (js/ui/screens.js renderSaveProblem).
+  Game.SaveActions = {
+    openImport: openImport,
+    copySaveText: function () { openTextPanel('Copy Save Text', Game.Save.problemText()); },
+    startNew: startNewCharacter
+  };
+
   function renderSavePanel() {
     var panel = document.getElementById('savepanel');
     panel.innerHTML = '';
@@ -505,21 +619,20 @@
     exportBtn.style.marginRight = '4px';
     exportBtn.addEventListener('click', function () {
       if (!Game.state.character) { alert('No character to export.'); return; }
-      Game.Infobox.openPanel('Export Save', buildExportBody);
+      openTextPanel('Export Save', Game.Save.exportString(Game.state));
     });
 
     var importBtn = document.createElement('button');
     importBtn.className = 'button';
     importBtn.textContent = 'Import Save';
     importBtn.style.marginRight = '4px';
-    importBtn.addEventListener('click', function () {
-      Game.Infobox.openPanel('Import Save', buildImportBody);
-    });
+    importBtn.addEventListener('click', openImport);
 
     var newGameBtn = document.createElement('button');
     newGameBtn.className = 'button';
     newGameBtn.textContent = 'New Game';
     newGameBtn.addEventListener('click', function () {
+      if (Game.Save.getLoadProblem()) { startNewCharacter(); return; }
       if (!window.confirm('This will permanently delete your current character. Continue?')) return;
       Game.Save.wipe();
       Game.state.character = null;
@@ -532,15 +645,43 @@
     panel.appendChild(importBtn);
     panel.appendChild(document.createElement('br'));
     panel.appendChild(newGameBtn);
+
+    if (Game.Save.listKept().length) {
+      var keptBtn = document.createElement('button');
+      keptBtn.className = 'button';
+      keptBtn.textContent = 'Kept Saves';
+      keptBtn.addEventListener('click', function () {
+        Game.Infobox.openPanel('Kept Saves', buildKeptBody);
+      });
+      panel.appendChild(document.createElement('br'));
+      panel.appendChild(keptBtn);
+    }
   }
 
-  // SPEC-LEGACY-CONJURER-CLEANUP 2.2: one-time notices from the retired-id sweep. Toast, with the
-  // same alert() fallback as js/ui/screens.js notify(). The sweep is persisted on the next save,
-  // so a later load finds nothing to clean and shows nothing.
+  // SPEC-LEGACY-CONJURER-CLEANUP 2.2: one-time notices from the retired-id sweep. The sweep is
+  // persisted on the next save, so a later load finds nothing to clean and shows nothing.
+  // docs/REVIEW-2026-07-11.md UX #9: several notices must all be readable, so they go out together
+  // (a toast that stays until tapped, or a window when there are more than three).
   function showLoadNotes(notes) {
-    for (var i = 0; i < notes.length; i++) {
-      if (Game.UI && Game.UI.toast) { Game.UI.toast(notes[i]); } else { alert(notes[i]); }
+    if (!notes.length) return;
+    if (notes.length > 3 && Game.Infobox && document.body && document.body.removeChild) {
+      Game.Infobox.openPanel('Notices', function (body, closePanel) {
+        notes.forEach(function (note) {
+          var line = document.createElement('div');
+          line.className = 'smallfont mt4';
+          line.textContent = note;
+          body.appendChild(line);
+        });
+        var btn = document.createElement('button');
+        btn.className = 'button mt8';
+        btn.textContent = 'Continue';
+        btn.addEventListener('click', closePanel);
+        body.appendChild(btn);
+      });
+      return;
     }
+    var text = notes.join('\n');
+    if (Game.UI && Game.UI.toast) { Game.UI.toast(text, { sticky: true }); } else { alert(text); }
   }
 
   function boot() {
@@ -548,7 +689,17 @@
     var loadNotes = Game.Save.getLastLoadNotes();
     if (loaded && loaded.character) {
       Game.state = loaded;
-      Game.Screens.navigate('status');
+      try {
+        Game.Screens.navigate('status');
+      } catch (e) {
+        // docs/SPEC-UNREADABLE-SAVES.md U8: recovery screen instead of a blank page. No persist,
+        // and no load notes: the stored save must stay exactly as it is.
+        console.error('HeroRPG: the saved character could not be shown', e);
+        Game.state = { character: null };
+        Game.Save.reportDamaged();
+        loadNotes = [];
+        Game.Screens.navigate('saveproblem');
+      }
     } else {
       Game.state = { character: null };
       Game.Screens.navigate('creation');

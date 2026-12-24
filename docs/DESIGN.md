@@ -134,6 +134,9 @@ delivery model as the original ("text-based, web 2.0", AJAX-era) and as the Avat
 - Derived: **Damage** (weapon + Str/Dex/Int depending on weapon class: Swords/Blunt/Polearms←Str,
   Knives←Dex, Rods←Int), **Armor** (equipment + Endurance), **Magic Armor** (Int).
 - Counters: Monster Kills, Player Kills (unimplemented in original — omit), Deaths.
+- **Attribute skill-XP bonus: Intelligence only [revised, user-directed 2026-12-24].** The archived manual
+  also gives Strength, Dexterity and Endurance one; the remake never built it, and the player text no
+  longer promises it. Building it would change progression and needs a sim first.
 - **v1.6 P1 — Endurance/Intelligence armor ratios trimmed to 0.9 [revised]** (`docs/SPEC-V1.6-REBALANCE.md`
   §6, CB-1/CB-5; playtest triage `docs/REVIEW-2026-07-16.md`): Armor and Magic Armor no longer take
   Endurance/Intelligence 1:1 — both are now `round(stat * 0.9)` (`ENDURANCE_ARMOR_RATIO` /
@@ -311,6 +314,9 @@ class-levels-buy-abilities idea carry over):
   technique (from equipped sets), flee. Every action costs Energy.
 - **Fear**: fighting above your level shows a yellow bar; stats −10% per level difference; affects
   spell damage but not healing.
+  - **Overwhelmed [invented]** (`docs/SPEC-FEAR-OVERWHELM.md` §1): 5 or more levels below the monster,
+    the base power of every monster action (basic, tech, charged release) is ×2, before variance,
+    dodge and mitigation; the companion's share too. A boss's Banish backlash is unchanged.
   - **Known limitation (v1.3 level arc):** because Fear spares healing (archived) and the extended
     arc hands out abundant healing techs + energy consumables, a fully-supplied high-level character
     can out-sustain a fight 5+ levels above them — so the archived "deep underdog = near-certain
@@ -320,6 +326,8 @@ class-levels-buy-abilities idea carry over):
     **v1.4 re-check:** the P0 sim confirmed the new low-cost energy provisions (§6) don't move
     this needle — true 5-down cells stayed at 0.0% win with and without provisions in the kit
     (`docs/SPEC-V1.4-GAMEPLAY.md` P0 RESULTS §4); the known limitation is unchanged, not worsened.
+    **After the Overwhelmed rule above** it is mostly closed; casters above L33 still win some fights
+    five levels up (`docs/SPEC-FEAR-OVERWHELM.md` §3.2).
 - **Fury Meter**: kills at-or-above your level add ticks, +1% combat & skill XP each; resets on
   death, flee, or daily — single-player: reset on death/flee/inn rest **[adapted]**.
   - **v1.4 — Limit Breaks, spent from the same streak [archived names, `forum/t-796.md`;
@@ -390,13 +398,11 @@ class-levels-buy-abilities idea carry over):
   P0/P2/P3 sim gates (spec §6): charge chance 0.15 (avg-DPS budget ≤+20%, binding cell L100 at
   87.8–98% for a never-reacting player), `ENRAGE_CHARGE_MULT` retuned 2.0→1.5 when the L99
   enrage cell hit 80% (ratchet), guardian 0.30/0.50 (effHP ×1.18 — bounded, no energy-stall).
-  **Accepted limitation (user-approved, option 1):** boss-telegraph integration is DEFERRED — a
-  boss's charged release can spike past the player's heal threshold and death in one hit (7
-  bosses fell to 5–30% win in the suite's floor tests), so only 3 lower-level bosses
-  (Matriarch/telegraph, Leviathan/enrage, Custodian/telegraph — re-simmed 85–88% win,
-  winnable-but-costly) carry a behavior; the other 8 keep their v1.4 G2 scripts unchanged. A
-  boss-tuned telegraph pass (lower boss charge multiplier + heal-before-death guarantee, own sim
-  gate) is future work.
+  **Bosses:** Matriarch/telegraph, Leviathan/enrage and Custodian/telegraph carry the behaviors above.
+  The seven L40–L100 bosses are **`relentless` [invented]** (`docs/SPEC-BOSS-CHARGED-ATTACKS.md`,
+  sim-gated): same wind-up chance, but the boss **keeps its turn** while it gathers force, and the
+  blow is **×1.5** (`RELENTLESS_CHARGED_MULT`). Losing the turn, as other monsters do, made these
+  bosses easier. The L10 Ruin Warden stays `simple`, like every monster up to L10.
 - Monsters: have levels, elements/resistances by Anima grade, can use techniques (v2.1 added 24
   monster techs), bosses are harder. XP/loot cutoff: enemy more than 5 levels below you yields
   nothing.
@@ -504,6 +510,8 @@ class-levels-buy-abilities idea carry over):
 - Equipped via drag-and-drop into **3 sets × 8 slots**; clicking an icon in battle casts it.
 - Uses: attack, healing, stat buffs; double-click any icon for info; "effective damage" display
   factors Intelligence.
+  **[invented]** (`docs/SPEC-FEAR-OVERWHELM.md` §2): a heal tech with a `healStat` (Radiant Smite:
+  Strength) scales with the higher of that stat and Intelligence, same 1% per point.
 - **Anima grades**: elemental system — Fire, Water, Wind, Earth + **Star** (lightning) + **Light**
   (healing) + **Dark** (`Recent_Updates.md` 2007-04-20). Monsters have per-grade resistances.
 - **Crystals & Spheres (implemented v1.2):** graded **B-class Crystals** (restore Energy) and
@@ -672,14 +680,14 @@ lore (Estari ruins, Anima excavation taboo, Majiku raids, Skyspire mythology).
     no version bump.
 - **v1.6 P4 — `levelMax` gates accept only, not turn-in [revised]** (`docs/SPEC-V1.6-REBALANCE.md`
   §3, CF-3; playtest triage `docs/REVIEW-2026-07-16.md` CF-3): `levelMax` is set on exactly one
-  quest (`the_oruk`, levelMin 5/levelMax 10, archived band, `Recent_Updates.md` 2007-04-06), but
+  quest (`the_oruk`, levelMin 6/levelMax 10, archived band, `Recent_Updates.md` 2007-04-06), but
   `js/core/quests.js` `turnIn()` re-ran the SAME level-band check used at accept — so a hero who
   accepted inside the band (level 6-9) and then leveled past 10 before returning to Militia
   Captain Dorwen could never turn it in again, a permanent soft-lock that could clog the 3-slot
   Journal forever (only `cancel()` escaped it, discarding the quest's own progress). Fixed by
   giving `levelCheck(c, quest, ignoreMax)` an `ignoreMax` flag: `accept()` and `availableAt()`
   (the Tavern's offer-list gate) still call it with the default `false` — a hero still cannot
-  ACCEPT the_oruk outside level 5-10 — but `turnIn()`'s own re-check now passes `true`, so
+  ACCEPT the_oruk outside level 6-10 — but `turnIn()`'s own re-check now passes `true`, so
   out-leveling `levelMax` after acceptance never blocks completion. `levelMin` is unaffected (still
   checked at both accept and turn-in — moot in practice, since level never decreases, but no
   reason to relax it). No save impact — reads existing `c.level`/`c.quests` state only.
@@ -714,6 +722,9 @@ Eidolons/v3.0 systems, arcade. Pets (`heropet.php` existed) — deferred, no des
      leveling was judged far too fast); see the §3 Progression subsection above for the full note
      (also covers the paired skill-XP and class-XP re-pace, PG-1..PG-3).
 2. **Save**: localStorage, versioned JSON, export/import string for backup.
+   - **[invented]** (`docs/SPEC-UNREADABLE-SAVES.md`): a save the game can't open (newer version or
+     damaged) is never replaced silently. The player is told, and the old save is set aside under
+     "Kept Saves" before anything new is written.
 3. **Content volume v1**: levels 1–40 playable; 2 towns (Eldor, Ju`Mak) + 5 hunting areas; ~60
    items; ~35 monsters + 4 bosses; ~30 techs; ~12 quests; 3 classes.
    - **v1.2 actual (exceeds v1 targets):** 5 settlements (Eldor, Ju`Mak, Laik, Saratus, Kastengard

@@ -1,9 +1,11 @@
+require('./strict_assert.js'); // failed console.assert checks must fail the suite
 var vm = require('vm');
 var fs = require('fs');
 var path = require('path');
 var FakeDom = require('./fakedom.js');
 
-var base = "D:/Claude - collection folder/HeroRPG/js";
+var repoRoot = path.resolve(__dirname, '..');
+var base = path.join(repoRoot, 'js');
 
 var document = new FakeDom.FakeDocument();
 var maincontent = document.createElement('div');
@@ -105,10 +107,9 @@ console.log('RELOAD PERSISTENCE TEST PASSED');
 //      fail too).
 // Plus cheap structural sanity on every entry so future entries stay honest.
 //
-// NOTE on style: the reload assertions above use console.assert(), which only *logs* on failure
-// and does not affect the process exit code (verified: `node -e "console.assert(false,'x')"`
-// still exits 0) — so it can't actually redden a suite run. A release guard with no teeth isn't a
-// guard, so the checks below use guardAssert(), which throws (uncaught -> non-zero exit) instead.
+// NOTE on style: the reload assertions above use console.assert(), which carries on after a failure
+// and only fails the suite at exit (strict_assert.js). The guard below uses guardAssert(), which
+// throws, so it stops at the first broken release rule.
 function guardAssert(cond, msg) {
   if (!cond) {
     throw new Error('VERSION LOG RELEASE GUARD FAILED: ' + msg);

@@ -124,6 +124,7 @@ Game.Data.areas = [
           'sword_soldiers_blade', 'sword_arkan_runeblade', 'sword_riverguard_falchion',
           'polearm_militia_halberd',
           'knife_thieves_edge', 'knife_gares_fang',
+          'knife_scouts_dirk', 'polearm_watchmans_spear',
           'rod_saratus_conduit', 'rod_anima_touched_branch',
           'hth_monks_wraps',
           'shield_ironbound_kite',
@@ -192,6 +193,7 @@ Game.Data.areas = [
         stock: [
           'sword_soldiers_blade', 'sword_riverguard_falchion',
           'polearm_militia_halberd', 'knife_thieves_edge',
+          'knife_scouts_dirk', 'polearm_watchmans_spear',
           'rod_saratus_conduit', 'hth_monks_wraps',
           'shield_ironbound_kite',
           'light_legs_supple_leggings', 'light_feet_soft_boots',
@@ -308,7 +310,7 @@ Game.Data.areas = [
       // archived: Arkan.md "battlemages reinforce the front with white and black magic derived
       // from the study of runes" — Saratus's Academy trains the Arkan magic tradition.
       { type: 'academy', specialty: ['Evocation', 'Abjuration', 'Conjuration', 'Absorption', 'Alteration', 'Rods'],
-        specialtyLabel: 'The Arkan battlemage academy: every arcane school, taught openly (Arkan.md).' },
+        specialtyLabel: 'The Arkan battlemage academy: every arcane school, taught openly.' },
       // archived: DESIGN.md §6 facility list includes Spirit Shrine at any major city; the
       // Arkan magic-and-technology capital is a natural second Shrine site. NO synthesis here —
       // Synthesis Shop stays Eldor-exclusive (DESIGN.md §6, archived: "Synthesis Shop is now open

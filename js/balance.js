@@ -546,6 +546,7 @@ var BALANCE = {
   // only free parameter is how many times a single charge may be held off, bounded here so a player
   // cannot Defend-stall a charge forever ("the player can't stall forever" -- spec §3 table).
   REACTIVE_MAX_CHARGE_DELAYS: 1, // invented (v1.5 P3): a reactive monster may hold a pending charge past a player Defend at most this many times before releasing regardless
+  RELENTLESS_CHARGED_MULT: 1.5, // invented (docs/SPEC-BOSS-CHARGED-ATTACKS.md §2, sim §3.2): charged blow of a 'relentless' boss, x its basic attack; the boss also keeps its turn while winding up
 
   // ==================== v1.6 P1: Combat & Stats (docs/SPEC-V1.6-REBALANCE.md §3/§6, CB-1..CB-6) ====================
   // Playtest triage: docs/REVIEW-2026-07-16.md. All numbers LOCKED by the lead's P0 sim gate
@@ -686,6 +687,20 @@ var BALANCE = {
   // branch. [invented], [sim-gated].
   COMPANION_TAUNT_TURNS_BULWARK: 3,
 
+  // docs/SPEC-COMPANION-BOSS-COST.md (user-directed 2026-10-28): every bit of companion damage —
+  // the basic attacks, Water's chip, Fire's Burn and the Conflagration command — is multiplied by
+  // this (js/core/companion.js dealDamageToMonster + Burn; js/core/battle.js useTech for
+  // `requiresCompanion` damage techs). [invented][sim-gated]: with the old 1.0 the Conjurer's
+  // Fire/Wind pacts spent under the boss cost floor at the T3 bosses.
+  COMPANION_DAMAGE_MULT: 0.85,
+
+  // docs/SPEC-COMPANION-BOSS-COST.md (user-directed 2026-10-28): a taunted monster basic attack is
+  // SPLIT — the companion takes this share, the player takes the rest through the normal hit path
+  // (dodge, armor, Bracing) — instead of landing wholly on the companion (js/core/battle.js
+  // monsterAct). [invented][sim-gated]: a full redirect made T3 bosses cost an Earth Conjurer
+  // 32–35% HP, under the 35% / 45% floor.
+  COMPANION_TAUNT_SHARE: 0.5,
+
   // §2.2: duration of the Fire Salamander's Burn DoT (Ember Lash's rider, refreshed not stacked --
   // js/core/companion.js act()); also the duration any future Burn source should use, so every
   // Burn in the game shares one lever. [invented], [sim-gated] (spec §3 S3: "no one-shot; DoT +
@@ -698,6 +713,11 @@ var BALANCE = {
   // act()). WITHOUT this gate the Wind companion won 87% of +6 fights in sim, blowing straight
   // through the 5-down=certain-death contract; with it, every companion returns to ~0% there.
   COMPANION_FEAR_SUPPRESS_LEVELS: 5,
+
+  // invented, docs/SPEC-COMPANION-TARGET-SPECIALS.md §2.2 (sim-locked §4.3): a BOSS's backlash tech
+  // (Banish Conduit) that lands on a bound companion also costs the summoner this share of max HP,
+  // unmitigated. Flat (not a share of the companion's damage) so every pact pays the same.
+  COMPANION_BACKLASH_BOSS_FRAC: 0.30,
 
   BURN_TURNS: 2,
 
@@ -789,6 +809,13 @@ var BALANCE = {
   // XP_LOOT_CUTOFF_LEVELS). The RULE (Fear scales stats) is [archived]; the "suppress entirely at
   // 5+" threshold is [invented] (D8) — the P0 sim found new stats ignoring Fear widened the
   // 5-levels-down win rate above shipped levels; full suppression at 5+ restored it exactly.
-  SECONDARY_FEAR_SUPPRESS_LEVELS: 5
+  SECONDARY_FEAR_SUPPRESS_LEVELS: 5,
+
+  // invented (docs/SPEC-FEAR-OVERWHELM.md §1, sim §3.2): a monster this many levels above the hero
+  // (or more) overwhelms them. Continues the 5-level threshold of the two *_FEAR_SUPPRESS_LEVELS.
+  FEAR_OVERWHELM_LEVELS: 5,
+  // invented (docs/SPEC-FEAR-OVERWHELM.md §1, sim §3.2): base power multiplier on every action of an
+  // overwhelming monster (basic, tech, charged release).
+  FEAR_OVERWHELM_DAMAGE_MULT: 2.0
 };
 

@@ -15,7 +15,8 @@ var fs = require('fs');
 var path = require('path');
 var FakeDom = require('./fakedom.js');
 
-var base = "D:/Claude - collection folder/HeroRPG/js";
+var repoRoot = path.resolve(__dirname, '..');
+var base = path.join(repoRoot, 'js');
 
 var document = new FakeDom.FakeDocument();
 global.document = document;
@@ -138,7 +139,7 @@ var itemsSectionCheck = shardRootCheck.children.filter(function (c) { return c.i
 var itemsTableText = itemsSectionCheck.textContent;
 assert(itemsTableText.indexOf('Forage: Plains East of Saratus') !== -1,
   'rendered items table should show the Wardframe Rune Shard\'s forage source');
-assert(itemsTableText.indexOf('Recipe input: synth_pure_anima_from_wardframe_shards -> Crystal of Pure Anima') !== -1,
+assert(itemsTableText.indexOf('Recipe input: Crystal of Pure Anima') !== -1,
   'rendered items table should show the Wardframe Rune Shard\'s recipe "Used for" entry');
 assert(itemsTableText.indexOf('Quest collect target: The Trials of the Vanguard') !== -1,
   'rendered items table should show the Condensed Anima Core\'s quest collect "Used for" entry');

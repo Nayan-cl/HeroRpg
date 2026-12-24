@@ -7,7 +7,8 @@ var fs = require('fs');
 var path = require('path');
 var FakeDom = require('./fakedom.js');
 
-var base = "D:/Claude - collection folder/HeroRPG/js";
+var repoRoot = path.resolve(__dirname, '..');
+var base = path.join(repoRoot, 'js');
 
 function freshDom() {
   var document = new FakeDom.FakeDocument();
@@ -203,21 +204,21 @@ var res1c = Game.Quests.accept('tutorial_first_blood');
 assert(res1c.ok === false, 'double-accept rejected');
 
 // =================== Test 2: Oruk level band ===================
-console.log('\n=== Test 2: Oruk band — rejected at 4 and 11, accepted at 7; levelMax gates ACCEPT only (CF-3) ===');
+console.log('\n=== Test 2: Oruk band — rejected at 5 and 11, accepted at 6; levelMax gates ACCEPT only (CF-3) ===');
 var c2 = makeCharacter({ name: 'OrukTest' });
 c2.level = 6; // pass Ju`Mak's own level gate for travel
 Game.World.travelTo('jumak_village');
-c2.level = 4;
+c2.level = 5; // archived: "greater than level 5" (Recent_Updates.md 2007-04-06)
 var res2a = Game.Quests.accept('the_oruk');
-assert(res2a.ok === false && /Level 5/.test(res2a.message), 'Oruk rejected at level 4: ' + res2a.message);
+assert(res2a.ok === false && /Level 6/.test(res2a.message), 'Oruk rejected at level 5: ' + res2a.message);
 c2.level = 11;
 var res2b = Game.Quests.accept('the_oruk');
 assert(res2b.ok === false && /Level 10/.test(res2b.message), 'Oruk rejected at level 11: ' + res2b.message);
-c2.level = 7;
+c2.level = 6;
 var res2c = Game.Quests.accept('the_oruk');
-assert(res2c.ok === true, 'Oruk accepted at level 7');
+assert(res2c.ok === true, 'Oruk accepted at level 6, the level its town opens');
 // v1.6 P4 CF-3 (docs/SPEC-V1.6-REBALANCE.md §3, REVIEW-2026-07-16.md CF-3): levelMax gates
-// ACCEPT only, not turn-in. Accepted in-band at level 7 above; force-satisfy, out-level the band
+// ACCEPT only, not turn-in. Accepted in-band at level 6 above; force-satisfy, out-level the band
 // far past levelMax 10, and turn-in must STILL SUCCEED — previously this was a permanent soft-lock
 // (accept in-band, out-level, and the quest could never be completed, clogging the Journal).
 Game._debug.completeQuestStep('the_oruk');
@@ -1429,7 +1430,7 @@ assert(Game.Classes.isObtained(c30cls3, 'shadowknight') === true, 'shadowknight 
 // reachable only because of the home-town travel exemption — arkan_first_rite/
 // arkan_battlemage_trial/arkan_red_moon_whispers, requiresRace: 'Arkan', given at Saratus, an
 // Arkan's own home town regardless of its minLevel 14 gate — or because the town's own gate is
-// simply the practical floor above the quest's nominal levelMin (the_oruk, reclaim_the_fringe,
+// simply the practical floor above the quest's nominal levelMin (reclaim_the_fringe,
 // win_passage_from_the_ukai). That per-quest reachability claim is instead scoped to exactly the
 // 14 rows THIS phase moved, in 30a above, where it must hold by the phase brief's hard constraint.)
 (function () {

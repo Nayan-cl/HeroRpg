@@ -18,6 +18,13 @@ Game.Save = (function () {
   // Transient (never persisted): the player-facing notes from the most recent load/import.
   var lastLoadNotes = [];
 
+  // docs/SPEC-UNREADABLE-SAVES.md: a save this build can't open is never silently replaced.
+  var KEPT_PREFIX = 'herorpg_save_kept_';
+  var KEPT_SLOTS = 10;                // U4
+  var pendingProblem = null;          // U2: { kind, version, raw } about the MAIN save only (U9)
+  var lastSaveProblem = null;         // U6
+  var lastImportProblem = null;       // U11
+
 
   // Transient fields are never persisted: `battle` (Phase 3) holds a live reference to the
   // character plus per-fight state; reloading mid-battle simply abandons the battle.
@@ -31,18 +38,74 @@ Game.Save = (function () {
     return copy;
   }
 
+  function isPlainObject(v) {
+    return v !== null && typeof v === 'object' && !Array.isArray(v);
+  }
+
+  function isInteger(v) {
+    return typeof v === 'number' && isFinite(v) && Math.floor(v) === v;
+  }
+
+  // U5: cheap, because it runs before every write. A storage that can't be read is not "newer".
+  function storedIsNewer() {
+    var raw;
+    try {
+      raw = window.localStorage.getItem(STORAGE_KEY);
+    } catch (e) {
+      return false;
+    }
+    var m = raw && /^\s*\{\s*"version"\s*:\s*(\d+)\s*[,}]/.exec(raw);
+    return !!m && Number(m[1]) > CURRENT_VERSION;
+  }
+
   function save(state) {
+    lastSaveProblem = null;
+    if (pendingProblem) {
+      // U3: set the unreadable text aside first; if that fails, write nothing.
+      if (!keepUnreadable()) { lastSaveProblem = 'unkept'; return false; }
+    } else if (storedIsNewer()) {
+      lastSaveProblem = 'newer';
+      return false;
+    }
     var payload = { version: CURRENT_VERSION, state: persistableState(state) };
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
       return true;
     } catch (e) {
       console.error('HeroRPG: save failed', e);
+      lastSaveProblem = 'storage';
       return false;
     }
   }
 
+  // The one reader for stored, imported and kept text (U1). Returns
+  // { state, notes, problem: null|'newer'|'damaged', version } and changes no module state (U9).
+  function readText(raw) {
+    var version = null;
+    function fail(kind, e) {
+      console.error('HeroRPG: save is ' + kind, e || '');
+      return { state: null, notes: [], problem: kind, version: version };
+    }
+    try {
+      var payload = JSON.parse(raw);
+      if (!isPlainObject(payload) || !isInteger(payload.version)) return fail('damaged');
+      version = payload.version;
+      if (version > CURRENT_VERSION) return fail('newer');
+      if (!isPlainObject(payload.state)) return fail('damaged');
+      var c = payload.state.character;
+      if (c !== null && c !== undefined && !isPlainObject(c)) return fail('damaged');
+      var notes = [];
+      var state = migrate(payload, notes);
+      if (!state) return fail('damaged');
+      return { state: state, notes: notes, problem: null, version: version };
+    } catch (e) {
+      return fail('damaged', e);
+    }
+  }
+
+  // U2: never writes.
   function load() {
+    lastLoadNotes = [];
     var raw;
     try {
       raw = window.localStorage.getItem(STORAGE_KEY);
@@ -50,15 +113,136 @@ Game.Save = (function () {
       console.error('HeroRPG: load failed', e);
       return null;
     }
+    pendingProblem = null;
     if (!raw) return null;
-    var payload;
-    try {
-      payload = JSON.parse(raw);
-    } catch (e) {
-      console.error('HeroRPG: save data corrupt', e);
+    var read = readText(raw);
+    if (read.problem) {
+      pendingProblem = { kind: read.problem, version: read.version, raw: raw };
       return null;
     }
-    return migrate(payload);
+    lastLoadNotes = read.notes;
+    return read.state;
+  }
+
+  function getLoadProblem() {
+    if (!pendingProblem) return null;
+    return { kind: pendingProblem.kind, version: pendingProblem.version, raw: pendingProblem.raw };
+  }
+
+  // U8: the save parsed, but the game can't show the character it holds.
+  function reportDamaged() {
+    var raw = null;
+    try {
+      raw = window.localStorage.getItem(STORAGE_KEY);
+    } catch (e) {
+      console.error('HeroRPG: load failed', e);
+    }
+    var version = null;
+    try {
+      var v = JSON.parse(raw).version;
+      if (isInteger(v)) version = v;
+    } catch (e) { /* version stays unknown */ }
+    pendingProblem = { kind: 'damaged', version: version, raw: raw || '' };
+    console.error('HeroRPG: the saved character could not be shown; treating the save as damaged.');
+  }
+
+  function keptKeys() {
+    var keys = [];
+    for (var i = 1; i <= KEPT_SLOTS; i++) keys.push(KEPT_PREFIX + i);
+    return keys;
+  }
+
+  // Stored text of a kept slot, or null (empty slot, foreign key, or unreadable storage).
+  function keptRaw(key) {
+    if (keptKeys().indexOf(key) === -1) return null;
+    try {
+      return window.localStorage.getItem(key);
+    } catch (e) {
+      console.error('HeroRPG: reading a kept save failed', e);
+      return null;
+    }
+  }
+
+  // U4: copy, verify, and only then remove the original.
+  function keepUnreadable() {
+    try {
+      var storage = window.localStorage;
+      var raw = storage.getItem(STORAGE_KEY);
+      if (raw !== null) {
+        var keys = keptKeys();
+        var same = null, free = null;
+        for (var i = 0; i < keys.length; i++) {
+          var held = storage.getItem(keys[i]);
+          if (held === raw) { same = keys[i]; break; }
+          if (held === null && !free) free = keys[i];
+        }
+        if (!same) {
+          if (!free) return false;
+          storage.setItem(free, raw);
+          if (storage.getItem(free) !== raw) return false;
+        }
+        storage.removeItem(STORAGE_KEY);
+      }
+      pendingProblem = null;
+      return true;
+    } catch (e) {
+      console.error('HeroRPG: could not set the old save aside', e);
+      return false;
+    }
+  }
+
+  function listKept() {
+    var list = [];
+    keptKeys().forEach(function (key) {
+      var raw = keptRaw(key);
+      if (raw === null) return;
+      var info = { key: key, name: null, level: null, version: null };
+      try {
+        var payload = JSON.parse(raw);
+        if (isInteger(payload.version)) info.version = payload.version;
+        var c = payload.state.character;
+        if (typeof c.name === 'string' && c.name) info.name = c.name;
+        if (isInteger(c.level)) info.level = c.level;
+      } catch (e) { /* junk text: listed with whatever could be read */ }
+      list.push(info);
+    });
+    return list;
+  }
+
+  function readKept(key) {
+    var raw = keptRaw(key);
+    if (raw === null) return { state: null, notes: [], problem: 'damaged' };
+    var read = readText(raw);
+    return { state: read.state, notes: read.notes, problem: read.problem };
+  }
+
+  function deleteKept(key) {
+    if (keptKeys().indexOf(key) === -1) return false;
+    try {
+      window.localStorage.removeItem(key);
+      return true;
+    } catch (e) {
+      console.error('HeroRPG: deleting a kept save failed', e);
+      return false;
+    }
+  }
+
+  // U10: the import string format, or the text itself when it can't be encoded.
+  function encodeText(text) {
+    try {
+      return window.btoa(unescape(encodeURIComponent(text)));
+    } catch (e) {
+      return text;
+    }
+  }
+
+  function keptText(key) {
+    var raw = keptRaw(key);
+    return raw === null ? '' : encodeText(raw);
+  }
+
+  function problemText() {
+    return pendingProblem ? encodeText(pendingProblem.raw) : '';
   }
 
   // Retired-id sweep (SPEC-LEGACY-CONJURER-CLEANUP C1-C5). Runs on every load/import of every save
@@ -111,10 +295,35 @@ Game.Save = (function () {
     return notes;
   }
 
-  function migrate(payload) {
-    lastLoadNotes = [];
-    if (!payload || typeof payload.version !== 'number') return null;
+  // docs/SPEC-MELEE-CLASS-TECHS.md §2.3: a bought class ability grants every tech in its techIds
+  // (js/core/classes.js buyAbility). When an ability gains a tech after purchase (the Legendary
+  // weapon twins), a save that bought it earlier is missing that tech: add it to c.techs, unslotted.
+  // Runs on every load like sanitizeRetired (no new field, so no version bump); idempotent.
+  function grantAbilityTechs(state) {
+    var notes = [];
+    var c = state && state.character;
+    if (!c || !c.classes || !Game.Data || !Game.Data.classes) return notes;
+    if (!c.techs) c.techs = [];
+    Game.Data.classes.forEach(function (classDef) {
+      var entry = c.classes[classDef.id];
+      if (!entry || !entry.abilities || !entry.abilities.length) return;
+      (classDef.abilities || []).forEach(function (ability) {
+        if (ability.kind !== 'tech' || !Array.isArray(ability.techIds)) return;
+        if (entry.abilities.indexOf(ability.id) === -1) return;
+        ability.techIds.forEach(function (techId) {
+          if (c.techs.indexOf(techId) !== -1) return;
+          c.techs.push(techId);
+          var tech = (Game.Data.techs || []).filter(function (t) { return t.id === techId; })[0];
+          notes.push('Your ' + classDef.name + ' ability ' + ability.name + ' now also teaches ' +
+            (tech ? tech.name : techId) + '. Slot it in a technique set to use it.');
+        });
+      });
+    });
+    return notes;
+  }
 
+  // Upgrades a payload readText has already checked; appends player-facing notes to `notes`.
+  function migrate(payload, notes) {
     var state = payload.state;
     var version = payload.version;
 
@@ -350,14 +559,17 @@ Game.Save = (function () {
       version = 12;
     }
 
-    lastLoadNotes = sanitizeRetired(state);
+    Array.prototype.push.apply(notes, sanitizeRetired(state).concat(grantAbilityTechs(state)));
 
     if (version === CURRENT_VERSION) return state;
     return null;
   }
 
 
+  // U7: an explicit delete of the current save. Kept saves are never touched.
   function wipe() {
+    pendingProblem = null;
+    lastSaveProblem = null;
     try {
       window.localStorage.removeItem(STORAGE_KEY);
     } catch (e) {
@@ -372,21 +584,20 @@ Game.Save = (function () {
   }
 
   function importString(b64) {
+    lastLoadNotes = [];
+    lastImportProblem = null;
     var json;
     try {
       json = decodeURIComponent(escape(window.atob(b64.trim())));
     } catch (e) {
       console.error('HeroRPG: import decode failed', e);
+      lastImportProblem = 'damaged';
       return null;
     }
-    var payload;
-    try {
-      payload = JSON.parse(json);
-    } catch (e) {
-      console.error('HeroRPG: import parse failed', e);
-      return null;
-    }
-    return migrate(payload);
+    var read = readText(json);
+    lastImportProblem = read.problem;
+    lastLoadNotes = read.notes;
+    return read.state;
   }
 
   return {
@@ -395,7 +606,17 @@ Game.Save = (function () {
     wipe: wipe,
     exportString: exportString,
     importString: importString,
-    getLastLoadNotes: function () { return lastLoadNotes.slice(); }
+    getLastLoadNotes: function () { return lastLoadNotes.slice(); },
+    getLoadProblem: getLoadProblem,
+    reportDamaged: reportDamaged,
+    keepUnreadable: keepUnreadable,
+    getLastSaveProblem: function () { return lastSaveProblem; },
+    getLastImportProblem: function () { return lastImportProblem; },
+    listKept: listKept,
+    readKept: readKept,
+    deleteKept: deleteKept,
+    keptText: keptText,
+    problemText: problemText
   };
 })();
 

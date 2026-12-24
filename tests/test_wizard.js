@@ -1,9 +1,11 @@
+require('./strict_assert.js'); // failed console.assert checks must fail the suite
 var vm = require('vm');
 var fs = require('fs');
 var path = require('path');
 var FakeDom = require('./fakedom.js');
 
-var base = "D:/Claude - collection folder/HeroRPG/js";
+var repoRoot = path.resolve(__dirname, '..');
+var base = path.join(repoRoot, 'js');
 
 var document = new FakeDom.FakeDocument();
 var maincontent = document.createElement('div');

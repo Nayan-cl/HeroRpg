@@ -202,24 +202,29 @@ Game.Inventory = (function () {
     'Hand to Hand': 'hth_iron_knuckles'
   };
 
-  function highestCreationSkill(c) {
+  // Pure: {skillName: level} -> starter weapon id. Shared by grantStarterKit and the creation
+  // screen's "Starting weapon" line so the two cannot disagree. Ties go to the first table entry.
+  function starterWeaponId(levels) {
     var best = null;
-    var bestLevel = -1;
+    var bestLevel = 0;
     for (var skillName in STARTER_WEAPON_BY_SKILL) {
       if (!Object.prototype.hasOwnProperty.call(STARTER_WEAPON_BY_SKILL, skillName)) continue;
-      var sk = c.skills[skillName];
-      if (sk && sk.level > bestLevel) {
-        bestLevel = sk.level;
+      var lvl = (levels && levels[skillName]) || 0;
+      if (lvl > bestLevel) {
+        bestLevel = lvl;
         best = skillName;
       }
     }
-    return bestLevel > 0 ? best : null;
+    return STARTER_WEAPON_BY_SKILL[best || 'Swords'];
   }
 
   function grantStarterKit(c) {
     ensureFields(c);
-    var skillName = highestCreationSkill(c);
-    var weaponId = (skillName && STARTER_WEAPON_BY_SKILL[skillName]) || STARTER_WEAPON_BY_SKILL['Swords'];
+    var levels = {};
+    for (var name in c.skills) {
+      if (Object.prototype.hasOwnProperty.call(c.skills, name)) levels[name] = c.skills[name].level;
+    }
+    var weaponId = starterWeaponId(levels);
 
     c.inventory.push(weaponId);
     c.inventory.push('light_body_traveler_tunic');
@@ -247,6 +252,7 @@ Game.Inventory = (function () {
     equippedMagicArmorTotal: equippedMagicArmorTotal,
     refreshWeaponBonus: refreshWeaponBonus,
     grantStarterKit: grantStarterKit,
+    starterWeaponId: starterWeaponId,
     EQUIP_SLOTS: EQUIP_SLOTS
   };
 })();

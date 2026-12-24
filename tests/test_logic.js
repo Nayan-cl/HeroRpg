@@ -1,3 +1,4 @@
+require('./strict_assert.js'); // failed console.assert checks must fail the suite
 // Simulate browser globals minimally to load balance.js and character.js as plain scripts.
 var window = { localStorage: (function(){
   var store = {};
@@ -13,7 +14,8 @@ global.window = window;
 
 var fs = require('fs');
 var path = require('path');
-var base = "D:/Claude - collection folder/HeroRPG/js";
+var repoRoot = path.resolve(__dirname, '..');
+var base = path.join(repoRoot, 'js');
 
 function loadScript(relPath) {
   var code = fs.readFileSync(path.join(base, relPath), 'utf8');
@@ -86,9 +88,8 @@ for (var k in skillPoints) total += skillPoints[k];
 console.assert(total === BALANCE.CREATION_SKILL_POINT_MAX_PER_SKILL + 2, 'sanity: total skill points in test fixture');
 
 // ---- Test 9 (F1 balance-to-100, docs/SPEC-FULL-LEVEL-ARC.md D1): leveling stops at LEVEL_CAP ----
-// console.assert alone doesn't fail this file's exit code (a pre-existing quirk of this suite --
-// Node's console.assert never throws or sets a nonzero exit), so this block additionally tracks
-// failures explicitly and sets process.exitCode, matching what the other nine suites already do.
+// This block also counts its own failures and sets process.exitCode; every other console.assert in
+// this file fails the suite through strict_assert.js.
 var capFailures = 0;
 function capAssert(cond, msg) {
   console.assert(cond, msg);
