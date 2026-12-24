@@ -35,12 +35,9 @@ jobs:
             node "$suite" || { echo "::error::Failed suite: $suite"; exit 1; }
           done
 
-      # The same files as tools/deploy.sh, minus .htaccess (Pages has no Apache). A new root-level
-      # page must be added in both places.
-      - name: Collect the game files
-        run: |
-          mkdir _site
-          cp -r index.html changelog.html wiki.html js css assets _site/
+      # The game's files with comments and spacing removed from the scripts and styles.
+      - name: Collect and compact the game files
+        run: node tools/build_site.js _site
 
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
