@@ -1,8 +1,8 @@
 # SPEC — Endgame Loop (the Colosseum: Ascension, Relics, Honor)
 
 **Status:** DRAFT, not started. Written 2026-07-12; brought in line with v1.15.0 plus PRs 1–7 on
-2026-12-24. D1–D5 (§10) are the user's calls and are written here as recommended. Nothing gets built
-before they are settled and E0 (§9) has locked the numbers.
+2026-12-24. D1–D5 (§10) were decided by the user on 2026-12-24. Nothing gets built before E0 (§9) has
+locked the numbers.
 **Relationship to authority:** adds a layer above level 100; no archived leveling rule changes. Three
 archived *names* are reused, their mechanics are lost, so everything hung on them is **[invented]**:
 
@@ -52,7 +52,7 @@ Shards → forge and improve Relics → try the next tier. The highest tier clea
   sustain decides the middle tiers (§8.2).
 - **Companion:** HP carries over between fights, as it does today. **Fury** carries over too.
 - **Shrine buffs** tick one battle per fight, as today.
-- **Losing or fleeing ends the run (D4).** Recommended: only the run is lost. The death penalty in
+- **Losing or fleeing ends the run (D4)**, and only the run is lost. The death penalty in
   `onLoss` (10% of carried gold, 12% chance of Haunting or a lost item) is skipped, supplies stay used,
   and the hero leaves with the Honor of the fights already won.
 - **Reloading** abandons the run without pay (run state is transient, like `Game.state.battle`).
@@ -185,7 +185,7 @@ without Relics, with Limit Breaks). Locks every *(E0)* number. Pass when:
    arena's rules, not in the class);
 3. one rank V Relic moves an option by at least half a tier and at most 1.5 tiers, and no Relic is the
    best pick for more than half of the lines;
-4. fights outside the Colosseum are identical with and without Relics worn (if D5 is as recommended).
+4. fights outside the Colosseum are identical with and without Relics worn.
 
 | Phase | Delivers |
 |---|---|
@@ -219,13 +219,13 @@ v1→current chain test. An older copy of the game then shows PR 3's "made by a 
 
 ## 10. Decisions
 
-| # | Question | Recommended | State |
+| # | Question | Decision | State |
 |---|---|---|---|
-| D1 | Progress after level 100: harder tiers plus Relics, or endless levels | Harder tiers plus Relics | open |
-| D2 | One or two Relic slots | Two | open |
-| D3 | Opens after the final boss quest, at level 100, or as practice from level 90 | After the final boss quest | open |
-| D4 | A lost run costs only the run, or the normal death penalty | Only the run | open |
-| D5 | Relics work only in the Colosseum, or everywhere | Only in the Colosseum | open |
+| D1 | Progress after level 100: harder tiers plus Relics, or endless levels | Harder tiers plus Relics | approved 2026-12-24 |
+| D2 | One or two Relic slots | Two | approved 2026-12-24 |
+| D3 | Opens after the final boss quest, at level 100, or as practice from level 90 | After the final boss quest | approved 2026-12-24 |
+| D4 | A lost run costs only the run, or the normal death penalty | Only the run | approved 2026-12-24 |
+| D5 | Relics work only in the Colosseum, or everywhere | Only in the Colosseum | approved 2026-12-24 |
 
 Settled without asking, because they are easy to change later: no daily Trial (§5), no Relic sets (§6),
 Relics open to every class (§6), no gold or drops in the arena (§4).
