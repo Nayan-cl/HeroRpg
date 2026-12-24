@@ -2679,12 +2679,12 @@ assert(fireScales === 'Intelligence', 'spell tech "Scales with" is Intelligence,
 assert(!!fireDmg && RANGE_RE.test(fireDmg), 'spell tech Effective Damage shows a lo–hi range, got "' + fireDmg + '"');
 Game.Infobox.close();
 
-// healing tech: Mend Wounds I (tech_mend_wounds_1, effect:'heal') — Effective Healing is a range
-// too, but with NO "(before enemy defenses)" caveat (healing isn't mitigated).
+// healing tech: Mend Wounds I (tech_mend_wounds_1, effect:'heal') — a heal never rolls the damage
+// variance, so Effective Healing is the exact amount battle restores, with no "(before enemy defenses)" caveat.
 Game.Infobox.openTech(Game.Battle.getTech('tech_mend_wounds_1'), c63);
 var healOverlay = lastOverlay();
 var healValue = overlayRowValue(healOverlay, 'Effective Healing');
-assert(!!healValue && RANGE_RE.test(healValue), 'healing tech Effective Healing shows a lo–hi range, got "' + healValue + '"');
+assert(healValue === String(Game.Battle.techEffectivePower(c63, Game.Battle.getTech('tech_mend_wounds_1'))), 'healing tech Effective Healing shows the exact amount it heals, got "' + healValue + '"');
 assert(!!healValue && healValue.indexOf('before enemy defenses') === -1, 'healing tech range has no "before enemy defenses" caveat, got "' + healValue + '"');
 Game.Infobox.close();
 
@@ -3975,9 +3975,9 @@ assert(magusSim.avgCasts > 0, 'the techs policy actually casts the Magus class t
 // =================== Test 104: melee class techs strike with the weapon (SPEC-MELEE-CLASS-TECHS) ===================
 console.log('\n=== Test 104: SPEC-MELEE-CLASS-TECHS — the warrior/thief class techs are weapon techs; damage = getDamage x powerMult - Armor ===');
 (function () {
-  var MELEE = { tech_crushing_blow: 1.3, tech_quick_stab: 1.3, tech_execution_blow: 1.5, tech_shadowstep_strike: 0.65,
+  var MELEE = { tech_crushing_blow: 1.3, tech_quick_stab: 1.3, tech_execution_blow: 1.5, tech_shadowstep_strike: 0.8,
     tech_efficient_strike: 1.3, tech_shadow_blade: 1.7, tech_berserker_frenzy: 1.85, tech_paladin_smite: 1.55,
-    tech_warden_bulwark: 1.34, tech_dice_throw: 1.3, tech_lethal_strike: 1.75, tech_ranger_volley: 0.88, tech_dragoon_leap: 1.67 };
+    tech_warden_bulwark: 1.34, tech_dice_throw: 1.9, tech_lethal_strike: 1.75, tech_ranger_volley: 0.88, tech_dragoon_leap: 1.67 };
   Object.keys(MELEE).forEach(function (id) {
     var t = Game.Battle.getTech(id);
     assert(t.weaponTech === true && t.powerMult === MELEE[id] && t.grade === null && t.power === undefined,

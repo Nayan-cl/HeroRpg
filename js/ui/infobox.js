@@ -281,7 +281,7 @@ Game.Infobox = (function () {
       body.appendChild(e('div', { class: 'stat-row' }, [e('span', { class: 'stat-name' }, ['Power']), e('span', {}, [String(tech.power)])]));
 
       // "Effective damage" (or healing) factoring Intelligence, via the same formula battle uses,
-      // shown as a lo-hi range around the +-DAMAGE_VARIANCE roll.
+      // shown as a lo-hi range around the +-DAMAGE_VARIANCE roll for damage.
       if (character && Game.Battle && Game.Battle.techEffectivePower) {
         var effective = Game.Battle.techEffectivePower(character, tech);
         var eLo = Math.round(effective * (1 - BALANCE.DAMAGE_VARIANCE));
@@ -290,7 +290,9 @@ Game.Infobox = (function () {
           : tech.effect === 'buff' ? 'Damage Bonus'
           : 'Effective Damage';
         var note = (tech.effect !== 'heal' && tech.effect !== 'buff') ? ' (before enemy defenses)' : '';
-        body.appendChild(e('div', { class: 'stat-row' }, [e('span', { class: 'stat-name' }, [label]), e('span', {}, [eLo + '–' + eHi + note])]));
+        // Only damage rolls the +-DAMAGE_VARIANCE; a heal or a flat Damage buff is always the exact figure.
+        var amount = (tech.effect === 'heal' || tech.effect === 'buff') ? String(effective) : eLo + '–' + eHi + note;
+        body.appendChild(e('div', { class: 'stat-row' }, [e('span', { class: 'stat-name' }, [label]), e('span', {}, [amount])]));
       }
     }
     if (tech.effect === 'buff' && tech.buffDuration) {

@@ -954,7 +954,7 @@ Game.Data.techs = [
     skill: null,
     grade: null, // physical weapon tech: Armor mitigates, never Magic Armor (Feature C convention)
     weaponTech: true,
-    powerMult: 0.65, // invented: PER HIT (hits: 2); floor: a whole cast is never under the T1 anchor 1.3 (ratio gave 0.44) (docs/SPEC-MELEE-CLASS-TECHS.md §2.2: caster-band anchors T1 1.3 / T2 1.5 / T3 1.7 x shipped power ratio; was a non-weapon Int-scaled tech)
+    powerMult: 0.8, // invented: PER HIT (hits: 2); 2 x 0.8 matches a twinblade basic attack at level, was 0.65 (docs/SPEC-OPEN-BALANCE-DECISIONS.md, B10; supersedes docs/SPEC-MELEE-CLASS-TECHS.md D5)
     energyCost: 18,
     hits: 2, // invented: this tech resolves as two successive strikes (see js/core/battle.js useTech)
     effect: 'damage',
@@ -1112,7 +1112,7 @@ Game.Data.techs = [
     skill: null,
     grade: null, // physical weapon tech: Armor mitigates, never Magic Armor (Feature C convention)
     weaponTech: true,
-    powerMult: 1.3, // invented: floor at the T1 anchor (ratio 1.7 x 45/66 gave 1.16) (docs/SPEC-MELEE-CLASS-TECHS.md §2.2: caster-band anchors T1 1.3 / T2 1.5 / T3 1.7 x shipped power ratio; was a non-weapon Int-scaled tech)
+    powerMult: 1.9, // invented: Gambit T3 signature, about 1.25x a twinblade basic attack at level, was 1.3 (docs/SPEC-OPEN-BALANCE-DECISIONS.md, B10; supersedes docs/SPEC-MELEE-CLASS-TECHS.md D5)
     energyCost: 18,
     effect: 'damage',
     classOnly: true,
