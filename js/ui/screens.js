@@ -2877,6 +2877,39 @@ Game.Screens = (function () {
     } catch (e) { /* no-op under fakedom / non-DOM test harness */ }
   }
 
+  // ---------- Unreadable save (docs/SPEC-UNREADABLE-SAVES.md section 3) ----------
+
+  function loadProblem() {
+    return Game.Save && Game.Save.getLoadProblem ? Game.Save.getLoadProblem() : null;
+  }
+
+  function renderSaveProblem(root) {
+    root.innerHTML = '';
+    var problem = loadProblem();
+
+    // index.html owns the panels these open (Game.SaveActions).
+    function action(name) {
+      return function () { if (Game.SaveActions) Game.SaveActions[name](); };
+    }
+
+    var why = problem && problem.kind === 'newer'
+      ? 'This save was made by a newer version of HeroRPG than the one running here. Reload the page to get the latest version.'
+      : 'The save data in this browser is damaged, so this version of the game can’t read it.';
+
+    root.appendChild(el('div', { class: 'tcat' }, ['Your saved character could not be opened']));
+    root.appendChild(el('div', { class: 'panel' }, [
+      el('p', {}, [why]),
+      el('p', {}, ['Nothing has been deleted.']),
+      el('div', { class: 'btn-row mt8' }, [
+        el('button', { class: 'button', onclick: function () { window.location.reload(); } }, ['Reload the Page']),
+        el('button', { class: 'button', onclick: action('copySaveText') }, ['Copy Save Text']),
+        el('button', { class: 'button', onclick: action('openImport') }, ['Import Save']),
+        el('button', { class: 'button', onclick: action('startNew') }, ['Start a New Character'])
+      ]),
+      el('div', { class: 'smallfont mt8' }, ['If you start a new character, the old save is kept under "Kept Saves".'])
+    ]));
+  }
+
   // ---------- Router ----------
 
   var routes = {
@@ -2887,7 +2920,8 @@ Game.Screens = (function () {
     explore: function (root) { renderExplore(root); },
     battle: function (root) { renderBattle(root); },
     town: function (root) { renderTown(root); },
-    journal: function (root) { renderJournal(root); }
+    journal: function (root) { renderJournal(root); },
+    saveproblem: function (root) { renderSaveProblem(root); }
   };
 
   var currentScreen = 'creation';
@@ -2904,6 +2938,9 @@ Game.Screens = (function () {
     if (Game.state.battle && screenName !== 'battle') {
       screenName = 'battle';
     }
+    // SPEC-UNREADABLE-SAVES section 3: no path reaches the wizard while a save problem is pending.
+    if (screenName === 'creation' && loadProblem()) screenName = 'saveproblem';
+    else if (screenName === 'saveproblem' && !loadProblem()) screenName = 'creation';
     currentScreen = screenName;
     var root = document.getElementById('maincontent');
     routes[screenName](root);

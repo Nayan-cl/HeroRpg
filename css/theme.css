@@ -374,6 +374,8 @@ body {
 .right { text-align: right; }
 .mt4 { margin-top: 4px; }
 .mt8 { margin-top: 8px; }
+/* Button rows that wrap on a narrow screen (docs/SPEC-UNREADABLE-SAVES.md section 3). */
+.btn-row { display: flex; flex-wrap: wrap; gap: 4px; }
 .mb8 { margin-bottom: 8px; }
 
 /* ===== Phase 2: Inventory & items ===== */
