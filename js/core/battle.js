@@ -591,6 +591,12 @@ Game.Battle = (function () {
     return monster.boss ? Math.round(BALANCE.BOSS_BASIC_ATTACK_MULT * monster.damage) : monster.damage;
   }
 
+  // Sentence subject for the charge log lines. Boss names stand alone ("Eidas Ascendant", "The Majiku
+  // Warlord"); a regular monster takes "The".
+  function monsterSubject(monster) {
+    return (monster.boss ? '' : 'The ') + monster.name;
+  }
+
   function monsterAct(battle) {
 
     if (isOver(battle)) return;
@@ -621,6 +627,9 @@ Game.Battle = (function () {
     // unchanged) — its distinguishing behavior is the charge-hold reaction below, not a different
     // windup/tech roll. 'guardian' leaves windupChance/techChance at their defaults entirely (it
     // never telegraphs — its behavior is the pre-action guard check below, not a charge at all).
+    // 'relentless' (docs/SPEC-BOSS-CHARGED-ATTACKS.md §2) uses the base wind-up and tech chances,
+    // but winding up does not cost its turn: it goes on to act normally, and releases next turn at
+    // RELENTLESS_CHARGED_MULT.
     var windupChance = 0;
     var techChance = 0.5;
     if (monster.behavior === 'telegraph') {
@@ -632,6 +641,8 @@ Game.Battle = (function () {
       windupChance = BALANCE.TELEGRAPH_CHARGE_CHANCE;
       if (monster.hp / monster.hpMax < BALANCE.ENRAGE_HP_FRAC) windupChance *= BALANCE.ENRAGE_CHARGE_MULT;
     } else if (monster.behavior === 'reactive') {
+      windupChance = BALANCE.TELEGRAPH_CHARGE_CHANCE;
+    } else if (monster.behavior === 'relentless') {
       windupChance = BALANCE.TELEGRAPH_CHARGE_CHANCE;
     }
 
@@ -677,14 +688,21 @@ Game.Battle = (function () {
       chargeMult = battle.charge.mult;
       battle.charge = null;
     } else if (windupChance > 0 && rng() < windupChance) {
-      // Wind up instead of acting: no damage, no energy spent — but it still counts as the
-      // monster's turn (monsterActionsTaken already incremented above). battle.charge lives only
-      // on the battle object (never the shared monster def, never persisted) — same discipline as
-      // the Frenzied affix's monsterActionsTaken counter.
-      battle.charge = { mult: BALANCE.AFFIX_CHARGED_MULT };
-      log(battle, 'The ' + monster.name + ' rears back, gathering force!');
-      checkEnd(battle);
-      return;
+      if (monster.behavior === 'relentless') {
+        // docs/SPEC-BOSS-CHARGED-ATTACKS.md §2: announce the charge and fall through to the normal
+        // action below. `releasing` was captured above, so this turn's action is un-multiplied.
+        battle.charge = { mult: BALANCE.RELENTLESS_CHARGED_MULT };
+        log(battle, monsterSubject(monster) + ' gathers force for a charged blow, and keeps fighting!');
+      } else {
+        // Wind up instead of acting: no damage, no energy spent — but it still counts as the
+        // monster's turn (monsterActionsTaken already incremented above). battle.charge lives only
+        // on the battle object (never the shared monster def, never persisted) — same discipline as
+        // the Frenzied affix's monsterActionsTaken counter.
+        battle.charge = { mult: BALANCE.AFFIX_CHARGED_MULT };
+        log(battle, 'The ' + monster.name + ' rears back, gathering force!');
+        checkEnd(battle);
+        return;
+      }
     }
 
     // Choose action: a known monster tech (techChance inclination, computed above per archetype)
@@ -834,7 +852,7 @@ Game.Battle = (function () {
     if (blocked) {
       log(battle, 'You catch the ' + monster.name + "'s attack on your shield! You take " + dmg + ' damage.');
     } else {
-      log(battle, (releasing ? 'The ' + monster.name + ' unleashes its charged blow' : monster.name + (usedTech ? ' uses ' + usedTech.name : ' attacks')) +
+      log(battle, (releasing ? monsterSubject(monster) + ' unleashes its charged blow' : monster.name + (usedTech ? ' uses ' + usedTech.name : ' attacks')) +
         (glancing ? ' — a glancing blow —' : '') + ' for ' + dmg + ' damage.');
     }
 
@@ -974,7 +992,7 @@ Game.Battle = (function () {
     var threshold = Math.round(battle.monster.hpMax * BALANCE.INTERRUPT_THRESHOLD_HP_FRAC);
     if (isLimitBreak || dealtDamage >= threshold) {
       battle.charge = null;
-      log(battle, "The " + battle.monster.name + "'s charge collapses!");
+      log(battle, monsterSubject(battle.monster) + "'s charge collapses!");
     }
   }
 
