@@ -365,7 +365,18 @@ the usual step between class tiers, on purpose. Re-simulated on the changed code
 | Ranger with a Legendary | – | 6.6–7.1 | 100 | 92–93 | 9–20 |
 | Dragoon with a Legendary | – | 6.5–6.8 | 100 | 87–93 | 11–17 |
 
-The §8.6 limits hold (T3 ≥ 50%, T8 < 50%). Relics were not re-run with this buff.
+The §8.6 limits hold (T3 ≥ 50%, T8 < 50%).
+
+**Reach with rank V Relics, no Legendary** (300 runs per tier; all 15 pairs that leave out the Star, 150):
+
+| Line | None | Edge | Heart | Plate | Veil | Coin | Lamp | Best pair |
+|---|---|---|---|---|---|---|---|---|
+| Ranger | 6.1 | 6.4 | 6.8 | 6.8 | **6.9** | 6.6 | 6.4 | Plate + Veil 7.6 |
+| Dragoon | 5.9 | 6.4 | 6.7 | 6.6 | **6.8** | 6.5 | 6.3 | Plate + Veil 7.5 |
+
+The best single Relic adds 0.8 (Ranger) and 0.9 (Dragoon), inside the 0.5 to 1.5 of §8.6. The T8 limit is set for heroes
+without Relics, but both classes stay under it with them too: at most 13% with one Relic, 36% (Ranger) and 32% (Dragoon)
+with two. Relics together with a Legendary remain unsimulated for every class.
 
 **Below level 100** (it applies from level 60). Cheapest option, HP spent per win; 100% wins everywhere:
 
