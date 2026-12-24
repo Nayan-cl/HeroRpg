@@ -769,6 +769,150 @@ Game.Screens = (function () {
   Game.UI = Game.UI || {};
   Game.UI.formatMoney = formatMoney;
 
+  // ---------- Item lists (docs/REVIEW-2026-07-11.md UX #10, #11, #16, #17) [invented] ----------
+
+  var ITEM_CATEGORIES = [
+    ['weapon', 'Weapons'], ['armor', 'Armor'], ['consumable', 'Consumables'],
+    ['material', 'Materials'], ['other', 'Other']
+  ];
+  var ITEM_SORTS = [
+    ['recent', 'Recently added'], ['name', 'Name'], ['level', 'Level (high first)'],
+    ['weight', 'Weight (heavy first)'], ['value', 'Value (high first)']
+  ];
+  var ITEM_BAR_MIN_ROWS = 6; // shorter lists are readable without filter/sort controls
+  var itemListPrefs = {}; // list key -> { filter, sort }; this session only, never saved
+
+  function itemCategory(item) {
+    if (item.id.indexOf('quest_') === 0 || item.id.indexOf('material_') === 0) return 'material';
+    if (item.slot === 'weapon' || (item.slot === 'offhand' && item.damage !== undefined)) return 'weapon';
+    if (item.slot !== 'none') return 'armor';
+    if (item.heal || item.energyRestore || item.tentQuality || item.combatUsable) return 'consumable';
+    return 'other';
+  }
+
+  // One row per item id, in order of first appearance.
+  function stackItems(ids) {
+    var byId = {};
+    var stacks = [];
+    ids.forEach(function (id) {
+      if (byId[id]) { byId[id].count++; return; }
+      var item = Game.Inventory.getItem(id);
+      if (!item) return;
+      byId[id] = { id: id, item: item, count: 1 };
+      stacks.push(byId[id]);
+    });
+    return stacks;
+  }
+
+  function stackName(stack) {
+    return stack.item.name + (stack.count > 1 ? ' x' + stack.count : '');
+  }
+
+  function sortStacks(rows, sort) {
+    var copy = rows.slice();
+    if (sort === 'name') copy.sort(function (a, b) { return a.item.name.localeCompare(b.item.name); });
+    if (sort === 'level') copy.sort(function (a, b) { return (b.item.levelReq || 0) - (a.item.levelReq || 0); });
+    if (sort === 'weight') copy.sort(function (a, b) { return (b.item.weight || 0) - (a.item.weight || 0); });
+    if (sort === 'value') copy.sort(function (a, b) { return (b.item.value || 0) - (a.item.value || 0); });
+    return copy;
+  }
+
+  // Applies the list's remembered filter/sort and builds the control bar (null for short lists,
+  // where nothing is filtered so no row can be hidden without a control to bring it back).
+  function itemListView(key, rows, refresh, sortable) {
+    if (!itemListPrefs[key]) itemListPrefs[key] = { filter: 'all', sort: 'recent' };
+    var prefs = itemListPrefs[key];
+    if (rows.length < ITEM_BAR_MIN_ROWS) return { bar: null, rows: rows, filter: 'all', label: '' };
+
+    var counts = {};
+    var total = 0;
+    rows.forEach(function (r) {
+      var cat = itemCategory(r.item);
+      counts[cat] = (counts[cat] || 0) + r.count;
+      total += r.count;
+    });
+    if (prefs.filter !== 'all' && !counts[prefs.filter]) prefs.filter = 'all';
+
+    var bar = el('div', { class: 'itemlist-bar' });
+    var label = '';
+    [['all', 'All']].concat(ITEM_CATEGORIES).forEach(function (cat) {
+      var n = cat[0] === 'all' ? total : counts[cat[0]];
+      if (!n) return;
+      if (cat[0] !== 'all' && prefs.filter === cat[0]) label = cat[1];
+      bar.appendChild(el('span', {
+        class: 'infobox-tab' + (prefs.filter === cat[0] ? ' active' : ''),
+        onclick: function () { prefs.filter = cat[0]; refresh(); }
+      }, [cat[1] + ' (' + n + ')']));
+    });
+
+    if (sortable) {
+      var select = el('select', {
+        class: 'itemlist-sort',
+        'aria-label': 'Sort by',
+        onchange: function (ev) { prefs.sort = ev.target.value; refresh(); }
+      });
+      ITEM_SORTS.forEach(function (opt) {
+        select.appendChild(el('option', {
+          value: opt[0], selected: prefs.sort === opt[0] ? 'selected' : null
+        }, [opt[1]]));
+      });
+      bar.appendChild(select);
+    }
+
+    var shown = rows.filter(function (r) {
+      return prefs.filter === 'all' || itemCategory(r.item) === prefs.filter;
+    });
+    return {
+      bar: bar, filter: prefs.filter, label: label,
+      rows: sortable ? sortStacks(shown, prefs.sort) : shown
+    };
+  }
+
+  function itemButton(label, onclick, attrs) {
+    var a = { class: 'button', onclick: onclick };
+    for (var k in attrs) {
+      if (Object.prototype.hasOwnProperty.call(attrs, k)) a[k] = attrs[k];
+    }
+    return el('button', a, [label]);
+  }
+
+  // Icon, name xN, small detail, then the buttons (which wrap below on a narrow screen).
+  function itemRow(stack, idx, nameClass, meta, actions) {
+    return el('div', { class: 'stat-row item-row alt' + (idx % 2) }, [
+      Game.UI.icon(stack.item.id, 32),
+      el('span', { class: 'item-name' + (nameClass ? ' ' + nameClass : '') }, [stackName(stack)]),
+      meta ? el('span', { class: 'tinyfont' }, [meta]) : null,
+      el('span', { class: 'item-actions' }, actions)
+    ]);
+  }
+
+  // Shop/Exchange lists: category sub-headers while showing All, stock order inside each.
+  function appendGrouped(container, view, buildRow) {
+    var idx = 0;
+    if (view.filter !== 'all') {
+      view.rows.forEach(function (r) { container.appendChild(buildRow(r, idx++)); });
+      return;
+    }
+    ITEM_CATEGORIES.forEach(function (cat) {
+      var members = view.rows.filter(function (r) { return itemCategory(r.item) === cat[0]; });
+      if (!members.length) return;
+      container.appendChild(el('div', { class: 'itemlist-group' }, [cat[1]]));
+      members.forEach(function (r) { container.appendChild(buildRow(r, idx++)); });
+    });
+  }
+
+  // Discard one unit, with the same confirm rule everywhere it is offered.
+  function confirmDiscardOne(c, itemId) {
+    var item = Game.Inventory.getItem(itemId);
+    // v1.6 P3 EI-3b: one-click discard for a quest_ material nothing can still need — see
+    // isSpentQuestMaterial above. Everything else keeps the confirm.
+    if (!isSpentQuestMaterial(c, itemId) &&
+        !window.confirm('Discard ' + (item ? item.name : itemId) + ' forever?')) return false;
+    Game.Inventory.discard(c, itemId);
+    Game.persist();
+    return true;
+  }
+
   // ---------- Inventory screen (DESIGN.md §6, §8; New_Player_Guide.md "The Inventory Screen") ----------
 
   var SLOT_LABELS = {
@@ -818,7 +962,7 @@ Game.Screens = (function () {
           class: 'button',
           onclick: function () {
             var result = Game.Inventory.unequip(c, slot);
-            if (!result.ok) { alert(result.message); return; }
+            if (!result.ok) { notify(result.message); return; }
             Game.persist();
             refreshInventoryScreen();
           }
@@ -833,9 +977,9 @@ Game.Screens = (function () {
         var dropped = Game.Inventory.getItem(droppedId);
         // Fix #8: dropping an item on the wrong equipment slot used to fail silently. Give the
         // same kind of feedback the Auto-Equip box already gives on a failed drop.
-        if (!dropped || dropped.slot !== slot) { alert("That item doesn't fit that slot."); return; }
+        if (!dropped || dropped.slot !== slot) { notify("That item doesn't fit that slot."); return; }
         var result = Game.Inventory.equip(c, droppedId);
-        if (!result.ok) { alert('Cannot equip: ' + result.failures.join('; ')); return; }
+        if (!result.ok) { notify('Cannot equip: ' + result.failures.join('; ')); return; }
         Game.persist();
         refreshInventoryScreen();
       });
@@ -855,9 +999,9 @@ Game.Screens = (function () {
     var autoEquipBox = el('div', { class: 'dropbox' }, [el('b', {}, ['Auto-Equip'])]);
     Game.DragDrop.makeDropTarget(autoEquipBox, function (droppedId) {
       var item = Game.Inventory.getItem(droppedId);
-      if (!item || item.slot === 'none') { alert('This item cannot be equipped.'); return; }
+      if (!item || item.slot === 'none') { notify('This item cannot be equipped.'); return; }
       var result = Game.Inventory.equip(c, droppedId);
-      if (!result.ok) { alert('Cannot equip: ' + result.failures.join('; ')); return; }
+      if (!result.ok) { notify('Cannot equip: ' + result.failures.join('; ')); return; }
       Game.persist();
       refreshInventoryScreen();
     });
@@ -867,9 +1011,9 @@ Game.Screens = (function () {
       var slot = null;
       Game.Inventory.EQUIP_SLOTS.forEach(function (s) { if (c.equipment[s] === droppedId) slot = s; });
       // Fix #8: dropping a non-equipped item on the Unequip box used to fail silently.
-      if (!slot) { alert('That item is not currently equipped.'); return; }
+      if (!slot) { notify('That item is not currently equipped.'); return; }
       var result = Game.Inventory.unequip(c, slot);
-      if (!result.ok) { alert(result.message); return; }
+      if (!result.ok) { notify(result.message); return; }
       Game.persist();
       refreshInventoryScreen();
     });
@@ -877,14 +1021,7 @@ Game.Screens = (function () {
     var discardBox = el('div', { class: 'dropbox' }, [el('b', {}, ['Discard'])]);
     Game.DragDrop.makeDropTarget(discardBox, function (droppedId) {
       if (c.inventory.indexOf(droppedId) === -1) return; // only unequipped items
-      var item = Game.Inventory.getItem(droppedId);
-      // v1.6 P3 EI-3b: one-click discard for a quest_ material nothing can still need — see
-      // isSpentQuestMaterial above. Everything else keeps the confirm, unchanged.
-      if (!isSpentQuestMaterial(c, droppedId) &&
-          !window.confirm('Discard ' + (item ? item.name : droppedId) + ' forever?')) return;
-      Game.Inventory.discard(c, droppedId);
-      Game.persist();
-      refreshInventoryScreen();
+      if (confirmDiscardOne(c, droppedId)) refreshInventoryScreen();
     });
 
     dropBoxWrap.appendChild(autoEquipBox);
@@ -899,47 +1036,42 @@ Game.Screens = (function () {
     if (c.inventory.length === 0) {
       listPanel.appendChild(el('div', { class: 'smallfont' }, ['Your backpack is empty.']));
     } else {
-      c.inventory.forEach(function (itemId, idx) {
-        var item = Game.Inventory.getItem(itemId);
-        if (!item) return;
+      var view = itemListView('backpack', stackItems(c.inventory), refreshInventoryScreen, true);
+      if (view.bar) listPanel.appendChild(view.bar);
+      view.rows.forEach(function (stack, idx) {
+        var itemId = stack.id;
+        var item = stack.item;
         var usable = Game.Inventory.canUse(c, item);
-
-        var row = el('div', {
-          class: 'stat-row alt' + (idx % 2),
-          ondblclick: function () { Game.Infobox.open(item, c); }
-        });
-        row.appendChild(Game.UI.icon(item.id, 32));
-        row.appendChild(el('span', { class: 'stat-name' + (usable.ok ? '' : ' req-bad') }, [item.name]));
-        row.appendChild(el('span', { class: 'tinyfont' }, ['(' + (item.skill || item.tags.join(',') || 'misc') + ', wt ' + item.weight + ')']));
+        var actions = [];
 
         if (item.slot !== 'none') {
-          row.appendChild(el('button', {
-            class: 'button',
-            onclick: function () {
-              var result = Game.Inventory.equip(c, itemId);
-              if (!result.ok) { alert('Cannot equip: ' + result.failures.join('; ')); return; }
-              Game.persist();
-              refreshInventoryScreen();
-            }
-          }, ['Equip']));
-        }
-
-        row.appendChild(el('button', {
-          class: 'button',
-          onclick: function () {
-            // v1.6 P3 EI-3b: one-click discard for a quest_ material nothing can still need.
-            if (!isSpentQuestMaterial(c, itemId) &&
-                !window.confirm('Discard ' + item.name + ' forever?')) return;
-            Game.Inventory.discard(c, itemId);
+          actions.push(itemButton('Equip', function () {
+            var result = Game.Inventory.equip(c, itemId);
+            if (!result.ok) { notify('Cannot equip: ' + result.failures.join('; ')); return; }
             Game.persist();
             refreshInventoryScreen();
-          }
-        }, ['Discard']));
+          }));
+        }
 
-        row.appendChild(el('button', {
-          class: 'button',
-          onclick: function () { Game.Infobox.open(item, c); }
-        }, ['Info']));
+        actions.push(itemButton('Discard', function () {
+          if (confirmDiscardOne(c, itemId)) refreshInventoryScreen();
+        }));
+
+        if (stack.count > 1) {
+          actions.push(itemButton('Discard all', function () {
+            if (!window.confirm('Discard all ' + stack.count + ' x ' + item.name + ' forever?')) return;
+            for (var n = 0; n < stack.count; n++) Game.Inventory.discard(c, itemId);
+            Game.persist();
+            refreshInventoryScreen();
+          }));
+        }
+
+        actions.push(itemButton('Info', function () { Game.Infobox.open(item, c); }));
+
+        var row = itemRow(stack, idx, usable.ok ? '' : 'req-bad',
+          '(' + (item.skill || item.tags.join(',') || 'misc') + ', wt ' + item.weight +
+          (stack.count > 1 ? ' each' : '') + ')', actions);
+        row.addEventListener('dblclick', function () { Game.Infobox.open(item, c); });
 
         Game.DragDrop.makeDraggable(row, itemId);
         listPanel.appendChild(row);
@@ -1548,66 +1680,91 @@ Game.Screens = (function () {
   }
 
   // ---- Shop sub-panel: buy list w/ prices + sellable inventory w/ sale prices ----
+
+  // One Buy row for the Shop and the AA Exchange. `shortfall` is visible text because touch
+  // screens have no tooltip to explain a disabled button (UX #16).
+  function buyRow(c, item, idx, price, shortfall, onBuy) {
+    var usable = Game.Inventory.canUse(c, item);
+    var lowLevel = item.levelReq && c.level < item.levelReq;
+    var actions = [
+      el('span', { class: 'tinyfont' }, [price]),
+      shortfall ? el('span', { class: 'tinyfont req-bad' }, [shortfall]) : null,
+      itemButton('Buy', onBuy, { disabled: shortfall ? 'disabled' : null, title: shortfall || null }),
+      itemButton('Info', function () { Game.Infobox.open(item, c); })
+    ];
+    var row = itemRow({ item: item, count: 1 }, idx, usable.ok ? '' : 'req-bad', null, actions);
+    if (item.levelReq) {
+      row.children[1].appendChild(el('span', {
+        class: 'tinyfont item-level' + (lowLevel ? ' req-bad' : '')
+      }, [' Lv ' + item.levelReq]));
+    }
+    return row;
+  }
+
   function renderShopPanel(body, c, area, shopFacility) {
     body.appendChild(el('div', { class: 'tcat2' }, ['Buy']));
-    var stock = shopFacility.stock || [];
-    stock.forEach(function (itemId, idx) {
+    var stock = [];
+    (shopFacility.stock || []).forEach(function (itemId) {
       var item = Game.Inventory.getItem(itemId);
-      if (!item) return;
-      var afford = Game.Character.goldTotalAsGold(c) >= item.value;
-      var row = el('div', { class: 'stat-row alt' + (idx % 2) }, [
-        Game.UI.icon(item.id, 32),
-        el('span', { class: 'stat-name', style: 'width:170px; flex:0 0 170px;' }, [item.name]),
-        el('span', { class: 'tinyfont' }, [item.value + 'g']),
-        el('button', {
-          class: 'button',
-          disabled: afford ? null : 'disabled',
-          onclick: function () {
-            var res = Game.World.buy(itemId);
-            if (!res.ok) alert(res.message);
-            refreshTownScreen();
-          }
-        }, ['Buy']),
-        el('button', { class: 'button', onclick: function () { Game.Infobox.open(item, c); } }, ['Info'])
-      ]);
-      body.appendChild(row);
+      if (item) stock.push({ id: itemId, item: item, count: 1 });
+    });
+    var buyView = itemListView('buy', stock, refreshTownScreen, false);
+    if (buyView.bar) body.appendChild(buyView.bar);
+    appendGrouped(body, buyView, function (entry, idx) {
+      var item = entry.item;
+      var missing = item.value - Game.Character.goldTotalAsGold(c);
+      return buyRow(c, item, idx, item.value + 'g', missing > 0 ? 'Need ' + missing + 'g more' : '', function () {
+        var res = Game.World.buy(entry.id);
+        if (!res.ok) notify(res.message);
+        refreshTownScreen();
+      });
     });
 
     body.appendChild(el('div', { class: 'tcat2 mt8' }, ['Sell (your inventory)']));
     if (!c.inventory.length) {
       body.appendChild(el('div', { class: 'smallfont mt4' }, ['Nothing to sell.']));
-    } else {
-      c.inventory.forEach(function (itemId, idx) {
-        var item = Game.Inventory.getItem(itemId);
-        if (!item) return;
-        var row = el('div', { class: 'stat-row alt' + (idx % 2) }, [
-          Game.UI.icon(item.id, 32),
-          el('span', { class: 'stat-name', style: 'width:170px; flex:0 0 170px;' }, [item.name]),
-          el('span', { class: 'tinyfont' }, [Game.World.sellValue(item) + 'g']),
-          el('button', {
-            class: 'button',
-            onclick: function () {
-              // Fix #5: js/core/world.js sell() will happily sell 'unique' (monster-drop-only,
-              // never restockable) or 'quest_'-prefixed items with no warning. Confirm those two
-              // cases only; ordinary items keep the existing 1-click sell. Wording mirrors the
-              // Discard confirm above ("Discard X forever?").
-              // v1.6 P3 EI-3b: a quest_ material nothing can still need (isSpentQuestMaterial,
-              // EI-3a) is exempted from the confirm too — it's pure zero-utility junk at that
-              // point, the exact per-item nag the feedback called out. A quest_ item some quest
-              // is STILL actively collecting keeps the confirm (selling it away mid-collection
-              // would cost real progress).
-              var isIrreplaceable = (item.tags && item.tags.indexOf('unique') !== -1) ||
-                (itemId.indexOf('quest_') === 0 && !isSpentQuestMaterial(c, itemId));
-              if (isIrreplaceable && !window.confirm('Sell ' + item.name + ' forever? This item cannot be bought back.')) return;
-              var res = Game.World.sell(itemId);
-              if (!res.ok) alert(res.message);
-              refreshTownScreen();
-            }
-          }, ['Sell'])
-        ]);
-        body.appendChild(row);
-      });
+      return;
     }
+    var sellView = itemListView('sell', stackItems(c.inventory), refreshTownScreen, true);
+    if (sellView.bar) body.appendChild(sellView.bar);
+    sellView.rows.forEach(function (stack, idx) {
+      var itemId = stack.id;
+      var item = stack.item;
+      var price = Game.World.sellValue(item);
+      // Fix #5: js/core/world.js sell() will happily sell 'unique' (monster-drop-only, never
+      // restockable) or 'quest_'-prefixed items with no warning. Confirm those two cases only;
+      // ordinary items keep the 1-click sell. A quest_ material nothing can still need
+      // (isSpentQuestMaterial) is junk and exempt (v1.6 P3 EI-3b).
+      var isIrreplaceable = (item.tags && item.tags.indexOf('unique') !== -1) ||
+        (itemId.indexOf('quest_') === 0 && !isSpentQuestMaterial(c, itemId));
+      var actions = [
+        el('span', { class: 'tinyfont' }, [price + 'g' + (stack.count > 1 ? ' each' : '')]),
+        itemButton('Sell', function () {
+          if (isIrreplaceable && !window.confirm('Sell ' + item.name + ' forever? This item cannot be bought back.')) return;
+          var res = Game.World.sell(itemId);
+          if (!res.ok) notify(res.message);
+          refreshTownScreen();
+        })
+      ];
+      if (stack.count > 1) {
+        var total = price * stack.count;
+        actions.push(itemButton('Sell all (' + total + 'g)', function () {
+          var question = 'Sell all ' + stack.count + ' x ' + item.name + ' for ' + total + ' gold?' +
+            (isIrreplaceable ? ' They cannot be bought back.' : '');
+          if (!window.confirm(question)) return;
+          var sold = 0;
+          var res = { ok: true };
+          while (sold < stack.count) {
+            res = Game.World.sell(itemId);
+            if (!res.ok) break;
+            sold++;
+          }
+          notify(res.ok ? 'Sold ' + sold + ' x ' + item.name + ' for ' + (price * sold) + ' gold.' : res.message);
+          refreshTownScreen();
+        }));
+      }
+      body.appendChild(itemRow(stack, idx, '', null, actions));
+    });
   }
 
   // ---- AA Exchange sub-panel (v1.4 P2, G1): buy list priced in Advantage Points instead of
@@ -1618,27 +1775,20 @@ Game.Screens = (function () {
   function renderExchangePanel(body, c, area, exchangeFacility) {
     body.appendChild(el('div', { class: 'tcat2' }, ['Buy with Advantage Points']));
     body.appendChild(el('div', { class: 'smallfont mt4 mb4' }, ['You have ' + (c.ap || 0) + ' Advantage Points.']));
-    var stock = exchangeFacility.stock || [];
-    stock.forEach(function (entry, idx) {
+    var stock = [];
+    (exchangeFacility.stock || []).forEach(function (entry) {
       var item = Game.Inventory.getItem(entry.itemId);
-      if (!item) return;
-      var afford = (c.ap || 0) >= entry.costAp;
-      var row = el('div', { class: 'stat-row alt' + (idx % 2) }, [
-        Game.UI.icon(item.id, 32),
-        el('span', { class: 'stat-name', style: 'width:170px; flex:0 0 170px;' }, [item.name]),
-        el('span', { class: 'tinyfont' }, [entry.costAp + ' AP']),
-        el('button', {
-          class: 'button',
-          disabled: afford ? null : 'disabled',
-          onclick: function () {
-            var res = Game.World.buyAp(entry.itemId);
-            if (!res.ok) alert(res.message);
-            refreshTownScreen();
-          }
-        }, ['Buy']),
-        el('button', { class: 'button', onclick: function () { Game.Infobox.open(item, c); } }, ['Info'])
-      ]);
-      body.appendChild(row);
+      if (item) stock.push({ id: entry.itemId, item: item, count: 1, costAp: entry.costAp });
+    });
+    var view = itemListView('exchange', stock, refreshTownScreen, false);
+    if (view.bar) body.appendChild(view.bar);
+    appendGrouped(body, view, function (entry, idx) {
+      var missing = entry.costAp - (c.ap || 0);
+      return buyRow(c, entry.item, idx, entry.costAp + ' AP', missing > 0 ? 'Need ' + missing + ' AP more' : '', function () {
+        var res = Game.World.buyAp(entry.id);
+        if (!res.ok) notify(res.message);
+        refreshTownScreen();
+      });
     });
   }
 
@@ -1735,9 +1885,9 @@ Game.Screens = (function () {
         class: 'button',
         onclick: function () {
           var amt = parseInt(townVaultGoldAmount, 10);
-          if (!amt || amt <= 0) { alert('Enter a positive amount.'); return; }
+          if (!amt || amt <= 0) { notify('Enter a positive amount.'); return; }
           var res = Game.World.depositGold(amt);
-          if (!res.ok) alert(res.message);
+          if (!res.ok) notify(res.message);
           refreshTownScreen();
         }
       }, ['Deposit']),
@@ -1745,12 +1895,26 @@ Game.Screens = (function () {
         class: 'button',
         onclick: function () {
           var amt = parseInt(townVaultGoldAmount, 10);
-          if (!amt || amt <= 0) { alert('Enter a positive amount.'); return; }
+          if (!amt || amt <= 0) { notify('Enter a positive amount.'); return; }
           var res = Game.World.withdrawGold(amt);
-          if (!res.ok) alert(res.message);
+          if (!res.ok) notify(res.message);
           refreshTownScreen();
         }
-      }, ['Withdraw'])
+      }, ['Withdraw']),
+      itemButton('Deposit all gold', function () {
+        var all = Game.Character.goldTotalAsGold(c);
+        if (all <= 0) { notify('You have no gold to deposit.'); return; }
+        var res = Game.World.depositGold(all);
+        notify(res.message);
+        refreshTownScreen();
+      }),
+      itemButton('Withdraw all gold', function () {
+        var all = c.vault.platinum * BALANCE.GOLD_PER_PLATINUM + c.vault.gold;
+        if (all <= 0) { notify('There is no gold in your Vault.'); return; }
+        var res = Game.World.withdrawGold(all);
+        notify(res.message);
+        refreshTownScreen();
+      })
     ]);
     body.appendChild(goldRow);
 
@@ -1758,21 +1922,8 @@ Game.Screens = (function () {
     if (!c.inventory.length) {
       body.appendChild(el('div', { class: 'smallfont mt4' }, ['Nothing to deposit.']));
     } else {
-      c.inventory.forEach(function (itemId, idx) {
-        var item = Game.Inventory.getItem(itemId);
-        if (!item) return;
-        body.appendChild(el('div', { class: 'stat-row alt' + (idx % 2) }, [
-          Game.UI.icon(item.id, 32),
-          el('span', { class: 'stat-name' }, [item.name]),
-          el('button', {
-            class: 'button',
-            onclick: function () {
-              var res = Game.World.depositItem(itemId);
-              if (!res.ok) alert(res.message);
-              refreshTownScreen();
-            }
-          }, ['Deposit'])
-        ]));
+      appendVaultList(body, 'vaultIn', c.inventory, 'Deposit', Game.World.depositItem, function (moved) {
+        return 'Deposited ' + countItems(moved) + ' into the Vault.';
       });
     }
 
@@ -1780,23 +1931,58 @@ Game.Screens = (function () {
     if (!c.vault.items.length) {
       body.appendChild(el('div', { class: 'smallfont mt4' }, ['Your Vault is empty.']));
     } else {
-      c.vault.items.forEach(function (itemId, idx) {
-        var item = Game.Inventory.getItem(itemId);
-        if (!item) return;
-        body.appendChild(el('div', { class: 'stat-row alt' + (idx % 2) }, [
-          Game.UI.icon(item.id, 32),
-          el('span', { class: 'stat-name' }, [item.name]),
-          el('button', {
-            class: 'button',
-            onclick: function () {
-              var res = Game.World.withdrawItem(itemId);
-              if (!res.ok) alert(res.message);
-              refreshTownScreen();
-            }
-          }, ['Withdraw'])
-        ]));
+      appendVaultList(body, 'vaultOut', c.vault.items, 'Withdraw', Game.World.withdrawItem, function (moved, left) {
+        return 'Withdrew ' + countItems(moved) + '.' +
+          (left ? ' ' + countItems(left) + ' left in the Vault: too heavy to carry.' : '');
       });
     }
+  }
+
+  function countItems(n) {
+    return n + (n === 1 ? ' item' : ' items');
+  }
+
+  // One vault direction: a stack row per item plus a "<verb> all" for what the filter shows.
+  function appendVaultList(body, key, ids, verb, move, summary) {
+    var view = itemListView(key, stackItems(ids), refreshTownScreen, true);
+    if (view.bar) body.appendChild(view.bar);
+
+    // Keeps going past an item that does not fit, so lighter ones still come across; one
+    // summary message instead of one per item.
+    function moveMany(stacks) {
+      var moved = 0;
+      var left = 0;
+      var failure = '';
+      stacks.forEach(function (stack) {
+        for (var n = 0; n < stack.count; n++) {
+          var res = move(stack.id);
+          if (res.ok) moved++;
+          else { left++; failure = res.message; }
+        }
+      });
+      // Nothing moved and only one item tried: the plain reason says more than "0 items".
+      notify(!moved && left === 1 ? failure : summary(moved, left));
+      refreshTownScreen();
+    }
+
+    var allLabel = verb + ' all' + (view.label ? ' ' + view.label : '');
+    body.appendChild(el('div', { class: 'mt4 mb4' }, [
+      itemButton(allLabel, function () { moveMany(view.rows); })
+    ]));
+
+    view.rows.forEach(function (stack, idx) {
+      var actions = [itemButton(verb, function () {
+        var res = move(stack.id);
+        if (!res.ok) notify(res.message);
+        refreshTownScreen();
+      })];
+      if (stack.count > 1) {
+        actions.push(itemButton('All', function () { moveMany([stack]); },
+          { title: verb + ' all ' + stack.count }));
+      }
+      body.appendChild(itemRow(stack, idx, '',
+        'wt ' + stack.item.weight + (stack.count > 1 ? ' each' : ''), actions));
+    });
   }
 
   // ---- Academy sub-panel: TP readout, learnable techs (met/unmet/learned) ----

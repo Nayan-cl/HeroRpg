@@ -437,6 +437,37 @@ body {
   opacity: 0.5;
 }
 
+/* Item lists: stacked rows that wrap on a phone, filter/sort bar (REVIEW-2026-07-11.md UX #10,
+   #11) [invented] */
+.item-row { flex-wrap: wrap; }
+.item-row .item-name { flex: 1 1 110px; font-weight: bold; }
+.item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+.itemlist-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  background: #3c4a56;
+  border: 1px solid #313131;
+  margin: 4px 0;
+}
+.itemlist-sort { margin: 2px 4px 2px auto; }
+.itemlist-group {
+  font-weight: bold;
+  border-bottom: 1px solid #313131;
+  padding: 6px 0 2px;
+}
+@media (pointer: coarse) {
+  .itemlist-bar .infobox-tab { padding: 10px; }
+  .itemlist-sort { min-height: 38px; }
+}
+
 .infobox-overlay {
   position: fixed;
   top: 0; left: 0; right: 0; bottom: 0;
