@@ -505,7 +505,7 @@
     exportBtn.textContent = 'Export Save';
     exportBtn.style.marginRight = '4px';
     exportBtn.addEventListener('click', function () {
-      if (!Game.state.character) { notify('No character to export.'); return; }
+      if (!Game.state.character) { alert('No character to export.'); return; }
       Game.Infobox.openPanel('Export Save', buildExportBody);
     });
 
