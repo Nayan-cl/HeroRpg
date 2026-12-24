@@ -1,7 +1,7 @@
 # SPEC — Charged attacks for the script-only bosses (`relentless`)
 
 **Status:** APPROVED by the user 2026-12-24 (×1.5), implemented on its own branch on top of
-`v1.11-hero-tree` (v1.15.0). Not released. Authored 2026-12-24.
+`v1.11-hero-tree` (v1.15.0). In v1.16.0, not deployed. Authored 2026-12-24.
 
 **Relationship to authority:** [archived intent] `reference/site/homepage_2006.md` (Hero 6.5 plan: "Strategic
 boss battles", "Intelligent reactions based on hero actions"); specifics [invented]. Closes the boss pass deferred

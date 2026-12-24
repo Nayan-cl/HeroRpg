@@ -1,0 +1,50 @@
+name: Publish to GitHub Pages
+
+# Started by hand only (Actions > Publish to GitHub Pages > Run workflow), so merging to main never
+# puts anything online. Pages must be on first: Settings > Pages > Source: GitHub Actions.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Never two publishes at once; one that is already running finishes.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Run all test suites
+        run: |
+          for suite in tests/test_*.js; do
+            node "$suite" || { echo "::error::Failed suite: $suite"; exit 1; }
+          done
+
+      # The same files as tools/deploy.sh, minus .htaccess (Pages has no Apache). A new root-level
+      # page must be added in both places.
+      - name: Collect the game files
+        run: |
+          mkdir _site
+          cp -r index.html changelog.html wiki.html js css assets _site/
+
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      - uses: actions/deploy-pages@v5
+        id: deployment

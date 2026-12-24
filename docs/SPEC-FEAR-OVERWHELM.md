@@ -1,7 +1,7 @@
 # SPEC — Fear overwhelms (fights 5+ levels up) and Radiant Smite for melee
 
 **Status:** APPROVED and implemented on its own branch on top of `v1.11-hero-tree` (v1.15.0). D1 and D2
-approved by the user 2026-12-24. Not released. Authored 2026-12-24.
+approved by the user 2026-12-24. In v1.16.0, not deployed. Authored 2026-12-24.
 
 **Relationship to authority:** §1 adds one `[invented]` rule next to the archived Fear rule
 (`reference/manual/Fear.md`, 10% of stats per level, unchanged) and continues the `[invented]` 5-level

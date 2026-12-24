@@ -20,8 +20,7 @@ merged over them on 2026-07-25) — see "Recently completed" below; item 4 (lega
 was fixed by PR #4 (v1.11); items 1–3 and PR #2's open notes are closed in v1.15.0
 (`docs/REVIEW-2026-10-29-V19-QUEUE.md`).
 **On `main` of `Nayan-cl/HeroRpg`, not deployed (2026-12-24):** v1.14.0 "Every Rank Counts", v1.15.0 "The Severed
-Bond" (save 12), and that repository's PRs 1–7, which have no version number or Version Log entry yet. See "On main,
-not deployed" below. New work branches off that `main`.
+Bond" and v1.16.0 "Fair Warning" (that repository's PRs 1–7), all save 12. See "On main, not deployed" below. New work branches off that `main`.
 
 ## Cardinal rules
 
@@ -173,6 +172,12 @@ on a real origin `localStorage` works natively (no bundling needed). Deploy with
 passes creds via a temp curl config (never on the command line). It uploads only the static site —
 NOT `reference/`, `docs/`, `tests/`, `tools/`, or `.env`. Re-run it after any release to push HEAD.
 
+**GitHub Pages (`Nayan-cl/HeroRpg`, user-directed 2026-12-24).** `.github/workflows/pages.yml` publishes the same
+static files from `main` to `https://nayan-cl.github.io/HeroRpg/`. It runs only when started by hand (Actions >
+Publish to GitHub Pages > Run workflow), after Pages is switched on (Settings > Pages > Source: GitHub Actions).
+Starting it is user-gated like any deploy. Saves live per web address, so a hero from the Strato site moves with
+Export and Import. A new root-level page goes in both `tools/deploy.sh` and this workflow.
+
 **claude.ai Artifact publishing is ON HOLD.** The previously-used URL
 (`1c21f461-a113-44e3-a681-ff938a8ffc4a`, favicon ⚔️) is owned by a different org and cannot be
 updated from the fizor account — do not attempt to publish there.
@@ -187,13 +192,13 @@ re-enable it. If the artifact goes stale, check `git config core.hooksPath` firs
 this clone until 2026-10-28, which is why the hook "didn't fire" on the v1.9 merges. Never
 build/ship from a tree with red suites.
 
-## On main, not deployed (2026-12-24) — v1.14.0, v1.15.0 and PRs 1–7
+## On main, not deployed (2026-12-24) — v1.14.0, v1.15.0 and v1.16.0
 
 Merged into `main` of `Nayan-cl/HeroRpg`, where development continues. Upstream PR #5 on `ArtifactForge-fz/HeroRpg`
 still holds only v1.14.0 + v1.15.0, from branch `v1.11-hero-tree`: don't push to that branch, or that PR changes.
 
-**After v1.15.0** (PRs on `Nayan-cl/HeroRpg`). The release that includes them needs a version bump, Version Log
-lines (suggestions in the PRs) and new `?v=` cache-busters; the game still shows v1.15.0. No save change.
+**v1.16.0 "Fair Warning"** (PRs on `Nayan-cl/HeroRpg`). Version Log entry, README status and every `?v=`
+cache-buster are at v1.16.0. No save change (stays 12).
 - PR 1: test workflow, `tests/strict_assert.js`. PR 2: Spellweave text, Oruk quest from L6, Ashwood Spear 5 damage.
 - PR 3: a save the game can't open is kept, never overwritten (`docs/SPEC-UNREADABLE-SAVES.md`).
 - PR 4: item lists, character creation help, loot at full pack, in-game messages, keyboard play, text defects.
@@ -222,7 +227,7 @@ lines (suggestions in the PRs) and new `?v=` cache-busters; the game still shows
 
 Save
 version stays 12 (no migration; Legendary twins reach old saves via `save.js` `grantAbilityTechs()`).
-Changelog entries (v1.15.0 and v1.14.0), README status and every `?v=` cache-buster are at v1.15.0. **Not deployed.**
+**Not deployed.**
 The boss grid now models the prepared hero's full kit; each spec below was gated by it at 300 trials.
 - **Boss sims:** class techs + the Conjurer companion (`docs/SPEC-BOSS-SIM-TECHS.md`); the full kit —
   Academy chains, a shard-budget shrine package, Defend, whole-fight tool choice that also scores no
