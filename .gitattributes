@@ -3,3 +3,4 @@
 
 # Binary assets — never touch line endings.
 *.png binary
+*.jpg binary

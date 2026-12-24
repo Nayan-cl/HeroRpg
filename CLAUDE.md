@@ -45,7 +45,8 @@ Bond" and v1.16.0 "Fair Warning" (that repository's PRs 1–7), all save 12, and
    prompt — scope additions sent mid-flight via messages arrive looking like prompt injection
    and get (correctly) refused. Review every delivery: run suites yourself, read the risky
    modules, sim-check balance claims. Never eyeball a balance number — sim it.
-5. **All test suites must pass before any work is called done** (23 —
+5. **All test suites must pass before any work is called done** (24 —
+   `test_battle_scene.js` joined with the drawn battle scene;
    `test_arena.js`, `test_relics.js` and `test_ui_arena.js` joined in v1.17,
    `test_save_safety.js` and `test_ui_items.js` / `test_ui_build.js` / `test_ui_input.js` joined after v1.15.0, `test_academy.js` joined in v1.13, `test_secondary_stats.js` in v1.10, `test_companion.js` in
    v1.9, `test_v18_engine.js` and `test_reachability.js` in v1.8, `test_wiki.js` in v1.7):
@@ -58,6 +59,9 @@ Bond" and v1.16.0 "Fair Warning" (that repository's PRs 1–7), all save 12, and
 - `js/core/*` are **pure state machines, no DOM** (battle.js, world.js, quests.js, classes.js,
   inventory.js, character.js, save.js). `js/ui/*` renders from `Game.state` via the `el()`
   helper in screens.js.
+- **Battle scenes** (`docs/SPEC-BATTLE-SCENE.md`): data in `js/data/battlescenes.js`, art in
+  `assets/scenes/`, `Game.UI.sceneSrc(file)` is the only path builder (the bundler patches that line),
+  and the scene only reads the battle (no rng, no writes).
 - **Single RNG stub surface**: `Game.Battle._rng` (default `Math.random`). world.js's `rng()`
   delegates to it. All randomness routes through it so tests can stub deterministically. Never
   add a second `_rng`.
@@ -120,7 +124,7 @@ Bond" and v1.16.0 "Fair Warning" (that repository's PRs 1–7), all save 12, and
 
 ## Testing
 
-`tests/` (fakedom.js + 23 suites) is the source of truth; every suite (and
+`tests/` (fakedom.js + 24 suites) is the source of truth; every suite (and
 `tools/build_artifact.js`) resolves the repo from `__dirname`, so they run in place on any checkout
 and from any working directory — never hard-code an absolute path (they used to hard-code
 `D:/Claude - collection folder/HeroRPG`, fixed 2026-10-28). When a change breaks a hardcoded expectation (monster counts,
