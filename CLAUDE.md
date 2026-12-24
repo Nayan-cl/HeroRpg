@@ -125,7 +125,12 @@ and from any working directory — never hard-code an absolute path (they used t
 `D:/Claude - collection folder/HeroRPG`, fixed 2026-10-28). When a change breaks a hardcoded expectation (monster counts,
 save version), update the stale constant — never weaken a behavioral assertion. New mechanics
 need stubbed-RNG tests. fakedom quirk: dynamically created elements lack `.style` unless the
-harness wraps createElement (see tools/build_artifact.js smoke-test pattern).
+harness wraps createElement (see tools/build_artifact.js smoke-test pattern). Node's
+`console.assert` never fails a process, so a suite that uses it must `require('./strict_assert.js')`.
+
+`.github/workflows/tests.yml` runs every `tests/test_*.js` plus the single-file build on each pull
+request and on pushes to `main` and `v*` branches. It does not replace running the suites before a
+commit.
 
 ## Version control (git; GitHub remote)
 
@@ -201,7 +206,7 @@ build/ship from a tree with red suites.
 
 **v1.14.0:**
 
-PR #5 (`Nayan-cl:v1.11-hero-tree` → `main`); no CI on the repo (the suites are the only check). Save
+PR #5 (`Nayan-cl:v1.11-hero-tree` → `main`); the suites are the only check. Save
 version stays 12 (no migration; Legendary twins reach old saves via `save.js` `grantAbilityTechs()`).
 Changelog entries (v1.15.0 and v1.14.0), README status and every `?v=` cache-buster are at v1.15.0. **Not merged or deployed.**
 The boss grid now models the prepared hero's full kit; each spec below was gated by it at 300 trials.
