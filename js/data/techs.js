@@ -1254,7 +1254,7 @@ Game.Data.techs = [
   {
     id: 'tech_seers_ward',
     name: "Seer's Ward",
-    chain: 'SeersWard', // docs/SPEC-MELEE-CLASS-TECHS.md §2.4: typed buffs re-cast-replace only with a chain (battle.js useTech), so the Ward refreshes instead of stacking
+    chain: "Seer's Ward", // docs/SPEC-MELEE-CLASS-TECHS.md §2.4: typed buffs re-cast-replace only with a chain (battle.js useTech), so the Ward refreshes instead of stacking
     rank: 1,
     skill: null,
     grade: 'Light', // invented: foresight/protective flavor, matches the archived Light-grade convention for support/ward effects used elsewhere (Wardskin/Crusader line)

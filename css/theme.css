@@ -119,6 +119,12 @@ a:hover, a:active {
   background: #333;
 }
 
+/* Keyboard focus (docs/REVIEW-2026-07-11.md UX #8): a two-tone ring reads on dark and light. */
+:focus-visible {
+  outline: 2px solid #ffe14d;
+  box-shadow: 0 0 0 4px #1b2129;
+}
+
 select, input[type="text"], textarea, .bginput {
   color: #c4bb4b;
   font: 10px verdana, geneva, lucida, 'lucida grande', arial, helvetica, sans-serif;
@@ -328,6 +334,11 @@ body {
   font-weight: bold;
 }
 
+.stat-row .facility-name {
+  width: auto;
+  flex: 1 1 auto;
+}
+
 .stat-row .stat-value {
   width: 40px;
   flex: 0 0 40px;
@@ -364,6 +375,30 @@ body {
   flex: 0 0 110px;
 }
 
+.skillpoint-row .sp-info {
+  flex: 1 1 0;
+  min-width: 0;
+  padding-left: 4px;
+}
+
+.skillpoint-row .sp-info .sp-name {
+  display: block;
+  width: auto;
+  font-weight: bold;
+}
+
+.skillpoint-row .sp-summary { display: block; }
+
+.skillpoint-row .stat-value {
+  min-width: 14px;
+  text-align: center;
+}
+
+.sp-group-note {
+  padding: 2px 4px;
+  font-style: italic;
+}
+
 .wizard-footer {
   margin-top: 8px;
   display: flex;
@@ -383,9 +418,12 @@ body {
 /* unmet item requirements (New_Player_Guide.md: "If there are any listed in red, you cannot
    use the item.") */
 .req-bad {
-  color: #cc3333 !important;
+  color: #a31515 !important;
   font-weight: bold;
 }
+/* One red cannot be read on every row colour: darker on mid grey, lighter on dark backgrounds. */
+.alt0.req-bad, .alt0 .req-bad { color: #4a0000 !important; }
+.alt1.req-bad, .alt1 .req-bad, #statusbars .req-bad { color: #ff9a9a !important; }
 
 /* Phase 9: unique (monster-only) equipment — gold-colored line in the item infobox, reusing the
    theme's category-header gold (#c4bb4b, see the .tcat rules above). */
@@ -393,6 +431,14 @@ body {
   color: #c4bb4b;
   font-weight: bold;
 }
+
+/* Contrast: gold is unreadable on the light and mid greys, so use dark tones on light panels and a
+   dark backing behind the status header and page header strips. */
+.panel .item-unique { color: #5a4f00; }
+.panel .statbar-label { color: #34404b; }
+.wiki-nav a:link, .wiki-nav a:visited { color: #34404b; text-decoration: underline; }
+.wiki-nav a:hover, .wiki-nav a:active { color: #1b2129; }
+#app > .panelsurround { background-color: #34404b; }
 
 .equip-slot-label {
   flex: 1 1 auto;
@@ -423,6 +469,38 @@ body {
 
 .stat-row.dragging {
   opacity: 0.5;
+}
+
+/* Item lists: stacked rows that wrap on a phone, filter/sort bar (REVIEW-2026-07-11.md UX #10,
+   #11) [invented] */
+.item-row { flex-wrap: wrap; }
+.item-row .item-name { flex: 1 1 110px; font-weight: bold; }
+.item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+.itemlist-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  background: #3c4a56;
+  border: 1px solid #313131;
+  margin: 4px 0;
+}
+.itemlist-sort { margin: 2px 4px 2px auto; }
+.loot-entry { display: inline-flex; align-items: center; gap: 4px; }
+.itemlist-group {
+  font-weight: bold;
+  border-bottom: 1px solid #313131;
+  padding: 6px 0 2px;
+}
+@media (pointer: coarse) {
+  .itemlist-bar .infobox-tab { padding: 10px; }
+  .itemlist-sort { min-height: 38px; }
 }
 
 .infobox-overlay {
@@ -573,6 +651,22 @@ body {
   outline: 1px solid #34404b;
 }
 
+.tech-row .in-set {
+  font-size: 9px;
+  border: 1px solid currentColor;
+  padding: 0 3px;
+  white-space: nowrap;
+}
+
+.techset-save .unsaved {
+  margin-left: 8px;
+  font-weight: bold;
+}
+
+.why-not { font-style: italic; }
+
+.wrap-row { flex-wrap: wrap; }
+
 .loot-icon {
   font-weight: bold;
 }
@@ -722,9 +816,21 @@ button, a { touch-action: manipulation; } /* kill the 300ms tap delay / double-t
   #layout {
     display: flex;
     flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch; /* full-width panels, not shrunk to their content */
   }
   #leftcol {
     display: contents;
+  }
+  /* The 800px block's 200px flex basis would become a 200px HEIGHT in this column. */
+  #leftcol > div {
+    flex: 0 0 auto;
+  }
+  #layout .status-columns {
+    align-items: stretch;
+  }
+  #savepanel br {
+    display: none; /* the buttons are blocks here; the breaks only doubled the spacing */
   }
 
   /* Navigation panel hidden — #mobiletabs replaces it. */
@@ -971,32 +1077,39 @@ button, a { touch-action: manipulation; } /* kill the 300ms tap delay / double-t
 }
 
 /* ===== v1.4 Mobile M3: inline toast (docs/SPEC-MOBILE-UI.md §4 M3) =====
-   Base rule (NOT scoped to a media query — the spec explicitly allows the toast at every
-   viewport, since prompt()/alert() were flagged "miserable" primarily on mobile but the
-   dismissable-banner pattern reads strictly better on desktop too). Replaces alert() for the
-   high-frequency Hunt/Camp/Forage/touch-token results (js/ui/screens.js `notify()` / index.html
-   `notify()` -> Game.UI.toast). Visibility is a class swap, never an inline .style write (see
-   Game.UI.toast's comment on the fakedom .style quirk) — `.toastbar` is the always-present
-   hidden base state, `.toastbar-visible` is added alongside it while a message is showing; same
-   specificity, so the later rule (this one) wins for any element carrying both classes. */
+   Game.UI.toast swaps the class, never inline .style. Fixed to the window so it is seen wherever
+   the page is scrolled (docs/REVIEW-2026-07-11.md UX #9), above the info window (z 1000). Hidden
+   with visibility rather than display so screen readers keep tracking the live region. */
 .toastbar {
-  display: none;
+  position: fixed;
+  visibility: hidden;
+  left: 8px;
+  right: 8px;
+  bottom: 12px;
+  margin: 0 auto;
+  max-width: 480px;
+  z-index: 1100;
+  box-sizing: border-box;
 }
 .toastbar-visible {
-  display: block;
+  visibility: visible;
   background: #3c4a56;
   color: #c4bb4b;
-  border: 1px solid #313131;
-  padding: 6px 10px;
-  margin-bottom: 6px;
+  border: 1px solid #c4bb4b;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+  padding: 8px 10px;
+  font-size: 12px;
+  line-height: 1.4;
   font-weight: bold;
+  white-space: pre-line;
+  max-height: 60vh;
+  overflow-y: auto;
   cursor: pointer; /* tap-to-dismiss */
 }
 
 @media (max-width: 640px) {
-  .toastbar-visible {
-    font-size: 12px;
-    padding: 8px 10px;
+  .toastbar {
+    bottom: calc(56px + env(safe-area-inset-bottom, 0px)); /* clear of the 48px tab bar */
   }
 }
 
