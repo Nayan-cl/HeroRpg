@@ -149,6 +149,7 @@ convention); only these results are durable.
   level allows (Runeblade L30, Vaultbreaker L32, Heir L40) as its own class option.
   Archetypes: warrior lines sword + shield + Heavy; rogue line twin knives + Light; Ranger sword +
   Medium; Dragoon polearm + Medium; casters rod + Light + best Firebolt rank their Evocation allows.
+  (Since `docs/SPEC-ENDGAME-LOOP.md` §8.8 Ranger and Dragoon also carry a shield; this grid ran without.)
   **Stock 6 + 6** (D7): the best pure heal and best Crystal the hero can use.
 - **Policy:** use a Crystal when the next action would empty the Energy pool (`useItem` is refused
   at 0 Energy), heal below 40% HP, casters cast Firebolt, everyone else attacks. Class techs are

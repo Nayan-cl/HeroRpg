@@ -1035,11 +1035,11 @@ Game.Data.classes = [
         name: "Marksman's Eye",
         kind: 'passive',
         effect: 'damage_pct',
-        power: 0.12, // invented: +20% over Mercenary's Hired Muscle (0.10)
+        power: 0.27, // [revised] user-directed 2026-12-24: 0.12 + 0.15, above the usual tier step (docs/SPEC-ENDGAME-LOOP.md §8.9)
         // docs/SPEC-SECONDARY-STATS.md §2.9 [invented]: bonusEffects add-on (D3).
         bonusEffects: [{ effect: 'accuracy_flat', power: 0.05 }],
         classLevelCost: 3,
-        desc: 'A trained eye finds the opening a plain Mercenary\'s swing would miss — +12% Damage, and enemies are 5% less likely to dodge your weapon strikes.'
+        desc: 'A trained eye finds the opening a plain Mercenary\'s swing would miss — +27% Damage, and enemies are 5% less likely to dodge your weapon strikes.'
       },
       {
         id: 'ranger_woodland_step',
@@ -1079,11 +1079,11 @@ Game.Data.classes = [
         name: "Dragon's Might",
         kind: 'passive',
         effect: 'damage_pct',
-        power: 0.12, // invented: +20% over Mercenary's Hired Muscle (0.10)
+        power: 0.27, // [revised] user-directed 2026-12-24: 0.12 + 0.15, above the usual tier step (docs/SPEC-ENDGAME-LOOP.md §8.9)
         // docs/SPEC-SECONDARY-STATS.md §2.9 [invented]: bonusEffects add-on (D3).
         bonusEffects: [{ effect: 'armor_pen_flat', power: 0.08 }],
         classLevelCost: 3,
-        desc: 'Old dragon-sworn discipline behind every swing — +12% Damage, and your blows ignore 8% of an enemy\'s Armor.'
+        desc: 'Old dragon-sworn discipline behind every swing — +27% Damage, and your blows ignore 8% of an enemy\'s Armor.'
       },
       {
         id: 'dragoon_scaled_plating',

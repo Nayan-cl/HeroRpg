@@ -214,8 +214,7 @@ Cleric, Gambit and Assassin (50–62% without). The floor is 45%.
 | Relics change nothing outside the Colosseum | holds by design (`relicBonus` returns 0); E2 tests it |
 
 Because Relic ranks end, each build has a last tier. That personal best is the goal, not an endless climb.
-Ranger and Dragoon stop about a tier earlier than the rest; left as is here, because the cause is the
-classes (they also pay the most at the normal final boss) and a Legendary adds up to a tier. Not simulated: Relics together with a
+Ranger and Dragoon stop about a tier earlier than the rest because the simulated hero carried no shield (§8.8). Not simulated: Relics together with a
 Legendary, Relic ranks I–IV, other tent or shop stock.
 
 ### 8.7 Re-run on the built code, with the rising Bind cost (2026-12-24)
@@ -241,7 +240,7 @@ of 60-run trials got 400 fresh runs. "Reach" as in §8.2.
 | Fire | 6.1 | **5.9** | 6.7 | **6.6** |
 | Wind | 6.3 | **5.0** | 7.0 | **6.7** |
 
-Other lines without a Legendary reach 5.2 to 6.1, Ranger and Dragoon 4.1 and 4.0.
+Other lines without a Legendary reach 5.2 to 6.1, Ranger and Dragoon 4.1 and 4.0 (without a shield; with one 5.2, §8.8).
 
 **Clear rate without Relics (%)**, 300 runs per cell (Conjurers 400, their Limit Break column 300), range over
 the Legendary choices:
@@ -300,6 +299,95 @@ with 1,000 runs per tier, and Heart leads none of them:
 | No option without Relics clears T8 ≥ 50% | pass: highest 45% (Earth Conjurer with Heir of the Echo) |
 | The best single Relic adds 0.5 to 1.5 tiers for every line | pass: 0.5 to 1.2 |
 | No Relic is the best pick for more than half of the lines | pass: Veil leads or ties for 5 of 15, Heart leads for 4 (tied lines settled above) |
+
+### 8.8 Ranger and Dragoon: the missing shield (2026-12-24)
+
+The simulated Ranger (sword) and Dragoon (polearm) fought with an **empty offhand**; every other melee line
+had a shield or a second blade. No rule keeps either class, or a polearm, from a shield. Reach without a
+Legendary or Relics, 300 runs per tier:
+
+| Hero | Reach |
+|---|---|
+| Ranger / Dragoon as in §8.1–§8.7, no shield | 4.1 / 4.2 |
+| **Ranger / Dragoon with a shield** | **5.2 / 5.2** |
+| Ranger / Dragoon with a shield and the Heavy Armor helm (the best Medium one is level 3) | 5.7 / 5.6 |
+| Paladin / Berserker with their shield taken away | 4.4 / 4.4 (5.4 / 5.6 with it) |
+
+The prepared fixture (`tests/boss_fixture.js`) now gives both lines a shield and half-level Shields skill. The
+Ranger and Dragoon rows in §8.1–§8.7, and in boss grids of older specs, are from the hero without one.
+
+**Corrected rows.** Clear rate (%), 300 runs, range over the Legendary choices:
+
+| Line | T1 | T3 | T4 | T5 | T6 | T8 |
+|---|---|---|---|---|---|---|
+| Ranger | 100 | 99–100 | 88–97 | 55–92 | 22–68 | 0–7 |
+| Dragoon | 100 | 99–100 | 93–97 | 60–87 | 20–64 | 1–6 |
+
+Reach with rank V Relics (150 runs per tier; the Star does nothing for a weapon line, and 5 of the 15 pairs
+that leave it out were run):
+
+| Line | None | Edge | Heart | Plate | Veil | Coin | Lamp | Best pair |
+|---|---|---|---|---|---|---|---|---|
+| Ranger | 5.2 | 6.1 | 5.7 | 6.0 | **6.3** | 6.0 | 5.7 | 6.9 (four pairs) |
+| Dragoon | 5.3 | 5.9 | 6.0 | 6.0 | **6.1** | 6.0 | 5.8 | Edge + Veil 7.0 |
+
+The §8.7 criteria still pass; Veil still leads or ties for 5 of 15 lines.
+
+**Before level 100, with the shield:**
+- **Bosses** (all 11, every class option, `basic`/`techs`/`kit`, 150 trials): 100% wins. HP spent per win by the
+  cheapest option is 39–68% at L10–L90 (floor 35%). At the final boss it is 50% Ranger and 51% Dragoon (floor 45%;
+  64% and 67% without a shield). Most supplies used: 1.1 of 12.
+- **Regular monsters** (`basic`, L10–L99, 100 trials): at-level 100%. Five levels up at most 12% in any cell
+  (mean 0–2%); a Paladin's highest is 28%.
+
+**What closing the gap by class buff alone would take.** Matching the other lines without a shield takes about +30% damage or +120 max HP. A hero
+who then picks up a shield reaches 6.4 and pays only 41–43% of the HP bar at the final boss, under its 45% floor.
+
+| Buff | Reach, no shield (Ranger / Dragoon) | Reach, shield | Final boss cost, shield |
+|---|---|---|---|
+| none | 4.1 / 4.2 | 5.2 / 5.2 | 49% / 52% |
+| +30% damage | 5.3 / 5.1 | 6.4 / 6.4 | 41% / 43% |
+| +120 max HP | 5.2 / 5.2 | 6.4 / 6.4 | 41% / 43% |
+
+Final boss costs in this table: 300 trials, `basic` and `kit`. Buff reach: 200 runs per tier.
+
+### 8.9 Ranger and Dragoon: +15% damage (2026-12-24)
+
+[revised], user-directed after §8.8: Marksman's Eye and Dragon's Might go from +12% to **+27%** `damage_pct`. That is above
+the usual step between class tiers, on purpose. Re-simulated on the changed code, 300 runs or fights per cell, with the
+§8.8 shield; clear rates in %:
+
+| Hero | Reach before | Reach now | T3 | T5 | T8 |
+|---|---|---|---|---|---|
+| Ranger, shield | 5.2 | **6.1** | 100 | 80 | 2 |
+| Dragoon, shield | 5.2 | **5.9** | 99 | 78 | 2 |
+| Ranger / Dragoon, no shield | 4.1 / 4.2 | 4.6 / 4.6 | 94 / 94 | 35 / 38 | 0 / 0 |
+| Ranger with a Legendary | – | 6.6–7.1 | 100 | 92–93 | 9–20 |
+| Dragoon with a Legendary | – | 6.5–6.8 | 100 | 87–93 | 11–17 |
+
+The §8.6 limits hold (T3 ≥ 50%, T8 < 50%).
+
+**Reach with rank V Relics, no Legendary** (300 runs per tier; all 15 pairs that leave out the Star, 150):
+
+| Line | None | Edge | Heart | Plate | Veil | Coin | Lamp | Best pair |
+|---|---|---|---|---|---|---|---|---|
+| Ranger | 6.1 | 6.4 | 6.8 | 6.8 | **6.9** | 6.6 | 6.4 | Plate + Veil 7.6 |
+| Dragoon | 5.9 | 6.4 | 6.7 | 6.6 | **6.8** | 6.5 | 6.3 | Plate + Veil 7.5 |
+
+The best single Relic adds 0.8 (Ranger) and 0.9 (Dragoon), inside the 0.5 to 1.5 of §8.6. The T8 limit is set for heroes
+without Relics, but both classes stay under it with them too: at most 13% with one Relic, 36% (Ranger) and 32% (Dragoon)
+with two. Relics together with a Legendary remain unsimulated for every class.
+
+**Below level 100** (it applies from level 60). Cheapest option, HP spent per win; 100% wins everywhere:
+
+| Boss | L60 | L70 | L80 | L90 | L100 (floor 45%) |
+|---|---|---|---|---|---|
+| Ranger | 46 | 47 | 41 | 42 | 46 |
+| Dragoon | 48 | 49 | 43 | 45 | 48 |
+
+L100 is on 2,000 fights per cell for the Legendary options; the 300-fight run gave the Ranger 44.6, within its noise.
+
+Regular monsters five levels up: at most 13% wins (mean 6–7%); at-level 100%.
 
 ## 9. Phases
 

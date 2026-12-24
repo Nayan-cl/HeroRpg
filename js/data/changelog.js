@@ -27,7 +27,9 @@ Game.Data.changelog = [
       'Clearing a tier also earns Relic Shards. Forge and improve seven Relics with them, and wear two at a ' +
         'time. Relics only work inside the Colosseum.',
       'The arena has its own rules: each new companion you summon in a run costs more Energy than the last, ' +
-        'and from the 21st round of a fight your opponent hits harder and harder.'
+        'and from the 21st round of a fight your opponent hits harder and harder.',
+      'Rangers and Dragoons hit harder: Marksman\'s Eye and Dragon\'s Might now give +27% Damage instead of ' +
+        '+12%. A tip for both: carry a shield.'
     ]
   },
 
