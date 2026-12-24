@@ -398,6 +398,14 @@ body {
   font-weight: bold;
 }
 
+/* Contrast: gold is unreadable on the light and mid greys, so use dark tones on light panels and a
+   dark backing behind the status header and page header strips. */
+.panel .item-unique { color: #5a4f00; }
+.panel .statbar-label { color: #34404b; }
+.wiki-nav a:link, .wiki-nav a:visited { color: #34404b; text-decoration: underline; }
+.wiki-nav a:hover, .wiki-nav a:active { color: #1b2129; }
+#app > .panelsurround { background-color: #34404b; }
+
 .equip-slot-label {
   flex: 1 1 auto;
 }
@@ -726,9 +734,21 @@ button, a { touch-action: manipulation; } /* kill the 300ms tap delay / double-t
   #layout {
     display: flex;
     flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch; /* full-width panels, not shrunk to their content */
   }
   #leftcol {
     display: contents;
+  }
+  /* The 800px block's 200px flex basis would become a 200px HEIGHT in this column. */
+  #leftcol > div {
+    flex: 0 0 auto;
+  }
+  #layout .status-columns {
+    align-items: stretch;
+  }
+  #savepanel br {
+    display: none; /* the buttons are blocks here; the breaks only doubled the spacing */
   }
 
   /* Navigation panel hidden — #mobiletabs replaces it. */

@@ -205,7 +205,33 @@ assert(!overlayNode(), 'Escape closes the info window');
 assert(Game.Screens.closeBattleItems() === false, 'Escape does nothing with no window or item list');
 delete document.body.removeChild;
 
-//__MORE__
+// ---------- Monster names in the battle log ----------
+var realRng = Game.Battle._rng;
+function battleLog(monsterId, roll) {
+  var hero = Game.Character.create({ name: 'Log', race: 'Human', gender: 'Male', skillPoints: {} });
+  hero.level = 60;
+  Game.state = { character: hero };
+  Game.Battle._rng = function () { return roll; };
+  Game.Battle.start(monsterId);
+  Game.Battle.flee();   // mid-sentence use when it fails
+  for (var i = 0; i < 20 && Game.Battle.getBattle().phase === 'active'; i++) Game.Battle.attack();
+  var lines = Game.Battle.getBattle().log.join('\n');
+  Game.Battle.endBattle();
+  return lines;
+}
+var bosses = Game.Data.monsters.filter(function (m) { return m.name.indexOf('The ') === 0; });
+assert(bosses.length === 5, 'five monsters are named "The ..."');
+var bossLines = bosses.map(function (m) {
+  return [0.01, 0.5, 0.99].map(function (roll) { return battleLog(m.id, roll); }).join('\n');
+}).join('\n');
+assert(!/the the /i.test(bossLines) && !/\bA The /.test(bossLines), 'no doubled or clashing article for them');
+assert(bossLines.indexOf(bosses[0].name + ' (Lv ') !== -1, 'their entrance line reads "The X (Lv n) appears!"');
+var rat = Game.Battle.getMonsterDef('plains_field_rat');
+var ratLines = [0.01, 0.5, 0.99].map(function (roll) { return battleLog(rat.id, roll); }).join('\n');
+assert(ratLines.indexOf('A ' + rat.name + ' (Lv ') !== -1 && ratLines.indexOf('the ' + rat.name) !== -1 &&
+  ratLines.indexOf('The ' + rat.name) !== -1, 'other monsters keep their article at the start and mid-sentence');
+assert(Game.Battle.theName({ name: 'The Warden' }, true) === 'the Warden', 'mid-sentence article is lower case');
+Game.Battle._rng = realRng;
 
 done = true;
 if (failures) { console.error(failures + ' failure(s)'); process.exitCode = 1; }

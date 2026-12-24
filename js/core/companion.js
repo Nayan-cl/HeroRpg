@@ -186,7 +186,7 @@ Game.Companion = (function () {
       if (basic.chipPowerBase && battle.monster.hp > 0) {
         var chipPower = Math.round(basic.chipPowerBase + basic.chipPowerPerLevel * L);
         var chipDmg = dealDamageToMonster(battle, chipPower, basic.grade);
-        battle.log.push('Your ' + def.name + ' also chips the ' + battle.monster.name + ' for ' + chipDmg + ' damage.');
+        battle.log.push('Your ' + def.name + ' also chips ' + Game.Battle.theName(battle.monster, true) + ' for ' + chipDmg + ' damage.');
       }
       return;
     }
@@ -195,7 +195,7 @@ Game.Companion = (function () {
     // retired servitor tick.
     if (battle.monster.hp <= 0) return;
     var dmg = dealDamageToMonster(battle, power, basic.grade);
-    battle.log.push('Your ' + def.name + ' uses ' + basic.name + ' on the ' + battle.monster.name + ' for ' + dmg + ' damage.');
+    battle.log.push('Your ' + def.name + ' uses ' + basic.name + ' on ' + Game.Battle.theName(battle.monster, true) + ' for ' + dmg + ' damage.');
 
     // Fire: applies/refreshes a Burn DoT on the monster (replace-not-stack — mirrors the existing
     // 'bleed' debuff convention, js/core/battle.js tickMonsterStatuses).
@@ -213,14 +213,14 @@ Game.Companion = (function () {
         type: 'debuff', debuffKind: basic.dotKind, name: 'Burn',
         power: dotPower, turnsLeft: basic.dotTurns
       });
-      battle.log.push('The ' + battle.monster.name + ' catches fire!');
+      battle.log.push(Game.Battle.theName(battle.monster) + ' catches fire!');
     }
 
     // Earth: generates/refreshes Taunt, redirecting the monster's own basic attack onto the
     // companion (js/core/battle.js monsterAct).
     if (basic.tauntTurns) {
       setTaunt(battle, basic.tauntTurns);
-      battle.log.push('Your ' + def.name + ' plants itself between you and the ' + battle.monster.name + '.');
+      battle.log.push('Your ' + def.name + ' plants itself between you and ' + Game.Battle.theName(battle.monster, true) + '.');
     }
   }
 
