@@ -102,6 +102,104 @@ assert(text().indexOf('All points spent.') !== -1 && !buttons('Next')[0].disable
 });
 
 // ---------------------------------------------------------------------------
+console.log('\n=== Techs: move/swap, in set, unsaved ===');
+
+var hero = Game.Character.create({ race: 'Human', name: 'T', gender: 'Male', skillPoints: { 'Swords': 3 } });
+Game.state.character = hero;
+hero.techs = ['tech_cleave_1', 'tech_impale_1', 'tech_firebolt_1'];
+hero.techSets[0] = ['tech_cleave_1', 'tech_impale_1', null, null, null, null, null, null];
+Game.persist();
+Game.Screens.navigate('techs');
+
+function techRow(id) {
+  var name = Game.Data.techs.filter(function (t) { return t.id === id; })[0].name;
+  return maincontent.queryAllByClass('tech-row').filter(function (r) {
+    return r.queryAllByClass('stat-name')[0].textContent === name;
+  })[0];
+}
+function assign(id, slot) { techRow(id).click(); maincontent.queryAllByClass('tech-slot')[slot].click(); }
+function set() { return hero.techSets[0].slice(0, 4).join(); }
+
+assert(!!techRow('tech_cleave_1').queryAllByClass('in-set').length, 'slotted tech is marked in set');
+assert(!techRow('tech_firebolt_1').queryAllByClass('in-set').length, 'unslotted tech is not marked');
+assert(text().indexOf('Unsaved changes') === -1, 'nothing unsaved at first');
+
+assign('tech_cleave_1', 2);
+assert(set() === ',tech_impale_1,tech_cleave_1,', 'assigning again moves it, got ' + set());
+assert(text().indexOf('Unsaved changes') !== -1, 'change is flagged as unsaved');
+assign('tech_cleave_1', 1);
+assert(set() === ',tech_cleave_1,tech_impale_1,', 'moving onto a filled slot swaps, got ' + set());
+assign('tech_firebolt_1', 1);
+assert(set() === ',tech_firebolt_1,tech_impale_1,', 'a tech not in the set replaces the slot, got ' + set());
+
+toasts.length = 0;
+buttons('Save Settings')[0].click();
+assert(toasts[0] === 'Settings saved.', 'save is confirmed by toast');
+assert(text().indexOf('Unsaved changes') === -1, 'flag clears after saving');
+maincontent.queryAllByClass('tech-slot')[1].click(); // clear a slot
+assert(text().indexOf('Unsaved changes') !== -1, 'clearing a slot is flagged');
+Game.persist(); // any other autosave stores the sets too
+Game.Screens.navigate('techs');
+assert(text().indexOf('Unsaved changes') === -1, 'no flag once an autosave stored the change');
+
+// An old save with a duplicate still renders, and re-assigning tidies it.
+hero.techSets[0] = ['tech_cleave_1', 'tech_cleave_1', null, null, null, null, null, null];
+Game.Screens.navigate('techs');
+assert(set() === 'tech_cleave_1,tech_cleave_1,,', 'duplicate set is left alone on render');
+assign('tech_cleave_1', 3);
+assert(set() === ',,,tech_cleave_1', 'moving a duplicated tech leaves one copy, got ' + set());
+
+// ---------------------------------------------------------------------------
+console.log('\n=== Shrine and synthesis ===');
+
+hero.currentLocation = 'eldor';
+hero.animaShards = 1;
+hero.gold = 0;
+hero.platinum = 0;
+Game.Screens.navigate('town');
+
+var buff = Game.Data.shrine.filter(function (b) { return b.shardCost >= 2; })[0];
+var body = document.createElement('div');
+document.registerId('maincontent', body);
+function openFacility(type) { Game.Screens.openTownFacility(type); return body.textContent; }
+
+var shrine = openFacility('shrine');
+assert(shrine.indexOf('Need ' + (buff.shardCost - 1) + ' more shard') !== -1, 'unaffordable blessing says how short');
+
+hero.animaShards = 20;
+openFacility('shrine');
+function buyRow() {
+  return body.queryAllByClass('wrap-row').filter(function (r) {
+    return r.queryAllByClass('stat-name')[0] && r.queryAllByClass('stat-name')[0].textContent === buff.name;
+  })[0];
+}
+confirmAnswer = false;
+buttons('Buy', buyRow())[0].click();
+var q = confirms[confirms.length - 1];
+assert(hero.animaShards === 20 && hero.shrineBuffs.length === 0, 'declining the confirm spends nothing');
+assert(q.indexOf(buff.name) !== -1 && q.indexOf(buff.shardCost + ' Anima Shards') !== -1 &&
+  q.indexOf(buff.battles + ' battles') !== -1 && q.indexOf('after: ' + (20 - buff.shardCost)) !== -1,
+  'confirm names blessing, cost, duration and shards left: ' + q);
+assert(q.indexOf('Already active') === -1, 'no active note for a new blessing');
+confirmAnswer = true;
+buttons('Buy', buyRow())[0].click();
+assert(hero.animaShards === 20 - buff.shardCost, 'accepting buys');
+hero.shrineBuffs[0].battlesLeft = 2;
+hero.animaShards = 100;
+openFacility('shrine');
+buttons('Buy', buyRow())[0].click();
+q = confirms[confirms.length - 1];
+assert(q.indexOf('Already active (2 battles left)') !== -1 && q.indexOf('does not stack') !== -1, 're-buy is explained');
+assert(hero.shrineBuffs.length === 1 && hero.shrineBuffs[0].battlesLeft === buff.battles, 're-buy resets, as said');
+
+var synth = openFacility('synthesis');
+assert(synth.indexOf('Missing 2x ' + Game.Inventory.getItem('sword_rusty_shortblade').name) !== -1 ||
+  synth.indexOf('Missing ' + Game.Inventory.getItem('sword_rusty_shortblade').name) !== -1, 'synthesis says what is missing');
+assert(synth.indexOf('Need 40g more.') !== -1, 'synthesis says how much gold is missing');
+
+document.registerId('maincontent', maincontent);
+
+// ---------------------------------------------------------------------------
 finished = true;
 console.log('\n' + passes + ' passed, ' + failures + ' failed');
 if (failures) process.exit(1);

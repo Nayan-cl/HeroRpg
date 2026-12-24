@@ -1143,6 +1143,33 @@ Game.Screens = (function () {
     renderTechs(document.getElementById('maincontent'));
   }
 
+  // Slot assignment within one set: a tech already in the set moves, swapping with whatever held
+  // the target slot, instead of being listed twice (docs/REVIEW-2026-07-11.md UX #16). Sets saved
+  // with duplicates stay as they are until the player re-assigns that tech.
+  function assignTech(set, slotIdx, techId) {
+    if (set[slotIdx] === techId) return;
+    var displaced = set[slotIdx] || null;
+    for (var i = 0; i < set.length; i++) {
+      if (set[i] !== techId) continue;
+      set[i] = displaced;
+      displaced = null;
+    }
+    set[slotIdx] = techId;
+  }
+
+  // Compared with the stored save, not a remembered copy: any autosave elsewhere also saves the
+  // sets (docs/REVIEW-2026-07-11.md UX #18). Read-only; unreadable storage shows nothing.
+  function techSetsUnsaved(c) {
+    try {
+      var raw = window.localStorage.getItem('herorpg_save');
+      if (!raw) return false;
+      var stored = JSON.parse(raw).state.character.techSets;
+      return JSON.stringify(stored) !== JSON.stringify(c.techSets);
+    } catch (e) {
+      return false;
+    }
+  }
+
   function renderTechs(root) {
     root.innerHTML = '';
     var c = Game.state.character;
@@ -1179,6 +1206,7 @@ Game.Screens = (function () {
         var tech = getTechById(techId);
         if (!tech) return;
         var selected = techsSelectedId === techId;
+        var inSet = c.techSets[techsActiveSet].indexOf(techId) !== -1;
         var row = el('div', {
           class: 'stat-row tech-row alt' + (idx % 2) + (selected ? ' selected' : ''),
           onclick: function () {
@@ -1193,6 +1221,7 @@ Game.Screens = (function () {
           // for an offensive tech while a Rod is equipped), via the same helper useTech charges
           // from, so this readout never disagrees with battle.
           el('span', { class: 'tinyfont' }, ['(' + (tech.skill || '?') + (tech.grade ? ', ' + tech.grade : '') + ', ' + Game.Battle.effectiveTechEnergyCost(c, tech) + ' energy)']),
+          inSet ? el('span', { class: 'in-set' }, ['in set']) : null,
           el('button', {
             class: 'button',
             onclick: function (ev) { if (ev && ev.stopPropagation) ev.stopPropagation(); Game.Infobox.openTech(tech, c); }
@@ -1234,7 +1263,7 @@ Game.Screens = (function () {
           title: slotted ? slotted.name : 'Empty slot',
           onclick: function () {
             if (techsSelectedId) {
-              set[slotIdx] = techsSelectedId;
+              assignTech(set, slotIdx, techsSelectedId);
               techsSelectedId = null;
             } else if (set[slotIdx]) {
               set[slotIdx] = null;
@@ -1250,14 +1279,16 @@ Game.Screens = (function () {
 
     // Save Settings persists the sets (Techniques.md: "Now click the 'Save Settings' button
     // in order to save the current technique setup.")
-    setsPanel.appendChild(el('div', { class: 'mt8' }, [
+    setsPanel.appendChild(el('div', { class: 'mt8 techset-save' }, [
       el('button', {
         class: 'button',
         onclick: function () {
           Game.persist();
-          alert('Settings saved.');
+          notify('Settings saved.');
+          refreshTechsScreen();
         }
-      }, ['Save Settings'])
+      }, ['Save Settings']),
+      techSetsUnsaved(c) ? el('span', { class: 'unsaved' }, ['Unsaved changes']) : null
     ]));
 
     root.appendChild(setsPanel);
@@ -1857,8 +1888,16 @@ Game.Screens = (function () {
 
       var canAfford = Game.Character.goldTotalAsGold(c) >= recipe.gold;
       var canMake = missing.length === 0 && canAfford;
+      var why = [];
+      if (missing.length) {
+        why.push('Missing ' + missing.map(function (m) {
+          var it = Game.Inventory.getItem(m.itemId);
+          return (m.shortfall > 1 ? m.shortfall + 'x ' : '') + (it ? it.name : m.itemId);
+        }).join(', ') + '.');
+      }
+      if (!canAfford) why.push('Need ' + (recipe.gold - Game.Character.goldTotalAsGold(c)) + 'g more.');
 
-      var row = el('div', { class: 'stat-row alt' + (idx % 2) }, [
+      var row = el('div', { class: 'stat-row wrap-row alt' + (idx % 2) }, [
         el('span', { style: 'display:flex; flex-wrap:wrap;' }, inputSpans),
         el('span', { class: 'tinyfont', style: 'display:inline-flex; align-items:center; gap:3px;' }, [
           ' -> ', Game.UI.icon(recipe.output, 32), (outputItem ? outputItem.name : recipe.output) + ' (' + recipe.gold + 'g) '
@@ -1868,10 +1907,11 @@ Game.Screens = (function () {
           disabled: canMake ? null : 'disabled',
           onclick: function () {
             var res = Game.World.synthesize(recipe.id);
-            if (!res.ok) alert(res.message);
+            if (!res.ok) notify(res.message);
             refreshTownScreen();
           }
-        }, ['Synthesize'])
+        }, ['Synthesize']),
+        why.length ? el('span', { class: 'tinyfont why-not' }, [why.join(' ')]) : null
       ]);
       body.appendChild(row);
     });
@@ -2103,7 +2143,7 @@ Game.Screens = (function () {
           class: 'button',
           onclick: function () {
             var res = Game.World.learnTech(tech.id);
-            if (!res.ok) alert(res.message);
+            if (!res.ok) notify(res.message);
             refreshTownScreen();
           }
         }, ['Learn']));
@@ -2199,7 +2239,7 @@ Game.Screens = (function () {
               class: 'button',
               onclick: function () {
                 var res = Game.Classes.buyAbility(c, classId, ability.id);
-                if (!res.ok) alert(res.message);
+                if (!res.ok) notify(res.message);
                 refreshTownScreen();
               }
             }, ['Buy']));
@@ -2215,6 +2255,21 @@ Game.Screens = (function () {
     }
   }
 
+  // Shards are spent on one tap otherwise (docs/REVIEW-2026-07-11.md UX #19). buyBuff resets an
+  // active blessing to its full duration rather than adding to it, so the text says that.
+  function shrineBuyQuestion(c, buff) {
+    var lines = [
+      'Buy ' + buff.name + ' for ' + buff.shardCost + ' Anima Shards?',
+      'Lasts ' + buff.battles + ' battles. Shards left after: ' + (c.animaShards - buff.shardCost) + '.'
+    ];
+    c.shrineBuffs.forEach(function (entry) {
+      if (entry.id !== buff.id) return;
+      lines.push('Already active (' + entry.battlesLeft + ' battles left). Buying again resets it to ' +
+        buff.battles + ' battles; it does not stack.');
+    });
+    return lines.join('\n');
+  }
+
   // ---- Spirit Shrine sub-panel: buffs, active buffs w/ battlesLeft, uncurse list ----
   function renderShrinePanel(body, c) {
     body.appendChild(el('div', { class: 'stat-row' }, [
@@ -2225,18 +2280,22 @@ Game.Screens = (function () {
     body.appendChild(el('div', { class: 'tcat2 mt8' }, ['Buffs']));
     (Game.Data.shrine || []).forEach(function (buff, idx) {
       var afford = c.animaShards >= buff.shardCost;
-      var row = el('div', { class: 'stat-row alt' + (idx % 2) }, [
+      var row = el('div', { class: 'stat-row wrap-row alt' + (idx % 2) }, [
         el('span', { class: 'stat-name', style: 'width:150px; flex:0 0 150px;' }, [buff.name]),
         el('span', { class: 'tinyfont' }, [buff.shardCost + ' shards']),
         el('button', {
           class: 'button',
           disabled: afford ? null : 'disabled',
           onclick: function () {
+            if (!window.confirm(shrineBuyQuestion(c, buff))) return;
             var res = Game.World.buyBuff(buff.id);
-            if (!res.ok) alert(res.message);
+            if (!res.ok) notify(res.message);
             refreshTownScreen();
           }
         }, ['Buy']),
+        afford ? null : el('span', { class: 'tinyfont why-not' }, [
+          'Need ' + (buff.shardCost - c.animaShards) + ' more shard' + (buff.shardCost - c.animaShards === 1 ? '' : 's') + '.'
+        ]),
         el('span', { class: 'tinyfont' }, [buff.desc])
       ]);
       body.appendChild(row);
@@ -2262,7 +2321,7 @@ Game.Screens = (function () {
       body.appendChild(el('div', { class: 'tcat2 mt8' }, ['Cleanse Haunting']));
       var fee = Game.World.cleanseHauntingFee(c);
       var affordCleanse = Game.Character.goldTotalAsGold(c) >= fee;
-      body.appendChild(el('div', { class: 'stat-row' }, [
+      body.appendChild(el('div', { class: 'stat-row wrap-row' }, [
         el('span', { class: 'stat-name affliction-red', style: 'width:150px; flex:0 0 150px;' }, ['Haunted']),
         el('span', { class: 'tinyfont' }, [fee + ' gold']),
         el('button', {
@@ -2270,10 +2329,13 @@ Game.Screens = (function () {
           disabled: affordCleanse ? null : 'disabled',
           onclick: function () {
             var res = Game.World.cleanseHaunting();
-            if (!res.ok) alert(res.message);
+            if (!res.ok) notify(res.message);
             refreshTownScreen();
           }
         }, ['Cleanse']),
+        affordCleanse ? null : el('span', { class: 'tinyfont why-not' }, [
+          'Need ' + (fee - Game.Character.goldTotalAsGold(c)) + 'g more.'
+        ]),
         el('span', { class: 'tinyfont' }, ['Removes the Haunting affliction (halved magical/consumable healing).'])
       ]));
     }
@@ -2292,7 +2354,7 @@ Game.Screens = (function () {
           class: 'button',
           onclick: function () {
             var res = Game.World.uncurse(slot);
-            if (!res.ok) alert(res.message);
+            if (!res.ok) notify(res.message);
             refreshTownScreen();
           }
         }, ['Uncurse'])

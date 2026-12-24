@@ -641,6 +641,22 @@ body {
   outline: 1px solid #34404b;
 }
 
+.tech-row .in-set {
+  font-size: 9px;
+  border: 1px solid currentColor;
+  padding: 0 3px;
+  white-space: nowrap;
+}
+
+.techset-save .unsaved {
+  margin-left: 8px;
+  font-weight: bold;
+}
+
+.why-not { font-style: italic; }
+
+.wrap-row { flex-wrap: wrap; }
+
 .loot-icon {
   font-weight: bold;
 }
