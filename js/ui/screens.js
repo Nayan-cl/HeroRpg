@@ -37,6 +37,12 @@ Game.Screens = (function () {
         else e.setAttribute(k, attrs[k]);
       }
     }
+    // docs/REVIEW-2026-07-11.md UX #20: clickable rows, tabs and slots are reachable with Tab and
+    // announced as buttons (js/ui/keyboard.js handles Enter/Space).
+    if (attrs && typeof attrs.onclick === 'function' && !/^(button|a|input|select|textarea)$/i.test(tag)) {
+      if (attrs.tabindex === undefined || attrs.tabindex === null) e.setAttribute('tabindex', '0');
+      if (!attrs.role) e.setAttribute('role', 'button');
+    }
     if (children) {
       for (var i = 0; i < children.length; i++) {
         if (children[i] == null) continue;
@@ -2931,7 +2937,16 @@ Game.Screens = (function () {
     navigate('town');
   }
 
+  // Escape (js/ui/keyboard.js) closes the battle item list; false when it was not open.
+  function closeBattleItems() {
+    if (!battleShowItems || !Game.state.battle) return false;
+    battleShowItems = false;
+    refreshBattleScreen();
+    return true;
+  }
+
   return {
+    closeBattleItems: closeBattleItems,
     navigate: navigate,
     getCurrentScreen: getCurrentScreen,
     resetWizard: resetWizard,

@@ -119,6 +119,12 @@ a:hover, a:active {
   background: #333;
 }
 
+/* Keyboard focus (docs/REVIEW-2026-07-11.md UX #8): a two-tone ring reads on dark and light. */
+:focus-visible {
+  outline: 2px solid #ffe14d;
+  box-shadow: 0 0 0 4px #1b2129;
+}
+
 select, input[type="text"], textarea, .bginput {
   color: #c4bb4b;
   font: 10px verdana, geneva, lucida, 'lucida grande', arial, helvetica, sans-serif;

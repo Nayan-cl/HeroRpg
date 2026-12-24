@@ -78,9 +78,30 @@ Game.Infobox = (function () {
     return wrap;
   }
 
+  var opener = null; // where focus goes when the window closes
+
   function close() {
     var overlay = document.getElementById('infobox-overlay');
-    if (overlay) overlay.parentNode.removeChild(overlay);
+    if (!overlay) return;
+    overlay.parentNode.removeChild(overlay);
+    var back = opener;
+    opener = null;
+    if (back) Game.Keyboard.restore(back);
+  }
+
+  // Puts a built window on the page as a modal dialog and moves focus into it
+  // (docs/REVIEW-2026-07-11.md UX #8). Callers close() first, so focus is back on the opener here.
+  function mount(overlay, box) {
+    opener = Game.Keyboard ? Game.Keyboard.opener() : null;
+    box.id = 'infobox-box';
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-modal', 'true');
+    box.setAttribute('tabindex', '-1');
+    box.setAttribute('aria-label', String(box.children[0].textContent).replace(' [x]', '').trim());
+    overlay.appendChild(box);
+    document.body.appendChild(overlay);
+    if (box.querySelector) box.querySelector('.infobox-close').setAttribute('aria-label', 'Close');
+    if (box.focus) box.focus();
   }
 
   function open(item, character) {
@@ -102,7 +123,7 @@ Game.Infobox = (function () {
       box.appendChild(e('div', { class: 'tcat' }, [
         Game.UI.icon(item.id, 32),
         ' ' + item.name,
-        e('span', { class: 'infobox-close', onclick: close }, [' [x]'])
+        e('span', { class: 'infobox-close', 'aria-label': 'Close', onclick: close }, [' [x]'])
       ]));
 
       var tabs = e('div', { class: 'infobox-tabs' }, [
@@ -149,8 +170,7 @@ Game.Infobox = (function () {
     }
 
     renderBody();
-    overlay.appendChild(box);
-    document.body.appendChild(overlay);
+    mount(overlay, box);
   }
 
   // ---------- Tech info window (Phase 3; Techniques.md "double-click it to see information",
@@ -302,8 +322,7 @@ Game.Infobox = (function () {
     }
 
     box.appendChild(body);
-    overlay.appendChild(box);
-    document.body.appendChild(overlay);
+    mount(overlay, box);
   }
 
   // ---------- Stat info window (v1.4 UX transparency pass, user-directed 2026-07-12) ----------
@@ -369,8 +388,7 @@ Game.Infobox = (function () {
     }
 
     box.appendChild(body);
-    overlay.appendChild(box);
-    document.body.appendChild(overlay);
+    mount(overlay, box);
   }
 
   // ---------- Generic overlay panel (v1.4 Mobile M3; SPEC-MOBILE-UI.md §4 M3, audit A8) ----------
@@ -405,8 +423,7 @@ Game.Infobox = (function () {
     if (typeof buildBody === 'function') buildBody(body, close);
     box.appendChild(body);
 
-    overlay.appendChild(box);
-    document.body.appendChild(overlay);
+    mount(overlay, box);
   }
 
   return {

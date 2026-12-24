@@ -34,6 +34,8 @@ document.createElement = function (tag) { var n = rawCreate.call(document, tag);
   document.registerId(id, node);
 });
 document.body = document.createElement('body');
+var handlers = {};
+document.addEventListener = function (type, fn) { handlers[type] = fn; };
 
 // Timers are recorded, never run: the toast's duration is what is under test.
 var timers = [];
@@ -161,6 +163,47 @@ assert(bar.textContent.indexOf(quest.completionText) !== -1 && bar.textContent.i
 Game.Quests.canTurnIn = realCan;
 Game.Quests.turnIn = realTurn;
 bar.click();
+
+// ---------- Keyboard ----------
+var el = Game.Screens.el;
+var clicks = 0;
+function count() { clicks++; }
+var row = el('div', { onclick: count });
+assert(row.getAttribute('tabindex') === '0' && row.getAttribute('role') === 'button', 'clickable row is focusable and a button');
+assert(el('button', { onclick: count }).getAttribute('tabindex') === null, 'native button is left alone');
+assert(el('a', { onclick: count }).getAttribute('role') === null, 'link is left alone');
+assert(el('div', {}).getAttribute('tabindex') === null, 'plain box is not focusable');
+var custom = el('div', { tabindex: '-1', role: 'tab', onclick: count });
+assert(custom.getAttribute('tabindex') === '-1' && custom.getAttribute('role') === 'tab', 'given tabindex and role are kept');
+
+function press(key, target, extra) {
+  var ev = { key: key, target: target, prevented: false, preventDefault: function () { this.prevented = true; } };
+  for (var k in extra) ev[k] = extra[k];
+  handlers.keydown(ev);
+  return ev;
+}
+clicks = 0;
+press('Enter', row);
+var space = press(' ', row);
+assert(clicks === 2, 'Enter and Space activate the row');
+assert(space.prevented, 'Space does not scroll the page');
+press('Enter', row, { repeat: true });
+press('Enter', row, { ctrlKey: true });
+var nativeButton = el('button', { onclick: count });
+nativeButton.setAttribute('role', 'button');
+assert(!press('Enter', nativeButton).prevented && clicks === 2, 'held keys, shortcuts and native buttons are left to the browser');
+
+document.body.removeChild = removeChild;
+Game.Infobox.openPanel('Keys', function () {});
+var dialog = overlayNode().children[0];
+assert(dialog.getAttribute('role') === 'dialog' && dialog.getAttribute('aria-modal') === 'true' &&
+  dialog.getAttribute('aria-label') === 'Keys', 'info window is a named modal dialog');
+var closer = dialog.queryAllByClass('infobox-close')[0];
+assert(closer.getAttribute('tabindex') === '0', 'close mark is reachable with the keyboard');
+press('Escape', document.body);
+assert(!overlayNode(), 'Escape closes the info window');
+assert(Game.Screens.closeBattleItems() === false, 'Escape does nothing with no window or item list');
+delete document.body.removeChild;
 
 //__MORE__
 
