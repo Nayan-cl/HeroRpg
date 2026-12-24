@@ -1,6 +1,6 @@
 # SPEC — Unreadable saves (never silently replace a save the game can't open)
 
-**Status:** implemented on top of v1.15.0, not released. No save-version change (stays 12), no combat math.
+**Status:** implemented on top of v1.15.0, in v1.16.0, not deployed. No save-version change (stays 12), no combat math.
 **Source:** `docs/REVIEW-2026-07-11.md`, core finding 8 (`[deferred]`). All rules here are **[invented]**
 (the original kept characters on its server).
 

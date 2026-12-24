@@ -12,6 +12,40 @@ Game.Data = Game.Data || {};
 Game.Data.changelog = [
 
   {
+    version: 'v1.16.0',
+    date: '2026-12-24',
+    title: 'Fair Warning',
+    saveVersion: 12,
+    highlights: [
+      'The great bosses from level 40 on now gather their strength for a charged blow, and keep ' +
+        'attacking while they do. The battle log warns you: Defend to halve the blow, or break it with ' +
+        'one mighty hit or a Limit Break.',
+      'Foes five or more levels above you now hit twice as hard. Outlasting them on healing potions is no ' +
+        'longer a safe plan. Fights closer to your level have not changed.',
+      'Radiant Smite now heals with your Strength or your Intelligence, whichever is higher, so ' +
+        'Crusaders and Paladins get far more out of it.',
+      'Shadowstep Strike and Dice Throw hit harder.',
+      'The unique treasure of each boss now drops as often as the wiki says, 4 or 5 times in a hundred. ' +
+        'Until now other loot often pushed it aside.',
+      'Energy Crystals are much cheaper: they now cost about the same as Energy Stones for the Energy ' +
+        'they give. Crystals you find also sell for less.',
+      'If the game can\'t open your saved character, it now tells you and keeps the save safe instead of ' +
+        'starting over. You can find saves it set aside under Kept Saves.',
+      'Long item lists are easier to handle. Identical items stack, and you can filter and sort your ' +
+        'backpack, your vault and what you sell, or sell, discard, deposit and withdraw in one go. Shops ' +
+        'show level requirements and tell you why you can\'t buy something.',
+      'When loot is too heavy to carry, you can now drop items from the victory screen to make room.',
+      'New heroes see what every skill does, and which weapon they will start with, before they choose.',
+      'You can play the whole game with the keyboard: Tab to move, Enter or Space to choose, Escape to ' +
+        'close a window. Most pop-up alerts are now messages inside the game, the Shrine asks before it ' +
+        'takes your shards, and unsaved technique sets are marked.',
+      'Smaller fixes: healing techniques show the exact amount they heal, The Oruk opens at level 6, the ' +
+        'Ashwood Spear deals 5 damage instead of 7, and Spellweave correctly says it raises weapon damage. ' +
+        'Hard-to-read text and a large gap on phones are fixed too.'
+    ]
+  },
+
+  {
     version: 'v1.15.0',
     date: '2026-10-29',
     title: 'The Severed Bond',

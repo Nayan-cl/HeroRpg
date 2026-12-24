@@ -1,7 +1,7 @@
 # SPEC — Open balance decisions (B5–B10, B14)
 
 **Status:** B5, B8 and B9 closed unchanged by the user, 2026-12-24. B6, B7 and B10 APPROVED by the
-user the same day and implemented; not yet merged or released. B14 is a display fix.
+user the same day and implemented (v1.16.0, not deployed). B14 is a display fix.
 Sources: `docs/REVIEW-2026-07-11.md` (core 6, m1, m4, m6), `docs/SPEC-NONDEX-DEFENSE.md` D3,
 `docs/SPEC-MELEE-CLASS-TECHS.md` D5.
 
