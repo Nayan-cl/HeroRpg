@@ -73,7 +73,9 @@ Game.Data.items = [
     name: 'Ashwood Spear',
     slot: 'weapon',
     skill: 'Polearms',
-    damage: 7,
+    // invented: weapon-tier formula 3+2*levelReq (was 7, the level-1 weapon furthest above
+    // it; sim in docs/REVIEW-2026-07-11.md m5)
+    damage: 5,
     weight: 5,
     // fix: was levelReq 2, the only tier-1 starter weapon requiring a level a brand-new character
     // doesn't have — Game.Inventory.grantStarterKit's auto-equip silently failed at creation,

@@ -121,8 +121,8 @@ Game.Data.quests = [
     id: 'the_oruk',
     name: 'The Oruk',
     giver: { areaId: 'jumak_village', npc: 'Militia Captain Dorwen' },
-    levelMin: 5,
-    levelMax: 10, // archived band: Recent_Updates.md 2007-04-06 ("greater than level 5 but less than 10")
+    levelMin: 6, // archived band: Recent_Updates.md 2007-04-06 ("greater than level 5 but less than 10"); also Ju`Mak's own gate
+    levelMax: 10,
     intro: 'Captain Dorwen grips his spear a little tighter. "Oruk Ravagers have been raiding the ' +
       'border woods — bigger and meaner than the usual Majiku scrap. Bring me the heads of five and ' +
       'Ju`Mak will rest easier. This is a job for a blooded hero, mind — not a green recruit, and not ' +

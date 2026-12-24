@@ -97,14 +97,14 @@ Game.Quests = (function () {
   // v1.6 P4 CF-3 (docs/SPEC-V1.6-REBALANCE.md §3, REVIEW-2026-07-16.md CF-3) [revised]:
   // `levelMax` is now enforced at ACCEPT ONLY, not at turn-in. Previously turnIn() re-ran this
   // same check with no way to skip the max side, so a quest accepted inside its level band (e.g.
-  // the_oruk, levelMin 5/levelMax 10, accepted at level 6-9) became permanently un-turn-in-able
+  // the_oruk, levelMin 6/levelMax 10, accepted at level 6-9) became permanently un-turn-in-able
   // the moment the hero leveled past levelMax — a soft-lock that could clog the 3-slot Journal
   // forever (BALANCE.MAX_ACTIVE_QUESTS), since cancel() is the only escape. `levelMin` is still
   // re-checked at both accept and turn-in (level never decreases in this game, so this is a no-op
   // in practice, but there is no reason to relax it). `ignoreMax` is passed `true` ONLY by
   // turnIn()'s re-check below; accept() and availableAt() (which gates the Tavern's accept-time
   // offer list) both call this with the default (false), so the accept-time levelMax gate is
-  // fully intact — the_oruk still cannot be ACCEPTED outside level 5-10.
+  // fully intact — the_oruk still cannot be ACCEPTED outside level 6-10.
   function levelCheck(c, quest, ignoreMax) {
     if (typeof quest.levelMin === 'number' && c.level < quest.levelMin) {
       return { ok: false, reason: 'Requires Level ' + quest.levelMin + ' (you are Level ' + c.level + ').' };
