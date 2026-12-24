@@ -368,6 +368,10 @@ Game.Screens = (function () {
     }
     levelRow.appendChild(makeInfoRow('Monster Kills', String(c.monsterKills)));
     levelRow.appendChild(makeInfoRow('Deaths', String(c.deaths)));
+    if (Game.Arena && (c.honor > 0 || c.ascensionHigh > 0)) {
+      levelRow.appendChild(makeInfoRow('Colosseum', (Game.Arena.title(c) || 'No title yet') +
+        ' — Honor ' + c.honor + ' — Highest tier ' + (c.ascensionHigh || 'none')));
+    }
     top.appendChild(scrollX(levelRow));
 
     var xpNeeded = Game.Character.xpNeededForNext(c);
@@ -1675,14 +1679,15 @@ Game.Screens = (function () {
   var FACILITY_LABELS = {
     shop: 'Shop', synthesis: 'Synthesis Shop', inn: 'Inn',
     vault: 'Vault', academy: 'Academy', shrine: 'Spirit Shrine',
-    tavern: 'Tavern', exchange: 'AA Exchange' // v1.4 P2 (G1): the AA Exchange facility
+    tavern: 'Tavern', exchange: 'AA Exchange', // v1.4 P2 (G1): the AA Exchange facility
+    colosseum: 'Colosseum'
   };
 
   // Order per New_Player_Guide.md §5.1 facility mention order (Tavern is §5.1.5, between Vault
   // and Academy in the guide; appended after Shrine here to keep the Phase 4 layout stable).
   // v1.4 P2 (G1): 'exchange' inserted right after 'shop' — same buy-facing facility shape, just
   // priced in Advantage Points instead of gold.
-  var FACILITY_ORDER = ['shop', 'exchange', 'synthesis', 'inn', 'vault', 'academy', 'shrine', 'tavern'];
+  var FACILITY_ORDER = ['shop', 'exchange', 'synthesis', 'inn', 'vault', 'academy', 'shrine', 'tavern', 'colosseum'];
 
   function renderTown(root) {
     root.innerHTML = '';
@@ -1757,6 +1762,7 @@ Game.Screens = (function () {
       else if (type === 'academy') renderAcademyPanel(body, c);
       else if (type === 'shrine') renderShrinePanel(body, c);
       else if (type === 'tavern') renderTavernPanel(body, c, area);
+      else if (type === 'colosseum') renderColosseumPanel(body, c);
       // v1.4 Mobile M2 (audit A9): a single wrap here covers every facility sub-panel's wide
       // rows (shop/exchange/synthesis/academy/shrine/etc. all render into this shared `body`).
       facPanel.appendChild(scrollX(body));
@@ -2698,6 +2704,326 @@ Game.Screens = (function () {
 
   // ---------- Battle screen (Phase 3; DESIGN.md §4, New_Player_Guide.md "Battling") ----------
 
+  // ---------- Colosseum (docs/SPEC-ENDGAME-LOOP.md sections 3-7) ----------
+
+  var ARENA_SUPPLY_PRESELECT = 6; // per kind
+  var ROMAN = ['', 'I', 'II', 'III', 'IV', 'V'];
+
+  // What the player picked at the gate; reset when the character changes. Never saved.
+  var arenaChoice = { hero: null, tier: null, supplies: null };
+
+  function arenaChoiceFor(c) {
+    if (arenaChoice.hero !== c) arenaChoice = { hero: c, tier: null, supplies: null };
+    return arenaChoice;
+  }
+
+  function plural(n, word) {
+    return n + ' ' + word + (n === 1 ? '' : 's');
+  }
+
+  function supplyStacks(c) {
+    return stackItems(c.inventory.filter(function (id) {
+      var item = Game.Inventory.getItem(id);
+      return item && item.combatUsable;
+    }));
+  }
+
+  function defaultSupplies(stacks) {
+    var chosen = {};
+    var total = 0;
+    ['heal', 'energyRestore'].forEach(function (field) {
+      var room = ARENA_SUPPLY_PRESELECT;
+      stacks.filter(function (s) { return s.item[field]; })
+        .sort(function (a, b) { return b.item[field] - a.item[field]; })
+        .forEach(function (s) {
+          var n = Math.min(room, s.count - (chosen[s.id] || 0), BALANCE.ARENA_SUPPLY_LIMIT - total);
+          if (n <= 0) return;
+          chosen[s.id] = (chosen[s.id] || 0) + n;
+          room -= n;
+          total += n;
+        });
+    });
+    return chosen;
+  }
+
+  // The choice, never more than is carried or than a run allows.
+  function clampSupplies(stacks, wanted) {
+    var chosen = {};
+    var total = 0;
+    stacks.forEach(function (s) {
+      var n = Math.min(wanted[s.id] || 0, s.count, BALANCE.ARENA_SUPPLY_LIMIT - total);
+      if (n > 0) { chosen[s.id] = n; total += n; }
+    });
+    return { chosen: chosen, total: total };
+  }
+
+  function stepper(label, value, canDown, canUp, onStep) {
+    return el('span', { class: 'arena-stepper' }, [
+      el('button', { class: 'button', 'aria-label': 'Less ' + label, disabled: canDown ? null : 'disabled', onclick: function () { onStep(-1); } }, ['−']),
+      el('span', { class: 'arena-count' }, [value]),
+      el('button', { class: 'button', 'aria-label': 'More ' + label, disabled: canUp ? null : 'disabled', onclick: function () { onStep(1); } }, ['+'])
+    ]);
+  }
+
+  function renderColosseumPanel(body, c) {
+    if (!Game.Arena) return;
+    var wrap = el('div', { class: 'arena-panel' });
+    body.appendChild(wrap);
+
+    var access = Game.Arena.access(c);
+    if (!access.ok) {
+      wrap.appendChild(el('div', { class: 'smallfont mt4' }, [
+        'The Colosseum is an arena for the mightiest heroes: five fights in a row against ever stronger opponents.'
+      ]));
+      wrap.appendChild(el('div', { class: 'smallfont mt4' }, [access.message]));
+      return;
+    }
+
+    var next = Game.Arena.nextRank(c);
+    wrap.appendChild(el('div', { class: 'arena-summary' }, [
+      el('b', {}, [Game.Arena.title(c) || 'No title yet']),
+      el('span', {}, ['Honor: ' + c.honor + (next ? ' (' + next.title + ' at ' + next.honor + ')' : '')]),
+      el('span', {}, ['Highest tier cleared: ' + (c.ascensionHigh || 'none')]),
+      el('span', {}, ['Relic Shards: ' + c.relicShards])
+    ]));
+
+    renderArenaEntry(wrap, c);
+    renderRelics(wrap, c);
+  }
+
+  function renderArenaEntry(wrap, c) {
+    var choice = arenaChoiceFor(c);
+    var highest = Game.Arena.highestOpenTier(c);
+    var tier = Math.max(1, Math.min(choice.tier || highest, highest));
+
+    wrap.appendChild(el('div', { class: 'tcat2 mt8' }, ['Enter']));
+    wrap.appendChild(el('div', { class: 'stat-row' }, [
+      stepper('tier', 'Tier ' + tier, tier > 1, tier < highest, function (d) {
+        choice.tier = tier + d;
+        refreshTownScreen();
+      })
+    ]));
+    var bonus = Math.round((Game.Arena.tierMult(tier) - 1) * 100);
+    wrap.appendChild(el('div', { class: 'smallfont mt4' }, [
+      bonus > 0 ? 'Opponents have +' + bonus + '% health and damage.' : 'Opponents are at their normal strength.'
+    ]));
+    wrap.appendChild(el('div', { class: 'smallfont mt4' }, [
+      'Win all five fights: ' + (BALANCE.HONOR_PER_CLEAR * tier) + ' Honor and ' +
+      plural(BALANCE.RELIC_SHARDS_PER_CLEAR * tier, 'Relic Shard') + '.'
+    ]));
+
+    var stacks = supplyStacks(c);
+    var picked = clampSupplies(stacks, choice.supplies || defaultSupplies(stacks));
+    wrap.appendChild(el('div', { class: 'tcat2 mt8' }, ['Supplies']));
+    wrap.appendChild(el('div', { class: 'smallfont mt4 arena-chosen' }, [
+      picked.total + ' of ' + BALANCE.ARENA_SUPPLY_LIMIT + ' chosen'
+    ]));
+    if (!stacks.length) {
+      wrap.appendChild(el('div', { class: 'smallfont mt4' }, ['You carry nothing that can be used in a fight.']));
+    }
+    stacks.forEach(function (stack, idx) {
+      var n = picked.chosen[stack.id] || 0;
+      var item = stack.item;
+      var does = [];
+      if (item.heal) does.push('+' + item.heal + ' HP');
+      if (item.energyRestore) does.push('+' + item.energyRestore + ' Energy');
+      wrap.appendChild(itemRow(stack, idx, '', does.join(', '), [
+        stepper(item.name, String(n), n > 0, n < stack.count && picked.total < BALANCE.ARENA_SUPPLY_LIMIT, function (d) {
+          picked.chosen[stack.id] = n + d;
+          choice.supplies = picked.chosen;
+          refreshTownScreen();
+        })
+      ]));
+    });
+
+    wrap.appendChild(el('ul', { class: 'arena-rules smallfont' }, [
+      'Five fights in a row.',
+      'You recover ' + Math.round(Game.Arena.recoveryFraction(c) * 100) + '% of your HP and Energy between fights.',
+      'You can use only the supplies you choose here.',
+      'No changing equipment or techniques until the run is over.',
+      'If you summon companions: each new one in a run costs ' + BALANCE.ARENA_REBIND_COST_STEP + ' more Energy than the last.',
+      'From round ' + (BALANCE.ARENA_PATIENCE_ROUNDS + 1) + ' of a fight, opponents hit harder every round.',
+      'Losing or escaping costs you only the run.'
+    ].map(function (rule) { return el('li', {}, [rule]); })));
+
+    if (c.hitPoints < c.hitPointsMax || c.energy < c.energyMax) {
+      wrap.appendChild(el('div', { class: 'smallfont req-bad arena-warning' }, [
+        'Your HP or Energy is not full. Rest at the Inn first.'
+      ]));
+    }
+    wrap.appendChild(el('button', {
+      class: 'button mt8 arena-enter',
+      onclick: function () {
+        var res = Game.Arena.start(tier, picked.chosen);
+        if (!res.ok) { notify(res.message); refreshTownScreen(); return; }
+        returnToColosseum();
+        Game.persist();
+        navigate('battle');
+        scrollToTop();
+      }
+    }, ['Enter the Colosseum']));
+  }
+
+  // The Colosseum's buttons sit far down a phone screen; the next view starts at its top.
+  function scrollToTop() {
+    if (typeof window !== 'undefined' && window.scrollTo) window.scrollTo(0, 0);
+  }
+
+  // " (380 Energy)" during a run, where every new Bind costs more; '' elsewhere.
+  function rebindCostText(run, c) {
+    if (!run) return '';
+    var bind = c.techs.map(getTechById).filter(function (t) { return t && t.summonKind; })[0];
+    return bind ? ' (' + Game.Battle.effectiveTechEnergyCost(c, bind) + ' Energy)' : '';
+  }
+
+  function returnToColosseum() {
+    battleReturnScreen = 'town';
+    townOpenFacility = 'colosseum';
+    battleShowItems = false;
+  }
+
+  function renderRelics(wrap, c) {
+    var relics = Game.Relics;
+    if (!relics) return;
+    var text = Game.UI.relicEffectText;
+    var slots = c.relics.slots;
+
+    function apply(res) {
+      if (!res.ok) notify(res.message);
+      Game.persist();
+      refreshTownScreen();
+    }
+
+    wrap.appendChild(el('div', { class: 'tcat2 mt8' }, ['Relics']));
+    wrap.appendChild(el('div', { class: 'smallfont mt4' }, ['Relics only work in the Colosseum.']));
+    wrap.appendChild(el('div', { class: 'itemlist-group' }, ['Worn']));
+
+    for (var i = 0; i < BALANCE.RELIC_SLOTS; i++) {
+      (function (slot) {
+        var relic = slots[slot] ? relics.getRelic(slots[slot]) : null;
+        var row = el('div', { class: 'stat-row item-row arena-slot alt' + (slot % 2) });
+        if (relic) {
+          var rank = relics.rankOf(c, relic.id);
+          row.appendChild(Game.UI.icon(relic.id, 32));
+          row.appendChild(el('span', { class: 'item-name' }, [relic.name + ' ' + ROMAN[rank]]));
+          row.appendChild(el('span', { class: 'tinyfont' }, [text(relic, rank)]));
+          row.appendChild(el('span', { class: 'item-actions' }, [
+            itemButton('Take Off', function () { apply(relics.wear(slot, null)); })
+          ]));
+        } else {
+          row.appendChild(el('span', { class: 'item-name' }, ['Slot ' + (slot + 1) + ': empty']));
+        }
+        wrap.appendChild(row);
+      })(i);
+    }
+
+    wrap.appendChild(el('div', { class: 'itemlist-group' }, ['All Relics']));
+    Game.Data.relics.forEach(function (relic, idx) {
+      var rank = relics.rankOf(c, relic.id);
+      var cost = relics.nextCost(c, relic.id);
+      var short = cost === null ? 0 : cost - c.relicShards;
+      var verb = rank ? 'Improve' : 'Forge';
+      var info = el('span', { class: 'item-name' }, [
+        el('span', {}, [relic.name + ' — ' + (rank ? 'rank ' + ROMAN[rank] : 'Not forged')]),
+        rank ? el('span', { class: 'tinyfont arena-effect' }, ['Now: ' + text(relic, rank)]) : null,
+        cost !== null ? el('span', { class: 'tinyfont arena-effect' }, ['At rank ' + ROMAN[rank + 1] + ': ' + text(relic, rank + 1)]) : null
+      ]);
+      var actions = [];
+      if (cost !== null) {
+        if (short > 0) actions.push(el('span', { class: 'tinyfont req-bad' }, ['Need ' + plural(short, 'more Shard')]));
+        actions.push(itemButton(verb + ' (' + plural(cost, 'Shard') + ')', function () {
+          if (!window.confirm(verb + ' ' + relic.name + ' for ' + plural(cost, 'Relic Shard') + '?')) return;
+          apply(relics.forge(relic.id));
+        }, { disabled: short > 0 ? 'disabled' : null }));
+      }
+      if (rank && slots.indexOf(relic.id) === -1) {
+        var free = slots.indexOf(null);
+        if (free !== -1) {
+          actions.push(itemButton('Wear', function () { apply(relics.wear(free, relic.id)); }));
+        } else {
+          slots.forEach(function (otherId, slot) {
+            actions.push(itemButton('Wear instead of ' + relics.getRelic(otherId).name, function () {
+              apply(relics.wear(slot, relic.id));
+            }));
+          });
+        }
+      }
+      wrap.appendChild(el('div', { class: 'stat-row item-row arena-relic alt' + (idx % 2) }, [
+        Game.UI.icon(relic.id, 32),
+        info,
+        el('span', { class: 'item-actions' }, actions)
+      ]));
+    });
+  }
+
+  // Replaces the normal outcome panel in a run: between fights, or the result.
+  function renderArenaOutcome(outcome, battle, run) {
+    function line(text, cls) {
+      outcome.appendChild(el('div', { class: cls || 'smallfont mt4' }, [text]));
+    }
+    function button(label, onclick) {
+      return el('button', { class: 'button', onclick: onclick }, [label]);
+    }
+    var finished = run.phase !== 'active';
+    var result = run.result;
+
+    var heading = !finished ? 'Fight won!' :
+      (run.phase === 'cleared' ? 'Tier ' + run.tier + ' cleared!' : 'Your run is over');
+    outcome.appendChild(el('div', {}, [el('b', {}, [heading])]));
+
+    var r = battle.rewards;
+    if (battle.phase === 'won' && r) {
+      line('Class XP: ' + r.classXp + ', +' + r.ap + ' AP');
+      var skills = Object.keys(r.skillXp || {});
+      if (skills.length) {
+        line('Skill XP: ' + skills.map(function (n) { return n + ' +' + r.skillXp[n]; }).join(', '), 'tinyfont mt4');
+      }
+    }
+
+    if (!finished) {
+      var rec = battle.arenaRecovery;
+      if (rec) line('You recover ' + rec.hp + ' HP and ' + rec.energy + ' Energy.');
+      var nextDef = Game.Battle.getMonsterDef(Game.Arena.opponents(run)[run.fightsWon]);
+      if (nextDef) line('Next: ' + nextDef.name);
+      var pay = BALANCE.HONOR_PER_FIGHT_LOST_RUN * run.tier * run.fightsWon;
+      outcome.appendChild(el('div', { class: 'btn-row mt8' }, [
+        button('Next Fight', function () {
+          var res = Game.Arena.nextFight();
+          if (!res.ok) notify(res.message);
+          battleShowItems = false;
+          Game.persist();
+          refreshBattleScreen();
+          scrollToTop();
+        }),
+        button('Leave with ' + pay + ' Honor', function () {
+          if (!window.confirm('Leave the Colosseum now with ' + pay + ' Honor? The run ends here.')) return;
+          var res = Game.Arena.leave();
+          if (!res.ok) notify(res.message);
+          Game.persist();
+          refreshBattleScreen();
+        })
+      ]));
+      return;
+    }
+
+    if (result) {
+      line('Fights won: ' + result.fightsWon + ' of ' + Game.Arena.opponents(run).length);
+      line('Honor: +' + result.honor + ', Relic Shards: +' + result.relicShards);
+      if (result.newBest) line('New personal best!');
+      if (result.newTitle) line('New title: ' + result.newTitle);
+    }
+    if (run.phase === 'lost' || run.phase === 'fled') line('Nothing else was lost.');
+    outcome.appendChild(el('div', { class: 'btn-row mt8' }, [
+      button('Back to the Colosseum', function () {
+        returnToColosseum();
+        Game.Arena.close();
+        Game.persist();
+        navigate('town');
+        scrollToTop();
+      })
+    ]));
+  }
+
   var battleReturnScreen = 'explore'; // where 'Continue' goes after the battle ends
   var battleActiveSet = 0; // which tech set tab is shown in battle
   var battleShowItems = false; // bag icon toggles the combat-usable item list
@@ -2881,7 +3207,13 @@ Game.Screens = (function () {
     var over = battle.phase !== 'active';
     var canAct = Game.Battle.canAct(battle);
 
-    root.appendChild(el('div', { class: 'tcat' }, ['Battle — ' + m.name + ' (Lv ' + m.level + ')']));
+    var run = battle.arena && Game.Arena ? Game.Arena.run() : null;
+    var title = 'Battle — ' + m.name + ' (Lv ' + m.level + ')';
+    if (run) {
+      title = 'Colosseum — Tier ' + run.tier + ', fight ' + (run.fightsWon + (battle.phase === 'won' ? 0 : 1)) +
+        ' of ' + Game.Arena.opponents(run).length;
+    }
+    root.appendChild(el('div', { class: 'tcat' }, [title]));
 
     var layout = el('div', { class: 'battle-layout' });
 
@@ -2932,7 +3264,7 @@ Game.Screens = (function () {
       vit.appendChild(battleBar('Ally', 'companion', comp.hp, comp.hpMax));
       var compNote;
       if (comp.hp <= 0) {
-        compNote = 'Destroyed — bind a new elemental to summon one again.';
+        compNote = 'Destroyed — bind a new elemental to summon one again' + rebindCostText(run, c) + '.';
       } else if (Game.Companion && Game.Companion.isSuppressed && Game.Companion.isSuppressed(battle)) {
         compNote = 'Overwhelmed — it cannot act while you are this outmatched.';
       } else if (Game.Companion && Game.Companion.tauntActive(battle)) {
@@ -2942,6 +3274,8 @@ Game.Screens = (function () {
         compNote = comp.def.element + ' elemental — ' + (roleBlurb[comp.def.role] || 'fights at your side') + ' each round.';
       }
       vit.appendChild(el('div', { class: 'tinyfont mt4' }, [compNote]));
+    } else if (run && !over && run.companions > 0) {
+      vit.appendChild(el('div', { class: 'tinyfont mt4' }, ['Your companion fell. You can bind a new one' + rebindCostText(run, c) + '.']));
     }
 
     // ---- Action icons: Attack (sword) / Item (bag) / Defend (shield) / Escape (tornado) —
@@ -2988,14 +3322,14 @@ Game.Screens = (function () {
         class: 'button battle-action',
         // Feature A (user-directed): Escape can fail — the title shows the live percentage
         // (fleeChance is always attemptable, even at 0 Energy — Energy.md).
-        title: 'Escape (' + Math.round(Game.Battle.fleeChance(battle) * 100) + '%)',
+        title: 'Escape (' + Math.round(Game.Battle.fleeChance(battle) * 100) + '%)' + (run ? ' — ends your Colosseum run' : ''),
         disabled: over ? 'disabled' : null,
         onclick: function () {
           Game.Battle.flee();
           Game.persist();
           refreshBattleScreen();
         }
-      }, ['🌪 Escape (' + Math.round(Game.Battle.fleeChance(battle) * 100) + '%)'])
+      }, ['🌪 Escape (' + Math.round(Game.Battle.fleeChance(battle) * 100) + '%)' + (run ? ' — ends run' : '')])
     ]);
     vit.appendChild(actions);
 
@@ -3012,13 +3346,18 @@ Game.Screens = (function () {
         var item = Game.Inventory.getItem(id);
         return item && item.combatUsable;
       });
+      if (run) {
+        usable = usable.filter(function (id, i) {
+          return usable.indexOf(id) === i && Game.Arena.suppliesLeft(id) > 0;
+        });
+      }
       if (usable.length === 0) {
-        itemList.appendChild(el('div', { class: 'tinyfont' }, ['No combat-usable items.']));
+        itemList.appendChild(el('div', { class: 'tinyfont' }, [run ? 'No supplies left.' : 'No combat-usable items.']));
       } else {
         usable.forEach(function (itemId) {
           var item = Game.Inventory.getItem(itemId);
           itemList.appendChild(el('div', { class: 'stat-row' }, [
-            el('span', { class: 'tinyfont', style: 'flex:1 1 auto;' }, [item.name]),
+            el('span', { class: 'tinyfont', style: 'flex:1 1 auto;' }, [item.name + (run ? ' x' + Game.Arena.suppliesLeft(itemId) : '')]),
             actionInfoGlyph(function () { Game.Infobox.open(item, c); }, 'About ' + item.name),
             el('button', {
               class: 'button',
@@ -3142,10 +3481,24 @@ Game.Screens = (function () {
     if (m.element) {
       field.appendChild(el('div', { class: 'tinyfont mt4' }, ['Element: ' + m.element]));
     }
+    if (run && !over) {
+      // battle.round counts finished rounds; show the one being played.
+      field.appendChild(el('div', { class: 'smallfont mt4' }, ['Round ' + (battle.round + 1)]));
+      var rage = Game.Arena.impatienceAt(battle.round + 1);
+      if (rage > 1) {
+        field.appendChild(el('div', { class: 'smallfont orangetext' }, [
+          'The crowd has lost patience: +' + Math.round((rage - 1) * 100) + '% damage'
+        ]));
+      }
+    }
     right.appendChild(field);
 
     // ---- Outcome panel (win/loss/fled/monsterFled) ----
-    if (over) {
+    if (over && run) {
+      var summary = el('div', { class: 'panel mt8 arena-outcome' });
+      renderArenaOutcome(summary, battle, run);
+      right.appendChild(summary);
+    } else if (over) {
       var outcome = el('div', { class: 'panel mt8' });
       var dropList = null;
       if (battle.phase === 'won') {

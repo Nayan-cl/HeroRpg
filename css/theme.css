@@ -1290,3 +1290,17 @@ button, a { touch-action: manipulation; } /* kill the 300ms tap delay / double-t
     max-width: 100%;
   }
 }
+
+/* ===== Colosseum (docs/SPEC-ENDGAME-LOOP.md) ===== */
+.arena-summary { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 2px 0; }
+.arena-stepper { display: inline-flex; align-items: center; gap: 6px; }
+.arena-stepper .button { min-width: 36px; }
+.arena-count { min-width: 20px; text-align: center; font-weight: bold; }
+.arena-effect { display: block; font-weight: normal; }
+.arena-relic .item-name { flex-basis: 180px; }
+.arena-rules { margin: 8px 0 0 0; padding: 4px 4px 4px 20px; }
+
+@media (max-width: 640px) {
+  .arena-panel .button, .arena-outcome .button { min-height: 36px; }
+  .arena-outcome .button { width: 100%; }
+}

@@ -12,6 +12,26 @@ Game.Data = Game.Data || {};
 Game.Data.changelog = [
 
   {
+    version: 'v1.17.0',
+    date: '2026-12-24',
+    title: 'The Colosseum',
+    saveVersion: 13,
+    highlights: [
+      'The Colosseum opens at Skyspire Landing for heroes of level 100 who have finished The Ascendant\'s ' +
+        'Fall. Win five fights in a row on at most 12 supplies: three Champions, the Society Anima-Horror and ' +
+        'Eidas Ascendant.',
+      'Every tier you clear opens a harder one. How high can your hero climb?',
+      'Losing costs only the run: no gold, no items, no Haunting, and your Fury stays. You keep the Honor ' +
+        'for the fights you won.',
+      'Honor earns titles, from Contender to Victor Eternal, shown on the Status screen.',
+      'Clearing a tier also earns Relic Shards. Forge and improve seven Relics with them, and wear two at a ' +
+        'time. Relics only work inside the Colosseum.',
+      'The arena has its own rules: each new companion you summon in a run costs more Energy than the last, ' +
+        'and from the 21st round of a fight your opponent hits harder and harder.'
+    ]
+  },
+
+  {
     version: 'v1.16.0',
     date: '2026-12-24',
     title: 'Fair Warning',

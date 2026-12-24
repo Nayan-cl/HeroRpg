@@ -1,6 +1,6 @@
 # SPEC — Endgame Loop (the Colosseum: Ascension, Relics, Honor)
 
-**Status:** designed and sim-locked, not built. Written 2026-07-12; brought in line with v1.15.0 plus PRs 1–7 on
+**Status:** E1 and E2 built in v1.17.0 (§9.1), not deployed; E3 and E4 not started. Written 2026-07-12; brought in line with v1.15.0 plus PRs 1–7 on
 2026-12-24. D1–D5 (§10) were decided by the user and E0, the sim gate (§8), locked the combat numbers
 the same day.
 **Relationship to authority:** adds a layer above level 100; no archived leveling rule changes. Three
@@ -50,9 +50,10 @@ Shards → forge and improve Relics → try the next tier. The highest tier clea
 - **Supplies:** at most 12 consumables per run *(E0)*, chosen at the gate, the same stock the boss
   contract is judged on. 24 instead of 12 lifts the middle tiers a lot, and beyond 24 little
   changes (§8.3).
-- **Companion:** HP carries over between fights, as it does today. **A companion that falls can't be
-  called back, nor another bound, until the run is over** *(E0)*. Without this rule each new binding is a
-  fresh health bar, and the Earth Conjurer with Heir of the Echo reached tier 10 (§8.2).
+- **Companion:** HP carries over between fights, as it does today. **Every companion the run has already
+  seen, the one brought along included, adds `ARENA_REBIND_COST_STEP` = 350 Energy to the next Bind**
+  *(§8.7)*: 380, then 730, at any moment in any fight. Without a price each new binding is a cheap, fresh
+  health bar, and the Earth Conjurer with Heir of the Echo reached tier 10 (§8.2).
 - **The crowd loses patience** *(E0)*: from round 21 of a fight, the monster's damage grows by 10% of its
   value per round. Without it a Water Conjurer and the final boss could heal and stall without end (over
   500 rounds seen). Other lines finish within about 21 rounds, so they don't notice.
@@ -119,7 +120,7 @@ Honor buys titles shown on the Status screen and never combat power. Ranks: Cont
 cleared is shown next to the title and is ready to serve as a leaderboard value if
 `docs/SPEC-ONLINE-HOSTING.md` is ever built.
 
-## 8. Sim gate E0 (2026-12-24) — passed
+## 8. Sim gate E0 (2026-12-24) — passed, re-run on the built code in §8.7
 
 Real game code of v1.15.0 plus PRs 1–7, seeded RNG, the full-kit prepared hero of
 `tests/boss_fixture.js` at level 100, all 60 options (12 lines × Legendary × Conjurer pact). Tool choice:
@@ -149,6 +150,9 @@ Each cell is the range over the Legendary choices (none and all three).
 | Dragoon | 100 | 84–96 | 53–83 | 13–51 | 4–16 | 0 | 13–55 |
 
 ### 8.2 Why two Conjurers climbed too far
+
+The "no rebinding" rule in this table was the first answer. The user rejected it, because summoning in
+battle is how a Conjurer fights; §8.7 replaces it.
 
 "Reach" is the highest tier cleared at least half the time, interpolated (100 runs per tier). Without a
 Legendary unless named.
@@ -214,13 +218,96 @@ Ranger and Dragoon stop about a tier earlier than the rest; left as is here, bec
 classes (they also pay the most at the normal final boss) and a Legendary adds up to a tier. Not simulated: Relics together with a
 Legendary, Relic ranks I–IV, other tent or shop stock.
 
+### 8.7 Re-run on the built code, with the rising Bind cost (2026-12-24)
+
+Same method on the v1.17.0 code, which plays whole runs through `Game.Arena`. For Conjurers the number of
+new Binds (none, one, two, unlimited) was a choice as well, tried at every tier with every kit; the best two
+of 60-run trials got 400 fresh runs. "Reach" as in §8.2.
+
+**Which step.** Tier 8 clear rate (%) of the two strongest Conjurers, both with Heir of the Echo; the limit is 50:
+
+| Step | 300 | 325 | **350** | 375 | 400 | no new Bind at all |
+|---|---|---|---|---|---|---|
+| Earth | 64 | 49 | **45** | 44 | 42 | 39 |
+| Water | 40 | – | **37** | – | 37 | – |
+
+325 passes only within the noise, so the step is **350**. The Energy bar of the hero simulated is 716, so
+380 fits and 730 doesn't: a hero who brings a companion can in practice replace it once per run.
+
+| Conjurer | Reach, free new Binds | Reach, step 350 | With Heir of the Echo: free | step 350 |
+|---|---|---|---|---|
+| Earth | 8.6 | **5.9** | 9.9 | **7.8** |
+| Water | 8.3 | **6.7** | 9.0 | **7.3** |
+| Fire | 6.1 | **5.9** | 6.7 | **6.6** |
+| Wind | 6.3 | **5.0** | 7.0 | **6.7** |
+
+Other lines without a Legendary reach 5.2 to 6.1, Ranger and Dragoon 4.1 and 4.0.
+
+**Clear rate without Relics (%)**, 300 runs per cell (Conjurers 400, their Limit Break column 300), range over
+the Legendary choices:
+
+| Line | T1 | T3 | T4 | T5 | T6 | T8 | T5 with a Limit Break |
+|---|---|---|---|---|---|---|---|
+| Shadowknight | 100 | 100 | 96–99 | 75–96 | 36–76 | 1–16 | 75–96 |
+| Berserker | 100 | 99–100 | 94–99 | 70–93 | 34–69 | 1–14 | 72–93 |
+| Paladin | 100 | 100 | 97–100 | 67–96 | 28–78 | 0–11 | 66–96 |
+| Warden | 100 | 100 | 95–100 | 73–96 | 25–79 | 0–8 | 70–97 |
+| Magus | 100 | 97–99 | 92–96 | 80–86 | 39–51 | 1–4 | 78–86 |
+| Conjurer (Fire) | 97–100 | 97–99 | 86–91 | 72–85 | 47–66 | 5–12 | 78–83 |
+| Conjurer (Water) | 100 | 95–99 | 88–96 | 78–85 | 63–75 | 27–37 | 78–82 |
+| Conjurer (Earth) | 100 | 99–100 | 95–100 | 75–100 | 46–96 | 11–45 | 79–100 |
+| Conjurer (Wind) | 98–99 | 94–99 | 80–94 | 49–85 | 26–67 | 2–14 | 62–80 |
+| Cleric | 100 | 94–99 | 93–94 | 83–89 | 50–71 | 3–12 | 81–87 |
+| Seer | 100 | 92–98 | 89–93 | 70–83 | 33–54 | 2–7 | 66–82 |
+| Gambit | 99–100 | 94–98 | 77–91 | 56–80 | 31–61 | 3–17 | 57–80 |
+| Assassin | 99–100 | 95–98 | 82–90 | 68–82 | 52–64 | 13–28 | 67–82 |
+| Ranger | 100 | 89–99 | 56–87 | 17–52 | 3–26 | 0 | 16–51 |
+| Dragoon | 100 | 85–97 | 49–84 | 18–53 | 3–19 | 0 | 18–53 |
+
+**Reach with rank V Relics** (no Legendary; 150 runs per tier, pairs 60):
+
+| Line | None | Edge | Star | Heart | Plate | Veil | Coin | Lamp | Best pair |
+|---|---|---|---|---|---|---|---|---|---|
+| Shadowknight | 5.7 | 6.3 | 5.7 | 6.4 | 6.3 | **6.5** | 6.4 | 6.1 | Veil + Coin 7.5 |
+| Berserker | 5.5 | 6.2 | 5.5 | 6.2 | 6.3 | **6.4** | 6.1 | 5.8 | Veil + Edge 7.2 |
+| Paladin | 5.4 | 6.2 | 5.4 | 6.0 | 6.2 | **6.3** | 6.2 | **6.3** | Lamp + Veil 7.0 |
+| Warden | 5.5 | **6.3** | 5.5 | 6.1 | 6.2 | 6.2 | 6.2 | 6.2 | Veil + Coin 7.0 |
+| Magus | 5.8 | 5.8 | **6.8** | 6.6 | 6.2 | 5.8 | 6.4 | 6.3 | Star + Heart 7.6 |
+| Conjurer (Fire) | 6.1 | 6.1 | 6.3 | **6.6** | 6.3 | 6.1 | 6.2 | 6.5 | Heart + Plate 7.5 |
+| Conjurer (Water) | 6.9 | 6.9 | 7.5 | **7.7** | 7.2 | 6.9 | 7.4 | 7.2 | Heart + Star 8.1 |
+| Conjurer (Earth) | 6.0 | 6.0 | **7.2** | 6.3 | 6.2 | 6.0 | 6.7 | 6.2 | Star + Coin 7.7 |
+| Conjurer (Wind) | 4.9 | 4.9 | **5.7** | **5.7** | 5.2 | 4.9 | 5.5 | 5.5 | Star + Coin 6.6 |
+| Cleric | 6.1 | 6.1 | 6.6 | **7.0** | 6.7 | 6.1 | 6.6 | 6.7 | Heart + Lamp 7.3 |
+| Seer | 5.6 | 5.6 | 6.2 | **6.6** | 5.9 | 5.6 | 6.0 | 6.3 | Heart + Lamp 7.3 |
+| Gambit | 5.2 | 5.6 | 5.2 | **6.1** | 6.0 | **6.1** | 5.5 | 5.1 | Veil + Plate 6.8 |
+| Assassin | 5.9 | 6.2 | 5.9 | **6.7** | **6.7** | **6.7** | 6.1 | 5.9 | Plate + Veil 8.1 |
+| Ranger | 4.1 | 4.8 | 4.1 | 4.8 | **4.9** | **4.9** | 4.6 | 4.5 | Veil + Plate 6.1 |
+| Dragoon | 4.0 | 4.6 | 4.0 | **4.8** | **4.8** | **4.8** | 4.5 | 4.4 | Veil + Plate 5.5 |
+
+At this precision Heart leads or ties for 8 of 15 lines, four of them as ties. Those four lines were run again
+with 1,000 runs per tier, and Heart leads none of them:
+
+| Line | Heart | Plate | Veil | Star |
+|---|---|---|---|---|
+| Assassin | 6.70 | **6.85** | 6.46 | |
+| Dragoon | 4.75 | 4.80 | **4.89** | |
+| Gambit | 5.87 | **5.99** | 5.89 | |
+| Conjurer (Wind) | 5.69 | | | **5.85** |
+
+| Criterion | Result |
+|---|---|
+| Every option without Relics clears T1 ≥ 85% and T3 ≥ 50% | pass: lowest 97% (Fire Conjurer) and 85% (Dragoon) |
+| No option without Relics clears T8 ≥ 50% | pass: highest 45% (Earth Conjurer with Heir of the Echo) |
+| The best single Relic adds 0.5 to 1.5 tiers for every line | pass: 0.5 to 1.2 |
+| No Relic is the best pick for more than half of the lines | pass: Veil leads or ties for 5 of 15, Heart leads for 4 (tied lines settled above) |
+
 ## 9. Phases
 
 | Phase | Delivers |
 |---|---|
 | E1 | `js/core/arena.js` (`Game.Arena`, no DOM), `options.arena` in `Game.Battle.start`, the facility, tiers, Honor, best tier, save step |
 | E2 | `js/core/relics.js`, the forge, the 7 Relics and their icons, then a re-run of §8 on the real code |
-| E3 | Trials, Honor titles |
+| E3 | Trials |
 | E4 | Bounties, Codex |
 
 E1 is playable by itself. E1 and E2 should ship together, since Relics are the reason to repeat a run.
@@ -230,9 +317,28 @@ E1 is playable by itself. E1 and E2 should ship together, since Relics are the r
   before the first strike inside `start()`, never the shared definition.
 - `onWin` needs an arena branch before the 5-level cutoff: `society_anima_horror` is 10 levels under the
   hero and would otherwise pay nothing. `onLoss` needs one before the death penalty.
-- Bind techs are refused in a run once a companion has fallen, before any Energy is spent.
+- The Bind cost goes through `effectiveTechEnergyCost`, so every screen shows what is charged.
 - `finishRound`, companion write-back and shrine ticks stay shared with normal battles.
 - All rolls go through `Game.Battle._rng`.
+
+### 9.1 As built (E1 + E2, v1.17.0)
+
+Rules the design left open, all **[invented]**:
+
+| # | Rule | Why |
+|---|---|---|
+| A1 | The run is `Game.state.arena`: transient, stripped by `save.js` like `battle`, and active only while its hero is the current character. | A reload, import or new game ends it |
+| A2 | Between fights the won battle stays in `Game.state.battle`. | Every lock on travel, shops, equipment and techs already checks it |
+| A3 | Supplies are never taken out of the pack. The run counts what may still be used, and `useItem` refuses the rest. | A reload in mid-run can't lose items |
+| A4 | A save written during a run stores the hero with maximum and current HP as they are without Relics. | The Heart's bonus can't leak into the save |
+| A5 | The rising Bind cost counts replacing a living companion too. A hero who enters without one pays the normal 30 for the first. | Binding over a wounded companion is the same fresh health bar |
+| A6 | Monsters can't escape the arena when their Energy runs out; they go on with basic attacks. | Otherwise a run could stop without a result |
+| A7 | A lost or left run changes neither Fury nor the Deaths counter. | D4: only the run is lost |
+| A8 | After a won fight the hero may also leave, with the pay of a lost run. | Same as fleeing |
+| A9 | Fights 1–3 draw three different Champions. | Variety |
+| A10 | Recovery comes right after a won fight, before the next one is started, and Haunting doesn't halve it. | The hero sees what they go on with |
+| A11 | Rewards use level 100 for AP, skill XP and class XP; Champions ×2 and bosses ×3 stay. Kills count for the kill counter and Fury. | §4 |
+| A12 | Honor titles (§7) ship with E1 instead of E3. | Honor has no other use yet |
 
 **Save:** current version is **12**; this adds one step to the next free number (13 today). New fields:
 `honor` 0, `relicShards` 0, `relics` `{ owned: {}, slots: [null, null] }`, `ascensionHigh` 0, all in one
@@ -256,10 +362,10 @@ v1→current chain test. An older copy of the game then shows PR 3's "made by a 
 | D3 | Opens after the final boss quest, at level 100, or as practice from level 90 | After the final boss quest | approved 2026-12-24 |
 | D4 | A lost run costs only the run, or the normal death penalty | Only the run | approved 2026-12-24 |
 | D5 | Relics work only in the Colosseum, or everywhere | Only in the Colosseum | approved 2026-12-24 |
+| D6 | A fallen companion stays down for the run, or summoning again stays possible | Possible, for more Energy each time; the simulation sets the amount (§8.7) | approved 2026-12-24 |
 
 Settled without asking, because they are easy to change later: no daily Trial (§5), no Relic sets (§6),
-Relics open to every class (§6), no gold or drops in the arena (§4), and a
-fallen companion stays down for the run (§4), which only concerns Conjurers.
+Relics open to every class (§6) and no gold or drops in the arena (§4).
 
 ## 11. Out of scope
 

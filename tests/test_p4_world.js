@@ -1421,7 +1421,7 @@ assert(Array.isArray(loaded11.character.afflictions) && loaded11.character.affli
 Game.state = loaded11;
 Game.persist();
 var resaved11 = JSON.parse(localStorageStore['herorpg_save']);
-assert(resaved11.version === 12, 'resave stamps version 12 (v1.9 companion migration on top), got ' + resaved11.version);
+assert(resaved11.version === 13, 'resave stamps version 13 (v1.9 companion migration on top), got ' + resaved11.version);
 
 
 // v1 -> v4 chain (continues on through v8; the historical "v4" name in the label below refers to
@@ -1455,7 +1455,7 @@ assert(Array.isArray(loaded11b.character.afflictions) && loaded11b.character.aff
 assert(loaded11b.character.name === 'V3Timer', 'v7->v8 migration: identity intact');
 Game.state = loaded11b;
 Game.persist();
-assert(JSON.parse(localStorageStore['herorpg_save']).version === 12, 'v7->v11 resave stamps version 12');
+assert(JSON.parse(localStorageStore['herorpg_save']).version === 13, 'v7->v11 resave stamps version 13');
 
 
 // A v7 save that (hypothetically) already carried an afflictions array is left untouched (no

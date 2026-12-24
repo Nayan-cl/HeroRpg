@@ -246,6 +246,12 @@ Game.Battle = (function () {
       var affixes = BALANCE.CHAMPION_AFFIXES;
       monsterCopy.affix = affixes[Math.floor(rng() * affixes.length)];
     }
+    // docs/SPEC-ENDGAME-LOOP.md §3: Ascension scales the copy's HP and damage only.
+    if (options && options.arena) {
+      monsterCopy.hp = Math.round(monsterCopy.hp * options.arena.scale);
+      monsterCopy.hpMax = Math.round(monsterCopy.hpMax * options.arena.scale);
+      monsterCopy.damage = Math.round(monsterCopy.damage * options.arena.scale);
+    }
 
     var battle = {
       monster: monsterCopy,
@@ -267,6 +273,11 @@ Game.Battle = (function () {
       hitWhileWearingArmor: {}, // equip slot -> true (for win armor-skill XP)
       rewards: null
     };
+
+    if (options && options.arena) {
+      battle.arena = true;
+      battle.round = 0;
+    }
 
     // The battle owns a per-battle status list on the player (cleared on start so poison etc.
     // never leaks between battles or into the save).
@@ -300,7 +311,9 @@ Game.Battle = (function () {
 
     if (monsterCopy.champion) {
       log(battle, 'A Champion prowls the area — it looks far stronger than its kin!');
-      if (monsterCopy.affix) log(battle, AFFIX_ANNOUNCE[monsterCopy.affix]);
+      if (monsterCopy.affix) {
+        log(battle, (battle.arena && monsterCopy.affix === 'hoarder') ? ARENA_HOARDER_ANNOUNCE : AFFIX_ANNOUNCE[monsterCopy.affix]);
+      }
     }
     if (isOverwhelmed(battle)) {
       // docs/SPEC-FEAR-OVERWHELM.md §1
@@ -345,7 +358,8 @@ Game.Battle = (function () {
       onWin(battle);
       return true;
     }
-    if (battle.monster.energy <= 0) {
+    // SPEC-ENDGAME-LOOP §9.1 A6: nothing escapes the arena.
+    if (battle.monster.energy <= 0 && !battle.arena) {
       // archived: New_Player_Guide.md "If your opponent's energy bar depletes completely, they
       // will immediately escape from battle." Distinct 'monsterFled' phase with NO rewards —
       // the monster was not defeated, and only "If you win, you may get several things".
@@ -775,6 +789,8 @@ Game.Battle = (function () {
     // [invented] docs/SPEC-FEAR-OVERWHELM.md §1: before variance/dodge/mitigation, and before the
     // companion split so its share is multiplied too. The boss backlash is a max-HP share, unaffected.
     if (isOverwhelmed(battle)) actionBase *= BALANCE.FEAR_OVERWHELM_DAMAGE_MULT;
+    // SPEC-ENDGAME-LOOP §4: the crowd loses patience (before the companion split, like Overwhelm).
+    if (battle.arena) actionBase *= Game.Arena.impatience(battle);
     // v1.4 P3 (G2) Frenzied champion affix: escalating +5%/action, capped +40% (LOCKED by the P0
     // sim — docs/SPEC-V1.4-GAMEPLAY.md P0 RESULTS item 2; the uncapped version broke the >=85% win
     // floor at L90/100). Applies to the raw base power, upstream of the same variance/glancing/
@@ -977,6 +993,12 @@ Game.Battle = (function () {
     // counter-attack after already being defeated.
     if (Game.Companion) Game.Companion.act(battle);
     if (checkEnd(battle)) return;
+    if (battle.arena) {
+      battle.round += 1;
+      if (battle.round === BALANCE.ARENA_PATIENCE_ROUNDS + 1) {
+        log(battle, 'The crowd loses patience! Your opponent now hits harder with every round.');
+      }
+    }
     runBossScript(battle);
     monsterAct(battle);
     tickPlayerStatuses(battle);
@@ -1140,6 +1162,7 @@ Game.Battle = (function () {
   // battle) and the in-battle tech grid (js/ui/screens.js) can show the SAME number this will
   // actually charge, rather than duplicating the formula.
   function effectiveTechEnergyCost(c, tech) {
+    if (tech.summonKind && Game.Arena) return Game.Arena.bindCost(tech.energyCost); // dearer each time in a run
     var offensiveTech = (tech.effect === 'damage' || tech.effect === 'drain');
     return (offensiveTech && isRodEquipped(c))
       ? Math.round(tech.energyCost * (1 - BALANCE.ROD_TECH_ENERGY_DISCOUNT))
@@ -1292,7 +1315,9 @@ Game.Battle = (function () {
     // P0 sim gate.
     var effectiveEnergyCost = effectiveTechEnergyCost(battle.player, tech);
     if (battle.player.energy < effectiveEnergyCost) {
-      log(battle, 'Not enough Energy to use ' + tech.name + '.');
+      log(battle, tech.summonKind && battle.arena
+        ? 'Not enough Energy: ' + tech.name + ' now costs ' + effectiveEnergyCost + ' in this run.'
+        : 'Not enough Energy to use ' + tech.name + '.');
       return battle;
     }
     // v1.2 Phase 3 (Content-B item 4): shard-cost enhancement techs. RULE [archived]
@@ -1434,6 +1459,7 @@ Game.Battle = (function () {
       // construction).
       if (Game.Companion && tech.summonKind) {
         Game.Companion.summon(battle.player, tech.summonKind);
+        if (battle.arena && Game.Arena.activeRun()) Game.Arena.activeRun().companions += 1;
         var summonedKind = Game.Companion.getKind(tech.summonKind);
         battle.companion = {
           kindId: tech.summonKind,
@@ -1599,7 +1625,7 @@ Game.Battle = (function () {
       // persisted here — the bank lives only on the transient battle object and is paid out with
       // the win gold in onWin (forfeited by construction on flee/loss/monsterFled, since those
       // paths never call onWin).
-      if (tech.goldSteal && totalDmgDealt > 0) {
+      if (tech.goldSteal && totalDmgDealt > 0 && !battle.arena) {
         battle.goldStealFiredChains = battle.goldStealFiredChains || {};
         if (!battle.goldStealFiredChains[tech.chain]) {
           battle.goldStealFiredChains[tech.chain] = true;
@@ -1669,6 +1695,10 @@ Game.Battle = (function () {
       log(battle, 'You do not have that item.');
       return battle;
     }
+    if (battle.arena && Game.Arena.suppliesLeft(itemId) <= 0) {
+      log(battle, 'You brought no more ' + item.name + ' into the arena.');
+      return battle;
+    }
 
     battle.player.energy = Math.max(0, battle.player.energy - BALANCE.ATTACK_ENERGY_COST);
 
@@ -1690,6 +1720,8 @@ Game.Battle = (function () {
     // Consumed on use.
     var idx = battle.player.inventory.indexOf(itemId);
     battle.player.inventory.splice(idx, 1);
+    var supplyRun = battle.arena && Game.Arena.activeRun();
+    if (supplyRun) supplyRun.supplies[itemId] -= 1;
 
     if (checkEnd(battle)) return battle;
     finishRound(battle);
@@ -1705,11 +1737,16 @@ Game.Battle = (function () {
     if (!battle || isOver(battle)) return battle;
     if (rng() < fleeChance(battle)) {
       battle.phase = 'fled';
-      battle.player.fury = 0; // archived: Fury resets on flee (Recent_Updates.md 2007-08-11)
-      log(battle, 'You escape from the battle. Your Fury fades.');
+      if (battle.arena) {
+        log(battle, 'You flee the arena. The run is over.'); // SPEC-ENDGAME-LOOP §9.1 A7: Fury kept
+      } else {
+        battle.player.fury = 0; // archived: Fury resets on flee (Recent_Updates.md 2007-08-11)
+        log(battle, 'You escape from the battle. Your Fury fades.');
+      }
       persistCompanionOnBattleEnd(battle); // v1.9: a successful flee still writes back/disperses the companion
       // Phase 4: Spirit Shrine buffs tick down once per battle-end; win/loss/flee all count (spec).
       if (Game.World && Game.World.tickShrineBuffsOnBattleEnd) Game.World.tickShrineBuffsOnBattleEnd(battle.player);
+      if (battle.arena) Game.Arena.onFlee(battle);
       if (Game.persist) Game.persist();
       return battle;
     }
@@ -1896,6 +1933,11 @@ Game.Battle = (function () {
 
     c.monsterKills += 1; // archived: Monster_Kills.md counter
 
+    if (battle.arena) {
+      onArenaWin(battle);
+      return;
+    }
+
     // Phase 5: quest kill progress (DESIGN.md §7). Placed BEFORE the XP/loot cutoff early-return
     // below, so cutoff wins still count — a kill is a kill (phase spec), even when the monster
     // is too far beneath you to yield XP or loot.
@@ -2051,62 +2093,7 @@ Game.Battle = (function () {
     var shardsGain = monster.champion ? 1 : (rng() < effShardChance ? 1 : 0);
     if (shardsGain) Game.Character.addShards(c, shardsGain);
 
-    // Skill XP per use: v1.6 P2 (PG-3, SPEC-V1.6-REBALANCE.md §6.2) — [revised] the base rate now
-    // scales with the DEFEATED MONSTER's level (BALANCE.SKILL_XP_PER_MON_LEVEL) instead of a flat
-    // rate, so a high-level kill trains a mained skill meaningfully faster than a low-level one
-    // (the old flat 8/win left a mained skill needing ~3,200 wins to reach skill 50). Still
-    // declines when the player outlevels the monster (archived direction: Recent_Updates.md
-    // 2007-04-21 "Skill experience now sharply declines when your level is greater than your
-    // opponent's"), floored at SKILL_XP_MIN_PER_USE. Fury also boosts skill XP (archived: "+1%
-    // more combat and skill experience"), now capped alongside the combat-XP Fury bonus above.
-    // LOCKED by the P0 progression calc.
-    var declineFactor = levelDiff > 0 ? Math.max(0, 1 - levelDiff / BALANCE.XP_LOOT_CUTOFF_LEVELS) : 1;
-    var perUse = Math.max(
-      BALANCE.SKILL_XP_MIN_PER_USE,
-      Math.round(monster.level * BALANCE.SKILL_XP_PER_MON_LEVEL * declineFactor * furyBonus)
-    );
-
-    var skillXpGranted = {};
-    // v1.6 P1 (CB-2, SPEC-V1.6-REBALANCE.md §6): Intelligence speeds skill-XP gain for magic-
-    // school skills AND Rods — [archived] reference/manual/Intelligence.md ("Increases the
-    // Experience gained in ... Rods, Evocation, Conjuration, Alteration, Absorption, Abjuration"),
-    // previously unimplemented. Weapon (Swords/Polearms/Knives/Hand to Hand) and armor skill-XP
-    // below are UNAFFECTED — the multiplier only applies when the granted skill is in
-    // MAGIC_XP_SKILLS (a Rod grants its skill-XP via the WEAPON-skill route below, since Rods is
-    // c.equippedWeaponSkill when meleed with, so that loop needs the same check as the
-    // magic-school loop). LOCKED by the P0 sim/calc gate.
-    var intXpMult = 1 + c.intelligence * BALANCE.INT_SKILL_XP_PER_POINT;
-    // Weapon skill, if the player attacked with a weapon this battle.
-    if (battle.attackedThisBattle && c.equippedWeaponSkill) {
-      var weaponPerUse = MAGIC_XP_SKILLS[c.equippedWeaponSkill]
-        ? Math.max(1, Math.round(perUse * intXpMult))
-        : perUse;
-      Game.Character.addSkillXp(c, c.equippedWeaponSkill, weaponPerUse);
-      skillXpGranted[c.equippedWeaponSkill] = weaponPerUse;
-    }
-    // Magic-school skills for each school of tech used.
-    for (var school in battle.techsUsedThisBattle) {
-      if (!Object.prototype.hasOwnProperty.call(battle.techsUsedThisBattle, school)) continue;
-      var schoolPerUse = MAGIC_XP_SKILLS[school]
-        ? Math.max(1, Math.round(perUse * intXpMult))
-        : perUse;
-      Game.Character.addSkillXp(c, school, schoolPerUse);
-      skillXpGranted[school] = schoolPerUse;
-    }
-    // Armor skills worn while hit — foot armor excluded (archived: Recent_Updates.md
-    // 2007-04-14 "Foot armor no longer contributes to skill experience").
-    var armorSkillsSeen = {};
-    for (var slot in battle.hitWhileWearingArmor) {
-      if (!Object.prototype.hasOwnProperty.call(battle.hitWhileWearingArmor, slot)) continue;
-      if (slot === 'feet') continue;
-      var itemId = c.equipment[slot];
-      var item = itemId ? Game.Inventory.getItem(itemId) : null;
-      if (item && item.skill && ARMOR_SKILLS.indexOf(item.skill) !== -1 && !armorSkillsSeen[item.skill]) {
-        armorSkillsSeen[item.skill] = true;
-        Game.Character.addSkillXp(c, item.skill, perUse);
-        skillXpGranted[item.skill] = perUse;
-      }
-    }
+    var skillXpGranted = grantSkillXp(battle, monster.level, levelDiff, furyBonus);
 
     // Loot roll -> pendingLoot, claimed via explicit Loot click (New_Player_Guide.md). A Champion
     // doubles every drop chance (capped 0.95) rather than granting a guaranteed drop outright.
@@ -2196,6 +2183,106 @@ Game.Battle = (function () {
   }
 
 
+  // Skill XP for a won battle: weapon, magic schools used and armor worn while hit.
+  function grantSkillXp(battle, monsterLevel, levelDiff, furyBonus) {
+    var c = battle.player;
+    // Skill XP per use: v1.6 P2 (PG-3, SPEC-V1.6-REBALANCE.md §6.2) — [revised] the base rate now
+    // scales with the DEFEATED MONSTER's level (BALANCE.SKILL_XP_PER_MON_LEVEL) instead of a flat
+    // rate, so a high-level kill trains a mained skill meaningfully faster than a low-level one
+    // (the old flat 8/win left a mained skill needing ~3,200 wins to reach skill 50). Still
+    // declines when the player outlevels the monster (archived direction: Recent_Updates.md
+    // 2007-04-21 "Skill experience now sharply declines when your level is greater than your
+    // opponent's"), floored at SKILL_XP_MIN_PER_USE. Fury also boosts skill XP (archived: "+1%
+    // more combat and skill experience"), now capped alongside the combat-XP Fury bonus above.
+    // LOCKED by the P0 progression calc.
+    var declineFactor = levelDiff > 0 ? Math.max(0, 1 - levelDiff / BALANCE.XP_LOOT_CUTOFF_LEVELS) : 1;
+    var perUse = Math.max(
+      BALANCE.SKILL_XP_MIN_PER_USE,
+      Math.round(monsterLevel * BALANCE.SKILL_XP_PER_MON_LEVEL * declineFactor * furyBonus)
+    );
+
+    var skillXpGranted = {};
+    // v1.6 P1 (CB-2, SPEC-V1.6-REBALANCE.md §6): Intelligence speeds skill-XP gain for magic-
+    // school skills AND Rods — [archived] reference/manual/Intelligence.md ("Increases the
+    // Experience gained in ... Rods, Evocation, Conjuration, Alteration, Absorption, Abjuration"),
+    // previously unimplemented. Weapon (Swords/Polearms/Knives/Hand to Hand) and armor skill-XP
+    // below are UNAFFECTED — the multiplier only applies when the granted skill is in
+    // MAGIC_XP_SKILLS (a Rod grants its skill-XP via the WEAPON-skill route below, since Rods is
+    // c.equippedWeaponSkill when meleed with, so that loop needs the same check as the
+    // magic-school loop). LOCKED by the P0 sim/calc gate.
+    var intXpMult = 1 + c.intelligence * BALANCE.INT_SKILL_XP_PER_POINT;
+    // Weapon skill, if the player attacked with a weapon this battle.
+    if (battle.attackedThisBattle && c.equippedWeaponSkill) {
+      var weaponPerUse = MAGIC_XP_SKILLS[c.equippedWeaponSkill]
+        ? Math.max(1, Math.round(perUse * intXpMult))
+        : perUse;
+      Game.Character.addSkillXp(c, c.equippedWeaponSkill, weaponPerUse);
+      skillXpGranted[c.equippedWeaponSkill] = weaponPerUse;
+    }
+    // Magic-school skills for each school of tech used.
+    for (var school in battle.techsUsedThisBattle) {
+      if (!Object.prototype.hasOwnProperty.call(battle.techsUsedThisBattle, school)) continue;
+      var schoolPerUse = MAGIC_XP_SKILLS[school]
+        ? Math.max(1, Math.round(perUse * intXpMult))
+        : perUse;
+      Game.Character.addSkillXp(c, school, schoolPerUse);
+      skillXpGranted[school] = schoolPerUse;
+    }
+    // Armor skills worn while hit — foot armor excluded (archived: Recent_Updates.md
+    // 2007-04-14 "Foot armor no longer contributes to skill experience").
+    var armorSkillsSeen = {};
+    for (var slot in battle.hitWhileWearingArmor) {
+      if (!Object.prototype.hasOwnProperty.call(battle.hitWhileWearingArmor, slot)) continue;
+      if (slot === 'feet') continue;
+      var itemId = c.equipment[slot];
+      var item = itemId ? Game.Inventory.getItem(itemId) : null;
+      if (item && item.skill && ARMOR_SKILLS.indexOf(item.skill) !== -1 && !armorSkillsSeen[item.skill]) {
+        armorSkillsSeen[item.skill] = true;
+        Game.Character.addSkillXp(c, item.skill, perUse);
+        skillXpGranted[item.skill] = perUse;
+      }
+    }
+    return skillXpGranted;
+  }
+
+  // docs/SPEC-ENDGAME-LOOP.md §4, §9.1 A11: AP, skill XP and class XP only, as at ARENA_REWARD_LEVEL.
+  function onArenaWin(battle) {
+    var c = battle.player;
+    var monster = battle.monster;
+    var level = BALANCE.ARENA_REWARD_LEVEL;
+
+    var apMult = monster.champion ? BALANCE.AP_CHAMPION_MULT : (monster.boss ? BALANCE.AP_BOSS_MULT : 1);
+    var apGain = Math.round(BALANCE.AP_PER_WIN(level) * apMult);
+    c.ap = (c.ap || 0) + apGain;
+
+    var furyBonus = 1 + Math.min((c.fury || 0) * BALANCE.FURY_XP_PER_TICK, BALANCE.FURY_XP_CAP);
+    // AP_BOSS_MULT is the x3 boss XP premium ([invented], matches the archived boss xp x3).
+    var premium = monster.champion ? BALANCE.CHAMPION_REWARD_MULT : (monster.boss ? BALANCE.AP_BOSS_MULT : 1);
+    var luckXpMult = 1 + Game.Character.getSecondaryStat(c, 'luck') * BALANCE.LUCK_XP_PER_POINT;
+    var classXp = Math.round(BALANCE.MONSTER_XP(level) * premium * furyBonus * luckXpMult);
+    log(battle, 'You gain ' + classXp + ' class experience and ' + apGain + ' Advantage Points.');
+    if (Game.Classes) {
+      (Game.Classes.addClassXp(c, classXp) || []).forEach(function (mid) {
+        var mdef = Game.Classes.getClass(mid);
+        log(battle, 'You have mastered the ' + (mdef ? mdef.name : mid) + ' class. Its experience now flows to your other callings.');
+      });
+    }
+
+    var skillXp = grantSkillXp(battle, level, 0, furyBonus);
+    Game.Character.addSkillXp(c, 'Thievery', 1);
+    c.fury = (c.fury || 0) + 1;
+
+    battle.rewards = {
+      arena: true, classXp: classXp, ap: apGain, skillXp: skillXp,
+      xp: 0, gold: 0, shards: 0, loot: null, cutoff: false
+    };
+    persistCompanionOnBattleEnd(battle);
+    if (Game.World && Game.World.tickShrineBuffsOnBattleEnd) Game.World.tickShrineBuffsOnBattleEnd(c);
+    Game.Arena.onWin(battle);
+    if (Game.persist) Game.persist();
+  }
+
+
   // Feature B (revised, user-directed): death penalties — deliberately OVERRIDES the archived
   // no-loss rule (New_Player_Guide.md "you don't lose anything either"); see balance.js DEATH_*
   // comment for the full citation (precedent: two-tier classes). Both steps below route through
@@ -2204,6 +2291,17 @@ Game.Battle = (function () {
   // test only ever needs at most 2 values after the fight itself resolves.
   function onLoss(battle) {
     var c = battle.player;
+    // SPEC-ENDGAME-LOOP §4 (D4): in the arena only the run is lost.
+    if (battle.arena) {
+      battle.rewards = null;
+      battle.pendingLoot = null;
+      battle.pendingStolenLoot = null;
+      persistCompanionOnBattleEnd(battle);
+      if (Game.World && Game.World.tickShrineBuffsOnBattleEnd) Game.World.tickShrineBuffsOnBattleEnd(c);
+      Game.Arena.onLoss(battle);
+      if (Game.persist) Game.persist();
+      return;
+    }
     c.deaths += 1; // archived: Deaths.md counter
     c.fury = 0; // archived: Fury resets on death (Recent_Updates.md 2007-08-11)
     c.companion = null; // v1.9 (SPEC-COMPANION-SYSTEM.md D6): disperse the companion on defeat too — an extra Energy tax layered on the existing death penalty; must be re-summoned
@@ -2326,6 +2424,8 @@ Game.Battle = (function () {
   // Dismisses the finished battle. On a loss the player is restored to 1 HP with no other
   // penalty (spec: "player restored to 1 HP outside battle").
   function endBattle() {
+    // SPEC-ENDGAME-LOOP §9.1 A2: during a run the battle is the lock on everything else.
+    if (Game.Arena && Game.Arena.activeRun()) return;
     var battle = Game.state.battle;
     if (battle && battle.phase === 'lost' && battle.player.hitPoints <= 0) {
       battle.player.hitPoints = 1;
@@ -2352,6 +2452,8 @@ Game.Battle = (function () {
   // v1.4 P3 (G2): flavor line announced once, at battle start, next to the champion banner
   // (js/ui/screens.js renderBattle also shows the affix name beside [CHAMPION]) — the battle log
   // must teach players the rules (spec §4).
+  var ARENA_HOARDER_ANNOUNCE = 'This champion is a Hoarder, though no plunder leaves the arena.';
+
   var AFFIX_ANNOUNCE = {
     vampiric: 'This champion is Vampiric — it drinks the blood it spills!',
     frenzied: 'This champion is Frenzied — it grows more savage with every action!',

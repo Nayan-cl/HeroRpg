@@ -337,7 +337,7 @@ assert(!('primaryClass' in loadedV6.character) && !('secondaryClass' in loadedV6
 Game.state = loadedV6;
 Game.persist();
 var resavedV6 = JSON.parse(localStorageStore['herorpg_save']);
-assert(resavedV6.version === 12, 'resaved payload is stamped CURRENT_VERSION 12, got ' + resavedV6.version);
+assert(resavedV6.version === 13, 'resaved payload is stamped CURRENT_VERSION 13, got ' + resavedV6.version);
 
 
 // Second crafted payload: rogue in the SECONDARY slot instead of primary ("incl. active slots").
@@ -390,7 +390,7 @@ assert(!('primaryClass' in loadedV1.character) && !('secondaryClass' in loadedV1
 assert(loadedV1.character.legendaryUnlocked === false, 'v1->v7: legendary latch false');
 Game.state = loadedV1;
 Game.persist();
-assert(JSON.parse(localStorageStore['herorpg_save']).version === 12, 'v1->v12 resave stamps version 12');
+assert(JSON.parse(localStorageStore['herorpg_save']).version === 13, 'v1->v12 resave stamps version 13');
 
 
 // =================== Test 3: first_calling gates at level 5 ===================
@@ -1592,7 +1592,7 @@ assert(mEmpty.character.lineage.tier1 === null && mEmpty.character.lineage.tier2
 // round trip stamps 12 and keeps the new fields
 Game.state = m1; Game.persist();
 var rt35 = JSON.parse(localStorageStore['herorpg_save']);
-assert(rt35.version === 12 && rt35.state.character.lineage.tier2 === 'gladiator' && rt35.state.character.legendaryClass === 'vaultbreaker', 'resave stamps version 12 and persists lineage + legendaryClass');
+assert(rt35.version === 13 && rt35.state.character.lineage.tier2 === 'gladiator' && rt35.state.character.legendaryClass === 'vaultbreaker', 'resave stamps version 13 and persists lineage + legendaryClass');
 var reload35 = Game.Save.load();
 assert(reload35 !== null && reload35.character.lineage.tier3 === 'shadowknight' && reload35.character.legendaryClass === 'vaultbreaker', 'a v12 save reloads unchanged (no re-migration)');
 // full chain v1 -> v12 with classes arriving at v6 (old slots) — covered end-to-end by Test 1 (v6) and Test 2 (v1);
@@ -1602,7 +1602,7 @@ localStorageStore['herorpg_save'] = JSON.stringify(v1Chain35);
 var chain35 = Game.Save.load();
 assert(chain35 !== null && chain35.character.lineage && chain35.character.legendaryClass === null && chain35.character.companion === null && chain35.character.ap === 0 && !('primaryClass' in chain35.character), 'the full v1 -> v12 chain yields the complete current shape (lineage, legendaryClass, companion, ap; no slot fields)');
 Game.state = chain35; Game.persist();
-assert(JSON.parse(localStorageStore['herorpg_save']).version === 12, 'v1 -> v12 chain resaves at version 12');
+assert(JSON.parse(localStorageStore['herorpg_save']).version === 13, 'v1 -> v12 chain resaves at version 13');
 
 // ---- Test 36: UI — Hero Tree panel, Legendary buttons gated on the Academy ----
 console.log('\n=== Test 36: Hero Tree UI — Legendary [Set Legendary]/[Unslot] enabled only at an Academy ===');

@@ -52,7 +52,7 @@ Game.Keyboard = (function () {
   function battleOverButton(list) {
     var battle = Game.state && Game.state.battle;
     if (!battle || battle.phase === 'active') return null;
-    var wanted = ['Loot', 'Continue'];
+    var wanted = ['Loot', 'Next Fight', 'Back to the Colosseum', 'Continue'];
     for (var w = 0; w < wanted.length; w++) {
       for (var i = 0; i < list.length; i++) {
         if (list[i].textContent === wanted[w]) return list[i];

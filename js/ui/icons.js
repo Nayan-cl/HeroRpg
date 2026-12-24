@@ -20,4 +20,21 @@ Game.UI.icon = function (id, size) {
   return img;
 };
 
+// A Relic's effects at a rank, in words (docs/SPEC-ENDGAME-LOOP.md section 6). js/ui/wiki.js
+// has its own copy because wiki.html doesn't load this file; test_ui_arena.js keeps them equal.
+Game.UI.relicEffectText = function (relic, rank) {
+  var words = {
+    damage_pct: ['%', ' weapon Damage'], spell_power_flat: ['', ' Spell Power'],
+    hp_max_flat: ['', ' maximum HP'], armor_flat: ['', ' Armor'], magic_armor_flat: ['', ' Magic Armor'],
+    crit_chance_flat: ['%', ' critical hit chance'], arena_recovery: ['%', ' recovery between fights']
+  };
+  return relic.effects.map(function (entry) {
+    var w = words[entry.effect];
+    var value = Game.Relics && Game.Relics.valueAt
+      ? Game.Relics.valueAt(entry, rank)
+      : entry.power * rank / BALANCE.RELIC_MAX_RANK;
+    return '+' + Math.round(w[0] ? value * 100 : value) + w[0] + w[1];
+  }).join(', ');
+};
+
 window.Game = Game;

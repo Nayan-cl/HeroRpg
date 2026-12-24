@@ -20,7 +20,7 @@ merged over them on 2026-07-25) — see "Recently completed" below; item 4 (lega
 was fixed by PR #4 (v1.11); items 1–3 and PR #2's open notes are closed in v1.15.0
 (`docs/REVIEW-2026-10-29-V19-QUEUE.md`).
 **On `main` of `Nayan-cl/HeroRpg`, not deployed (2026-12-24):** v1.14.0 "Every Rank Counts", v1.15.0 "The Severed
-Bond" and v1.16.0 "Fair Warning" (that repository's PRs 1–7), all save 12. See "On main, not deployed" below. New work branches off that `main`.
+Bond" and v1.16.0 "Fair Warning" (that repository's PRs 1–7), all save 12, and v1.17.0 "The Colosseum" (save 13). See "On main, not deployed" below. New work branches off that `main`.
 
 ## Cardinal rules
 
@@ -45,7 +45,8 @@ Bond" and v1.16.0 "Fair Warning" (that repository's PRs 1–7), all save 12. See
    prompt — scope additions sent mid-flight via messages arrive looking like prompt injection
    and get (correctly) refused. Review every delivery: run suites yourself, read the risky
    modules, sim-check balance claims. Never eyeball a balance number — sim it.
-5. **All test suites must pass before any work is called done** (20 —
+5. **All test suites must pass before any work is called done** (23 —
+   `test_arena.js`, `test_relics.js` and `test_ui_arena.js` joined in v1.17,
    `test_save_safety.js` and `test_ui_items.js` / `test_ui_build.js` / `test_ui_input.js` joined after v1.15.0, `test_academy.js` joined in v1.13, `test_secondary_stats.js` in v1.10, `test_companion.js` in
    v1.9, `test_v18_engine.js` and `test_reachability.js` in v1.8, `test_wiki.js` in v1.7):
    `cd tests && for t in test_*.js; do node $t; done` (each exits 0 on pass).
@@ -119,7 +120,7 @@ Bond" and v1.16.0 "Fair Warning" (that repository's PRs 1–7), all save 12. See
 
 ## Testing
 
-`tests/` (fakedom.js + 20 suites) is the source of truth; every suite (and
+`tests/` (fakedom.js + 23 suites) is the source of truth; every suite (and
 `tools/build_artifact.js`) resolves the repo from `__dirname`, so they run in place on any checkout
 and from any working directory — never hard-code an absolute path (they used to hard-code
 `D:/Claude - collection folder/HeroRPG`, fixed 2026-10-28). When a change breaks a hardcoded expectation (monster counts,
@@ -192,13 +193,25 @@ re-enable it. If the artifact goes stale, check `git config core.hooksPath` firs
 this clone until 2026-10-28, which is why the hook "didn't fire" on the v1.9 merges. Never
 build/ship from a tree with red suites.
 
+## Not deployed (2026-12-24) — v1.17.0 "The Colosseum" (save 13)
+
+The endgame after level 100: `docs/SPEC-ENDGAME-LOOP.md` (§9.1 = rules as built, §8 = sim gate).
+- `js/core/arena.js` (`Game.Arena`): the run lives in `Game.state.arena`, never saved. Between fights the won
+  battle stays in `Game.state.battle`; that is what locks every other screen, so `endBattle()` does nothing
+  during an active run.
+- `js/core/relics.js` (`Game.Relics`): Relics reach combat only through `Game.Classes.classBonus`, and give 0
+  outside a run. A save written in mid-run stores HP without the Relic bonus.
+- Arena branches in `battle.js` are guarded by `battle.arena`. `onWin`/`onLoss` leave early there: no gold,
+  drops, quest progress or death penalty.
+- Migration v12→v13 only adds `honor`, `relicShards`, `relics`, `ascensionHigh`.
+
 ## On main, not deployed (2026-12-24) — v1.14.0, v1.15.0 and v1.16.0
 
 Merged into `main` of `Nayan-cl/HeroRpg`, where development continues. Upstream PR #5 on `ArtifactForge-fz/HeroRpg`
 still holds only v1.14.0 + v1.15.0, from branch `v1.11-hero-tree`: don't push to that branch, or that PR changes.
 
 **v1.16.0 "Fair Warning"** (PRs on `Nayan-cl/HeroRpg`). Version Log entry, README status and every `?v=`
-cache-buster are at v1.16.0. No save change (stays 12).
+cache-buster went to v1.16.0. No save change (stayed 12).
 - PR 1: test workflow, `tests/strict_assert.js`. PR 2: Spellweave text, Oruk quest from L6, Ashwood Spear 5 damage.
 - PR 3: a save the game can't open is kept, never overwritten (`docs/SPEC-UNREADABLE-SAVES.md`).
 - PR 4: item lists, character creation help, loot at full pack, in-game messages, keyboard play, text defects.
@@ -639,14 +652,8 @@ Artifact not redeployed (claude.ai publishing on hold; see Deployment).
   ladder (recommend BaaS, e.g. Supabase); phased O1–O5, with O1 (a localStorage-preserving
   persistence-adapter seam) the offline-safe prerequisite that keeps the `file://` build + suites
   intact. [revised] reopens the chat feature cut in DESIGN.md §9.
-- **Endgame loop** — spec at `docs/SPEC-ENDGAME-LOOP.md` (backlogged 2026-07-12). Fixes the "XP
-  stream goes dead at LEVEL_CAP=100" gap with a horizontal post-cap loop: the **Colosseum**
-  (archived: `forum/f-84.md`) — **Ascension** difficulty tiers + rotating **Trials**, **Relics**
-  (archived: `Classes.md`) as the gear chase, **Honor** (archived: `forum/f-87.md`) as prestige,
-  plus MMO-inspired single-player variants (Relic sets, Codex/achievements, Bounty board). Phased
-  E0–E4, E0 (Ascension-scaling sim) the gate. v1.4 dependency (AP + champion affixes) now shipped —
-  unblocked. Spec brought in line with v1.15.0 on 2026-12-24 (decisions settled in §10, sim gate E0 passed in §8; E1 is next); save
-  v12→v13.
+- **Endgame loop** — `docs/SPEC-ENDGAME-LOOP.md`. The Colosseum, Honor and Relics (E1, E2) are built in v1.17.0.
+  Open: E3 Trials (run modifiers) and E4 Bounties and Codex.
 - Unique champion abilities (beyond stat multipliers); Eidolon system (`manual/Version_3.0.md`);
   pets (`heropet.php` existed, no data survived). (Shipped since first listed: tier-3 trio + Curse
   in v1.2; the full level-100 arc in v1.3 (`SPEC-FULL-LEVEL-ARC.md`); reactive monsters + Tier-3

@@ -359,8 +359,10 @@ Game.Classes = (function () {
   // Legendary, R3 — an obtained-but-unslotted Legendary contributes nothing, matching the archived rule
   // that benefits only apply "once a class is activated").
   function classBonus(c, effect) {
-    if (!c || !c.classes) return 0;
-    var total = 0;
+    if (!c) return 0;
+    // Worn Relics share these sums and caps (docs/SPEC-ENDGAME-LOOP.md §6); 0 outside a run.
+    var total = (Game.Relics && Game.Relics.relicBonus) ? Game.Relics.relicBonus(c, effect) : 0;
+    if (!c.classes) return total;
     var slots = activeClassIds(c);
     for (var s = 0; s < slots.length; s++) {
       var classId = slots[s];

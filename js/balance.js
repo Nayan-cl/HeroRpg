@@ -816,6 +816,35 @@ var BALANCE = {
   FEAR_OVERWHELM_LEVELS: 5,
   // invented (docs/SPEC-FEAR-OVERWHELM.md §1, sim §3.2): base power multiplier on every action of an
   // overwhelming monster (basic, tech, charged release).
-  FEAR_OVERWHELM_DAMAGE_MULT: 2.0
-};
+  FEAR_OVERWHELM_DAMAGE_MULT: 2.0,
 
+  // ==================== Endgame: the Colosseum (docs/SPEC-ENDGAME-LOOP.md) ====================
+  // [archived] names only: Colosseum (reference/forum/f-84.md), Honor (reference/forum/f-87.md),
+  // Relic (reference/manual/Classes.md). Their mechanics are lost, so every rule and number below
+  // is [invented]. "E0" = locked by the sim gate in that spec's section 8.
+  ARENA_MIN_LEVEL: 100, // invented, spec section 4 (D3)
+  ARENA_ENTRY_QUEST: 'the_ascendants_fall', // invented, spec section 4 (D3)
+  ASCENSION_STEP: 0.10, // invented, E0: monster HP and damage x (1 + this x (tier - 1))
+  ARENA_CHAMPION_FIGHTS: 3, // invented, spec section 4: fights 1-3 are Champions from the pool below
+  ARENA_CHAMPION_POOL: ['moon_anima_stalker', 'sanctum_ward_colossus', 'divine_race_exemplar', 'moon_anima_devourer'], // invented, spec section 4
+  ARENA_BOSSES: ['society_anima_horror', 'eidas_ascendant'], // invented, spec section 4: fights 4 and 5
+  ARENA_RECOVERY: 0.25, // invented, E0: share of max HP and Energy recovered between fights
+  ARENA_SUPPLY_LIMIT: 12, // invented, E0: consumables one run may use
+  ARENA_PATIENCE_ROUNDS: 20, // invented, E0: rounds of a fight before the crowd loses patience
+  ARENA_IMPATIENCE_STEP: 0.10, // invented, E0: monster damage added per round after that
+  ARENA_REBIND_COST_STEP: 350, // invented, user-directed rising cost, sim gate section 8.7: Energy added to a Bind per companion the run has already seen
+  ARENA_REWARD_LEVEL: 100, // invented, spec section 4: AP, skill XP and class XP as if every opponent were this level
+  HONOR_PER_CLEAR: 10, // invented, spec section 5: x tier
+  HONOR_PER_FIGHT_LOST_RUN: 1, // invented, spec section 5: x tier, per fight won in a run that wasn't cleared
+  RELIC_SHARDS_PER_CLEAR: 1, // invented, spec section 5: x tier
+  // invented, spec section 7: Honor titles, lowest first. Never combat power.
+  HONOR_RANKS: [
+    { honor: 100, title: 'Contender' },
+    { honor: 400, title: 'Gladiator of the Gate' },
+    { honor: 1200, title: 'Champion of Averast' },
+    { honor: 3000, title: 'Victor Eternal' }
+  ],
+  RELIC_SLOTS: 2, // invented, spec section 6 (D2)
+  RELIC_MAX_RANK: 5, // invented, spec section 6
+  RELIC_RANK_COST: function (rank) { return 5 * rank; } // invented, spec section 6: Relic Shards for this rank (75 in all)
+};
