@@ -14,13 +14,14 @@ techs) plus v1.13 (per-town Academy curricula + boss cost retune; see "Recently 
 are all released. One accepted
 known limitation:
 the 5-levels-down=death contract isn't fully enforced at high levels (Fear-spared healing
-sustain — DESIGN §4). Boss charged attacks (`relentless`, L40–L100) are approved, not released:
+sustain — DESIGN §4). Boss charged attacks (`relentless`, L40–L100):
 `docs/SPEC-BOSS-CHARGED-ATTACKS.md`. **v1.9 carries four KNOWN-ACCEPTED review items** (the user
 merged over them on 2026-07-25) — see "Recently completed" below; item 4 (legacy Conjurer ghosts)
 was fixed by PR #4 (v1.11); items 1–3 and PR #2's open notes are closed in v1.15.0
 (`docs/REVIEW-2026-10-29-V19-QUEUE.md`).
-**In review:** PR #5 = **v1.15.0 "The Severed Bond"** on top of v1.14.0 "Every Rank Counts" (save 12) — see
-"In review" below. Changelog, README and `?v=` are bumped; not merged or deployed yet.
+**On `main` of `Nayan-cl/HeroRpg`, not deployed (2026-12-24):** v1.14.0 "Every Rank Counts", v1.15.0 "The Severed
+Bond" (save 12), and that repository's PRs 1–7, which have no version number or Version Log entry yet. See "On main,
+not deployed" below. New work branches off that `main`.
 
 ## Cardinal rules
 
@@ -45,8 +46,8 @@ was fixed by PR #4 (v1.11); items 1–3 and PR #2's open notes are closed in v1.
    prompt — scope additions sent mid-flight via messages arrive looking like prompt injection
    and get (correctly) refused. Review every delivery: run suites yourself, read the risky
    modules, sim-check balance claims. Never eyeball a balance number — sim it.
-5. **All test suites must pass before any work is called done** (17 —
-   `test_save_safety.js` joined after v1.15.0, `test_academy.js` joined in v1.13, `test_secondary_stats.js` in v1.10, `test_companion.js` in
+5. **All test suites must pass before any work is called done** (20 —
+   `test_save_safety.js` and `test_ui_items.js` / `test_ui_build.js` / `test_ui_input.js` joined after v1.15.0, `test_academy.js` joined in v1.13, `test_secondary_stats.js` in v1.10, `test_companion.js` in
    v1.9, `test_v18_engine.js` and `test_reachability.js` in v1.8, `test_wiki.js` in v1.7):
    `cd tests && for t in test_*.js; do node $t; done` (each exits 0 on pass).
 
@@ -119,7 +120,7 @@ was fixed by PR #4 (v1.11); items 1–3 and PR #2's open notes are closed in v1.
 
 ## Testing
 
-`tests/` (fakedom.js + 17 suites) is the source of truth; every suite (and
+`tests/` (fakedom.js + 20 suites) is the source of truth; every suite (and
 `tools/build_artifact.js`) resolves the repo from `__dirname`, so they run in place on any checkout
 and from any working directory — never hard-code an absolute path (they used to hard-code
 `D:/Claude - collection folder/HeroRPG`, fixed 2026-10-28). When a change breaks a hardcoded expectation (monster counts,
@@ -186,7 +187,20 @@ re-enable it. If the artifact goes stale, check `git config core.hooksPath` firs
 this clone until 2026-10-28, which is why the hook "didn't fire" on the v1.9 merges. Never
 build/ship from a tree with red suites.
 
-## In review (2026-10-29) — v1.15.0 "The Severed Bond" + v1.14.0 "Every Rank Counts", PR #5, branch `v1.11-hero-tree`
+## On main, not deployed (2026-12-24) — v1.14.0, v1.15.0 and PRs 1–7
+
+Merged into `main` of `Nayan-cl/HeroRpg`, where development continues. Upstream PR #5 on `ArtifactForge-fz/HeroRpg`
+still holds only v1.14.0 + v1.15.0, from branch `v1.11-hero-tree`: don't push to that branch, or that PR changes.
+
+**After v1.15.0** (PRs on `Nayan-cl/HeroRpg`). The release that includes them needs a version bump, Version Log
+lines (suggestions in the PRs) and new `?v=` cache-busters; the game still shows v1.15.0. No save change.
+- PR 1: test workflow, `tests/strict_assert.js`. PR 2: Spellweave text, Oruk quest from L6, Ashwood Spear 5 damage.
+- PR 3: a save the game can't open is kept, never overwritten (`docs/SPEC-UNREADABLE-SAVES.md`).
+- PR 4: item lists, character creation help, loot at full pack, in-game messages, keyboard play, text defects.
+- PR 5: monsters 5+ levels up hit ×2; Radiant Smite uses Strength (`docs/SPEC-FEAR-OVERWHELM.md`).
+- PR 6: charged attacks for the L40–L100 bosses (`docs/SPEC-BOSS-CHARGED-ATTACKS.md`).
+- PR 7: boss uniques at their listed chance, Crystal prices, Shadowstep and Dice Throw, exact heal numbers
+  (`docs/SPEC-OPEN-BALANCE-DECISIONS.md`, simulated with PRs 2, 4, 5 and 6 included).
 
 **v1.15.0** (folded into PR #5 on 2026-10-29, user-directed; v1.14.0 below was never deployed on its own):
 - **v1.9 review queue** re-measured (`docs/REVIEW-2026-10-29-V19-QUEUE.md`); PR #1's missing spec written and its
@@ -206,9 +220,9 @@ build/ship from a tree with red suites.
 
 **v1.14.0:**
 
-PR #5 (`Nayan-cl:v1.11-hero-tree` → `main`); the suites are the only check. Save
+Save
 version stays 12 (no migration; Legendary twins reach old saves via `save.js` `grantAbilityTechs()`).
-Changelog entries (v1.15.0 and v1.14.0), README status and every `?v=` cache-buster are at v1.15.0. **Not merged or deployed.**
+Changelog entries (v1.15.0 and v1.14.0), README status and every `?v=` cache-buster are at v1.15.0. **Not deployed.**
 The boss grid now models the prepared hero's full kit; each spec below was gated by it at 300 trials.
 - **Boss sims:** class techs + the Conjurer companion (`docs/SPEC-BOSS-SIM-TECHS.md`); the full kit —
   Academy chains, a shard-budget shrine package, Defend, whole-fight tool choice that also scores no
