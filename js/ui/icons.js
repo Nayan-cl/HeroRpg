@@ -5,14 +5,22 @@
 // Game.UI.icon(id, size) returns an <img> (class icon32 by default, icon48 or icon64 on request) whose
 // onerror hides the element — so a missing/unmapped id degrades gracefully instead of showing a
 // broken-image glyph.
+//
+// Long lists (Inventory, Shop, Techs) hold up to 190 icons, so a picture is only fetched when it is
+// near the screen. One that has loaded before is requested normally: a lazy one would blink each
+// time a screen redraws.
 
 var Game = window.Game || {};
 
 Game.UI = Game.UI || {};
 
+Game.UI.loadedIcons = {}; // id -> true
+
 Game.UI.icon = function (id, size) {
   var img = document.createElement('img');
   img.className = size === 64 ? 'icon64' : size === 48 ? 'icon48' : 'icon32';
+  if (!Game.UI.loadedIcons[id]) img.loading = 'lazy'; // must be set before src
+  img.onload = function () { Game.UI.loadedIcons[id] = true; };
   img.src = 'assets/icons/' + id + '.png';
   img.alt = '';
   img.onerror = function () { img.style.display = 'none'; };

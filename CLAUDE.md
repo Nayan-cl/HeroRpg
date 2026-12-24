@@ -107,7 +107,7 @@ Bond" and v1.16.0 "Fair Warning" (that repository's PRs 1–7), all save 12, and
   companions are still 32×32 CC0 Dungeon Crawl tiles (`assets/CREDITS.md`), and monster icons must be
   hash-distinct (`test_icons.js` enforces presence, sizes and distinct monsters). Rendered via
   `Game.UI.icon(id, size)` — the ONLY place icon paths are built (the artifact bundler patches
-  that one line).
+  that one line). Icons load only when near the screen (`docs/SPEC-LOAD-SPEED.md`).
 - **Academy curricula (v1.10):** a tech is taught only where `skillReq <= BALANCE.ACADEMY_SKILLREQ_CAP[townId]`
   (`Game.World.teachesTech` / `academyForTech`; the cap table is the ONE source, read by world.js,
   the Academy panel and the wiki). Adding an academy town means adding its cap — world.js fails
@@ -182,7 +182,8 @@ NOT `reference/`, `docs/`, `tests/`, `tools/`, or `.env`. Re-run it after any re
 static files from `main` to `https://nayan-cl.github.io/HeroRpg/`. It runs only when started by hand (Actions >
 Publish to GitHub Pages > Run workflow), after Pages is switched on (Settings > Pages > Source: GitHub Actions).
 Starting it is user-gated like any deploy. Saves live per web address, so a hero from the Strato site moves with
-Export and Import. A new root-level page goes in both `tools/deploy.sh` and this workflow.
+Export and Import. A new root-level page goes in both `tools/deploy.sh` and `tools/build_site.js`. The workflow
+publishes the output of `node tools/build_site.js` (comments and spacing removed; `docs/SPEC-LOAD-SPEED.md`).
 
 **claude.ai Artifact publishing is ON HOLD.** The previously-used URL
 (`1c21f461-a113-44e3-a681-ff938a8ffc4a`, favicon ⚔️) is owned by a different org and cannot be
