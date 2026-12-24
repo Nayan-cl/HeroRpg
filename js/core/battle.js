@@ -209,11 +209,29 @@ Game.Battle = (function () {
     return amount * (1 - res);
   }
 
-  // "The <monster>" for the log. Some names already carry the article, which is not repeated;
-  // midSentence gives "the <monster>".
+  // Articles for names in messages. Never write 'the ' + name or 'a ' + name by hand: some monster
+  // and item names already carry "The", which is not repeated, and names that start with the person
+  // Eidas ("Eidas' Echo") take no article. The default is sentence-start; midSentence lower-cases it.
+  function bareName(name) {
+    return name.indexOf('The ') === 0 ? name.slice(4) : name;
+  }
+
+  // "The <name>".
+  function withThe(name, midSentence) {
+    if (/^Eidas\b/.test(name)) return name;
+    return (midSentence ? 'the ' : 'The ') + bareName(name);
+  }
+
+  // "A <name>" / "An <name>"; "The <name>" when the name carries the article itself. Single letters
+  // read by their sound: "an F-Class Crystal".
+  function withA(name, midSentence) {
+    if (/^(The |Eidas\b)/.test(name)) return withThe(name, midSentence);
+    var article = /^([AEIOU]|[FHLMNRSX]-)/.test(name) ? 'An ' : 'A ';
+    return (midSentence ? article.toLowerCase() : article) + name;
+  }
+
   function theName(monster, midSentence) {
-    var bare = monster.name.indexOf('The ') === 0 ? monster.name.slice(4) : monster.name;
-    return (midSentence ? 'the ' : 'The ') + bare;
+    return withThe(monster.name, midSentence);
   }
 
   function log(battle, message) {
@@ -296,7 +314,7 @@ Game.Battle = (function () {
       }
     }
 
-    log(battle, (monsterCopy.name.indexOf('The ') === 0 ? monsterCopy.name : 'A ' + monsterCopy.name) + ' (Lv ' + def.level + ') appears!');
+    log(battle, withA(monsterCopy.name) + ' (Lv ' + def.level + ') appears!');
 
     if (monsterCopy.champion) {
       log(battle, 'A Champion prowls the area — it looks far stronger than its kin!');
@@ -1067,7 +1085,7 @@ Game.Battle = (function () {
       if (guarding) dmg = Math.max(1, Math.round(dmg * (1 - BALANCE.GUARDIAN_REDUCTION)));
       battle.monster.hp = Math.max(0, battle.monster.hp - dmg);
       totalDmgDealt += dmg;
-      log(battle, (hv.crit ? 'Critical strike! You strike the ' : 'You strike the ') + battle.monster.name + (glancing ? ' with a glancing blow' : '') + ' for ' + dmg + ' damage.' + (guarding ? ' (blunted by the guard)' : ''));
+      log(battle, (hv.crit ? 'Critical strike! You strike ' : 'You strike ') + theName(battle.monster, true) + (glancing ? ' with a glancing blow' : '') + ' for ' + dmg + ' damage.' + (guarding ? ' (blunted by the guard)' : ''));
     }
 
     // v1.2 Phase 1 item 5 (Dual Wield): when BOTH the weapon and offhand slots hold a weapon
@@ -1098,7 +1116,7 @@ Game.Battle = (function () {
           if (guarding) dmgOff = Math.max(1, Math.round(dmgOff * (1 - BALANCE.GUARDIAN_REDUCTION)));
           battle.monster.hp = Math.max(0, battle.monster.hp - dmgOff);
           totalDmgDealt += dmgOff;
-          log(battle, (hvOff.crit ? 'Critical strike! Your offhand strikes the ' : 'Your offhand strikes the ') + battle.monster.name + (glancingOff ? ' with a glancing blow' : '') + ' for ' + dmgOff + ' damage.' + (guarding ? ' (blunted by the guard)' : ''));
+          log(battle, (hvOff.crit ? 'Critical strike! Your offhand strikes ' : 'Your offhand strikes ') + theName(battle.monster, true) + (glancingOff ? ' with a glancing blow' : '') + ' for ' + dmgOff + ' damage.' + (guarding ? ' (blunted by the guard)' : ''));
         }
         Game.Character.addSkillXp(battle.player, 'Dual Wield', 1);
       }
@@ -1635,7 +1653,7 @@ Game.Battle = (function () {
             if (guarding) fuDmg = Math.max(1, Math.round(fuDmg * (1 - BALANCE.GUARDIAN_REDUCTION)));
             battle.monster.hp = Math.max(0, battle.monster.hp - fuDmg);
             totalDmgDealt += fuDmg;
-            log(battle, (hvFu.crit ? 'Critical strike! Your offhand strikes the ' : 'Your offhand strikes the ') + battle.monster.name + (fuGlancing ? ' with a glancing blow' : '') + ' for ' + fuDmg + ' damage.' + (guarding ? ' (blunted by the guard)' : ''));
+            log(battle, (hvFu.crit ? 'Critical strike! Your offhand strikes ' : 'Your offhand strikes ') + theName(battle.monster, true) + (fuGlancing ? ' with a glancing blow' : '') + ' for ' + fuDmg + ' damage.' + (guarding ? ' (blunted by the guard)' : ''));
           }
           Game.Character.addSkillXp(battle.player, 'Dual Wield', 1);
         }
@@ -2159,7 +2177,7 @@ Game.Battle = (function () {
     battle.pendingStolenLoot = stolenId;
     if (stolenId) {
       var stolenItem = Game.Inventory.getItem(stolenId);
-      log(battle, 'You lift an extra ' + (stolenItem ? stolenItem.name : stolenId) + ' from ' + theName(monster, true) + '.');
+      log(battle, 'You lift an extra ' + bareName(stolenItem ? stolenItem.name : stolenId) + ' from ' + theName(monster, true) + '.');
     }
     Game.Character.addSkillXp(c, 'Thievery', 1);
 
@@ -2266,7 +2284,7 @@ Game.Battle = (function () {
           var lostId = c.inventory[pickIdx];
           var lostItem = Game.Inventory ? Game.Inventory.getItem(lostId) : null;
           c.inventory.splice(pickIdx, 1);
-          log(battle, 'You lose your ' + (lostItem ? lostItem.name : lostId) + ' where you fell!');
+          log(battle, 'You lose your ' + bareName(lostItem ? lostItem.name : lostId) + ' where you fell!');
         }
       }
     }
@@ -2301,7 +2319,7 @@ Game.Battle = (function () {
       } else {
         var name = item ? item.name : battle.pendingLoot;
         battle.pendingLoot = null;
-        log(battle, 'You loot the ' + name + '.');
+        log(battle, 'You loot ' + withThe(name, true) + '.');
       }
     }
 
@@ -2314,7 +2332,7 @@ Game.Battle = (function () {
       } else {
         var stolenName = stolenItem ? stolenItem.name : battle.pendingStolenLoot;
         battle.pendingStolenLoot = null;
-        log(battle, 'You loot the stolen ' + stolenName + '.');
+        log(battle, 'You loot the stolen ' + bareName(stolenName) + '.');
       }
     }
 
@@ -2391,6 +2409,8 @@ Game.Battle = (function () {
     getTech: getTech,
     getMonsterDef: getMonsterDef,
     theName: theName,
+    withThe: withThe,
+    withA: withA,
     rollVariance: rollVariance, // v1.9 (SPEC-COMPANION-SYSTEM.md): exported so js/core/companion.js's own damage pipeline reuses the exact same variance roll, never a second one
     applyResistance: applyResistance, // v1.9: exported for the same reason (companion damage vs. the monster's grade resistances)
     _rng: Math.random // overridable for deterministic tests
