@@ -55,10 +55,12 @@ var ARCHETYPES = {
     skills: ['Swords', 'Heavy Armor', 'Shields', 'Dodge', 'Double Attack'] },
   twinblade: { main: 'dexterity', weapon: 'Knives', offhand: 'Knives', armor: 'Light Armor',
     skills: ['Knives', 'Light Armor', 'Dual Wield', 'Dodge', 'Double Attack'] },
-  ranger: { main: 'strength', weapon: 'Swords', offhand: null, armor: 'Medium Armor',
-    skills: ['Swords', 'Medium Armor', 'Dodge', 'Double Attack'] },
-  dragoon: { main: 'strength', weapon: 'Polearms', offhand: null, armor: 'Medium Armor',
-    skills: ['Polearms', 'Medium Armor', 'Dodge', 'Double Attack'] },
+  // Shield since docs/SPEC-ENDGAME-LOOP.md §8.8: no rule keeps these classes (or a polearm) from one, and
+  // boss grids before that ran them with an empty offhand, so their old rows cost more than today's.
+  ranger: { main: 'strength', weapon: 'Swords', offhand: 'Shields', armor: 'Medium Armor',
+    skills: ['Swords', 'Medium Armor', 'Shields', 'Dodge', 'Double Attack'] },
+  dragoon: { main: 'strength', weapon: 'Polearms', offhand: 'Shields', armor: 'Medium Armor',
+    skills: ['Polearms', 'Medium Armor', 'Shields', 'Dodge', 'Double Attack'] },
   caster: { main: 'intelligence', weapon: 'Rods', offhand: null, armor: 'Light Armor',
     skills: ['Rods', 'Light Armor', 'Dodge', 'Double Attack', 'Evocation'] }
 };
