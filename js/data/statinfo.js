@@ -9,6 +9,8 @@
 var Game = window.Game || {};
 Game.Data = Game.Data || {};
 
+// The archived pages also give Strength, Dexterity and Endurance a skill-XP bonus. The remake only has
+// Intelligence's (js/balance.js INT_SKILL_XP_PER_POINT), so only Intelligence promises one here.
 Game.Data.statInfo = {
   // archived: reference/manual/Strength.md ("Adds to your total Encumbrance. Increases your
   // average amount of Damage. Increases the Experience gained in... Swords, Polearms.") — the
@@ -19,8 +21,7 @@ Game.Data.statInfo = {
     summary: 'Raw physical might.',
     effects: [
       'Increases weapon Damage for Strength-based weapons — Swords, Polearms, Blunt (about 2.5 Strength per 1 Damage).',
-      'Raises your carrying capacity (Encumbrance).',
-      'Speeds Swords & Polearms skill growth.'
+      'Raises your carrying capacity (Encumbrance).'
     ],
     cite: 'archived: reference/manual/Strength.md; DESIGN.md §3'
   },
@@ -50,8 +51,7 @@ Game.Data.statInfo = {
       'Gives you a chance to dodge, with less gained from each point the more you have. Your Dodge skill makes that chance bigger, and so do dodge abilities, shrine blessings and techniques.',
       'Increases Double Attack chance.',
       'Decides who strikes first in battle.',
-      'Increases Damage for Knife weapons.',
-      'Speeds Knives, Dodge, Thievery, Dual Wield, Double Attack & Hand-to-Hand skills.'
+      'Increases Damage for Knife weapons.'
     ],
     cite: 'archived: reference/manual/Dexterity.md; DESIGN.md §3'
   },
@@ -69,7 +69,7 @@ Game.Data.statInfo = {
       'Improves spell hit chance.',
       'Raises Magic Armor (defense vs. graded techniques).',
       'Increases Damage for Rod weapons.',
-      'Speeds Rods and all five magic schools (Evocation, Conjuration, Alteration, Absorption, Abjuration).'
+      'Speeds skill growth for Rods and all five magic schools (Evocation, Conjuration, Alteration, Absorption, Abjuration).'
     ],
     cite: 'archived: reference/manual/Intelligence.md (skill XP); DESIGN.md §3 (spell-damage role — the archived page is terse and predates it)'
   },
@@ -83,8 +83,7 @@ Game.Data.statInfo = {
       'Increases your Armor (physical damage reduction).',
       // invented: docs/SPEC-NONDEX-DEFENSE.md §2.3 (Bracing) — Heavy/Medium Armor you know how to wear
       // turns the worst of a blow even when it lands; Endurance strengthens that.
-      'Armor you know how to wear turns the worst of a blow even when it lands: each level of Heavy or Medium Armor softens the hits you take while wearing it, and Endurance makes that stronger.',
-      'Speeds Light, Medium & Heavy Armor skills.'
+      'Armor you know how to wear turns the worst of a blow even when it lands: each level of Heavy or Medium Armor softens the hits you take while wearing it, and Endurance makes that stronger.'
     ],
     cite: 'archived: reference/manual/Endurance.md; invented: docs/SPEC-NONDEX-DEFENSE.md §2.1'
   },

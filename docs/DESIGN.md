@@ -134,6 +134,9 @@ delivery model as the original ("text-based, web 2.0", AJAX-era) and as the Avat
 - Derived: **Damage** (weapon + Str/Dex/Int depending on weapon class: Swords/Blunt/Polearms←Str,
   Knives←Dex, Rods←Int), **Armor** (equipment + Endurance), **Magic Armor** (Int).
 - Counters: Monster Kills, Player Kills (unimplemented in original — omit), Deaths.
+- **Attribute skill-XP bonus: Intelligence only [revised, user-directed 2026-12-24].** The archived manual
+  also gives Strength, Dexterity and Endurance one; the remake never built it, and the player text no
+  longer promises it. Building it would change progression and needs a sim first.
 - **v1.6 P1 — Endurance/Intelligence armor ratios trimmed to 0.9 [revised]** (`docs/SPEC-V1.6-REBALANCE.md`
   §6, CB-1/CB-5; playtest triage `docs/REVIEW-2026-07-16.md`): Armor and Magic Armor no longer take
   Endurance/Intelligence 1:1 — both are now `round(stat * 0.9)` (`ENDURANCE_ARMOR_RATIO` /
