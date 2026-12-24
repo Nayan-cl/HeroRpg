@@ -209,7 +209,7 @@ Game.World = (function () {
     if (risk.event === 'ambush') {
       var monsterDef = Game.Battle.getMonsterDef(risk.monsterId);
       message += risk.foundNothing
-        ? ' Thieves creep into your camp but find your pockets empty — before you can rest easy, a ' + (monsterDef ? monsterDef.name : 'monster') + ' catches your scent!'
+        ? ' Thieves creep into your camp but find your pockets empty — before you can rest easy, ' + (monsterDef ? Game.Battle.withA(monsterDef.name, true) : 'a monster') + ' catches your scent!'
         : ' You are ambushed in your sleep!';
       if (Game.persist) Game.persist();
       return { ok: true, message: message, event: 'ambush', monsterId: risk.monsterId, battle: risk.battle };
@@ -303,7 +303,7 @@ Game.World = (function () {
     if (risk.event === 'ambush') {
       var monsterDef = Game.Battle.getMonsterDef(risk.monsterId);
       message += risk.foundNothing
-        ? ' Thieves creep up but find your pockets empty — before you can react, a ' + (monsterDef ? monsterDef.name : 'monster') + ' catches your scent!'
+        ? ' Thieves creep up but find your pockets empty — before you can react, ' + (monsterDef ? Game.Battle.withA(monsterDef.name, true) : 'a monster') + ' catches your scent!'
         : ' Something was watching you forage — you are ambushed!';
       if (Game.persist) Game.persist();
       return { ok: true, message: message, event: 'ambush', monsterId: risk.monsterId, battle: risk.battle };
@@ -795,7 +795,7 @@ Game.World = (function () {
     Game.Inventory.addItem(c, recipe.output);
 
     if (Game.persist) Game.persist();
-    return { ok: true, message: 'You synthesize a ' + (outputItem ? outputItem.name : recipe.output) + '.' };
+    return { ok: true, message: 'You synthesize ' + Game.Battle.withA(outputItem ? outputItem.name : recipe.output, true) + '.' };
   }
 
   // ---------------- Shrine-buff battle integration hooks (called from js/core/battle.js) ----------------

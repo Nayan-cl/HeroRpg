@@ -231,6 +231,71 @@ var ratLines = [0.01, 0.5, 0.99].map(function (roll) { return battleLog(rat.id, 
 assert(ratLines.indexOf('A ' + rat.name + ' (Lv ') !== -1 && ratLines.indexOf('the ' + rat.name) !== -1 &&
   ratLines.indexOf('The ' + rat.name) !== -1, 'other monsters keep their article at the start and mid-sentence');
 assert(Game.Battle.theName({ name: 'The Warden' }, true) === 'the Warden', 'mid-sentence article is lower case');
+
+// The hero above is unarmed, so the strike lines need an armed one: weapon, offhand and Crosscut,
+// against every monster in the game.
+var CROSSCUT = 'tech_crosscut_1';
+function armedLog(monsterId, roll) {
+  var hero = Game.Character.create({ name: 'Armed', race: 'Human', gender: 'Male', skillPoints: {} });
+  hero.level = 100;
+  hero.equipment.weapon = hero.equipment.offhand = 'knife_offhand_twinfang';
+  hero.techs = [CROSSCUT];
+  hero.techSets[0][0] = CROSSCUT;
+  hero.hitPoints = hero.hitPointsMax = 100000; // the monster may strike first
+  Game.state = { character: hero };
+  Game.Battle._rng = function () { return roll; };
+  var b = Game.Battle.start(monsterId);
+  b.monster.dodgeBonus = 0;
+  function refill() {
+    hero.hitPoints = hero.hitPointsMax = hero.energy = hero.energyMax = 100000;
+    b.monster.hp = b.monster.hpMax = 100000;
+  }
+  refill(); Game.Battle.attack();
+  refill(); Game.Battle.useTech(CROSSCUT);
+  refill(); b.monster.hp = 1; Game.Battle.attack();
+  var lines = b.log.join('\n');
+  Game.Battle.endBattle();
+  return lines;
+}
+var clash = /\b(the|an?) (the|an?|eidas)\b/i;
+var wrongVowel = /\b[Aa] [AEIOU]|\b[Aa]n [^AEIOU]/;
+var badNames = [];
+var seen = { main: 0, crit: 0, offhand: 0 };
+Game.Data.monsters.forEach(function (m) {
+  [0.03, 0.12, 0.5, 0.99].forEach(function (roll) { // glancing, critical, plain, plain
+    armedLog(m.id, roll).split('\n').forEach(function (l) {
+      if (/^You strike /.test(l)) seen.main++;
+      if (/^Critical strike!/.test(l)) seen.crit++;
+      if (/offhand strikes/.test(l)) seen.offhand++;
+      if (clash.test(l) || (/appears!$/.test(l) && wrongVowel.test(l))) badNames.push(l);
+    });
+  });
+});
+assert(seen.main && seen.crit && seen.offhand, 'the armed hero logs plain, critical and offhand strikes: ' + JSON.stringify(seen));
+assert(badNames.length === 0, 'no monster gets a doubled or wrong article: ' + badNames.slice(0, 5).join(' | '));
+assert(armedLog('kastengard_custodian', 0.5).indexOf('You strike the Kastengard Custodian') !== -1, 'the Custodian is struck as "the Kastengard Custodian"');
+
+// Items and the shared helpers.
+assert(Game.Battle.withThe("The Chieftain's Warpike", true) === "the Chieftain's Warpike", 'an item named "The ..." is looted without a second "the"');
+assert(Game.Battle.withThe("Eidas' Echo") === "Eidas' Echo" && Game.Battle.withA('Eidas Ascendant') === 'Eidas Ascendant', 'Eidas takes no article');
+assert(Game.Battle.withA('Oruk Ravager') === 'An Oruk Ravager' && Game.Battle.withA('Field Rat', true) === 'a Field Rat', 'a / an');
+assert(Game.Battle.withA('E-Class Crystal II', true) === 'an E-Class Crystal II' && Game.Battle.withA('F-Class Crystal II', true) === 'an F-Class Crystal II' &&
+  Game.Battle.withA('B-Class Crystal III', true) === 'a B-Class Crystal III', 'class letters read by their sound');
+var looter = Game.Character.create({ name: 'Loot', race: 'Human', gender: 'Male', skillPoints: {} });
+looter.strength = 1000;
+Game.state = { character: looter };
+var lootBattle = Game.Battle.start('plains_field_rat');
+var pike = Game.Data.items.filter(function (i) { return i.name === "The Chieftain's Warpike"; })[0];
+lootBattle.pendingLoot = lootBattle.pendingStolenLoot = pike.id;
+Game.Battle.claimLoot();
+assert(lootBattle.log.indexOf("You loot the Chieftain's Warpike.") !== -1 && lootBattle.log.indexOf("You loot the stolen Chieftain's Warpike.") !== -1, 'loot lines name it once');
+Game.Battle.endBattle();
+
+// Guard: an article typed in front of a monster's name brings the bug back.
+['js/core/battle.js', 'js/core/world.js', 'js/core/companion.js', 'js/ui/screens.js'].forEach(function (f) {
+  var src = fs.readFileSync(path.join(repoRoot, f), 'utf8');
+  assert(!/\b(the|an?) '\)? ?(\+|,) ?\(?[^+\n]{0,20}monster(Def|Copy)?\.name/i.test(src), f + ' never types an article before a monster name');
+});
 Game.Battle._rng = realRng;
 
 done = true;

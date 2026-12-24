@@ -3177,7 +3177,7 @@ Game.Screens = (function () {
     });
     line('Drop at least ' + plan.need + ' weight to carry ' + (plan.items.length > 1 ? 'it all.' : 'it.'), true);
     if (plan.fitsNow.length) {
-      line('Loot now takes only the ' + plan.fitsNow.map(function (it) { return it.name; }).join(' and ') + '.');
+      line('Loot now takes only ' + plan.fitsNow.map(function (it) { return Game.Battle.withThe(it.name, true); }).join(' and ') + '.');
     }
 
     var list = el('div', { class: 'mt8' }, [el('div', { class: 'tcat2' }, ['Make room'])]);
