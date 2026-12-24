@@ -645,7 +645,8 @@ Artifact not redeployed (claude.ai publishing on hold; see Deployment).
   (archived: `Classes.md`) as the gear chase, **Honor** (archived: `forum/f-87.md`) as prestige,
   plus MMO-inspired single-player variants (Relic sets, Codex/achievements, Bounty board). Phased
   E0–E4, E0 (Ascension-scaling sim) the gate. v1.4 dependency (AP + champion affixes) now shipped —
-  unblocked; save v10→v11.
+  unblocked. Spec brought in line with v1.15.0 on 2026-12-24 (decisions settled in §10, sim gate E0 passed in §8; E1 is next); save
+  v12→v13.
 - Unique champion abilities (beyond stat multipliers); Eidolon system (`manual/Version_3.0.md`);
   pets (`heropet.php` existed, no data survived). (Shipped since first listed: tier-3 trio + Curse
   in v1.2; the full level-100 arc in v1.3 (`SPEC-FULL-LEVEL-ARC.md`); reactive monsters + Tier-3
