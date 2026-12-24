@@ -29,7 +29,10 @@ Game.Data.changelog = [
       'The arena has its own rules: each new companion you summon in a run costs more Energy than the last, ' +
         'and from the 21st round of a fight your opponent hits harder and harder.',
       'Rangers and Dragoons hit harder: Marksman\'s Eye and Dragon\'s Might now give +27% Damage instead of ' +
-        '+12%. A tip for both: carry a shield.'
+        '+12%. A tip for both: carry a shield.',
+      'The first levels are easier. Heroes below level 5 no longer feel Fear from slightly stronger foes, ' +
+        'and until level 3 the plains only send level 1 and 2 monsters and no Champions.',
+      'Every new hero who starts with a wand knows Firebolt.'
     ]
   },
 

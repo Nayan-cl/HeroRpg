@@ -405,6 +405,7 @@ console.log('\n=== Test 7: debuffKind bleed — flat per-round tick, ignores arm
   var b2 = freshBattle({ armor: 99999 });
   setRng(fixedRng(0.5));
   Game.Battle.useTech('tech_test_bleed');
+  b2.player.level = 5; // no Fear below level 5 (SPEC-FIRST-LEVELS.md §2.1)
   b2.monster.level = b2.player.level + 3;
   var hpBefore2 = b2.monster.hp;
   setRng(fixedRng(0.5));

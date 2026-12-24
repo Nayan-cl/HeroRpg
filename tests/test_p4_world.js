@@ -1624,6 +1624,7 @@ areaBossCheck.monsters = originalMonsters; // restore fixture data for later tes
 // Game.World.hunt(), after the monster pick; transforms only the battle's deep COPY.
 console.log('\n=== Test 15b: Champion encounters (hunt-only, 2x rewards, guaranteed shard) ===');
 var c15e = makeCharacter({ name: 'ChampionTest' });
+c15e.level = 3; // no Champions below level 3 (docs/SPEC-FIRST-LEVELS.md §2.3)
 Game.World.travelTo('plains_of_averast'); // pool[0] resolves to plains_field_rat, level 1 <= starter dexterity so playerFirst (no extra rng consumed in start())
 var ratDef = Game.Battle.getMonsterDef('plains_field_rat');
 
@@ -1661,28 +1662,30 @@ assert(champBattle.pendingLoot === 'potion_minor_healing', 'champion: doubled dr
 Game.Battle.endBattle();
 
 // Fury: a champion kill counts as one level higher for the at-or-above-level fury check ONLY
-// (Fear stays based on the monster's real level — untouched here). Player level 2 vs a level-1
-// monster: non-champion gives no fury tick (1 >= 2 is false); champion gives a tick (1+1 >= 2).
+// (Fear stays based on the monster's real level — untouched here). Player level 3 vs a level-2
+// monster: non-champion gives no fury tick (2 >= 3 is false); champion gives a tick (2+1 >= 3).
 var c15f = makeCharacter({ name: 'ChampionFuryTest' });
-c15f.level = 2;
+c15f.level = 3; // no Champions below level 3; the monsters below are set one level under the hero
 Game.World.travelTo('plains_of_averast');
 
 setRng(seqRng([0.0, 0.0], 0.99)); // encounter roll, monster pick — no champion this time
 var nonChampBattle = Game.World.hunt().battle;
 assert(!nonChampBattle.monster.champion, 'champion-fury: sanity, this encounter is not a champion');
+nonChampBattle.monster.level = 2;
 nonChampBattle.monster.hp = 1;
 setRng(fixedRng(0.99));
 Game.Battle.attack();
-assert(nonChampBattle.phase === 'won' && c15f.fury === 0, 'champion-fury: non-champion level-1 kill vs level-2 player does NOT tick fury: got ' + c15f.fury);
+assert(nonChampBattle.phase === 'won' && c15f.fury === 0, 'champion-fury: non-champion level-2 kill vs level-3 player does NOT tick fury: got ' + c15f.fury);
 Game.Battle.endBattle();
 
 setRng(seqRng([0.0, 0.0, 0.0], 0.99)); // encounter roll, monster pick, champion roll — forced champion
 var champFuryBattle = Game.World.hunt().battle;
 assert(champFuryBattle.monster.champion, 'champion-fury: sanity, this encounter IS a champion');
+champFuryBattle.monster.level = 2;
 champFuryBattle.monster.hp = 1;
 setRng(fixedRng(0.99));
 Game.Battle.attack();
-assert(champFuryBattle.phase === 'won' && c15f.fury === 1, 'champion-fury: champion level-1 kill vs level-2 player DOES tick fury (effective level 1+1=2 >= 2): got ' + c15f.fury);
+assert(champFuryBattle.phase === 'won' && c15f.fury === 1, 'champion-fury: champion level-2 kill vs level-3 player DOES tick fury (effective level 2+1=3 >= 3): got ' + c15f.fury);
 Game.Battle.endBattle();
 
 // Champions never come from Lair/boss fights or debug fight() — both call Game.Battle.start()
@@ -1709,6 +1712,63 @@ var res15d = Game.World.hunt();
 assert(res15d.ok === false && /battle/i.test(res15d.message), 'hunt: blocked during battle: ' + res15d.message);
 Game.Battle.flee();
 Game.Battle.endBattle();
+
+// =================== Test 15c: newcomer hunts (docs/SPEC-FIRST-LEVELS.md §2.2-2.3) ===================
+console.log('\n=== Test 15c: below level 3 only weak monsters and no Champions ===');
+var c15h = makeCharacter({ name: 'NewcomerHuntTest' });
+
+// Every monster a hunt and a camp ambush can bring here, sweeping the whole pick roll.
+function encountered(areaId, level) {
+  c15h.level = level;
+  c15h.currentLocation = areaId;
+  var seen = { hunt: {}, ambush: {} };
+  for (var i = 0; i <= 100; i++) {
+    var roll = Math.min(i / 100, 0.999999);
+    c15h.hitPoints = c15h.hitPointsMax;
+    Game.state.battle = null;
+    setRng(seqRng([0.0, roll, 0.99], 0.99));
+    seen.hunt[Game.World.hunt().monsterId] = true;
+    Game.state.battle = null;
+    setRng(seqRng([0.0, 0.99, roll], 0.99)); // camp event, ambush rather than robbery, pick
+    seen.ambush[Game.World.camp().monsterId] = true;
+  }
+  Game.state.battle = null;
+  return { hunt: Object.keys(seen.hunt).sort().join(), ambush: Object.keys(seen.ambush).sort().join() };
+}
+
+['plains_of_averast', 'saratus_plains'].forEach(function (areaId) {
+  var all = Game.World.getArea(areaId).monsters.filter(function (id) { return !Game.Battle.getMonsterDef(id).boss; });
+  var weak = all.filter(function (id) { return Game.Battle.getMonsterDef(id).level <= 2; });
+  assert(weak.length > 0 && weak.length < all.length, areaId + ': sanity, has both weak and stronger monsters');
+  var at2 = encountered(areaId, 2);
+  var at3 = encountered(areaId, 3);
+  assert(at2.hunt === weak.slice().sort().join() && at2.ambush === at2.hunt, areaId + ' at level 2: only level 1-2 monsters: ' + at2.hunt + ' / ' + at2.ambush);
+  assert(at3.hunt === all.slice().sort().join() && at3.ambush === at3.hunt, areaId + ' at level 3: the full list: ' + at3.hunt + ' / ' + at3.ambush);
+});
+
+var newcomerArea = Game.World.getArea('plains_of_averast');
+var newcomerMonsters = newcomerArea.monsters;
+newcomerArea.monsters = ['plains_vermin_swarm']; // level 3 only
+assert(encountered('plains_of_averast', 1).hunt === 'plains_vermin_swarm', 'an area with only stronger monsters still gives an encounter');
+newcomerArea.monsters = newcomerMonsters;
+
+[[2, false], [3, true]].forEach(function (row) {
+  c15h.level = row[0];
+  c15h.currentLocation = 'plains_of_averast';
+  Game.state.battle = null;
+  setRng(seqRng([0.0, 0.0, 0.0], 0.99)); // forced champion roll
+  var res = Game.World.hunt();
+  assert(res.champion === row[1] && !!res.battle.monster.champion === row[1], 'forced champion roll at level ' + row[0] + ' -> champion ' + row[1]);
+});
+Game.state.battle = null;
+
+// Guard for §2.1: what a hero below level 5 can reach is never far above them.
+Game.Data.areas.filter(function (a) { return a.minLevel < BALANCE.FEAR_START_LEVEL; }).forEach(function (a) {
+  (a.monsters || []).forEach(function (id) {
+    var def = Game.Battle.getMonsterDef(id);
+    assert(def.boss || def.level <= BALANCE.FEAR_START_LEVEL, a.id + ': ' + id + ' is level ' + def.level);
+  });
+});
 
 // =================== Test 16: Shrine buffs grown to ~20 (v1.2 Phase 3 Content-B item 3) ===================
 console.log('\n=== Test 16: Spirit Shrine buff roster grown from 5 to 27; a new buff\'s shrineBonus applies via the unchanged Game.World.shrineBonus ===');
