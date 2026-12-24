@@ -27,7 +27,7 @@ var rawCreate = document.createElement;
 var drawn = 0, texts = [];
 var ctx = new Proxy({}, {
   get: function (o, k) {
-    if (k === 'createRadialGradient') return function () { return { addColorStop: function () {} }; };
+    if (k === 'createRadialGradient' || k === 'createLinearGradient') return function () { return { addColorStop: function () {} }; };
     if (k === 'measureText') return function () { return { width: 20 }; };
     if (k === 'drawImage') return function () { drawn++; };
     if (k === 'fillText') return function (s) { texts.push(s); };
@@ -93,8 +93,11 @@ Object.keys(data.monsters).forEach(function (id) {
   var d = data.monsters[id];
   assert(fs.existsSync(path.join(sceneDir, d.file)) && pngSize(d.file).join() === d.size.join(), 'sprite size matches: ' + id);
 });
-var plains = Game.Data.areas.filter(function (a) { return a.id === 'plains_of_averast'; })[0];
-plains.monsters.forEach(function (id) { assert(!!data.monsters[id], 'plains monster has a scene entry: ' + id); });
+Game.Data.areas.filter(function (a) { return data.areas[a.id]; }).forEach(function (a) {
+  a.monsters.concat(a.lair ? a.lair.monsterId : []).forEach(function (id) {
+    assert(!!data.monsters[id], 'every monster of a scene area has art: ' + id);
+  });
+});
 assert(Object.keys(data.heroes).sort().join() === 'Arkan_Female,Arkan_Male,Human_Female,Human_Male', 'four heroes');
 Object.keys(data.heroes).forEach(function (key) {
   var d = data.heroes[key];
@@ -113,6 +116,8 @@ var sc = Scene.sceneFor(boar, hero());
 assert(sc && sc.hero.file === 'hero_human_female.png' && sc.area.file === 'plains_of_averast.jpg', 'plains monster on the plains has a scene');
 assert(Scene.sceneFor(boar, hero({ currentLocation: 'saratus_plains' })) === null, 'none for the same monster elsewhere');
 assert(Scene.sceneFor({ monster: { id: 'saratus_wardframe' } }, hero()) === null, 'none for an unlisted monster on the plains');
+assert(Scene.sceneFor({ monster: { id: 'kastengard_custodian' } }, hero({ currentLocation: 'kastengard_ruins' })).area.wet === true,
+  'the Custodian has a scene in the Ruins of Kastengard');
 assert(Scene.sceneFor(boar, hero({ race: 'Estari' })).hero.file === 'hero_human_male.png', 'unknown race falls back to Human Male');
 
 // ---------- Parser, against lines from real battles ----------
@@ -342,6 +347,23 @@ assert(texts.indexOf('7') !== -1 && texts.indexOf('Dodge') !== -1 && texts.index
 assert(rolls === 0, 'playing the scene rolls nothing');
 assert(JSON.stringify(live) === before, 'playing the scene does not change the battle');
 Math.random = realRandom;
+// The Custodian's hall: same playback, with a reflection and glowing eyes.
+imagesAsked.length = 0;
+var boss = startOn('kastengard_custodian', 'kastengard_ruins');
+assert(imagesAsked.map(function (a) { return a[0]; }).join() === 'assets/scenes/kastengard_ruins.jpg,assets/scenes/kastengard_custodian.png',
+  'the hall and the Custodian load, the hero is kept');
+assert(byClass('bscene-plate')[0].textContent.indexOf('[BOSS]') !== -1, 'the plate marks the boss');
+imagesAsked.forEach(function (a) { a[1].onload(); });
+var bossBefore = JSON.stringify(boss);
+drawn = 0;
+run(1);
+var wetDraws = drawn;
+Game.Data.battleScenes.areas.kastengard_ruins.wet = false;
+drawn = 0;
+run(1);
+Game.Data.battleScenes.areas.kastengard_ruins.wet = true;
+assert(wetDraws > drawn && drawn > 0, 'a wet floor adds a reflection');
+assert(JSON.stringify(boss) === bossBefore, 'drawing the hall does not change the battle');
 // Leaving the page stops the loop.
 byClass('bscene-canvas')[0].isConnected = false;
 run(1);

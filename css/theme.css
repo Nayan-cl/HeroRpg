@@ -1406,6 +1406,8 @@ button, a { touch-action: manipulation; } /* kill the 300ms tap delay / double-t
     margin: 0 -12px;
     border-width: 0 0 1px;
   }
+  /* A boss as tall as the Custodian needs its own height plus the plate; short phones keep the space for the buttons. */
+  @media (min-height: 700px) { .bscene-tall { min-height: 346px; } }
   .bscene-plate { padding: 4px 10px 5px; gap: 2px; }
   .bscene-plate .statbar-track { height: 16px; }
   .bscene-plate .statbar-text { line-height: 16px; }
