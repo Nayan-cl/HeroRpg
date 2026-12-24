@@ -92,6 +92,7 @@ Object.keys(data.monsters).forEach(function (id) {
   assert(!!Game.Battle.getMonsterDef(id), 'scene monster exists in the game: ' + id);
   var d = data.monsters[id];
   assert(fs.existsSync(path.join(sceneDir, d.file)) && pngSize(d.file).join() === d.size.join(), 'sprite size matches: ' + id);
+  assert(!d.over || d.over < d.size[0] / 2, 'most of the figure stays inside the fight: ' + id);
 });
 Game.Data.areas.filter(function (a) { return data.areas[a.id]; }).forEach(function (a) {
   a.monsters.concat(a.lair ? a.lair.monsterId : []).forEach(function (id) {
@@ -114,8 +115,8 @@ function hero(extra) {
 var boar = { monster: { id: 'plains_wild_boar' } };
 var sc = Scene.sceneFor(boar, hero());
 assert(sc && sc.hero.file === 'hero_human_female.png' && sc.area.file === 'plains_of_averast.jpg', 'plains monster on the plains has a scene');
-assert(Scene.sceneFor(boar, hero({ currentLocation: 'saratus_plains' })) === null, 'none for the same monster elsewhere');
-assert(Scene.sceneFor({ monster: { id: 'saratus_wardframe' } }, hero()) === null, 'none for an unlisted monster on the plains');
+assert(Scene.sceneFor(boar, hero({ currentLocation: 'moon_bridge' })) === null, 'none for the same monster elsewhere');
+assert(Scene.sceneFor({ monster: { id: 'vault_runic_horror' } }, hero()) === null, 'none for an unlisted monster on the plains');
 assert(Scene.sceneFor({ monster: { id: 'kastengard_custodian' } }, hero({ currentLocation: 'kastengard_ruins' })).area.wet === true,
   'the Custodian has a scene in the Ruins of Kastengard');
 assert(Scene.sceneFor(boar, hero({ race: 'Estari' })).hero.file === 'hero_human_male.png', 'unknown race falls back to Human Male');
@@ -272,7 +273,7 @@ function startOn(monsterId, location) {
 function byClass(cls) { return maincontent.queryAllByClass(cls); }
 function buttonLabels() { return maincontent.queryAllByTag('button').map(function (b) { return b.textContent; }).join('|'); }
 
-startOn('plains_wild_boar', 'saratus_plains');
+startOn('plains_wild_boar', 'moon_bridge');
 assert(byClass('battle-layout').length === 1 && byClass('battlefield').length === 1 && byClass('bscene').length === 0,
   'without a scene the old layout renders');
 assert(byClass('tcat')[0].textContent === 'Battle — Wild Boar (Lv ' + Game.state.battle.monster.level + ')', 'old title');

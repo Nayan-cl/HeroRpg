@@ -1,4 +1,4 @@
-# SPEC: Drawn battle scene (Plains of Averast, Ruins of Kastengard)
+# SPEC: Drawn battle scene (levels 1 to 25, Ruins of Kastengard)
 
 Status: approved by the user on 2026-12-24 (decision: "Build it in a pull request", after playing a test
 battle and saying "This looks right"). Presentation only: **no combat rule, number, RNG call or save field
@@ -9,9 +9,9 @@ Custodian, from the user's own pictures.
 
 ## 1. What the player sees
 
-A battle has a scene when BOTH the current area and the monster have scene art. Today that is the Plains
-of Averast and its five monsters (champions included, they share the monster id), and the Ruins
-of Kastengard with its four monsters and the Custodian. Every other battle,
+A battle has a scene when BOTH the current area and the monster have scene art. Today that is every
+hunting area for levels 1 to 25 and the Ruins of Kastengard, with all their monsters and bosses (champions
+included, they share the monster id). Every other battle,
 including a camp ambush elsewhere, looks exactly as before.
 
 - **Scene:** full width at the top of the battle screen. Hero on the left, monster on the right, on a
@@ -48,7 +48,8 @@ including a camp ambush elsewhere, looks exactly as before.
 - One pixel grid: figures are drawn at 1 sprite pixel = a whole number of device pixels, the same number for
   hero and monster, no smoothing. Hero about 150 px tall, monsters 55 to 170, bosses up to about 230.
 - For a figure over 180 px tall the phone stage is at least 346px high
-  (phones 700px or higher), so a boss keeps the same pixel size as the plains. Monsters face left, the hero faces right, light from between them. A dark outline, blue shadows, a pale gold rim.
+  (phones 700px or higher) and 520px on a wide screen, so a boss keeps the same pixel size as the plains.
+- From 900px wide the plate is one strip along the top of the stage and the page header is hidden, as on phones. Monsters face left, the hero faces right, light from between them. A dark outline, blue shadows, a pale gold rim.
 - Made with ChatGPT / Codex image generation from the user's own pictures, then cleaned with
   `tools/clean_sprite.py`. Credit in `assets/CREDITS.md`.
 
@@ -60,8 +61,12 @@ including a camp ambush elsewhere, looks exactly as before.
   `plains_of_averast`: light [907, 154], centre 930, ground 690.
   `kastengard_ruins`: light [628, 138], centre 800, ground 775, `wet: true` (the floor shows a faint, rippling
   reflection of the figures; not with Simple graphics).
+  `estari_ruins`: light [925, 118], centre 880, ground 725. `kuraan_border_woods`: [940, 40], 900, 695.
+  `gares_riverbanks`: [909, 146], 930, 725. `saratus_plains`: [839, 112], 860, 745.
+  `northern_foothills`: [715, 140], 800, 760. `isle_of_juneros`: [909, 151], 900, 745, `wet: true`.
 - monster: `eye: [x, y]`, `hit: [x, y above the ground]`, `numUp`, `waist`, optional `float` (pixels above
-  the ground) and `mantle` (columns right of this sway like a cloak), all in sprite pixels. `eyeGlow: true`:
+  the ground), `mantle` (columns right of this sway like a cloak) and `over` (a tail may stick out this many
+  columns past the right edge, so a long body does not cover the hero), all in sprite pixels. `eyeGlow: true`:
   the eyes always glow a little, and brightly for a charge.
 
 | monster | size | eye | hit | numUp | waist | float |
@@ -76,6 +81,38 @@ including a camp ambush elsewhere, looks exactly as before.
 | kastengard_anima_wraith (eyeGlow) | 134 × 146 | 53, 27 | 60, 82 | 66 | 0 | 14 |
 | kastengard_society_remnant | 115 × 147 | 30, 18 | 55, 85 | 64 | 74 | |
 | kastengard_earthbound_sentinel | 148 × 146 | 54, 28 | 60, 80 | 68 | 72 | |
+| estari_loose_rubble | 151 × 140 | 75, 40 | 70, 74 | 66 | 70 | |
+| estari_construct_sentinel (eyeGlow) | 160 × 150 | 47, 39 | 60, 80 | 70 | 75 | |
+| estari_clay_husk | 156 × 150 | 43, 35 | 60, 80 | 70 | 75 | |
+| estari_anima_scavenger (eyeGlow) | 144 × 112 | 17, 53 | 50, 59 | 53 | 56 | |
+| majiku_forest_scout | 155 × 132 | 34, 25 | 60, 70 | 62 | 66 | |
+| majiku_war_shaman | 164 × 160 | 52, 43 | 70, 85 | 74 | 80 | |
+| oruk_ravager | 187 × 165 | 67, 34 | 80, 87 | 77 | 82 | |
+| majiku_beastmaster | 176 × 152 | 84, 23 | 80, 81 | 71 | 76 | |
+| skyspire_wisp (eyeGlow) | 98 × 96 | 22, 44 | 45, 51 | 46 | 0 | 30 |
+| kuraan_prowler | 177 × 82 | 18, 44 | 60, 43 | 40 | 41 | |
+| kuraan_wind_spirit (eyeGlow) | 123 × 132 | 39, 27 | 60, 70 | 62 | 0 | 10 |
+| saratus_wardframe (eyeGlow) | 142 × 140 | 60, 16 | 65, 74 | 66 | 70 | |
+| gares_river_stalker | 160 × 80 | 34, 32 | 60, 42 | 39 | 40 | |
+| gares_majiku_raider | 158 × 146 | 72, 21 | 85, 77 | 68 | 73 | |
+| gares_anima_touched_heron (eyeGlow) | 183 × 165 | 44, 19 | 75, 87 | 77 | 82 | |
+| gares_current_wraith (eyeGlow) | 148 × 128 | 45, 20 | 60, 68 | 60 | 0 | 16 |
+| gares_bog_adder | 117 × 100 | 34, 17 | 55, 53 | 48 | 50 | |
+| gares_shellback | 170 × 128 | 20, 55 | 60, 68 | 60 | 64 | |
+| gares_torrent_naga (over 28) | 224 × 152 | 53, 22 | 85, 81 | 71 | 76 | |
+| juneros_riptide_hunter | 146 × 150 | 28, 27 | 70, 80 | 70 | 75 | |
+| foothills_frost_ram | 168 × 108 | 35, 73 | 60, 57 | 52 | 54 | |
+| foothills_barrier_wolf | 161 × 86 | 17, 37 | 55, 46 | 42 | 43 | |
+| foothills_stoneback_giant | 174 × 178 | 35, 43 | 80, 94 | 80 | 89 | |
+| foothills_ridge_hound | 159 × 84 | 17, 16 | 55, 45 | 41 | 42 | |
+| foothills_gale_harrier | 125 × 120 | 17, 76 | 50, 64 | 57 | 0 | 34 |
+| juneros_tidewalker (eyeGlow) | 178 × 122 | 28, 46 | 65, 65 | 58 | 61 | |
+| juneros_drowned_settler | 122 × 148 | 32, 18 | 55, 78 | 69 | 74 | |
+| juneros_coral_warden | 128 × 162 | 54, 34 | 60, 86 | 75 | 81 | |
+| juneros_reefstalker (over 24) | 219 × 100 | 24, 44 | 70, 53 | 48 | 50 | |
+| estari_ruin_warden (over 10, eyeGlow) | 211 × 205 | 86, 22 | 100, 109 | 80 | 102 | |
+| foothills_matriarch (over 56, eyeGlow) | 245 × 152 | 32, 57 | 75, 81 | 71 | 76 | |
+| juneros_leviathan (over 95, eyeGlow) | 303 × 205 | 65, 41 | 86, 109 | 80 | 102 | |
 
 Log lines and what they play (texts from `js/core/battle.js`): the hero's weapon hit, tech hit, critical and
 double attack; the monster's attack, tech and charged blow; dodge, miss and block; healing and energy; the

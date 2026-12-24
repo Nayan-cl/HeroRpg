@@ -733,7 +733,7 @@ lore (Estari ruins, Anima excavation taboo, Majiku raids, Skyspire mythology).
   resets to the directory rather than rendering empty.
 
 - **Drawn battle scene [revised]**, user-directed 2026-12-24: where both the area and the monster
-  have art (Plains of Averast, Ruins of Kastengard), the battle screen shows a painted scene that plays the battle
+  have art (all areas for levels 1 to 25 and the Ruins of Kastengard), the battle screen shows a painted scene that plays the battle
   log, replacing icons and text only; presentation only. See `docs/SPEC-BATTLE-SCENE.md`.
 - **Item, technique and Relic icons [revised]**, user-directed 2026-12-24: 48×48 lit pixel art in the style of
   the battle scene. See `docs/SPEC-ICONS.md`.

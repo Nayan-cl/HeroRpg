@@ -434,9 +434,6 @@ Game.UI.BattleScene = (function () {
     // At most 63% of the stage, or all the room under the plate for a figure as tall as a boss.
     var room = Math.max(H * 0.63, H - (under + 14) * d);
     k = Math.max(1, Math.min(Math.round(W / 430), Math.floor(room / tallest)));
-    // A wide stage has its plate to one side (css/theme.css), so the figures may stand taller.
-    var wide = current.node.plateHost.offsetLeft > rect.width * 0.4;
-    if (wide) k = Math.max(k, Math.min(Math.round(W / 430), Math.floor((H * 0.93 - 40 * d) / tallest)));
     var area = sc.area, back = rec('area').img;
     var s = Math.max(W / back.width, H / back.height);
     bg.s = s;
@@ -444,11 +441,10 @@ Game.UI.BattleScene = (function () {
     bg.y = (H - back.height * s) * 0.8;
     var top = (under + 6) * d;
     // On the painted ground, but lower when that would put a head under the plate.
-    floor = wide ? Math.round(H * 0.93) :
-      Math.round(Math.min(H - 8 * d, Math.max(Math.min(H * 0.86, bg.y + area.ground * s), top + tallest * k)));
+    floor = Math.round(Math.min(H - 8 * d, Math.max(Math.min(H * 0.86, bg.y + area.ground * s), top + tallest * k)));
     var gap = Math.min(W * 0.94, 460 * k);
     pose.hero.x0 = Math.round(W / 2 - gap / 2);
-    pose.monster.x0 = Math.round(W / 2 + gap / 2 - sc.monster.size[0] * k);
+    pose.monster.x0 = Math.round(W / 2 + gap / 2 - (sc.monster.size[0] - (sc.monster.over || 0)) * k);
   }
 
   function stamp(m, x, y, r, a) {

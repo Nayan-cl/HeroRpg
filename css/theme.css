@@ -1393,9 +1393,17 @@ button, a { touch-action: manipulation; } /* kill the 300ms tap delay / double-t
 .bscene-simple input { width: 18px; height: 18px; margin: 0; accent-color: #c8964a; }
 .bscene .battle-log { height: 250px; max-height: none; line-height: 1.4; overflow-x: hidden; }
 
-/* A wide stage keeps the plate over the monster, clear of the hero's head. */
+/* A wide stage has its plate as one strip along the top, so it covers no head. The page header makes
+   room for the scene, as on phones; "Your Vitality" repeats its numbers. */
 @media (min-width: 900px) {
-  .bscene-plate-host { left: auto; width: 320px; margin: 0; }
+  #app.battle-scene #titlebar, #app.battle-scene #statusbars { display: none !important; }
+  .bscene-stage { height: 430px; }
+  .bscene-tall { height: 520px; }
+  .bscene-plate-host { max-width: none; }
+  .bscene-plate { flex-direction: row; align-items: center; gap: 16px; padding: 4px 12px; }
+  .bscene-name { flex: 0 0 43%; }
+  .bscene-name span:not(.info-btn) { white-space: nowrap; }
+  .bscene-plate > :not(.bscene-name) { flex: 1 1 0; min-width: 0; }
 }
 
 @media (max-width: 640px) {
