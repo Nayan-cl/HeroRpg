@@ -334,6 +334,11 @@ body {
   font-weight: bold;
 }
 
+.stat-row .facility-name {
+  width: auto;
+  flex: 1 1 auto;
+}
+
 .stat-row .stat-value {
   width: 40px;
   flex: 0 0 40px;
@@ -411,9 +416,12 @@ body {
 /* unmet item requirements (New_Player_Guide.md: "If there are any listed in red, you cannot
    use the item.") */
 .req-bad {
-  color: #cc3333 !important;
+  color: #a31515 !important;
   font-weight: bold;
 }
+/* One red cannot be read on every row colour: darker on mid grey, lighter on dark backgrounds. */
+.alt0.req-bad, .alt0 .req-bad { color: #4a0000 !important; }
+.alt1.req-bad, .alt1 .req-bad, #statusbars .req-bad { color: #ff9a9a !important; }
 
 /* Phase 9: unique (monster-only) equipment — gold-colored line in the item infobox, reusing the
    theme's category-header gold (#c4bb4b, see the .tcat rules above). */

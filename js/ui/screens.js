@@ -1730,7 +1730,7 @@ Game.Screens = (function () {
             refreshTownScreen();
           }
         }, [
-          el('span', { class: 'stat-name' }, ['▸ ' + FACILITY_LABELS[type]])
+          el('span', { class: 'stat-name facility-name' }, ['▸ ' + FACILITY_LABELS[type]])
         ]);
         facPanel.appendChild(header);
         rowIdx++;
@@ -1745,7 +1745,7 @@ Game.Screens = (function () {
           refreshTownScreen();
         }
       }, [
-        el('span', { class: 'stat-name' }, ['◂ ' + FACILITY_LABELS[type] + ' — back to all facilities'])
+        el('span', { class: 'stat-name facility-name' }, ['◂ ' + FACILITY_LABELS[type] + ' — back to all facilities'])
       ]);
       facPanel.appendChild(header);
       var body = el('div', { class: 'mt4 mb8' });
@@ -2825,11 +2825,13 @@ Game.Screens = (function () {
     return plan;
   }
 
+  // Writes the weight lines into `outcome` and returns the drop list (or null). The caller puts the
+  // list under Continue, so a long backpack does not push that button out of reach.
   function renderLootRoom(outcome, battle, c) {
     var plan = lootRoom(battle, c);
     if (!plan.need && !plan.tooHeavy.length && !plan.noRoomForAll.length) {
       battle.lootMessage = null; // an earlier "too heavy" no longer applies
-      return;
+      return null;
     }
     function line(text, bad) {
       outcome.appendChild(el('div', { class: 'tinyfont mt4' + (bad ? ' req-bad' : '') }, [text]));
@@ -2842,7 +2844,7 @@ Game.Screens = (function () {
     plan.noRoomForAll.forEach(function (item) {
       line('There is no room for ' + item.name + ' as well, even with an empty backpack.', true);
     });
-    if (!plan.need) return;
+    if (!plan.need) return null;
 
     plan.items.forEach(function (item) {
       line(item.name + ' weighs ' + item.weight + ' — you have ' + Math.max(0, plan.free) + ' free capacity.');
@@ -2852,17 +2854,18 @@ Game.Screens = (function () {
       line('Loot now takes only the ' + plan.fitsNow.map(function (it) { return it.name; }).join(' and ') + '.');
     }
 
-    outcome.appendChild(el('div', { class: 'tcat2 mt8' }, ['Make room']));
+    var list = el('div', { class: 'mt8' }, [el('div', { class: 'tcat2' }, ['Make room'])]);
     var stacks = sortStacks(stackItems(c.inventory), 'weight').filter(function (st) { return st.item.weight > 0; });
     stacks.forEach(function (stack, idx) {
       // Weight sits beside Drop so both stay together in the narrow outcome column.
-      outcome.appendChild(itemRow(stack, idx, '', null, [
+      list.appendChild(itemRow(stack, idx, '', null, [
         el('span', { class: 'tinyfont' }, ['wt ' + stack.item.weight + (stack.count > 1 ? ' each' : '')]),
         itemButton('Drop', function () {
           if (confirmDiscardOne(c, stack.id)) refreshBattleScreen();
         })
       ]));
     });
+    return list;
   }
 
   function renderBattle(root) {
@@ -3143,6 +3146,7 @@ Game.Screens = (function () {
     // ---- Outcome panel (win/loss/fled/monsterFled) ----
     if (over) {
       var outcome = el('div', { class: 'panel mt8' });
+      var dropList = null;
       if (battle.phase === 'won') {
         outcome.appendChild(el('div', {}, [el('b', {}, ['Victory!'])]));
         var r = battle.rewards;
@@ -3188,7 +3192,7 @@ Game.Screens = (function () {
             }
           }, ['Loot']));
           outcome.appendChild(lootRow);
-          renderLootRoom(outcome, battle, c);
+          dropList = renderLootRoom(outcome, battle, c);
         }
       } else if (battle.phase === 'lost') {
         outcome.appendChild(el('div', {}, [el('b', { class: 'req-bad' }, ['Defeat...'])]));
@@ -3226,6 +3230,7 @@ Game.Screens = (function () {
           }
         }, ['Continue'])
       ]));
+      if (dropList) outcome.appendChild(dropList);
       right.appendChild(outcome);
     }
 

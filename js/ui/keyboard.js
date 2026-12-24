@@ -8,6 +8,7 @@ Game.Keyboard = (function () {
 
   var REGIONS = ['infobox-box', 'maincontent', 'actionspanel', 'savepanel', 'navlist', 'mobiletabs'];
   var FOCUSABLE = 'button, a[href], input, select, textarea, [tabindex]';
+  var viaKeyboard = false; // last input came from the keyboard, not a mouse or finger
   var lastActivated = null; // description of the control last used from the keyboard
 
   function focusables(region) {
@@ -103,6 +104,7 @@ Game.Keyboard = (function () {
   }
 
   function onKeyDown(ev) {
+    viaKeyboard = true;
     if (ev.ctrlKey || ev.altKey || ev.metaKey) return;
     var key = ev.key;
 
@@ -147,7 +149,18 @@ Game.Keyboard = (function () {
     }, 0);
   }
 
+  // Changing a sort list re-renders the screen too, without a click.
+  function onChange(ev) {
+    if (!viaKeyboard) return;
+    var desc = describe(ev.target);
+    setTimeout(function () {
+      if (focusLost()) restore(desc);
+    }, 0);
+  }
+
   if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('pointerdown', function () { viaKeyboard = false; }, true);
+    document.addEventListener('change', onChange, true);
     document.addEventListener('keydown', onKeyDown);
     document.addEventListener('click', onClick, true);
   }
