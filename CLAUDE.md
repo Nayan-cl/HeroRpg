@@ -96,7 +96,8 @@ was fixed by PR #4 (v1.11); items 1–3 and PR #2's open notes are closed in v1.
 ## Content conventions
 
 - Drop tables roll top-down, **first hit wins**; new entries are APPENDED so existing rates
-  never shift (standing comment convention in monsters.js).
+  never shift (standing comment convention in monsters.js). Exception: a boss's unique goes FIRST,
+  so its listed chance is its real chance (`docs/SPEC-OPEN-BALANCE-DECISIONS.md`, B6).
 - Icons: every item/monster/player-tech id has `assets/icons/<id>.png`, 32×32 CC0 tiles from
   "Dungeon Crawl 32x32 tiles" (OpenGameArt; re-download URL in `assets/CREDITS.md`). New icons
   must be hash-distinct from existing ones (`test_icons.js` enforces presence). Rendered via

@@ -456,16 +456,16 @@ Game.Data.monsters = [
     goldMax: 60,
     shardChance: 0.5,
     drops: [
+      // Boss signature unique, rolled FIRST so its listed chance is its real chance [invented]
+      // (docs/SPEC-OPEN-BALANCE-DECISIONS.md, B6).
+      { itemId: 'rod_wardens_anima_core', chance: 0.04 },
       { itemId: 'sword_arkan_runeblade', chance: 0.1 },
       { itemId: 'heavy_legs_warplate_legguards', chance: 0.08 },
       { itemId: 'lore_estari_shard_tablet', chance: 0.25 },
       // Phase 6a: class quest materials for "The Trials of Eldor" (js/data/quests.js).
       // Appended last so prior loot rates are unchanged (drops roll top-down, first hit wins).
       { itemId: 'quest_condensed_anima_core', chance: 0.6 },
-      { itemId: 'quest_estari_ward_fragment', chance: 0.6 },
-      // Phase 9: unique equipment (js/data/items.js) — boss signature. Appended last so prior
-      // loot rates are unchanged.
-      { itemId: 'rod_wardens_anima_core', chance: 0.04 }
+      { itemId: 'quest_estari_ward_fragment', chance: 0.6 }
     ],
     desc: 'The last active guardian of a buried Estari excavation site, its stone core corrupted by centuries of restless Anima.'
   },
@@ -870,12 +870,12 @@ Game.Data.monsters = [
     goldMax: 85,
     shardChance: 0.5,
     drops: [
+      // Boss signature unique, rolled FIRST so its listed chance is its real chance [invented]
+      // (docs/SPEC-OPEN-BALANCE-DECISIONS.md, B6).
+      { itemId: 'hth_matriarchs_fang_wraps', chance: 0.04 },
       { itemId: 'polearm_foothills_pike', chance: 0.12 },
       { itemId: 'medium_body_foothills_hauberk', chance: 0.1 },
-      { itemId: 'quest_matriarch_horn', chance: 0.6 },
-      // Phase 9: unique equipment (js/data/items.js) — boss signature. Appended last so prior
-      // loot rates are unchanged.
-      { itemId: 'hth_matriarchs_fang_wraps', chance: 0.04 }
+      { itemId: 'quest_matriarch_horn', chance: 0.6 }
     ],
     desc: 'The eldest and largest of the Barrier Wolves\' pack-mothers, who has driven every hunting party back from the western passes for a generation. The Isle of Juneros lies beyond her camp — nothing crosses without her leave.'
   },
@@ -1057,12 +1057,12 @@ Game.Data.monsters = [
     goldMax: 110,
     shardChance: 0.55,
     drops: [
+      // Boss signature unique, rolled FIRST so its listed chance is its real chance [invented]
+      // (docs/SPEC-OPEN-BALANCE-DECISIONS.md, B6).
+      { itemId: 'heavy_body_leviathanhide_bulwark', chance: 0.04 },
       { itemId: 'polearm_foothills_pike', chance: 0.08 },
       { itemId: 'heavy_body_juneros_scaleplate', chance: 0.12 },
-      { itemId: 'quest_leviathan_scale', chance: 0.6 },
-      // Phase 9: unique equipment (js/data/items.js) — boss signature. Appended last so prior
-      // loot rates are unchanged.
-      { itemId: 'heavy_body_leviathanhide_bulwark', chance: 0.04 }
+      { itemId: 'quest_leviathan_scale', chance: 0.6 }
     ],
     desc: 'A vast, water-graded shape that surfaces only for the settlements\' oldest fishing grounds, guarding the deep shoal the way the Matriarch once guarded the western passes.'
   },
@@ -1396,20 +1396,19 @@ Game.Data.monsters = [
     // true fallback that only fires when nothing rarer hit. STANDING RULE going forward: a
     // chance-1 (or any guaranteed) drop must never be followed by anything else in a monster's
     // drops array — first-hit-wins means every entry after it is dead. Effective per-kill
-    // probabilities with this order: sword_kastengard_relic_blade 0.1, rod_eidas_remnant_wand
-    // 0.9*0.1=0.09, heavy_body_vault_bulwark 0.81*0.1=0.081, quest_eidas_echo_seal
-    // 0.729*0.7=0.5103 (~51%, ~2 kills expected), sword_skyspire_ember_blade
-    // 0.729*0.3*0.05=0.01094 (~1.1%, ~91 kills expected, matching this game's other boss-unique
-    // rates, e.g. foothills_matriarch's hth_matriarchs_fang_wraps at ~1.3%), lore_eidas_final_journal
-    // (fallback) 0.729*0.3*0.95=0.2078 (~21%, ~5 kills expected) — eidas_echo is a repeatable Lair
+    // probabilities with this order: sword_skyspire_ember_blade 0.05 (~20 kills expected),
+    // sword_kastengard_relic_blade 0.095, rod_eidas_remnant_wand 0.086, heavy_body_vault_bulwark
+    // 0.077, quest_eidas_echo_seal 0.95*0.729*0.7=0.485 (~2 kills expected), lore_eidas_final_journal
+    // (fallback) 0.95*0.729*0.3=0.208 (~5 kills expected) — eidas_echo is a repeatable Lair
     // fight (js/data/areas.js kastengard_deep.lair), so all four remain comfortably obtainable.
     drops: [
+      // Boss signature unique, rolled FIRST so its listed chance is its real chance [invented]
+      // (docs/SPEC-OPEN-BALANCE-DECISIONS.md, B6).
+      { itemId: 'sword_skyspire_ember_blade', chance: 0.05 },
       { itemId: 'sword_kastengard_relic_blade', chance: 0.1 },
       { itemId: 'rod_eidas_remnant_wand', chance: 0.1 },
       { itemId: 'heavy_body_vault_bulwark', chance: 0.1 },
       { itemId: 'quest_eidas_echo_seal', chance: 0.7 },
-      // Phase 9: unique equipment (js/data/items.js) — boss signature, the roster's capstone.
-      { itemId: 'sword_skyspire_ember_blade', chance: 0.05 },
       // Guaranteed fallback — MUST stay last (see standing rule above).
       { itemId: 'lore_eidas_final_journal', chance: 1 }
     ],
@@ -1648,11 +1647,11 @@ Game.Data.monsters = [
     goldMax: 380,
     shardChance: 0.55,
     drops: [
+      // Boss signature unique, rolled FIRST so its listed chance is its real chance [invented]
+      // (docs/SPEC-OPEN-BALANCE-DECISIONS.md, B6).
+      { itemId: 'sword_warlords_broken_oath', chance: 0.05 },
       { itemId: 'heavy_head_kuraan_warhelm', chance: 0.1 },
-      { itemId: 'quest_majiku_warband_sigil', chance: 0.6 },
-      // Band A unique equipment (js/data/items.js) — boss signature. Appended last so prior loot
-      // rates (including the guaranteed-ish sigil above) are unchanged.
-      { itemId: 'sword_warlords_broken_oath', chance: 0.05 }
+      { itemId: 'quest_majiku_warband_sigil', chance: 0.6 }
     ],
     desc: 'The Majiku commander who has held the Forests of Kuraan for a generation, dug into a deep camp behind wardframes and ironclad vanguard alike. Breaking him is the whole reason the Reclamation Camp exists — costly, but not, at last, impossible.'
   },
@@ -1867,11 +1866,11 @@ Game.Data.monsters = [
     goldMax: 440,
     shardChance: 0.6,
     drops: [
+      // Boss signature unique, rolled FIRST so its listed chance is its real chance [invented]
+      // (docs/SPEC-OPEN-BALANCE-DECISIONS.md, B6).
+      { itemId: 'polearm_chieftains_warpike', chance: 0.05 },
       { itemId: 'heavy_head_ridgeplate_helm', chance: 0.1 },
-      { itemId: 'quest_majiku_host_standard', chance: 0.6 },
-      // Band B unique equipment (js/data/items.js) — boss signature. Appended last so prior loot
-      // rates (including the guaranteed-ish standard above) are unchanged.
-      { itemId: 'polearm_chieftains_warpike', chance: 0.05 }
+      { itemId: 'quest_majiku_host_standard', chance: 0.6 }
     ],
     desc: 'The Majiku commander who holds the whole host together from the ridgeline war-camps, dug in behind shamans, hostguard vanguard, and the highland cold itself. Breaking him breaks the host — the whole reason Serath\'s column pushed this far north.'
   },
@@ -2086,11 +2085,11 @@ Game.Data.monsters = [
     goldMax: 500,
     shardChance: 0.65,
     drops: [
+      // Boss signature unique, rolled FIRST so its listed chance is its real chance [invented]
+      // (docs/SPEC-OPEN-BALANCE-DECISIONS.md, B6).
+      { itemId: 'hth_deep_dwellers_claw', chance: 0.05 },
       { itemId: 'heavy_head_glacial_warhelm', chance: 0.1 },
-      { itemId: 'quest_ukai_deep_rune', chance: 0.6 },
-      // Band C unique equipment (js/data/items.js) — boss signature. Appended last so prior loot
-      // rates (including the guaranteed-ish rune above) are unchanged.
-      { itemId: 'hth_deep_dwellers_claw', chance: 0.05 }
+      { itemId: 'quest_ukai_deep_rune', chance: 0.6 }
     ],
     desc: 'Whatever the Ukai actually mean by "Deep-Dweller" — something old, cave-shaped, and utterly unimpressed by an outsider column, held in reserve at the undercaverns\' heart for exactly this kind of trespass. Breaking it, per every Ukai elder who will still speak to outsiders, is the only argument the cavern-dwellers have ever respected. Costly, but not, at last, impossible.'
   },
@@ -2314,11 +2313,11 @@ Game.Data.monsters = [
     goldMax: 560,
     shardChance: 0.7,
     drops: [
+      // Boss signature unique, rolled FIRST so its listed chance is its real chance [invented]
+      // (docs/SPEC-OPEN-BALANCE-DECISIONS.md, B6).
+      { itemId: 'sword_warden_primes_relic', chance: 0.05 },
       { itemId: 'heavy_head_warden_helm', chance: 0.1 },
-      { itemId: 'quest_anima_taint_sample', chance: 0.6 },
-      // Band D unique equipment (js/data/items.js) — boss signature. Appended last so prior loot
-      // rates (including the guaranteed-ish sample above) are unchanged.
-      { itemId: 'sword_warden_primes_relic', chance: 0.05 }
+      { itemId: 'quest_anima_taint_sample', chance: 0.6 }
     ],
     desc: "The Estari's own last answer to anyone who would break the Council of Three's ban: an ancient ward-construct grown huge and merciless at the Wellspring's own heart, unable to tell a careless excavator from a hero who never meant to mine a single seam. It does not negotiate. It only enforces."
   },
@@ -2548,11 +2547,11 @@ Game.Data.monsters = [
     goldMax: 620,
     shardChance: 0.75,
     drops: [
+      // Boss signature unique, rolled FIRST so its listed chance is its real chance [invented]
+      // (docs/SPEC-OPEN-BALANCE-DECISIONS.md, B6).
+      { itemId: 'sword_anima_horrors_edge', chance: 0.05 },
       { itemId: 'heavy_head_spireward_helm', chance: 0.1 },
-      { itemId: 'quest_society_cipher_page', chance: 0.6 },
-      // Band E unique equipment (js/data/items.js) — boss signature. Appended last so prior loot
-      // rates (including the guaranteed-ish page above) are unchanged.
-      { itemId: 'sword_anima_horrors_edge', chance: 0.05 }
+      { itemId: 'quest_society_cipher_page', chance: 0.6 }
     ],
     desc: "The last thing the Society of Modern Magic ever built, or the first thing it stopped being able to control — raw Anima given a shape vast enough to fill the sanctum Eidas left behind. It does not remember the Council of Three's ban, or the Society's own founding purpose. It only remembers that it is hungry, and that the Skyspire is its own."
   },
@@ -2809,12 +2808,11 @@ Game.Data.monsters = [
     goldMax: 660,
     shardChance: 0.8,
     drops: [
+      // Boss signature unique, rolled FIRST so its listed chance is its real chance [invented]
+      // (docs/SPEC-OPEN-BALANCE-DECISIONS.md, B6).
+      { itemId: 'sword_ascendants_judgment', chance: 0.05 },
       { itemId: 'heavy_head_redmoon_helm', chance: 0.1 },
-      { itemId: 'quest_eidas_sigil_shard', chance: 0.6 },
-      // Band F unique equipment (js/data/items.js) — boss signature, the arc's FINAL capstone
-      // drop. Appended last so prior loot rates (including the guaranteed-ish shard above) are
-      // unchanged.
-      { itemId: 'sword_ascendants_judgment', chance: 0.05 }
+      { itemId: 'quest_eidas_sigil_shard', chance: 0.6 }
     ],
     desc: "Not an echo this time. Eidas himself, three centuries gone and changed past anything Kastengard's Society ever imagined — the 'divine race' was never a failure, hero, only unfinished, and he finished it on himself first. Whatever answers you were chasing since the Skyspire, they end here, in the light of the moon he built his sanctum to reach."
   }

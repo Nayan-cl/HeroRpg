@@ -456,26 +456,19 @@ assert(uniqueItems.length === 30, 'sanity: 30 unique items defined in items.js (
   assert(bad.length === 0, 'every unique item is dropped by exactly one monster' + (bad.length ? (': ' + bad.join('; ')) : ''));
 })();
 
-// ---- every unique item is appended LAST in its dropping monster's drops array (established
-// convention: appended entries don't disturb existing rates) — EXCEPT eidas_echo's
-// sword_skyspire_ember_blade. v1.3.1 fix 3 (docs/REVIEW-2026-07-11.md Part 3 C1) reordered
-// eidas_echo's drops so its guaranteed lore_eidas_final_journal (chance 1) sits LAST, as the true
-// fallback — a chance-1 entry must never be followed by anything else (first-hit-wins makes every
-// later entry dead code), which now outranks the "unique is always last" convention specifically
-// on this one monster. See js/data/monsters.js eidas_echo's own drops comment for the full
-// rationale and effective-probability math.
+// ---- a boss's unique is rolled FIRST, so its listed chance is its real chance
+// (docs/SPEC-OPEN-BALANCE-DECISIONS.md, B6); a regular monster's unique is appended LAST (appended
+// entries don't disturb existing rates).
 (function () {
   var bad = [];
-  var GUARANTEED_FALLBACK_EXCEPTIONS = { 'sword_skyspire_ember_blade|eidas_echo': true };
   uniqueItems.forEach(function (it) {
     Game.Data.monsters.forEach(function (m) {
       var idx = (m.drops || []).map(function (d) { return d.itemId; }).indexOf(it.id);
       if (idx === -1) return;
-      if (GUARANTEED_FALLBACK_EXCEPTIONS[it.id + '|' + m.id]) return;
-      if (idx !== m.drops.length - 1) bad.push(it.id + ' is not the LAST drop entry on ' + m.id);
+      if (idx !== (m.boss ? 0 : m.drops.length - 1)) bad.push(it.id + ' is not the ' + (m.boss ? 'FIRST' : 'LAST') + ' drop entry on ' + m.id);
     });
   });
-  assert(bad.length === 0, 'every unique item is the last drop entry on its monster (except the documented eidas_echo guaranteed-fallback exception)' + (bad.length ? (': ' + bad.join('; ')) : ''));
+  assert(bad.length === 0, 'every unique item is the first drop entry on a boss and the last on a regular monster' + (bad.length ? (': ' + bad.join('; ')) : ''));
 })();
 
 // ---- zero unique items appear in any shop stock ----
@@ -599,7 +592,7 @@ assert(echoSim.avgConsumed <= 0.5 * echoSim.stock, 'eidas_echo is not ruinous: a
 // the guaranteed lore_eidas_final_journal (chance 1) sat AHEAD of quest_eidas_echo_seal (0.7) and
 // sword_skyspire_ember_blade (0.05) — first-hit-wins made both of those permanently unreachable
 // (the Heir of the Echo Legendary's only obtain route, and the roster's capstone unique). Now the
-// journal sits last, as the true fallback. Stubbed-RNG, deterministic sequence through the single
+// journal sits last, as the true fallback, and the sword first (docs/SPEC-OPEN-BALANCE-DECISIONS.md, B6). Stubbed-RNG, deterministic sequence through the single
 // Game.Battle._rng() stub — proves each of the two previously-shadowed drops CAN fire.
 // =====================================================================
 console.log('\n=== Part 5: eidas_echo drop-table reorder — seal and sword can each drop (v1.3.1 fix 3) ===');
@@ -613,7 +606,7 @@ function makeDropTestCharacter() {
   return c;
 }
 
-// (a) quest_eidas_echo_seal (0.7) can drop: 3 gear entries (0.1 each) miss, then the seal hits.
+// (a) quest_eidas_echo_seal (0.7) can drop: the unique and 3 gear entries (0.1 each) miss, then the seal hits.
 var cSeal = makeDropTestCharacter();
 setRng(fixedRng(0.99));
 var battleSeal = Game.Battle.start('eidas_echo');
@@ -623,6 +616,7 @@ setRng(seqRng([
   0.99, 0.99, 0.99, 0.5, // attack(): no double-attack, no monster dodge, no glancing, variance roll
   0.0,                   // onWin: gold roll
   0.0,                   // onWin: shard roll
+  0.99,                  // drop loop: sword_skyspire_ember_blade (chance 0.05) misses
   0.99, 0.99, 0.99,      // drop loop: the 3 gear entries (chance 0.1 each) miss
   0.0                    // drop loop: quest_eidas_echo_seal (chance 0.7) hits
 ], 0.99));
@@ -631,7 +625,7 @@ assert(battleSeal.phase === 'won', 'eidas_echo killed (seal test)');
 assert(battleSeal.pendingLoot === 'quest_eidas_echo_seal', 'v1.3.1 fix 3: quest_eidas_echo_seal can drop, got pendingLoot=' + battleSeal.pendingLoot);
 Game.Battle.endBattle();
 
-// (b) sword_skyspire_ember_blade (0.05) can drop: gear + the seal all miss, then the sword hits.
+// (b) sword_skyspire_ember_blade (0.05) can drop: it is rolled first, before the gear and the seal.
 var cSword = makeDropTestCharacter();
 setRng(fixedRng(0.99));
 var battleSword = Game.Battle.start('eidas_echo');
@@ -640,8 +634,6 @@ setRng(seqRng([
   0.99, 0.99, 0.99, 0.5,
   0.0,                   // gold roll
   0.0,                   // shard roll
-  0.99, 0.99, 0.99,      // 3 gear entries miss
-  0.99,                  // quest_eidas_echo_seal (chance 0.7) misses
   0.0                    // sword_skyspire_ember_blade (chance 0.05) hits
 ], 0.99));
 Game.Battle.attack();
