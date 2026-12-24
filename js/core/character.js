@@ -201,15 +201,34 @@ Game.Character = (function () {
       }
     }
 
-    if (!bestMagic && !bestWeapon) return; // no magic-school or weapon creation skill taken
-
     // Higher investment wins; a TIE goes to magic (invented tie-break, per phase brief) —
     // strictly-greater comparison below means bestWeaponPoints must exceed bestMagicPoints to win.
-    var techId = (bestWeaponPoints > bestMagicPoints)
-      ? WEAPON_STARTER_TECH_BY_SKILL[bestWeapon]
-      : STARTER_TECH_BY_SKILL[bestMagic];
+    var techId = null; // stays null with no magic-school or weapon creation skill
+    if (bestMagic || bestWeapon) {
+      techId = (bestWeaponPoints > bestMagicPoints)
+        ? WEAPON_STARTER_TECH_BY_SKILL[bestWeapon]
+        : STARTER_TECH_BY_SKILL[bestMagic];
+      learnStarterTech(character, techId);
+    }
+
+    // invented, docs/SPEC-FIRST-LEVELS.md §2.4: a Rod halves weapon attacks, so a hero who starts
+    // with one and no attack spell also gets Firebolt I.
+    if (character.equippedWeaponSkill === 'Rods' && !isAttackSpell(techId)) {
+      learnStarterTech(character, 'tech_firebolt_1');
+    }
+  }
+
+  // Knows the tech and slots it in the first free slot of Set 1.
+  function learnStarterTech(character, techId) {
     character.techs.push(techId);
-    character.techSets[0][0] = techId;
+    character.techSets[0][character.techSets[0].indexOf(null)] = techId;
+  }
+
+  // A graded damage or drain technique; weapon techniques have no grade.
+  function isAttackSpell(techId) {
+    return (Game.Data.techs || []).some(function (tech) {
+      return tech.id === techId && !!tech.grade && (tech.effect === 'damage' || tech.effect === 'drain');
+    });
   }
 
   // ---------------- Feature B: afflictions (persistent status conditions) ----------------

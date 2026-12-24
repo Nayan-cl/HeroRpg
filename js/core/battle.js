@@ -46,6 +46,8 @@ Game.Battle = (function () {
 
   function fearLevels(battle) {
     var diff = battle.monster.level - battle.player.level;
+    // [revised] docs/SPEC-FIRST-LEVELS.md §2.1: a newcomer feels no Fear short of being overwhelmed.
+    if (battle.player.level < BALANCE.FEAR_START_LEVEL && diff < BALANCE.FEAR_OVERWHELM_LEVELS) return 0;
     return diff > 0 ? diff : 0;
   }
 
