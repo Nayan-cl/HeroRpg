@@ -1,335 +1,237 @@
 # SPEC — Endgame Loop (the Colosseum: Ascension, Relics, Honor)
 
-**Status:** Backlog, not started. Authored 2026-07-12. **Depended on v1.4, which has shipped — unblocked** (reuses AP and
-the champion-affix machinery — see §9). Sequence after `SPEC-V1.4-GAMEPLAY.md`.
-**Owner model:** lead (Fable) scopes/reviews; Sonnet subagents implement, each with a full up-front
-brief (CLAUDE.md cardinal rule 4).
-**Relationship to authority:** **[revised]** — adds a new post-cap progression layer. It does not
-change any archived leveling mechanic; it adds a horizontal loop *above* level 100. Anchors are
-[archived] names/concepts (Colosseum, Honor, Relics); the mechanics hung on them are [invented] in
-the original's spirit. Update DESIGN.md (new §) and this file's status when it ships.
+**Status:** DRAFT, not started. Written 2026-07-12; brought in line with v1.15.0 plus PRs 1–7 on
+2026-12-24. D1–D5 (§10) are the user's calls and are written here as recommended. Nothing gets built
+before they are settled and E0 (§9) has locked the numbers.
+**Relationship to authority:** adds a layer above level 100; no archived leveling rule changes. Three
+archived *names* are reused, their mechanics are lost, so everything hung on them is **[invented]**:
 
-Sourcing (cardinal rule 2 sweep, 2026-07-12): the endgame's three pillars each have an archived
-anchor — **Colosseum** (`forum/f-84.md` thread title "Colliseum"), **Honor** (`forum/f-87.md`:
-"Honor", "how do i get honer?", "New players reach top?" — a prestige/ranking concept players
-actively asked about), and **Relics** (`manual/Classes.md`: classes obtainable "by creating a
-Relic" — an archived system the remake never implemented). Arena boss names available from the
-archived 2005 boss roster (`homepage_2006.md`: Swamp Dragon, Beregard of the Trees, Coveter,
-Validor).
+| Name | Archived evidence |
+|---|---|
+| Colosseum | a thread title, "Colliseum" [archived: `reference/forum/f-84.md`] |
+| Honor | thread titles "Honor" and "how do i get honer ?" [archived: `reference/forum/f-87.md`] |
+| Relic | some classes "may be obtained by creating a Relic" [archived: `reference/manual/Classes.md`] |
 
----
+Every rule and number below without another tag is **[invented]**. Numbers marked *(E0)* are proposals
+until the sim gate locks them.
 
-## 1. The problem this solves
+## 1. The problem
 
-v1.3 shipped the full 1→100 arc; the `SPEC-V1.4-GAMEPLAY.md` spec states the structural gap
-plainly: *"at `LEVEL_CAP=100` the XP reward stream goes dead (`character.js` clamps at cap), so a
-finished character has nothing left to earn."* v1.4's **AP** keeps individual fights *rewarding* at
-cap, but a currency is not a **loop**: once Eidas Ascendant (L100 final boss) falls, there is no
-escalating challenge, no chase worth grinding for, and no reason to keep playing.
+At `BALANCE.LEVEL_CAP` (100) `addXp` returns 0. Skill XP, class XP, Anima Shards and Advantage Points
+(AP) still flow, but once Eidas Ascendant falls nothing in the game is harder and nothing is left to
+chase. The endgame needs a challenge that keeps rising, a way to grow without levels, and something
+worth saving up for.
 
-A *proper* endgame loop needs three things the game currently lacks:
-1. **Repeatable, escalating challenge** — content that stays hard after the level ceiling is fixed.
-2. **Horizontal progression** — power/prestige axes that advance *without* more character levels.
-3. **Meaningful sinks** — chases worth the grind, bounded so they don't power-creep the base game.
+## 2. The loop
 
-This spec delivers all three as one cycle centered on a new **Colosseum**.
+Pick a tier in the Colosseum → win five fights in a row on limited supplies → earn Honor and Relic
+Shards → forge and improve Relics → try the next tier. The highest tier cleared is the hero's rank.
 
----
+## 3. Ascension tiers (D1)
 
-## 2. The core loop (one sentence, then the cycle)
+- Tier T starts at 1. Clearing T opens T+1; no skipping.
+- Monster HP and damage × `1 + ASCENSION_STEP × (T − 1)`, **`ASCENSION_STEP` = 0.10** *(E0)*. The first
+  draft's 0.15–0.25 is too coarse: at 0.15 the ladder would hold about three usable tiers (§8.2).
+- Armor, Magic Armor, level and Dexterity don't scale. Armor scaling stalls melee (the over-armoring
+  bug); a level above 100 would trigger Fear and, from 5 levels up, the ×2 Overwhelm
+  (`docs/SPEC-FEAR-OVERWHELM.md`).
+- Monster techs already scale: `monsterTechPower` derives from `monster.damage` (v1.12).
 
-> At level 100, fight escalating **Ascension**-tier gauntlets in the **Colosseum** to earn **Honor**
-> and **Relic Shards**, spend them on **Relics** (build-defining artifacts) and **Honor ranks**,
-> and use that power to clear the next Ascension tier.
+## 4. A run
 
-The repeating cycle:
+| Fight | Opponent |
+|---|---|
+| 1–3 | a Champion, drawn from the four L94–L99 regulars (`moon_anima_stalker`, `sanctum_ward_colossus`, `divine_race_exemplar`, `moon_anima_devourer`); each rolls its normal affix |
+| 4 | `society_anima_horror` |
+| 5 | `eidas_ascendant` |
 
-1. **Enter the Colosseum** (new facility, capital town) and pick an **Ascension tier** T (difficulty
-   multiplier — the post-cap progression axis; see §3).
-2. **Run the gauntlet** — a fixed sequence of scaled battles (champions → boss finale) with **no
-   free town heal between fights** (limited in-run recovery only), so the run tests build + resource
-   management, not attrition farming (§4).
-3. **Clear it → earn** Honor + Relic Shards + AP, all scaled by T (§5, §6).
-4. **Spend** — forge/upgrade **Relics** at the Relic Forge with Relic Shards; buy **Honor ranks /
-   titles / convenience** with Honor; unlock the next Ascension tier (§6).
-5. **Re-equip, raise T, repeat.** Your **highest tier cleared** is a persistent personal-best rank —
-   the single-player answer to the archived "New players reach top?" ambition (§7).
+- **Between fights** the hero recovers 25% of max HP and Energy *(E0)*. No camp, inn, shrine, shop,
+  equipment or tech changes until the run ends.
+- **Supplies:** at most 12 consumables per run *(E0)*, chosen at the gate, the same stock the boss
+  contract is judged on. Without a cap, a stock of 60 barely beats 24, so the cap only sets how much
+  sustain decides the middle tiers (§8.2).
+- **Companion:** HP carries over between fights, as it does today. **Fury** carries over too.
+- **Shrine buffs** tick one battle per fight, as today.
+- **Losing or fleeing ends the run (D4).** Recommended: only the run is lost. The death penalty in
+  `onLoss` (10% of carried gold, 12% chance of Haunting or a lost item) is skipped, supplies stay used,
+  and the hero leaves with the Honor of the fights already won.
+- **Reloading** abandons the run without pay (run state is transient, like `Game.state.battle`).
+- **Fight rewards:** AP, skill XP and class XP only, as if every opponent were level 100. No gold,
+  drops, stolen loot or Anima Shards, so boss uniques (4–5% since PR 7) stay a reason to visit the
+  Lairs. Arena kills don't count for quests or class unlocks.
 
-Three currencies → three distinct sinks (Honor→prestige/tiers, Relic Shards→Relics, AP→v1.4
-catalog), one escalating difficulty axis (Ascension) that yields *infinite challenge from finite
-authored content*. That is the loop.
+**Where:** a new `colosseum` facility in Skyspire Landing (L85), the last town before the end of the
+story. **Entry (D3):** level 100 with `the_ascendants_fall` completed. The quest status is already
+saved, so heroes who finished it get in at once.
 
----
+## 5. Rewards *(all E0)*
 
-## 3. Ascension — the post-cap difficulty axis [invented]
+| | Amount | Used for |
+|---|---|---|
+| Honor | 10 × T per clear; T per fight won in a lost run | ranks and titles (§7) |
+| Relic Shards | T per clear, none for a lost run | Relics (§6) |
 
-Because `LEVEL_CAP=100` is fixed (level-arc spec D1), challenge scales by **multiplying monster
-power**, not by adding levels — the standard "paragon/greater-rift" pattern, and the only one
-compatible with a hard cap.
+**Later phases:** *Trials* (E3) put 0–2 modifiers on a whole run by applying a champion affix to every
+opponent, plus "healing halved" and "+50% Honor". *Bounties* and the *Codex* (E4) pay Honor for goals
+such as "clear tier 5 without a Limit Break"; a bounty is replaced when completed, never by a clock.
 
-- **Ascension tier T** (integer, starts at 1; unbounded in principle, gated by clears). Colosseum
-  monsters use their normal level-band stats scaled by an Ascension multiplier:
-  `power(T) = base × (1 + ASCENSION_STEP × (T − 1))`, applied to monster HP and damage (armor
-  scales gently or not at all — the "over-armoring stalls melee" bug, CLAUDE.md, must not recur).
-  `ASCENSION_STEP` comes from the sim (§8); ballpark ~0.15–0.25 per tier.
-- **Reward scales with T** so higher tiers are worth the risk (§5). A soft "recommended tier"
-  hint is shown from the character's gear/relic power so players self-select difficulty.
-- **Tier unlock:** clearing tier T unlocks T+1. No skipping — the ladder *is* the progression.
-- **This replaces "more levels" entirely.** Post-100 player power comes from **Relics + gear
-  optimization + skill/tech mastery**, never from new levels. Ascension is the treadmill; Relics
-  are how you keep up with it.
+**No daily Trial.** It would need the real date, which is hard to test, and it can be added on top of
+Trials later without changing anything here.
 
----
+## 6. Relics
 
-## 4. The gauntlet (the Colosseum battle flow) [invented]
+- **Two slots (D2)**, any class, separate from equipment. Two of the same Relic can't be worn.
+- **They work only in the Colosseum (D5).** Worn everywhere, two strong Relics take the final boss
+  below its 45% cost floor for 4 of the 12 lines simulated and leave 3 more right on it (§8.3).
+- Forged and improved at the Colosseum with Relic Shards. Rank r costs 5 × r *(E0)*: 75 Shards for
+  rank V, about 19 clears at tier 4. Relics can't be sold, traded for AP or dropped on death.
+- `Game.Relics.relicBonus(c, effect)` adds into the same sums as `Game.Classes.classBonus`, with the
+  same effect names (`damage_pct`, `dodge_pct`, `crit_chance_flat`, `spell_power_flat`, …), so existing
+  caps apply and battle math gets no new branches. It returns 0 outside a run. HP and Energy maxima are
+  recalculated on entering and leaving.
 
-Reuses the existing battle engine; adds a thin gauntlet controller.
+Launch set. Rank V only; ranks I–IV are even steps toward it. Only the first three were simulated:
 
-- A run = **5 battles**: 3 champion-tier monsters + 1 mini-boss + 1 boss finale (counts tunable).
-  Monsters drawn from the arc's roster, scaled by Ascension T (§3). Boss finale uses an arc/archived
-  boss (Swamp Dragon / Beregard / Coveter / Validor available as arena-only champions if new
-  variety is wanted — no new monsters *required*).
-- **Between fights:** no town heal, no camp. Recovery is limited to a small fixed between-round
-  restore and whatever consumables the player brought — so the run rewards a *built, provisioned*
-  character (ties into v1.4 G4b provisions and the energy economy) and respects the difficulty
-  contract as a *run-length* test, not a single-fight test.
-- **Death/flee ends the run**; partial credit for rounds cleared (some Honor, no Relic Shards, no
-  tier unlock) so a failed push isn't pure loss but a clear isn't cheap.
-- **Arena Trials (rotating modifiers)** — each run rolls 0–2 run-wide modifiers via the single RNG
-  surface (`Game.Battle._rng` — NEVER a second `_rng`), reusing the v1.4 **G2 champion-affix
-  machinery** applied arena-wide: e.g. *all monsters Frenzied*, *healing halved*, *first tech
-  negated*, plus reward modifiers (*+50% Honor this run*). This is the anti-staleness lever — variety
-  without new content. (Optional D4: a date-seeded "featured Trial" for a daily bonus — flagged for
-  the determinism cost it adds to tests; default OFF.)
-- New pure state machine **`Game.Arena`** (`js/core/arena.js`, no DOM) owns run state; battle.js
-  gains an `options.arena` flag (same pattern as the existing `{champion}` / `{ambush}` options).
-  Arena run state is **transient** where possible (like `Game.state.battle`) — only the *results*
-  (currencies, highest tier) persist.
-
----
-
-## 5. Rewards [invented, sim-locked]
-
-Per cleared run, scaled by Ascension tier T:
-- **Honor** — the prestige currency. `HONOR_PER_CLEAR(T)` (balance.js). Also the gate currency for
-  higher-tier *cosmetic/convenience* unlocks (never power).
-- **Relic Shards** — the crafting currency for Relics (§6). Rarer than Honor; the primary chase.
-- **AP** (v1.4) — arena wins grant AP on the existing curve, so the arena feeds the v1.4 catalog too.
-- **A rare Relic-drop chance** on boss-finale clears at high T (the "jackpot" that makes pushing
-  tiers exciting), APPEND-only in the drop table (content convention).
-- **Bounty board [invented, MMO daily-quest inspiration]:** a small set of rotating objectives
-  ("clear a T≥5 run with the Frenzied Trial", "clear without a limit break", "forage 3 Kuraan
-  herbs") that pay bonus Honor/Shards on completion and reroll on completion (not on a real clock —
-  see D4). This is the single-player variant of MMO dailies/bounties: it gives each session a
-  concrete goal and nudges players to engage the different systems (Trials, foraging, tiers) rather
-  than grinding one optimal run. Reroll-on-completion keeps it clock-free and testable.
-
-All numbers come from the §8 sim, aiming: cheapest Honor reward ≈ a few runs, a full Relic ≈ a
-sustained grind (dozens of runs), so the loop has a long, legible tail.
-
----
-
-## 6. Relics — the horizontal power chase [invented, archived anchor]
-
-Archived anchor: `manual/Classes.md` — classes could be obtained "by creating a **Relic**." The
-remake never built Relic creation; the endgame is where it belongs, reinterpreted as **build-defining
-endgame artifacts** rather than class-unlocks.
-
-- **Relic slots:** the character gains 1–2 **Relic slots** (separate from equipment/tech slots).
-- **Relic effects** ride the existing **guarded-hook bonus pattern** — add
-  `Game.Relics.relicBonus(c, effect)` mirroring `Game.Classes.classBonus` / `Game.World.shrineBonus`
-  (same effect vocabulary: `damage_pct`, `armor_flat`, `magic_armor_flat`, `dodge_flat`,
-  `energy_max_flat`, `hp_max_flat`, `gold_pct`, `double_attack_flat`, plus any new endgame effect
-  added generically). No new battle-math branches — relics sum into the existing hooks.
-- **Forging:** the **Relic Forge** (a Colosseum sub-facility) turns Relic Shards + a rare boss drop
-  into a Relic; **upgrading** a Relic costs more Shards for higher tiers. This is the Relic Shard
-  sink and the loot chase.
-- **Build-defining, not power-creeping:** Relic power is balanced so a relic'd character can clear
-  *higher Ascension tiers*, not trivialize the *base 1–100 game*. Because Ascension scales monster
-  power in lockstep, Relics keep you on the treadmill rather than flattening it. **Hard rule** (like
-  AP items, v1.4): Relics are endgame-only, never resellable for gold above trash price, never
-  outclass same-slot base gear *outside* their Ascension context.
-- Distinct Relics offer *different* build directions (e.g. crit/dodge relic vs. sustain relic vs.
-  burst-tech relic) so the chase has variety and interacts with the class the player built.
-- **Relic sets [invented, MMO tier-set inspiration]:** some Relics belong to a named set; equipping
-  2 of a set grants a small bonus effect (via the same `relicBonus` hook — a set bonus is just an
-  additional guarded effect gated on set-count). Sets give the chase a *collection* goal beyond raw
-  power and reward committing to a build direction. Optional for E2 launch (D2).
-
----
-
-## 7. Honor rank & the personal-best ladder [invented, archived anchor]
-
-Archived anchor: `forum/f-87.md` — "Honor", "how do i get honer?", "New players reach top?" Honor
-was a real prestige/ranking concept players chased.
-
-- **Honor ranks / titles:** spend Honor on ascending prestige titles (cosmetic display + tiny
-  convenience perks, never combat power) — the visible badge of endgame investment.
-- **Highest Ascension tier cleared** is a persisted personal-best "rank" shown on the Status screen —
-  the single-player realization of "reach top." (If the online track `SPEC-ONLINE-HOSTING.md` ever
-  ships, this value is the natural **leaderboard** entry — noted as a bridge, out of scope here.)
-- Honor is deliberately a *prestige* currency, not a power currency, so chasing rank never
-  destabilizes the difficulty contract.
-- **Codex / achievements [invented, MMO completionist inspiration]:** a completion tracker (bestiary
-  entries filled, Ascension milestones, Relic sets collected, boss-script "no-death" clears) that
-  pays out **Honor** for milestones. This is the second Honor faucet and the single-player answer to
-  MMO achievement/collection systems — a low-combat progression axis for players who prefer chasing
-  100%-completion over pushing tiers. Data-driven (a list of achievement defs with a predicate +
-  Honor reward); persisted as a small set of earned-ids (§10).
-
----
-
-## 8. Balance & the sim gate (do this FIRST, before content)
-
-Same gating role F1 played for the arc and P0 for v1.4: an endgame that isn't sim-proven will either
-be trivial (loop dies) or impossible (loop never starts).
-
-- **Scratchpad sim in `node vm`** loading real game code; measure win %, rounds, HP-left,
-  damage-per-energy for a *fully-built L100 character* (best gear + tech + class + provisions, with
-  and without Relics) across Ascension tiers T=1…N, for both the gauntlet as a whole and its
-  hardest single fight.
-- **Lock the curves:** `ASCENSION_STEP`, `HONOR_PER_CLEAR(T)`, `RELIC_SHARDS_PER_CLEAR(T)`, relic
-  effect magnitudes. Target: a freshly-capped, no-Relic character clears ~T1–T3; each Relic tier
-  buys a few more tiers; the ladder never hard-walls (always *some* achievable next tier) but always
-  eventually out-scales a given build (the treadmill must move).
-- **Difficulty contract, endgame form:** a well-built + provisioned character wins their
-  *recommended* tier reliably but pays; pushing +2–3 tiers above recommended = high risk. Bosses
-  inside the gauntlet stay winnable-but-costly.
-- **Respect the accepted known limitation:** the 5-down Fear/healing sustain issue (DESIGN §4) —
-  the arena's "no free heal between fights" + finite provisions is the design lever that keeps
-  sustain from trivializing high tiers; the sim must confirm provisions can't turn a high-T run into
-  unlimited attrition (per the v1.4 G4b guardrail).
-- Every resulting constant lands in `js/balance.js` with a citation comment ([invented]/[archived
-  anchor]) per cardinal rule 1.
-
----
-
-## 9. Dependencies & reuse (why this comes after v1.4)
-
-- **Reuses v1.4 G1 AP** — arena grants AP; no new work, but AP (`character.ap`, save v10) must exist.
-- **Reuses v1.4 G2 champion affixes** — Arena Trials modifiers are the same affix system applied
-  run-wide. Building the endgame before G2 would mean building affixes twice. **Hard sequencing:
-  v1.4 first.**
-- **Reuses v1.4 G3 limit breaks & G4b provisions** — both are load-bearing for gauntlet pacing
-  (limit breaks as a burst tool; provisions as the finite between-fight sustain).
-- **Reuses v1.3 arc bosses/monsters** — the arena scales existing content; no new monsters required
-  (new arena-only champion variants optional).
-
----
-
-## 10. Save impact
-
-New persisted character fields ⇒ **one version bump** (v10 after v1.4 → **v11**; adjust if v1.4's
-final version differs):
-- `honor` (int, 0), `relicShards` (int, 0), `relics` (owned + equipped-slot structure),
-  `ascensionHigh` (int, 0 = personal best), `honorRank`/titles.
-- `achievements` (array of earned achievement ids, `[]`) and `bounties` (current rotating-bounty
-  state) for the Codex and Bounty board — small, list-shaped, default empty.
-- `character.js create()` adds them; `save.js migrate()` gains the v10→v11 step (default all to
-  0/empty/`[]`); the migration test extends the **full v1→v11 chain** (cardinal rule / save
-  discipline).
-- **Arena run state is transient** (mirrors `Game.state.battle`) — never persisted; a run in progress
-  is abandoned on reload, by design. (Bounty *definitions* are transient/derived; only which are
-  active + their progress persist.)
-
----
-
-## 11. Phasing (green, committable sub-phases; branch off `main` after v1.4 merges)
-
-- **E0 — Sim harness (lead, gating).** Build the §8 sim; produce provisional constants. No shipping
-  code. Gates everything.
-- **E1 — Colosseum + Ascension + gauntlet skeleton.** `Game.Arena` state machine; `options.arena`
-  in battle.js; Colosseum facility; tier select; gauntlet flow with limited recovery; **Honor**
-  currency + `ascensionHigh` personal best (save v11 + migration + chain test). Stubbed-RNG tests
-  for gauntlet sequencing and tier scaling. *Delivers a playable loop skeleton* (fight → Honor →
-  tier up).
-- **E2 — Relics.** `Game.Relics` + `relicBonus` guarded hook; Relic slots; Relic Forge; Relic Shards
-  drop/spend; 8–12 launch Relics [invented] with distinct build directions. Icons pulled by lead
-  (DCSS pipeline; subagents have no network — v1.3/v1.4 icon notes). *Delivers the chase.*
-- **E3 — Arena Trials + Honor prestige + completionist axis.** Rotating run modifiers (reuse G2
-  affixes via the single RNG surface); Honor ranks/titles + Honor sink catalog (cosmetic/convenience
-  only); the **Codex/achievements** tracker and **Bounty board** (both data-driven, Honor/Shard
-  faucets — §5, §7). Stubbed-RNG tests for Trial rolls, bounty reroll-on-completion, and achievement
-  predicates. *Delivers variety, prestige, and a low-combat completion axis.*
-- **E4 — Balance re-sim + docs.** Re-run §8 with real content; finalize constants; DESIGN.md new
-  section (tags + citations); README; CLAUDE.md "recently completed"; this spec marked shipped;
-  changelog entry prepended.
-
-All ten suites green before each commit; stale constants (item/monster/facility counts, save
-version) updated, behavioral assertions never weakened; new item/relic ids each get
-`assets/icons/<id>.png` (presence enforced by `test_icons.js`); drop tables APPEND-only.
-
----
-
-## 12. Risks & guardrails
-
-- **Power-creep into the base game** is the #1 risk. Relics/AP/Honor must never trivialize 1–100.
-  Mitigation: Relics are endgame-only and Ascension scales in lockstep; the sim explicitly checks a
-  relic'd character against *base-game* content, not just arena content.
-- **Grind fatigue.** Reward tail must be long but legible (§5 targets) and Trials must supply real
-  variety, or the loop feels like a treadmill (because it is one — the modifiers are what make it
-  fun). If E3 Trials feel thin, that's a launch-blocker, not a nice-to-have.
-- **Difficulty contract at extreme T.** The ladder must always offer an achievable next tier for a
-  given build yet eventually out-scale it. Sim-gated; if a tier hard-walls all builds, lower
-  `ASCENSION_STEP` rather than buffing Relics into base-game creep.
-- **Determinism / testing.** All arena randomness routes through `Game.Battle._rng`; the optional
-  date-seeded featured Trial (D4) is OFF by default precisely because real-`Date` seeding is hard to
-  test deterministically.
-- **Scope creep.** Keep Trials data-driven (reuse the G2 affix interpreter — no per-modifier code
-  branches) and the arena a thin controller over the existing battle engine (no combat-rule fork).
-- **Sequencing.** Do not start before v1.4 lands (§9) — half the machinery is v1.4's.
-
-## 13. Open decisions (resolve at E0 kickoff)
-
-- **D1 — Post-cap axis.** Confirm **horizontal (Ascension + Relics + Honor)** vs. an alternative
-  "infinite leveling / paragon points" model. Recommend horizontal: it fits the fixed cap, reuses
-  content, and matches the archived Colosseum/Honor/Relic anchors. (An infinite-XP paragon system
-  would re-open the balance-to-∞ problem the cap was chosen to avoid.)
-- **D2 — Relic slot count** (1 vs 2) and whether Relics are class-line-restricted (like tier-3
-  classes) or universal. Recommend 2 universal slots with class-synergy effects.
-- **D3 — Entry gate.** Level 100 only, or a scaled "practice" entry from ~L90? Recommend L100 (it's
-  the *endgame* loop); mid-game already enriched by v1.4 AP/champions.
-- **D4 — Featured daily Trial** (date-seeded bonus run). Recommend deferring (determinism cost);
-  ship rotating Trials without a real-clock dependency first.
-
-## 14. Out of scope
-
-- **New levels past 100** — that's the level-arc axis (`SPEC-FULL-LEVEL-ARC.md`), already shipped and
-  deliberately capped; the endgame is horizontal by design.
-- **Online leaderboards / PvP arena** — `ascensionHigh` is leaderboard-*ready* but the social layer
-  belongs to `SPEC-ONLINE-HOSTING.md`; PvP stays cut (DESIGN §9). Archived "PvP system? any plans?"
-  (`forum/f-87.md`) was answered "no" by the original dev too.
-- **Relic-as-class-unlock** — the archived Relic system unlocked *classes*; we reinterpret Relics as
-  artifacts. Reviving Relic→class-unlock is a separate future idea, not this loop.
-
----
-
-## 15. Appendix — MMO-pattern inspirations, single-player variants
-
-The loop is deliberately built from proven MMO endgame patterns, each stripped of its multiplayer
-dependency so it works fully offline (no server, no other players, no real-time clock required — all
-per the cardinal architecture rules). Every mechanic above maps to a genre staple:
-
-| MMO pattern | What makes it work there | Single-player variant here | Where |
+| Id | Name | Rank V *(E0)* | Description shown in game |
 |---|---|---|---|
-| **Mythic+ / Greater Rifts** (scaling keyed dungeons with weekly affixes) | infinite difficulty from finite dungeons; affixes force build flex | **Ascension tiers + Arena Trials** — monster power multiplier + rolled run-wide modifiers | §3, §4 |
-| **Raids** (scripted multi-phase bosses) | mechanics-check, not stat-check | **Gauntlet boss finale + G2 boss scripts** (HP-threshold behaviors), solo 1v1 | §4 |
-| **Gear treadmill / item level** | vertical chase that keeps pace with content | **Relics + Relic Forge** — endgame artifacts that scale with Ascension, not the base game | §6 |
-| **Tier sets / set bonuses** | committing to a set = a build identity | **Relic sets** (2-piece bonus via the `relicBonus` hook) | §6 |
-| **Reputation / prestige ranks** | long horizontal grind, cosmetic status | **Honor ranks & titles** (prestige, never power) | §7 |
-| **Achievements / collections / bestiary** | completionist axis for non-pushers | **Codex** — completion tracker paying Honor | §7 |
-| **Daily / weekly quests & bounties** | a reason to log in; directs play at varied content | **Bounty board** — rotating objectives, **reroll-on-completion (no real clock)** | §5 |
-| **Leaderboards / server-first races** | social status for top clears | **Personal-best `ascensionHigh` rank**; true leaderboard only if the online track ships | §7, §14 |
-| **Catch-up mechanics** | returning/new-cap players aren't infinitely behind | low Ascension tiers stay quick + rewarding; Relic Shard floor per clear | §3, §5 |
+| `relic_victors_edge` | Victor's Edge | `damage_pct` +0.15 | A champion's broken blade tip, still sharp enough to teach the next one. |
+| `relic_star_of_the_sands` | Star of the Sands | `spell_power_flat` +22 | Glass fused from arena sand by one well-placed spell. |
+| `relic_heart_of_the_colossus` | Heart of the Colossus | `hp_max_flat` +90 | It beats slowly, and only when you are losing. |
+| `relic_gatekeepers_plate` | Gatekeeper's Plate | `armor_flat` | Cut from the gate that held back everything but you. |
+| `relic_moonless_veil` | Moonless Veil | `magic_armor_flat` | Spells lose their way in its folds. |
+| `relic_dancers_anklet` | Dancer's Anklet | `dodge_pct` | The crowd never learned the dancer's name. No opponent ever touched it, either. |
+| `relic_executioners_coin` | Executioner's Coin | `crit_chance_flat` | One side shows a crown. The other has been worn smooth. |
+| `relic_everburning_lamp` | Everburning Lamp | `energy_max_flat` | Lit on the Colosseum's first night. Nobody has managed to put it out. |
 
-**Deliberately NOT borrowed** (they need other players or a live service, and the game is offline
-single-player): raid *groups*, guilds, world bosses as shared events, auction-house economies,
-trading, PvP arenas/ladders, FOMO-timed limited events, gacha/monetized loot. The online track
-(`SPEC-ONLINE-HOSTING.md`) is the *only* place any social variant (a real leaderboard) could return;
-it stays out of this spec.
+Relic sets are cut: with two slots, a two-piece set would leave no choice.
 
-**Design guardrail carried from MMOs:** the two failure modes this spec most guards against are the
-genre's own worst habits — a **treadmill with no variety** (mitigated by Trials + Bounties + the
-Codex offering three different reasons to play) and **power-creep that invalidates old content**
-(mitigated by lockstep Ascension scaling + the endgame-only Relic rule, §6/§12). Borrow the loops,
-not the grind fatigue.
+## 7. Honor
+
+Honor buys titles shown on the Status screen and never combat power. Proposed ranks *(E0)*: Contender
+100, Gladiator of the Gate 400, Champion of Averast 1,200, Victor Eternal 3,000. The highest tier
+cleared is shown next to the title and is ready to serve as a leaderboard value if
+`docs/SPEC-ONLINE-HOSTING.md` is ever built.
+
+## 8. First simulation (2026-12-24)
+
+Feasibility check, not the E0 gate. Real game code of v1.15.0 with PRs 5, 6 and 7 merged, seeded RNG,
+the full-kit prepared hero of `tests/boss_fixture.js` at level 100, all 12 lines without a Legendary
+class (Conjurer with the Water pact). Tool choice was made once, against the final boss. No Limit
+Breaks. "Health and damage ×" is the tier multiplier.
+
+### 8.1 Clear rate per tier, step 0.10, 25% recovery, 12 consumables, no Relics (100 runs per cell, %)
+
+| Line | T1 | T2 | T3 | T4 | T5 | T6 | T7 | T8 |
+|---|---|---|---|---|---|---|---|---|
+| Shadowknight | 100 | 100 | 99 | 93 | 79 | 39 | 10 | 1 |
+| Berserker | 100 | 100 | 95 | 91 | 65 | 31 | 4 | 0 |
+| Paladin | 100 | 100 | 99 | 96 | 68 | 25 | 9 | 1 |
+| Warden | 100 | 100 | 100 | 96 | 63 | 28 | 3 | 1 |
+| Magus | 100 | 100 | 99 | 97 | 80 | 40 | 9 | 0 |
+| Conjurer (Water) | 100 | 99 | 95 | 81 | 76 | 75 | 70 | 54 |
+| Cleric | 100 | 98 | 96 | 90 | 77 | 47 | 18 | 5 |
+| Seer | 100 | 96 | 94 | 89 | 64 | 33 | 9 | 2 |
+| Gambit | 100 | 97 | 91 | 78 | 50 | 31 | 12 | 3 |
+| Assassin | 100 | 100 | 93 | 87 | 75 | 48 | 25 | 12 |
+| Ranger | 100 | 100 | 91 | 59 | 17 | 4 | 1 | 0 |
+| Dragoon | 100 | 98 | 79 | 37 | 12 | 0 | 0 | 0 |
+
+The ladder works: every line clears the first tiers and every line meets a wall. Two lines sit apart:
+the Conjurer keeps going (33% even at T10), and Ranger and Dragoon stop one to two tiers early. Among
+the Conjurer's other pacts, without Relics, Fire reaches T6 (55%), Earth T6 (71%) and Wind T4 (73%), so
+only Water runs away.
+
+### 8.2 Recovery and supplies (60 runs per cell, clear % at ×1.3 / ×1.5 / ×1.75)
+
+| Recovery / consumables | Paladin | Magus | Assassin | Dragoon |
+|---|---|---|---|---|
+| 0% / 12 | 83 / 7 / 0 | 83 / 7 / 0 | 78 / 32 / 2 | 8 / 0 / 0 |
+| **25% / 12** | 93 / 27 / 0 | 97 / 47 / 0 | 92 / 43 / 8 | 38 / 0 / 0 |
+| 50% / 12 | 100 / 52 / 2 | 97 / 67 / 0 | 93 / 55 / 7 | 52 / 3 / 0 |
+| 25% / 24 | 97 / 88 / 17 | 98 / 82 / 28 | 92 / 48 / 10 | 87 / 27 / 0 |
+| 25% / 60 | 97 / 88 / 27 | 98 / 82 / 45 | 92 / 48 / 10 | 87 / 42 / 0 |
+
+### 8.3 What Relics do
+
+Damage Relic (+15% weapon damage, or +22 Spell Power for casters), health Relic (+15% max HP), or both.
+"Reach" is the highest tier cleared at least half the time (100 runs per cell). "Final boss" is HP spent
+per win against the normal Eidas Ascendant if Relics worked everywhere (150 fights; floor 45%).
+
+| Line | Reach: none / damage / health / both | Final boss: none / both |
+|---|---|---|
+| Shadowknight | T5 / T6 / T6 / T7 | 58% / **44%** |
+| Berserker | T5 / T6 / T6 / T7 | 59% / 45% |
+| Paladin | T5 / T6 / T6 / T7 | 60% / 45% |
+| Warden | T5 / T6 / T6 / T7 | 59% / **44%** |
+| Magus | T5 / T6 / T6 / T7 | 70% / 52% |
+| Conjurer (Water) | T8 / T9 / T9 / T9 | 54% / 48% |
+| Cleric | T5 / T6 / T7 / T7 | 59% / **44%** |
+| Seer | T5 / T6 / T6 / T7 | 63% / 47% |
+| Gambit | T5 / T5 / T6 / T6 | 62% / 45% |
+| Assassin | T5 / T6 / T7 / T7 | 50% / **40%** |
+| Ranger | T4 / T4 / T4 / T5 | 83% / 63% |
+| Dragoon | T3 / T4 / T4 / T5 | 89% / 66% |
+
+One strong Relic is worth about one tier, two about two. Because Relic ranks end, each build also has a
+last tier; that personal best is the goal, not an endless climb.
+
+## 9. Balance gate and phases
+
+**E0 — sim gate, before any game code** (300 runs per cell; every line × Legendary × pact, with and
+without Relics, with Limit Breaks). Locks every *(E0)* number. Pass when:
+
+1. every line's weakest option clears T1 ≥ 85% and T3 ≥ 50% without Relics;
+2. no option without Relics clears T8 ≥ 50% (today the Water Conjurer does, 54%: find out why, and fix it in the
+   arena's rules, not in the class);
+3. one rank V Relic moves an option by at least half a tier and at most 1.5 tiers, and no Relic is the
+   best pick for more than half of the lines;
+4. fights outside the Colosseum are identical with and without Relics worn (if D5 is as recommended).
+
+| Phase | Delivers |
+|---|---|
+| E1 | `js/core/arena.js` (`Game.Arena`, no DOM), `options.arena` in `Game.Battle.start`, the facility, tiers, Honor, best tier, save step |
+| E2 | `js/core/relics.js`, the forge, the 8 Relics and their icons |
+| E3 | Trials, Honor titles |
+| E4 | Bounties, Codex |
+
+E1 is playable by itself. E1 and E2 should ship together, since Relics are the reason to repeat a run.
+
+**Implementation notes**
+- `options.arena` = `{ scale }`, combined with `champion: true` for fights 1–3. Scale the monster *copy*
+  before the first strike inside `start()`, never the shared definition.
+- `onWin` needs an arena branch before the 5-level cutoff: `society_anima_horror` is 10 levels under the
+  hero and would otherwise pay nothing. `onLoss` needs one before the death penalty.
+- `finishRound`, companion write-back and shrine ticks stay shared with normal battles.
+- All rolls go through `Game.Battle._rng`.
+
+**Save:** current version is **12**; this adds one step to the next free number (13 today). New fields:
+`honor` 0, `relicShards` 0, `relics` `{ owned: {}, slots: [null, null] }`, `ascensionHigh` 0, all in one
+step in E1; `bounties` and `achievements` arrive with E4. Needs `create()`, the migration and the full
+v1→current chain test. An older copy of the game then shows PR 3's "made by a newer version" screen
+(`docs/SPEC-UNREADABLE-SAVES.md`) instead of overwriting the save.
+
+**Handoff checklist**
+- [ ] Icons: 8 × `assets/icons/relic_*.png`, plus `CREDITS.md`
+- [ ] New scripts in `index.html` with `?v=`, in the single-file build and in the deploy list
+- [ ] New suites `test_arena.js`, `test_relics.js`; save-version constants updated; no assertion weakened
+- [ ] No new monsters, so monster counts stay; drop tables untouched
+- [ ] `DESIGN.md` section with tags, wiki, README, changelog, `CLAUDE.md`
+
+## 10. Decisions
+
+| # | Question | Recommended | State |
+|---|---|---|---|
+| D1 | Progress after level 100: harder tiers plus Relics, or endless levels | Harder tiers plus Relics | open |
+| D2 | One or two Relic slots | Two | open |
+| D3 | Opens after the final boss quest, at level 100, or as practice from level 90 | After the final boss quest | open |
+| D4 | A lost run costs only the run, or the normal death penalty | Only the run | open |
+| D5 | Relics work only in the Colosseum, or everywhere | Only in the Colosseum | open |
+
+Settled without asking, because they are easy to change later: no daily Trial (§5), no Relic sets (§6),
+Relics open to every class (§6), no gold or drops in the arena (§4).
+
+## 11. Out of scope
+
+Levels past 100, PvP and online leaderboards, unlocking classes through Relics, new monsters. The
+archived 2005–06 boss names Swamp Dragon, Beregard of the Trees, Coveter and Validor
+[archived: `reference/site/homepage_2006.md`] are unused and would suit later arena-only bosses.

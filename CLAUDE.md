@@ -621,7 +621,8 @@ Artifact not redeployed (claude.ai publishing on hold; see Deployment).
   (archived: `Classes.md`) as the gear chase, **Honor** (archived: `forum/f-87.md`) as prestige,
   plus MMO-inspired single-player variants (Relic sets, Codex/achievements, Bounty board). Phased
   E0–E4, E0 (Ascension-scaling sim) the gate. v1.4 dependency (AP + champion affixes) now shipped —
-  unblocked; save v10→v11.
+  unblocked. Spec brought in line with v1.15.0 on 2026-12-24 (first sim in §8, open decisions in §10); save
+  v12→v13.
 - **Boss-tuned telegraph pass** — deferred from v1.5 (user option 1; DESIGN §4 accepted
   limitation). Bring the 8 script-only bosses into the behavior system: needs a boss-specific
   lower charged multiplier and/or a heal-fires-before-death guarantee, gated by its own
