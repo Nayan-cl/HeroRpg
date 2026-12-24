@@ -93,8 +93,11 @@ Object.keys(data.monsters).forEach(function (id) {
   var d = data.monsters[id];
   assert(fs.existsSync(path.join(sceneDir, d.file)) && pngSize(d.file).join() === d.size.join(), 'sprite size matches: ' + id);
 });
-var plains = Game.Data.areas.filter(function (a) { return a.id === 'plains_of_averast'; })[0];
-plains.monsters.forEach(function (id) { assert(!!data.monsters[id], 'plains monster has a scene entry: ' + id); });
+Game.Data.areas.filter(function (a) { return data.areas[a.id]; }).forEach(function (a) {
+  a.monsters.concat(a.lair ? a.lair.monsterId : []).forEach(function (id) {
+    assert(!!data.monsters[id], 'every monster of a scene area has art: ' + id);
+  });
+});
 assert(Object.keys(data.heroes).sort().join() === 'Arkan_Female,Arkan_Male,Human_Female,Human_Male', 'four heroes');
 Object.keys(data.heroes).forEach(function (key) {
   var d = data.heroes[key];
@@ -115,8 +118,6 @@ assert(Scene.sceneFor(boar, hero({ currentLocation: 'saratus_plains' })) === nul
 assert(Scene.sceneFor({ monster: { id: 'saratus_wardframe' } }, hero()) === null, 'none for an unlisted monster on the plains');
 assert(Scene.sceneFor({ monster: { id: 'kastengard_custodian' } }, hero({ currentLocation: 'kastengard_ruins' })).area.wet === true,
   'the Custodian has a scene in the Ruins of Kastengard');
-assert(Scene.sceneFor({ monster: { id: 'kastengard_wardframe' } }, hero({ currentLocation: 'kastengard_ruins' })) === null,
-  'none for a Kastengard monster without art');
 assert(Scene.sceneFor(boar, hero({ race: 'Estari' })).hero.file === 'hero_human_male.png', 'unknown race falls back to Human Male');
 
 // ---------- Parser, against lines from real battles ----------

@@ -23,7 +23,11 @@ Game.Data.battleScenes = {
     plains_cutpurse_vole: { file: 'plains_cutpurse_vole.png', size: [112, 58], eye: [20, 33], hit: [40, 30], numUp: 34, waist: 38 },
     plains_windrunner_kestrel: { file: 'plains_windrunner_kestrel.png', size: [150, 111], eye: [11, 72], hit: [55, 50], numUp: 66, waist: 0, float: 38 },
     plains_vermin_swarm: { file: 'plains_vermin_swarm.png', size: [166, 93], eye: [14, 63], hit: [60, 45], numUp: 52, waist: 58 },
-    kastengard_custodian: { file: 'kastengard_custodian.png', size: [169, 227], eye: [61, 32], hit: [62, 125], numUp: 80, waist: 118, mantle: 112, eyeGlow: true }
+    kastengard_custodian: { file: 'kastengard_custodian.png', size: [169, 227], eye: [61, 32], hit: [62, 125], numUp: 80, waist: 118, mantle: 112, eyeGlow: true },
+    kastengard_wardframe: { file: 'kastengard_wardframe.png', size: [124, 178], eye: [57, 33], hit: [58, 110], numUp: 74, waist: 88, eyeGlow: true },
+    kastengard_anima_wraith: { file: 'kastengard_anima_wraith.png', size: [134, 146], eye: [53, 27], hit: [60, 82], numUp: 66, waist: 0, float: 14, eyeGlow: true },
+    kastengard_society_remnant: { file: 'kastengard_society_remnant.png', size: [115, 147], eye: [30, 18], hit: [55, 85], numUp: 64, waist: 74 },
+    kastengard_earthbound_sentinel: { file: 'kastengard_earthbound_sentinel.png', size: [148, 146], eye: [54, 28], hit: [60, 80], numUp: 68, waist: 72 }
   },
   // Keyed Race_Gender; an unknown value falls back to Human_Male.
   heroes: {

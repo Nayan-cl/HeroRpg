@@ -1,4 +1,4 @@
-# SPEC: Drawn battle scene (Plains of Averast, the Kastengard Custodian)
+# SPEC: Drawn battle scene (Plains of Averast, Ruins of Kastengard)
 
 Status: approved by the user on 2026-12-24 (decision: "Build it in a pull request", after playing a test
 battle and saying "This looks right"). Presentation only: **no combat rule, number, RNG call or save field
@@ -10,8 +10,8 @@ Custodian, from the user's own pictures.
 ## 1. What the player sees
 
 A battle has a scene when BOTH the current area and the monster have scene art. Today that is the Plains
-of Averast and its five monsters (champions included, they share the monster id), and the Kastengard
-Custodian in the Ruins of Kastengard. The other Kastengard monsters have no art yet. Every other battle,
+of Averast and its five monsters (champions included, they share the monster id), and the Ruins
+of Kastengard with its four monsters and the Custodian. Every other battle,
 including a camp ambush elsewhere, looks exactly as before.
 
 - **Scene:** full width at the top of the battle screen. Hero on the left, monster on the right, on a
@@ -72,6 +72,10 @@ including a camp ambush elsewhere, looks exactly as before.
 | plains_windrunner_kestrel | 150 × 111 | 11, 72 | 55, 50 | 66 | 0 | 38 |
 | plains_vermin_swarm | 166 × 93 | 14, 63 | 60, 45 | 52 | 58 | |
 | kastengard_custodian (mantle 112, eyeGlow) | 169 × 227 | 61, 32 | 62, 125 | 80 | 118 | |
+| kastengard_wardframe (eyeGlow) | 124 × 178 | 57, 33 | 58, 110 | 74 | 88 | |
+| kastengard_anima_wraith (eyeGlow) | 134 × 146 | 53, 27 | 60, 82 | 66 | 0 | 14 |
+| kastengard_society_remnant | 115 × 147 | 30, 18 | 55, 85 | 64 | 74 | |
+| kastengard_earthbound_sentinel | 148 × 146 | 54, 28 | 60, 80 | 68 | 72 | |
 
 Log lines and what they play (texts from `js/core/battle.js`): the hero's weapon hit, tech hit, critical and
 double attack; the monster's attack, tech and charged blow; dodge, miss and block; healing and energy; the
@@ -79,7 +83,7 @@ charge announcement; win, loss, escape and monster escape.
 
 ## 5. Tests: `tests/test_battle_scene.js`
 
-- Every scene area and monster id exists in the game data, every plains monster has an entry, and every file
+- Every scene area and monster id exists in the game data, every monster of a scene area has an entry, and every file
   named by the data exists (4 heroes included). PNG sizes match the table.
 - `Game.UI.BattleScene.sceneFor(battle, character)`: scene for a plains monster on the plains; none for the
   same monster elsewhere or an unlisted monster on the plains.
