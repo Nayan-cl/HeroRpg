@@ -1262,7 +1262,7 @@ Game.Data.items = [
     skill: null,
     weight: 1,
     levelReq: 20,
-    value: 220,
+    value: 110, // invented: gold per Energy matched to the same-band Energy Stone, was 220 (docs/SPEC-OPEN-BALANCE-DECISIONS.md, B7)
     tags: [],
     combatUsable: true,
     energyRestore: 90,
@@ -1627,7 +1627,7 @@ Game.Data.items = [
     skill: null,
     weight: 1,
     levelReq: 20,
-    value: 200,
+    value: 95, // invented: gold per Energy matched to the same-band Energy Stone, was 200 (docs/SPEC-OPEN-BALANCE-DECISIONS.md, B7)
     tags: [],
     combatUsable: true,
     energyRestore: 80,
@@ -1640,7 +1640,7 @@ Game.Data.items = [
     skill: null,
     weight: 1,
     levelReq: 25,
-    value: 300,
+    value: 145, // invented: gold per Energy matched to the same-band Energy Stone, was 300 (docs/SPEC-OPEN-BALANCE-DECISIONS.md, B7)
     tags: [],
     combatUsable: true,
     energyRestore: 120,
@@ -1653,7 +1653,7 @@ Game.Data.items = [
     skill: null,
     weight: 1,
     levelReq: 30,
-    value: 420,
+    value: 205, // invented: gold per Energy matched to the same-band Energy Stone, was 420 (docs/SPEC-OPEN-BALANCE-DECISIONS.md, B7)
     tags: [],
     combatUsable: true,
     energyRestore: 170,
@@ -1666,7 +1666,7 @@ Game.Data.items = [
     skill: null,
     weight: 1,
     levelReq: 35,
-    value: 560,
+    value: 285, // invented: gold per Energy matched to the same-band Energy Stone, was 560 (docs/SPEC-OPEN-BALANCE-DECISIONS.md, B7)
     tags: [],
     combatUsable: true,
     energyRestore: 230,
@@ -2096,7 +2096,7 @@ Game.Data.items = [
     skill: null,
     weight: 1,
     levelReq: 41,
-    value: 650,
+    value: 395, // invented: gold per Energy matched to the same-band Energy Stone, was 650 (docs/SPEC-OPEN-BALANCE-DECISIONS.md, B7)
     tags: [],
     combatUsable: true,
     energyRestore: 300,
@@ -2109,7 +2109,7 @@ Game.Data.items = [
     skill: null,
     weight: 1,
     levelReq: 46,
-    value: 780,
+    value: 445, // invented: gold per Energy matched to the same-band Energy Stone, was 780 (docs/SPEC-OPEN-BALANCE-DECISIONS.md, B7)
     tags: [],
     combatUsable: true,
     energyRestore: 340,
@@ -2464,7 +2464,7 @@ Game.Data.items = [
     skill: null,
     weight: 1,
     levelReq: 51,
-    value: 810,
+    value: 520, // invented: gold per Energy matched to the same-band Energy Stone, was 810 (docs/SPEC-OPEN-BALANCE-DECISIONS.md, B7)
     tags: [],
     combatUsable: true,
     energyRestore: 380,
@@ -2477,7 +2477,7 @@ Game.Data.items = [
     skill: null,
     weight: 1,
     levelReq: 56,
-    value: 975,
+    value: 575, // invented: gold per Energy matched to the same-band Energy Stone, was 975 (docs/SPEC-OPEN-BALANCE-DECISIONS.md, B7)
     tags: [],
     combatUsable: true,
     energyRestore: 420,
@@ -2825,7 +2825,7 @@ Game.Data.items = [
     skill: null,
     weight: 1,
     levelReq: 61,
-    value: 970,
+    value: 650, // invented: gold per Energy matched to the same-band Energy Stone, was 970 (docs/SPEC-OPEN-BALANCE-DECISIONS.md, B7)
     tags: [],
     combatUsable: true,
     energyRestore: 460,
@@ -2838,7 +2838,7 @@ Game.Data.items = [
     skill: null,
     weight: 1,
     levelReq: 66,
-    value: 1170,
+    value: 705, // invented: gold per Energy matched to the same-band Energy Stone, was 1170 (docs/SPEC-OPEN-BALANCE-DECISIONS.md, B7)
     tags: [],
     combatUsable: true,
     energyRestore: 500,
@@ -3182,7 +3182,7 @@ Game.Data.items = [
     skill: null,
     weight: 1,
     levelReq: 71,
-    value: 1130,
+    value: 780, // invented: gold per Energy matched to the same-band Energy Stone, was 1130 (docs/SPEC-OPEN-BALANCE-DECISIONS.md, B7)
     tags: [],
     combatUsable: true,
     energyRestore: 540,
@@ -3195,7 +3195,7 @@ Game.Data.items = [
     skill: null,
     weight: 1,
     levelReq: 76,
-    value: 1365,
+    value: 835, // invented: gold per Energy matched to the same-band Energy Stone, was 1365 (docs/SPEC-OPEN-BALANCE-DECISIONS.md, B7)
     tags: [],
     combatUsable: true,
     energyRestore: 580,
@@ -3538,7 +3538,7 @@ Game.Data.items = [
     skill: null,
     weight: 1,
     levelReq: 81,
-    value: 1290,
+    value: 910, // invented: gold per Energy matched to the same-band Energy Stone, was 1290 (docs/SPEC-OPEN-BALANCE-DECISIONS.md, B7)
     tags: [],
     combatUsable: true,
     energyRestore: 620,
@@ -3551,7 +3551,7 @@ Game.Data.items = [
     skill: null,
     weight: 1,
     levelReq: 86,
-    value: 1560,
+    value: 965, // invented: gold per Energy matched to the same-band Energy Stone, was 1560 (docs/SPEC-OPEN-BALANCE-DECISIONS.md, B7)
     tags: [],
     combatUsable: true,
     energyRestore: 660,
@@ -3895,7 +3895,7 @@ Game.Data.items = [
     skill: null,
     weight: 1,
     levelReq: 91,
-    value: 1450,
+    value: 1005, // invented: gold per Energy matched to the same-band Energy Stone, was 1450 (docs/SPEC-OPEN-BALANCE-DECISIONS.md, B7)
     tags: [],
     combatUsable: true,
     energyRestore: 700,
@@ -3908,7 +3908,7 @@ Game.Data.items = [
     skill: null,
     weight: 1,
     levelReq: 96,
-    value: 1755,
+    value: 1065, // invented: gold per Energy matched to the same-band Energy Stone, was 1755 (docs/SPEC-OPEN-BALANCE-DECISIONS.md, B7)
     tags: [],
     combatUsable: true,
     energyRestore: 740,
