@@ -3194,9 +3194,84 @@ Game.Screens = (function () {
     return list;
   }
 
+  // ---------- Drawn battle scene (docs/SPEC-BATTLE-SCENE.md) ----------
+
+  function monsterTag(m) {
+    if (m.boss) return ' [BOSS]';
+    if (!m.champion) return '';
+    return ' [CHAMPION' + (m.affix ? ' - ' + m.affix.charAt(0).toUpperCase() + m.affix.slice(1) : '') + ']';
+  }
+
+  // Class on #app that lets css/theme.css put the page header bars away on phones.
+  function setSceneMode(on) {
+    var app = document.getElementById('app');
+    if (!app) return;
+    var names = (app.className || '').split(' ').filter(function (n) { return n && n !== 'battle-scene'; });
+    if (on) names.push('battle-scene');
+    app.className = names.join(' ');
+  }
+
+  function openMonsterInfo(m) {
+    var lines = [m.desc];
+    if (m.element) lines.push(['Element', m.element]);
+    openActionInfo(m.name, lines);
+  }
+
+  // The stage with its plate filled in, or null for the old layout (also if anything goes wrong).
+  function battleStage(battle, c) {
+    try {
+      if (!Game.UI.BattleScene) return null;
+      var stage = Game.UI.BattleScene.element(battle, c);
+      if (!stage) return null;
+      var m = battle.monster;
+      stage.plateHost.innerHTML = '';
+      stage.plateHost.appendChild(el('div', { class: 'bscene-plate' }, [
+        el('div', { class: 'bscene-name' }, [
+          el('b', {}, [m.name]),
+          el('span', {}, ['Level ' + m.level + monsterTag(m)]),
+          actionInfoGlyph(function () { openMonsterInfo(m); }, 'About ' + m.name)
+        ]),
+        battleBar('HP', 'hp', m.hp, m.hpMax),
+        battleBar('Energy', 'energy', m.energy, m.energyMax)
+      ]));
+      return stage;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  // Puts each ⓘ in one cell with the button before it, so the scene's two-column grid lines up.
+  function pairInfoGlyphs(nodes) {
+    var cells = [];
+    nodes.forEach(function (node) {
+      if (node.className === 'info-btn' && cells.length) cells[cells.length - 1].appendChild(node);
+      else cells.push(el('span', { class: 'bscene-cell' }, [node]));
+    });
+    return cells;
+  }
+
+  // Scrolls to the newest line with a whole line at the top of the panel.
+  function scrollLogToWholeLines(panel) {
+    panel.scrollTop = panel.scrollHeight;
+    var top = panel.scrollTop;
+    if (!top || !panel.children.length) return;
+    var origin = panel.getBoundingClientRect().top + (panel.clientTop || 0);
+    for (var i = 0; i < panel.children.length; i++) {
+      var y = panel.children[i].getBoundingClientRect().top - origin + top;
+      if (y >= top - 0.5) {
+        if (y - top > 0.5) {
+          panel.appendChild(el('div', { style: 'height:' + Math.ceil(y - top) + 'px' }));
+          panel.scrollTop = Math.round(y);
+        }
+        return;
+      }
+    }
+  }
+
   function renderBattle(root) {
     var battle = Game.Battle.getBattle();
     root.innerHTML = '';
+    setSceneMode(false);
     if (!battle) {
       // No active battle: bounce to the return screen instead of rendering a dead battlefield.
       navigate(battleReturnScreen);
@@ -3213,21 +3288,28 @@ Game.Screens = (function () {
       title = 'Colosseum — Tier ' + run.tier + ', fight ' + (run.fightsWon + (battle.phase === 'won' ? 0 : 1)) +
         ' of ' + Game.Arena.opponents(run).length;
     }
-    root.appendChild(el('div', { class: 'tcat' }, [title]));
+    // With a drawn scene the plate names the monster, so there is no title, and the parts are
+    // built in the phone's reading order (bars, outcome and log, actions).
+    var stage = battleStage(battle, c);
+    if (!stage) root.appendChild(el('div', { class: 'tcat' }, [title]));
 
-    var layout = el('div', { class: 'battle-layout' });
+    var layout = el('div', { class: stage ? 'bscene-layout' : 'battle-layout' });
 
     // ---- Left: "Your Vitality" (archived layout, New_Player_Guide.md "Battling") ----
-    var left = el('div', { class: 'battle-left' });
+    var left = el('div', { class: stage ? 'bscene-you' : 'battle-left' });
     left.appendChild(el('div', { class: 'tcat2' }, ['Your Vitality']));
     var vit = el('div', { class: 'panel' });
+    // Buttons and techniques go in the same panel as the bars, except under a scene.
+    var controls = stage ? el('div', { class: 'panel bscene-controls' }) : vit;
     vit.appendChild(battleBar('HP', 'hp', c.hitPoints, c.hitPointsMax));
     vit.appendChild(battleBar('Energy', 'energy', c.energy, c.energyMax));
     var xpNeeded = Game.Character.xpNeededForNext(c);
     var xpInto = Game.Character.xpIntoCurrentLevel(c);
     // F1 balance-to-100: at BALANCE.LEVEL_CAP both are 0 — battleBar's default text ("0 / 0 XP")
     // would read as nonsense at the cap, so pass an explicit "MAX LEVEL" label instead.
-    vit.appendChild(battleBar('XP', 'xp', xpInto, xpNeeded, c.level >= BALANCE.LEVEL_CAP ? 'MAX LEVEL' : null));
+    var xpBar = battleBar('XP', 'xp', xpInto, xpNeeded, c.level >= BALANCE.LEVEL_CAP ? 'MAX LEVEL' : null);
+    if (stage) xpBar.className += ' bscene-xp';
+    vit.appendChild(xpBar);
     // Yellow Fear bar only when feared (archived: New_Player_Guide.md "There may be a fourth
     // (yellow) bar which tells how much Fear you have").
     var fearLv = Game.Battle.fearLevels(battle);
@@ -3286,7 +3368,7 @@ Game.Screens = (function () {
     // because the disabled buttons prevent the calls that would log it. Reuse the exact wording
     // for the disabled buttons' title AND a visible note (below).
     var outOfEnergyMsg = 'You are out of Energy — you can only flee or fall.';
-    var actions = el('div', { class: 'battle-actions mt8' }, [
+    var actionNodes = [
       el('button', {
         class: 'button battle-action',
         title: (!over && !canAct) ? outOfEnergyMsg : 'Attack with your equipped weapon (' + BALANCE.ATTACK_ENERGY_COST + ' Energy)',
@@ -3330,13 +3412,13 @@ Game.Screens = (function () {
           refreshBattleScreen();
         }
       }, ['🌪 Escape (' + Math.round(Game.Battle.fleeChance(battle) * 100) + '%)' + (run ? ' — ends run' : '')])
-    ]);
-    vit.appendChild(actions);
+    ];
+    controls.appendChild(el('div', { class: 'battle-actions mt8' }, stage ? pairInfoGlyphs(actionNodes) : actionNodes));
 
     // Fix #6 (visible half): the tooltip alone is easy to miss, so also render the same
     // explanation as a small note near the action buttons whenever the player is stuck.
     if (!over && !canAct) {
-      vit.appendChild(el('div', { class: 'tinyfont req-bad mt4' }, [outOfEnergyMsg]));
+      controls.appendChild(el('div', { class: 'tinyfont req-bad mt4' }, [outOfEnergyMsg]));
     }
 
     // ---- Combat item list (bag) ----
@@ -3372,7 +3454,7 @@ Game.Screens = (function () {
           ]));
         });
       }
-      vit.appendChild(itemList);
+      controls.appendChild(itemList);
     }
 
     // ---- Equipped tech sets (3 tabs x 8 slots, click icon to cast) ----
@@ -3385,7 +3467,7 @@ Game.Screens = (function () {
         }, ['Set ' + (tabIdx + 1)]));
       })(t);
     }
-    vit.appendChild(techTabs);
+    controls.appendChild(techTabs);
 
     var techGrid = el('div', { class: 'techset-grid' });
     var set = c.techSets[battleActiveSet];
@@ -3433,7 +3515,7 @@ Game.Screens = (function () {
         techGrid.appendChild(slot);
       })(s);
     }
-    vit.appendChild(techGrid);
+    controls.appendChild(techGrid);
 
     // ---- Limit Break (v1.4 P4, G3 — docs/SPEC-V1.4-GAMEPLAY.md §5) ----
     // Visible only when the character's class LINE grants one (Game.Battle.getLimitBreak reads
@@ -3444,7 +3526,7 @@ Game.Screens = (function () {
     var lb = Game.Battle.getLimitBreak(c);
     if (lb) {
       var lbCharged = !over && (c.fury || 0) >= BALANCE.LB_FURY_MIN && !battle.limitBreakUsed;
-      vit.appendChild(el('div', { class: 'mt8' }, [
+      controls.appendChild(el('div', { class: 'mt8 bscene-limit' }, [
         el('button', {
           class: 'button battle-action',
           title: battle.limitBreakUsed
@@ -3461,18 +3543,24 @@ Game.Screens = (function () {
       ]));
     }
 
+    if (stage) {
+      var simpleBox = el('input', { type: 'checkbox' });
+      simpleBox.checked = Game.UI.BattleScene.isSimple();
+      simpleBox.addEventListener('change', function () { Game.UI.BattleScene.setSimple(simpleBox.checked); });
+      controls.appendChild(el('label', { class: 'bscene-simple' }, [simpleBox, 'Simple graphics']));
+    }
+
     left.appendChild(vit);
     layout.appendChild(left);
 
     // ---- Right: monster panel on the battlefield background ----
-    var right = el('div', { class: 'battle-right' });
+    var right = el('div', { class: stage ? 'bscene-right' : 'battle-right' });
     var field = el('div', { class: 'battlefield' });
     field.appendChild(el('div', { style: 'display:flex; align-items:center; gap:6px;' }, [
       Game.UI.icon(m.id, 64),
       el('span', {}, [
         el('b', { class: 'orangetext' }, [m.name]),
-        el('span', { class: 'smallfont' }, [' — Level ' + m.level + (m.boss ? ' [BOSS]' :
-          (m.champion ? ' [CHAMPION' + (m.affix ? ' - ' + m.affix.charAt(0).toUpperCase() + m.affix.slice(1) : '') + ']' : ''))])
+        el('span', { class: 'smallfont' }, [' — Level ' + m.level + monsterTag(m)])
       ])
     ]));
     field.appendChild(el('div', { class: 'smallfont mt4' }, [m.desc]));
@@ -3491,7 +3579,7 @@ Game.Screens = (function () {
         ]));
       }
     }
-    right.appendChild(field);
+    if (!stage) right.appendChild(field); // the plate shows all of this over a scene
 
     // ---- Outcome panel (win/loss/fled/monsterFled) ----
     if (over && run) {
@@ -3596,7 +3684,14 @@ Game.Screens = (function () {
     right.appendChild(logPanel);
 
     layout.appendChild(right);
-    root.appendChild(layout);
+    if (stage) {
+      layout.appendChild(controls);
+      root.appendChild(el('div', { class: 'bscene' }, [stage, layout]));
+      setSceneMode(true);
+      try { Game.UI.BattleScene.sync(battle); } catch (e) { /* the scene never breaks the screen */ }
+    } else {
+      root.appendChild(layout);
+    }
 
     // Fix #3: css/theme.css .battle-log is a fixed-height overflow-y:auto panel rebuilt on every
     // action; a freshly-built panel scrolls to the top by default, hiding the newest line(s) below
@@ -3605,7 +3700,8 @@ Game.Screens = (function () {
     // scrollHeight/scrollTop only exist on a real browser element (fakedom's FakeNode has
     // neither), so this is wrapped defensively rather than asserted on in tests.
     try {
-      logPanel.scrollTop = logPanel.scrollHeight;
+      if (stage) scrollLogToWholeLines(logPanel);
+      else logPanel.scrollTop = logPanel.scrollHeight;
     } catch (e) { /* no-op under fakedom / non-DOM test harness */ }
   }
 
@@ -3674,6 +3770,7 @@ Game.Screens = (function () {
     if (screenName === 'creation' && loadProblem()) screenName = 'saveproblem';
     else if (screenName === 'saveproblem' && !loadProblem()) screenName = 'creation';
     currentScreen = screenName;
+    if (screenName !== 'battle') setSceneMode(false);
     var root = document.getElementById('maincontent');
     routes[screenName](root);
     Game.renderNav();

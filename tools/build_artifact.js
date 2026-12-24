@@ -37,7 +37,15 @@ for (const f of fs.readdirSync(iconDir).filter(f => f.endsWith('.png'))) {
   icons[f.replace(/\.png$/, '')] = 'data:image/png;base64,' + fs.readFileSync(path.join(iconDir, f)).toString('base64');
 }
 
-// Game JS, concatenated in order, with the one icon-path line patched
+// Battle scene pictures -> data URI map, keyed by file name (docs/SPEC-BATTLE-SCENE.md)
+const sceneDir = path.join(ROOT, 'assets/scenes');
+const scenes = {};
+for (const f of fs.readdirSync(sceneDir).filter(f => /\.(png|jpg)$/.test(f))) {
+  const type = f.endsWith('.jpg') ? 'image/jpeg' : 'image/png';
+  scenes[f] = 'data:' + type + ';base64,' + fs.readFileSync(path.join(sceneDir, f)).toString('base64');
+}
+
+// Game JS, concatenated in order, with the icon-path and scene-path lines patched
 let gameJs = '';
 for (const rel of order) {
   let src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
@@ -46,6 +54,12 @@ for (const rel of order) {
     if (!src.includes(needle)) throw new Error('icon needle not found');
     src = src.replace(needle,
       "img.src = (window.HERORPG_ICONS && window.HERORPG_ICONS[id]) || ('assets/icons/' + id + '.png');");
+  }
+  if (rel === 'js/ui/battlescene.js') {
+    const needle = "return 'assets/scenes/' + file;";
+    if (!src.includes(needle)) throw new Error('scene needle not found');
+    src = src.replace(needle,
+      "return (window.HERORPG_SCENES && window.HERORPG_SCENES[file]) || ('assets/scenes/' + file);");
   }
   gameJs += '\n// ===== ' + rel + ' =====\n' + src;
 }
@@ -199,7 +213,8 @@ const shim = `// Artifact runtime shims: sandboxed iframes can have an opaque or
     try { Object.defineProperty(window, 'localStorage', { value: fake, configurable: true }); } catch (e2) {}
   }
 })();
-window.HERORPG_ICONS = ${JSON.stringify(icons)};`;
+window.HERORPG_ICONS = ${JSON.stringify(icons)};
+window.HERORPG_SCENES = ${JSON.stringify(scenes)};`;
 
 const out = `<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HeroRPG</title>
@@ -238,5 +253,5 @@ if (!out.includes('id="artifact-changelog-overlay"')) throw new Error('artifact:
 if (!out.includes('id="artifact-wiki-overlay"')) throw new Error('artifact: wiki overlay missing');
 if (!out.includes('HRPG_openChangelogOverlay') || !out.includes('HRPG_openWikiOverlay')) throw new Error('artifact: overlay open handlers missing');
 if (out.includes('href="changelog.html"') || out.includes('href="wiki.html"')) throw new Error('artifact: a footer link still points at a standalone page that does not exist in the bundle');
-console.log('scripts:', order.length, '| icons:', Object.keys(icons).length,
+console.log('scripts:', order.length, '| icons:', Object.keys(icons).length, '| scenes:', Object.keys(scenes).length,
   '| size:', (fs.statSync(OUT).size / 1024 / 1024).toFixed(2) + ' MB');

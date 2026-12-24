@@ -1304,3 +1304,116 @@ button, a { touch-action: manipulation; } /* kill the 300ms tap delay / double-t
   .arena-panel .button, .arena-outcome .button { min-height: 36px; }
   .arena-outcome .button { width: 100%; }
 }
+
+/* ===== Drawn battle scene (docs/SPEC-BATTLE-SCENE.md) [invented] =====
+   Only battles with scene art carry .bscene / #app.battle-scene; every other battle is untouched. */
+.bscene { font-size: 13px; color: #e9e4da; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.bscene-stage {
+  position: relative;
+  height: 410px;
+  overflow: hidden;
+  background: #0e111c;
+  border: 1px solid #a8834a;
+  touch-action: manipulation;
+}
+.bscene-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: block; }
+.bscene-plate-host { position: absolute; left: 8px; right: 8px; top: 8px; max-width: 440px; margin: 0 auto; }
+.bscene-plate {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 6px 12px 8px;
+  background: rgba(12, 15, 27, 0.88);
+  border: 1px solid #a8834a;
+  color: #f3d9a4;
+}
+.bscene-name { display: flex; align-items: center; gap: 8px; }
+.bscene-name b { flex: 1 1 auto; min-width: 0; font-size: 16px; }
+.bscene-name span:not(.info-btn) { text-align: right; color: #c9bfae; }
+.bscene-name .info-btn { width: 24px; height: 24px; font-size: 14px; }
+.bscene-warn {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 8px;
+  width: fit-content;
+  margin: 0 auto;
+  padding: 5px 12px;
+  background: rgba(12, 15, 27, 0.91);
+  border: 1px solid #ffd98a;
+  color: #ffe7b0;
+  font-size: 14px;
+  text-align: center;
+}
+.bscene-off { display: none; }
+
+.bscene-layout {
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  gap: 6px;
+  align-items: start;
+}
+.bscene-you { grid-column: 1; grid-row: 1; min-width: 0; }
+.bscene-controls { grid-column: 1; grid-row: 2; min-width: 0; }
+.bscene-right { grid-column: 2; grid-row: 1 / span 2; min-width: 0; }
+.bscene-right > :first-child { margin-top: 0; }
+
+.bscene .panel { background: #0e111c; color: #e9e4da; border-color: #a8834a; }
+.bscene .tcat2 { background: #181c2c; border-color: #a8834a; color: #f3d9a4; }
+.bscene .smallfont, .bscene .tinyfont { font-size: 13px; }
+.bscene .panel .statbar-label, .bscene .statbar-label { color: #f3d9a4; font-size: 13px; width: 50px; flex-basis: 50px; }
+.bscene .statbar-track { height: 18px; }
+.bscene .statbar-text { line-height: 18px; font-size: 13px; }
+.bscene .panel .item-unique { color: #f3d9a4; }
+.bscene .affliction-red, .bscene .req-bad { color: #ff9a9a !important; }
+.bscene .alt0.req-bad, .bscene .alt0 .req-bad { color: #4a0000 !important; }
+.bscene .button {
+  background: #181c2c;
+  border-color: #a8834a;
+  color: #f3d9a4;
+  font-size: 13px;
+}
+.bscene .button:hover { background: #242a40; }
+.bscene .button:disabled { opacity: 0.42; cursor: default; }
+.bscene .battle-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.bscene-cell { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.bscene .battle-action { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 4px; }
+.bscene .button { min-height: 44px; }
+.bscene-cell .info-btn, .bscene-limit .info-btn { width: 28px; height: 28px; font-size: 14px; }
+.bscene-limit { display: flex; align-items: center; gap: 4px; }
+.bscene .techset-tabs { background: #181c2c; border-color: #a8834a; margin-bottom: 4px; }
+.bscene .infobox-tab { color: #f3d9a4; }
+.bscene .infobox-tab.active { background: #33304a; color: #fff; }
+.bscene .tech-slot { background: #181c2c; border-color: #5c4c34; }
+.bscene .tech-slot.castable { border-color: #a8834a; }
+.bscene-simple { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 4px; cursor: pointer; }
+.bscene-simple input { width: 18px; height: 18px; margin: 0; accent-color: #c8964a; }
+.bscene .battle-log { height: 250px; max-height: none; line-height: 1.4; overflow-x: hidden; }
+
+/* A wide stage keeps the plate over the monster, clear of the hero's head. */
+@media (min-width: 900px) {
+  .bscene-plate-host { left: auto; width: 320px; margin: 0; }
+}
+
+@media (max-width: 640px) {
+  #app.battle-scene { padding-top: 0; }
+  #app.battle-scene #titlebar, #app.battle-scene #statusbars { display: none !important; }
+  .bscene-stage {
+    height: 42vh;
+    min-height: 270px;
+    max-height: 420px;
+    margin: 0 -12px;
+    border-width: 0 0 1px;
+  }
+  .bscene-plate { padding: 4px 10px 5px; gap: 2px; }
+  .bscene-plate .statbar-track { height: 16px; }
+  .bscene-plate .statbar-text { line-height: 16px; }
+  .bscene-layout { display: flex; flex-direction: column; align-items: stretch; }
+  .bscene-you .tcat2, .bscene .bscene-xp { display: none; }
+  .bscene .battle-log { height: calc(5 * 1.4em + 12px); min-height: 0; max-height: none; }
+  .bscene .battle-action { font-size: 13px; min-height: 44px; }
+  .bscene .techset-tabs .infobox-tab { flex: 1 1 0; text-align: center; padding: 8px 4px; }
+  .bscene .techset-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+  .bscene .tech-slot { width: auto; height: 44px; }
+}

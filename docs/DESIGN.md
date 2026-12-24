@@ -726,6 +726,10 @@ lore (Estari ruins, Anima excavation taboo, Majiku raids, Skyspire mythology).
   quick-link. A facility selected in one town that isn't present in the next (e.g. the Shrine)
   resets to the directory rather than rendering empty.
 
+- **Drawn battle scene [revised]**, user-directed 2026-12-24: where both the area and the monster
+  have art (pilot: Plains of Averast), the battle screen shows a painted scene that plays the battle
+  log, replacing icons and text only; presentation only. See `docs/SPEC-BATTLE-SCENE.md`.
+
 ## 9. Cut from v1 (was multiplayer or never shipped)
 
 Mail, trading, auction house, player top list, chat, PvP, factions, premium membership, sailing,

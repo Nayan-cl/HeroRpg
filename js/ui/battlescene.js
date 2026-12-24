@@ -1,0 +1,639 @@
+// Drawn battle scene (docs/SPEC-BATTLE-SCENE.md): one canvas that shows the fight the battle log
+// describes. It only READS the battle — no rng, no writes, nothing saved except the "Simple
+// graphics" choice. Works from file://, so it uses drawImage and compositing only.
+// Decorative motion follows fixed patterns. Layout numbers here are [invented], spec §1/§3.
+
+var Game = window.Game || {};
+
+Game.UI = Game.UI || {};
+
+// The ONE place scene picture paths are built (tools/build_artifact.js patches this line).
+Game.UI.sceneSrc = function (file) {
+  return 'assets/scenes/' + file;
+};
+
+Game.UI.BattleScene = (function () {
+
+  var SIMPLE_KEY = 'herorpg_simple_graphics';
+  var images = {};      // file -> {img, ok}
+  var failed = {};      // file set key -> true
+  var current = null;   // the battle being shown
+  var running = false;
+  var lastMs = null;
+
+  function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+
+  // ---------- Pure parts ----------
+
+  function sceneFor(battle, character) {
+    var data = Game.Data.battleScenes;
+    if (!data || !battle || !battle.monster || !character) return null;
+    var areaId = character.currentLocation;
+    var monsterId = battle.monster.id;
+    if (!has(data.areas, areaId) || !has(data.monsters, monsterId)) return null;
+    var heroKey = character.race + '_' + character.gender;
+    if (!has(data.heroes, heroKey)) heroKey = 'Human_Male';
+    var scene = { area: data.areas[areaId], monster: data.monsters[monsterId], hero: data.heroes[heroKey] };
+    scene.key = scene.area.file + '|' + scene.monster.file + '|' + scene.hero.file;
+    return scene;
+  }
+
+  // One battle log line (texts from js/core/battle.js and companion.js) -> what the scene plays,
+  // or null. `who` is the attacker for strike/miss/dodge/block, otherwise whom it happens to.
+  function parseLine(line) {
+    var m;
+    function ev(kind, who, amount) {
+      return { kind: kind, who: who || null, amount: amount === undefined ? null : Number(amount), crit: false, heavy: false };
+    }
+    if (typeof line !== 'string') return null;
+
+    // The end of the fight.
+    if (/^You have been defeated/.test(line)) return ev('loss', 'hero');
+    if (/ has been defeated!$/.test(line)) return ev('win', 'monster');
+    if (/^You escape from the battle\./.test(line)) return ev('fled', 'hero');
+    if (/ it escapes from battle! You gain nothing\.$/.test(line)) return ev('monsterFled', 'monster');
+
+    // Lines about the companion's own body: nobody in the picture is hit.
+    if (/ at your .+ for \d+ damage\.$/.test(line)) return null;
+
+    // Damage that lands without a swing.
+    if ((m = /^Poison sears you for (\d+) damage/.exec(line))) return ev('hurt', 'hero', m[1]);
+    if ((m = /^The severed bond lashes back at you for (\d+) damage/.exec(line))) return ev('hurt', 'hero', m[1]);
+    if ((m = /^The smouldering wound erupts, detonating for (\d+) damage/.exec(line))) return ev('hurt', 'monster', m[1]);
+
+    // The monster's blow caught on the hero's shield.
+    if ((m = /^You catch .+ on your shield! You take (\d+) damage/.exec(line))) return ev('block', 'monster', m[1]);
+    if (/^You dodge /.test(line)) return ev('dodge', 'monster');
+
+    // The hero's side.
+    if (/^(Critical strike! )?(You strike |Your offhand strikes )/.test(line) || /^You cast .+ for \d+ damage\./.test(line) ||
+        /^Your .+ slams into .+ for \d+ damage\./.test(line)) {
+      m = / for (\d+) damage\./.exec(line);
+      if (m) {
+        var hit = ev('strike', 'hero', m[1]);
+        hit.crit = /^Critical strike!|\(critical\)/.test(line);
+        hit.heavy = / slams into /.test(line);
+        return hit;
+      }
+    }
+    if ((m = /^Your .+ (?:uses .+ on|also chips) .+ for (\d+) damage\.$/.exec(line))) return ev('companion', 'companion', m[1]);
+    if ((m = /^Your .+ uses .+ — you recover (\d+) HP\.$/.exec(line))) return ev('heal', 'hero', m[1]);
+    if ((m = /^You (?:cast|use) .+ and recover (\d+) HP\.$/.exec(line))) return ev('heal', 'hero', m[1]);
+    if ((m = /^You use .+ and recover (\d+) Energy\.$/.exec(line))) return ev('energy', 'hero', m[1]);
+    if ((m = /^You absorb (\d+) HP from /.exec(line))) return ev('heal', 'hero', m[1]);
+    if (/^You brace behind your guard\.$/.test(line)) return ev('guard', 'hero');
+    if (/^You cast .+ — |^You bind /.test(line)) return ev('buff', 'hero');
+    if (/^Your .+ (opens a bleeding wound on|weakens) /.test(line)) return ev('debuff', 'monster');
+    if (/^The ward flares and swallows your technique!$/.test(line)) return ev('miss', 'hero');
+    if (/ (dodges|avoids) your .+!$/.test(line) || /^Your .+ (misses .+|fails to take hold)!$/.test(line)) return ev('miss', 'hero');
+
+    // Everything else that starts with "You"/"Your" plays nothing.
+    if (/^(You|Your|Critical)\b/.test(line)) return null;
+
+    // The monster's side. Its name may be "The X", "X" or "Champion X".
+    if ((m = / (bleeds|burns) for (\d+) damage\.$/.exec(line))) return ev('hurt', 'monster', m[2]);
+    if ((m = / drinks your blood, healing (\d+) HP!$/.exec(line))) return ev('heal', 'monster', m[1]);
+    if (/ gathering force!$| gathers force for a charged blow/.test(line)) return ev('charge', 'monster');
+    if (/'s charge collapses!$/.test(line)) return ev('interrupt', 'monster');
+    if ((m = /^.+? (?:(unleashes its charged blow)|attacks|uses .+?)(?: — a glancing blow —)? for (\d+) damage\.$/.exec(line))) {
+      var blow = ev('strike', 'monster', m[2]);
+      blow.heavy = !!m[1];
+      return blow;
+    }
+    return null;
+  }
+
+  // ---------- Simple graphics (per browser, not part of the save) ----------
+
+  var simple = null;
+  function isSimple() {
+    if (simple === null) {
+      try { simple = window.localStorage.getItem(SIMPLE_KEY) === '1'; } catch (e) { simple = false; }
+    }
+    return simple;
+  }
+  function setSimple(v) {
+    simple = !!v;
+    try { window.localStorage.setItem(SIMPLE_KEY, simple ? '1' : '0'); } catch (e) { /* storage disabled */ }
+  }
+
+  // ---------- Drawing state ----------
+
+  var cv = null, g = null, made = {}, W = 0, H = 0, dpr = 1, k = 1, floor = 0, under = 0;
+  var bg = { x: 0, y: 0, s: 1 }, still = false, clock = 0, sized = '';
+  var sched = [], tweens = [], fx = [], nums = [];
+  var st = { charge: false, guard: 0, shake: 0, monsterGone: 0, heroGone: 0 };
+  var pose = { hero: { x: 0, x0: 0, flash: 0, tint: 'W' }, monster: { x: 0, x0: 0, flash: 0, tint: 'W' } };
+  var dust = [];
+  for (var di = 0; di < 34; di++) dust.push({ a: di * 2.399, r: (di * 37 % 100) / 100, s: 0.4 + (di * 53 % 60) / 100 });
+
+  function layer(w, h, draw) {
+    var c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    draw(c.getContext('2d'), c);
+    return c;
+  }
+  function radial(c, x, y, r, stops) {
+    var q = c.createRadialGradient(x, y, 0, x, y, r);
+    for (var i = 0; i < stops.length; i++) q.addColorStop(stops[i][0], stops[i][1]);
+    c.fillStyle = q;
+  }
+  function glow(r, rgb) {
+    return layer(r * 2, r * 2, function (c) {
+      radial(c, r, r, r, [[0, 'rgba(' + rgb + ',1)'], [0.25, 'rgba(' + rgb + ',.45)'], [1, 'rgba(' + rgb + ',0)']]);
+      c.fillRect(0, 0, r * 2, r * 2);
+    });
+  }
+  function solid(im, col) {
+    return layer(im.width, im.height, function (c) {
+      c.drawImage(im, 0, 0);
+      c.globalCompositeOperation = 'source-in';
+      c.fillStyle = col;
+      c.fillRect(0, 0, im.width, im.height);
+    });
+  }
+  function prepareShared() {
+    if (made.lamp) return;
+    made.spark = glow(32, '255,214,130');
+    made.eye = glow(64, '255,216,120');
+    made.heal = glow(32, '150,235,190');
+    made.guard = glow(128, '120,170,255');
+    made.fog = glow(256, '120,128,165');
+    made.shadow = layer(256, 64, function (c) {
+      c.scale(1, 0.25);
+      radial(c, 128, 128, 128, [[0, 'rgba(4,5,14,.85)'], [0.55, 'rgba(4,5,14,.55)'], [1, 'rgba(4,5,14,0)']]);
+      c.fillRect(0, 0, 256, 256);
+    });
+    made.lamp = glow(256, '255,190,96');
+  }
+  function flashes(rec) {
+    if (!rec.white) { rec.white = solid(rec.img, '#fff4d8'); rec.red = solid(rec.img, '#e2382c'); }
+    return rec;
+  }
+
+  // ---------- Pictures ----------
+
+  function load(file, set) {
+    var rec = images[file];
+    if (rec) {
+      if (!rec.ok && !rec.bad) rec.sets.push(set);
+      if (rec.bad) failed[set] = true; // element() returns null for it; no redraw while drawing
+      return;
+    }
+    rec = images[file] = { img: new window.Image(), ok: false, bad: false, sets: [set] };
+    rec.img.onload = function () { rec.ok = true; sized = ''; };
+    rec.img.onerror = function () {
+      rec.bad = true;
+      rec.sets.forEach(failSet);
+    };
+    rec.img.src = Game.UI.sceneSrc(file);
+  }
+
+  // A set with a missing picture uses the old panel: redraw the battle screen once.
+  function failSet(key) {
+    if (failed[key]) return;
+    failed[key] = true;
+    if (current && current.scene.key === key && Game.state && Game.state.battle && Game.Screens &&
+        Game.Screens.getCurrentScreen() === 'battle') {
+      Game.Screens.navigate('battle');
+    }
+  }
+
+  function rec(part) { return images[current.scene[part].file]; }
+  function ready() {
+    return !!current && ['area', 'monster', 'hero'].every(function (p) { var r = rec(p); return r && r.ok; });
+  }
+
+  // ---------- The stage node ----------
+
+  function canDraw() {
+    return typeof window.Image === 'function' && typeof window.requestAnimationFrame === 'function';
+  }
+
+  // One persistent node per battle: the battle screen is rebuilt after every action.
+  function element(battle, character) {
+    var scene = sceneFor(battle, character);
+    if (!scene || failed[scene.key]) return null;
+    if (!current || current.battle !== battle || current.scene.key !== scene.key) {
+      var stage = document.createElement('div');
+      stage.className = 'bscene-stage';
+      var canvas = document.createElement('canvas');
+      canvas.className = 'bscene-canvas';
+      canvas.setAttribute('role', 'img');
+      canvas.setAttribute('aria-label', 'Battle scene: your hero facing ' + battle.monster.name);
+      var host = document.createElement('div');
+      host.className = 'bscene-plate-host';
+      var warn = document.createElement('div');
+      warn.className = 'bscene-warn bscene-off';
+      warn.setAttribute('role', 'status');
+      stage.appendChild(canvas);
+      stage.appendChild(host);
+      stage.appendChild(warn);
+      stage.plateHost = host;
+      current = { battle: battle, scene: scene, node: stage, canvas: canvas, warn: warn, seen: 0 };
+      resetPlayback();
+      st.charge = false; st.monsterGone = 0; st.heroGone = 0;
+      cv = canvas;
+      g = cv.getContext ? cv.getContext('2d') : null;
+      sized = '';
+    }
+    still = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    if (g && canDraw()) {
+      prepareShared();
+      load(scene.area.file, scene.key);
+      load(scene.monster.file, scene.key);
+      load(scene.hero.file, scene.key);
+      if (failed[scene.key]) return null;
+      start();
+    }
+    return current.node;
+  }
+
+  // ---------- Playback ----------
+
+  function resetPlayback() {
+    sched = []; tweens = []; fx = []; nums = [];
+    pose.hero.x = pose.monster.x = 0;
+    pose.hero.flash = pose.monster.flash = 0;
+    st.shake = 0; st.guard = 0;
+  }
+
+  function after(t, fn) { sched.push({ at: clock + t, fn: fn }); }
+  function tween(obj, key, to, dur, then) {
+    tweens = tweens.filter(function (w) { return w.obj !== obj || w.key !== key; });
+    tweens.push({ obj: obj, key: key, from: obj[key], to: to, t: 0, d: dur, then: then });
+  }
+
+  function mid(who) {
+    var d = current.scene[who];
+    return { x: pose[who].x0 + d.hit[0] * k, y: floor - d.hit[1] * k };
+  }
+  function burst(who, m, count, up) {
+    if (still) return;
+    if (isSimple()) count = Math.floor(count / 3);
+    var o = mid(who);
+    for (var i = 0; i < count; i++) {
+      var a = i * 2.399, r = 20 + i * 7 % 40;
+      fx.push({ m: m, x: o.x + (up ? Math.cos(a) * r * k : 0), y: o.y + (up ? Math.sin(a) * r * k : 0),
+        vx: up ? 0 : Math.cos(a) * r * 1.6, vy: up ? -45 : Math.sin(a) * r * 1.3 - 15, g: up ? 0 : 60,
+        s: 3 + i % 4, t: -(up ? i * 0.02 : 0), d: 0.5 + (i % 5) * 0.09 });
+    }
+  }
+  function num(who, text, colour, big) {
+    var o = mid(who);
+    nums.push({ s: String(text), x: o.x, y: o.y - current.scene[who].numUp * k, c: colour, big: big, t: 0 });
+  }
+  function struck(to, amount, big, heavy) {
+    if (!still) {
+      pose[to].flash = 0.11;
+      pose[to].tint = to === 'hero' ? 'R' : 'W';
+      st.shake = heavy ? 1.3 : 0.55;
+    }
+    burst(to, 'spark', heavy ? 30 : 16);
+    num(to, amount, to === 'hero' ? '#ff9a86' : '#ffe7a8', big);
+  }
+  function swing(t, from, e, miss) {
+    var to = from === 'hero' ? 'monster' : 'hero', dir = from === 'hero' ? 1 : -1, p = pose[from];
+    after(t, function () { if (!still) tween(p, 'x', -dir * 6, 0.1); });
+    after(t + 0.1, function () {
+      var free = Math.max(26, (pose.monster.x0 - pose.hero.x0) / k - 175);
+      if (!still) tween(p, 'x', dir * Math.min(70, free + 28), 0.16);
+    });
+    after(t + 0.2, function () {
+      var o = mid(to);
+      if (!still) fx.push({ arc: true, x: o.x - dir * 22 * k, y: o.y, r: e.heavy ? 78 : 56, dir: dir, t: 0, d: 0.3 });
+    });
+    after(t + 0.3, function () {
+      if (miss) { num(to, miss, '#cdd6ea'); return; }
+      struck(to, e.amount, e.heavy || e.crit, e.heavy);
+      if (!still) tween(pose[to], 'x', dir * 7, 0.08, function () { tween(pose[to], 'x', 0, 0.22); });
+    });
+    after(t + 0.46, function () { tween(p, 'x', 0, 0.26); });
+    return t + 0.72;
+  }
+
+  // Schedules one parsed line starting at time t; returns when the next may start.
+  function queue(e, t) {
+    switch (e.kind) {
+      case 'strike': return swing(t, e.who, e);
+      case 'miss': return swing(t, 'hero', e, 'Miss');
+      case 'dodge': return swing(t, 'monster', e, 'Dodge');
+      case 'block':
+        after(t + 0.3, function () { st.guard = 1; });
+        return swing(t, 'monster', e);
+      case 'companion':
+      case 'hurt':
+        after(t, function () {
+          var to = e.who === 'companion' ? 'monster' : e.who;
+          struck(to, e.amount, false, false);
+        });
+        return t + 0.35;
+      case 'heal':
+        after(t, function () {
+          burst(e.who, 'heal', 22, true);
+          num(e.who, '+' + e.amount, '#a9f0c8');
+        });
+        return t + 0.45;
+      case 'energy':
+        after(t, function () { burst(e.who, 'heal', 14, true); num(e.who, '+' + e.amount + ' Energy', '#8fe0d0'); });
+        return t + 0.35;
+      case 'buff':
+        after(t, function () { burst('hero', 'heal', 14, true); });
+        return t + 0.35;
+      case 'guard':
+        after(t, function () { st.guard = 1.4; });
+        return t + 0.3;
+      case 'debuff':
+      case 'interrupt':
+        after(t, function () { burst('monster', 'spark', 18, true); });
+        return t + 0.35;
+      case 'charge': return t + 0.55;
+      case 'win':
+      case 'monsterFled':
+        after(t, function () {
+          tween(st, 'monsterGone', 1, 1.2);
+          if (e.kind === 'monsterFled' && !still) tween(pose.monster, 'x', 60, 1.2);
+        });
+        if (e.kind === 'win') {
+          [0, 0.25, 0.5, 0.75, 1].forEach(function (d) { after(t + d, function () { burst('monster', 'spark', 22, true); }); });
+        }
+        return t + 1.2;
+      case 'loss':
+        after(t, function () { tween(st, 'heroGone', 0.65, 0.4); });
+        return t + 0.4;
+      case 'fled':
+        after(t, function () {
+          tween(st, 'heroGone', 1, 0.6);
+          if (!still) tween(pose.hero, 'x', -60, 0.6);
+        });
+        return t + 0.6;
+    }
+    return t;
+  }
+
+  function showCharge(battle) {
+    st.charge = !!battle.charge && battle.phase === 'active';
+    current.warn.textContent = st.charge ? 'It gathers force. Defend now!' : '';
+    current.warn.className = st.charge ? 'bscene-warn' : 'bscene-warn bscene-off';
+  }
+
+  // Plays the log lines added since the last call. Locks nothing; a new round replaces the old.
+  function sync(battle) {
+    if (!current || current.battle !== battle) return;
+    var lines = battle.log.slice(current.seen);
+    current.seen = battle.log.length;
+    showCharge(battle);
+    if (!lines.length) return;
+    var events = [];
+    for (var i = 0; i < lines.length; i++) {
+      var e = parseLine(lines[i]);
+      if (e) events.push(e);
+    }
+    resetPlayback();
+    // Where the figures stand if the end of the fight is not among the new lines.
+    var ends = events.some(function (ev) { return /^(win|loss|fled|monsterFled)$/.test(ev.kind); });
+    var phase = battle.phase;
+    st.monsterGone = !ends && (phase === 'won' || phase === 'monsterFled') ? 1 : 0;
+    st.heroGone = ends ? 0 : (phase === 'lost' ? 0.65 : (phase === 'fled' ? 1 : 0));
+    var t = 0;
+    for (var j = 0; j < events.length; j++) t = queue(events[j], t);
+  }
+
+  // ---------- Frame ----------
+
+  function size(rect, d) {
+    var sc = current.scene;
+    dpr = d;
+    W = cv.width = Math.round(rect.width * d);
+    H = cv.height = Math.round(rect.height * d);
+    var plate = current.node.plateHost.firstChild;
+    under = plate && plate.offsetHeight ? current.node.plateHost.offsetTop + plate.offsetHeight : 80;
+    var tallest = Math.max(sc.hero.size[1], sc.monster.size[1] + (sc.monster.float || 0));
+    // Whole device pixels per art pixel keeps every pixel square and equal.
+    k = Math.max(1, Math.min(Math.round(W / 430), Math.floor(H * 0.63 / tallest)));
+    // A wide stage has its plate to one side (css/theme.css), so the figures may stand taller.
+    var wide = current.node.plateHost.offsetLeft > rect.width * 0.4;
+    if (wide) k = Math.max(k, Math.min(Math.round(W / 430), Math.floor((H * 0.93 - 40 * d) / tallest)));
+    var area = sc.area, back = rec('area').img;
+    var s = Math.max(W / back.width, H / back.height);
+    bg.s = s;
+    bg.x = Math.min(0, Math.max(W - back.width * s, W / 2 - area.centre * s));
+    bg.y = (H - back.height * s) * 0.8;
+    var top = (under + 6) * d;
+    // On the painted ground, but lower when that would put a head under the plate.
+    floor = wide ? Math.round(H * 0.93) :
+      Math.round(Math.min(H - 8 * d, Math.max(Math.min(H * 0.86, bg.y + area.ground * s), top + tallest * k)));
+    var gap = Math.min(W * 0.94, 460 * k);
+    pose.hero.x0 = Math.round(W / 2 - gap / 2);
+    pose.monster.x0 = Math.round(W / 2 + gap / 2 - sc.monster.size[0] * k);
+  }
+
+  function stamp(m, x, y, r, a) {
+    g.globalAlpha = a;
+    g.drawImage(m, x - r, y - r, r * 2, r * 2);
+    g.globalAlpha = 1;
+  }
+
+  // Column slices: one art pixel of breathing for the upper body and a slow wave through the
+  // cloak, both in whole art pixels. Feet stay on the ground.
+  function figure(who, t) {
+    var d = current.scene[who], r = flashes(rec(who)), im = r.img, p = pose[who];
+    var w = im.width, h = im.height, hover = (d.float || 0);
+    var breath = still ? 0 : (Math.sin(t * (who === 'hero' ? 2.3 : 1.5)) > 0.15 ? 1 : 0);
+    var x = p.x0 + Math.round(p.x) * k;
+    var y = floor - (h + hover) * k + (hover ? breath * k : 0);
+    var waist = hover ? 0 : d.waist, cape = d.cape || 0, hem = h - 28, step = 4;
+    function part(s, c, cw, from, to, shift) {
+      if (to > from) g.drawImage(s, c, from, cw, to - from, x + c * k, y + (from + shift) * k, cw * k, (to - from) * k);
+    }
+    function draw(s) {
+      for (var c = 0; c < w; c += step) {
+        var cw = Math.min(step, w - c);
+        var sway = Math.max(0, (cape - c) / (cape || 1));
+        if (sway > 0 && !still) {
+          var wave = Math.round(Math.sin(t * 2.4 + c * 0.07) * sway * 2.6);
+          part(s, c, cw, hem - 3, h, 0);
+          part(s, c, cw, 0, hem, breath + wave);
+        } else {
+          part(s, c, cw, waist, h, 0);
+          part(s, c, cw, 0, waist, breath);
+        }
+      }
+    }
+    var gone = who === 'hero' ? st.heroGone : st.monsterGone;
+    g.save();
+    g.globalAlpha = Math.max(0, 1 - gone);
+    var a = g.globalAlpha;
+    g.drawImage(made.shadow, x + w * k * (who === 'hero' ? 0.12 : 0.08), floor - 13 * k, w * k * 0.8, 24 * k);
+    draw(im);
+    if (p.flash > 0 && !still) { g.globalAlpha = a * 0.5; draw(p.tint === 'R' ? r.red : r.white); }
+    g.restore();
+    return { x: x, y: y };
+  }
+
+  function arc(f, u) {
+    var r = f.r * k;
+    g.save();
+    g.translate(f.x, f.y);
+    g.scale(f.dir, 1);
+    g.globalCompositeOperation = 'lighter';
+    var a1 = -1.9 + u * 2.7;
+    for (var i = 0; i < 26; i++) {
+      var a = a1 - i * 0.055, e = (1 - i / 26) * (1 - u * 0.6);
+      var px = Math.round(Math.cos(a) * r / k) * k, py = Math.round(Math.sin(a) * r * 0.8 / k) * k;
+      var z = k * Math.max(1, Math.round(5 * e));
+      g.fillStyle = i < 7 ? 'rgba(255,248,220,' + e + ')' : 'rgba(255,190,90,' + (e * 0.8) + ')';
+      g.fillRect(px, py, z, z * 1.6);
+    }
+    g.restore();
+  }
+
+  function advance(dt) {
+    clock += dt;
+    var due = sched.filter(function (s) { return s.at <= clock; });
+    sched = sched.filter(function (s) { return s.at > clock; });
+    due.forEach(function (s) { s.fn(); });
+    var done = [];
+    tweens = tweens.filter(function (w) {
+      w.t += dt;
+      var u = Math.min(1, w.t / w.d);
+      w.obj[w.key] = w.from + (w.to - w.from) * (1 - (1 - u) * (1 - u));
+      if (u < 1) return true;
+      done.push(w);
+      return false;
+    });
+    done.forEach(function (w) { if (w.then) w.then(); });
+    st.shake = Math.max(0, st.shake - dt * 3);
+    st.guard = Math.max(0, st.guard - dt * 0.9);
+    pose.hero.flash = Math.max(0, pose.hero.flash - dt);
+    pose.monster.flash = Math.max(0, pose.monster.flash - dt);
+  }
+
+  function frame(t, dt) {
+    var rect = cv.getBoundingClientRect(), d = Math.min(3, window.devicePixelRatio || 1);
+    if (!rect.width || !rect.height) return;
+    var plate = current.node.plateHost.firstChild;
+    var key = rect.width + 'x' + rect.height + '@' + d + '/' + (plate ? plate.offsetHeight : 0);
+    if (key !== sized) { sized = key; size(rect, d); }
+    advance(dt);
+
+    var area = current.scene.area, back = rec('area').img, plain = isSimple(), i;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.imageSmoothingEnabled = true;
+    var q = still ? 0 : st.shake;
+    var ox = Math.round(Math.sin(t * 71) * q * 5) * k, oy = Math.round(Math.cos(t * 57) * q * 3) * k;
+    g.fillStyle = '#0e111c';
+    g.fillRect(0, 0, W, H);
+    g.translate(ox, oy);
+    g.drawImage(back, bg.x, bg.y, back.width * bg.s, back.height * bg.s);
+    var lx = bg.x + area.light[0] * bg.s, ly = bg.y + area.light[1] * bg.s, u = back.height * bg.s;
+    var flick = still ? 1 : 1 + Math.sin(t * 7.3) * 0.05 + Math.sin(t * 12.7) * 0.035;
+    if (!plain) {
+      g.globalCompositeOperation = 'lighter';
+      stamp(made.lamp, lx, ly, u * 0.3 * flick, 0.42 * flick);
+      if (!still) {
+        for (i = 0; i < dust.length; i++) {
+          var mote = dust[i], yy = (mote.r + t * 0.018 * mote.s) % 1;
+          var x = lx + Math.sin(mote.a + t * 0.22 * mote.s) * u * (0.05 + yy * 0.24);
+          var z = Math.max(1, Math.round(k * (mote.s > 0.8 ? 1.5 : 1)));
+          g.globalAlpha = Math.sin(yy * Math.PI) * 0.75 * mote.s;
+          g.fillStyle = '#ffd890';
+          g.fillRect(x, ly + yy * u * 0.55, z, z);
+        }
+      }
+      g.globalAlpha = 1;
+      g.globalCompositeOperation = 'source-over';
+      for (i = 0; i < 3; i++) {
+        var fogX = ((i * 0.42 + (still ? 0 : t * 0.008 * (i + 1))) % 1.5 - 0.25) * W;
+        g.globalAlpha = 0.2;
+        g.drawImage(made.fog, fogX - W * 0.45, floor - 95 * k, W * 0.9, 105 * k);
+      }
+      g.globalAlpha = 1;
+    }
+
+    g.imageSmoothingEnabled = false;
+    var foe = figure('monster', t);
+    figure('hero', t);
+    g.globalCompositeOperation = 'lighter';
+    var eye = current.scene.monster.eye;
+    var ex = foe.x + eye[0] * k, ey = foe.y + eye[1] * k, pulse = still ? 0.5 : 0.5 + 0.5 * Math.sin(t * 6);
+    if (st.charge && st.monsterGone < 1) {
+      stamp(made.eye, ex, ey, (34 + pulse * 14) * k, 0.9);
+      var sparks = still ? 0 : (plain ? 6 : 18);
+      for (i = 0; i < sparks; i++) {
+        var v = 1 - ((t * 0.9 + i / sparks) % 1), a = i * 2.4;
+        stamp(made.spark, ex + Math.cos(a) * v * 90 * k, ey + Math.sin(a) * v * 70 * k, 4 * k, (1 - v) * 0.9);
+      }
+    }
+    if (st.guard > 0) { var h = mid('hero'); stamp(made.guard, h.x, h.y, 95 * k, Math.min(0.8, st.guard)); }
+    for (i = fx.length - 1; i >= 0; i--) {
+      var f = fx[i];
+      f.t += dt;
+      var p = f.t / f.d;
+      if (p < 0) continue;
+      if (p >= 1) { fx.splice(i, 1); continue; }
+      if (f.arc) arc(f, p);
+      else stamp(made[f.m], f.x + f.vx * p * k, f.y + (f.vy * p + f.g * p * p) * k, f.s * k * (1 - p * 0.5), 1 - p);
+    }
+    g.globalCompositeOperation = 'source-over';
+    g.imageSmoothingEnabled = true;
+
+    g.textAlign = 'center';
+    g.lineJoin = 'round';
+    for (i = nums.length - 1; i >= 0; i--) {
+      var n = nums[i];
+      n.t += dt;
+      var life = n.t / 1.1;
+      if (life >= 1) { nums.splice(i, 1); continue; }
+      var grow = life < 0.15 && !still ? life / 0.15 : 1;
+      var px = (n.big ? 27 : 20) * k;
+      g.globalAlpha = life > 0.7 ? (1 - life) / 0.3 : 1;
+      g.font = 'bold ' + Math.round(px * (0.7 + 0.3 * grow)) + 'px verdana, geneva, sans-serif';
+      g.lineWidth = 4 * k;
+      g.strokeStyle = '#0c0f1b';
+      // Numbers stay below the plate and inside the stage.
+      var ny = Math.max((under + 8) * dpr + px, n.y - (still ? 10 : life * 26) * k);
+      var half = g.measureText ? g.measureText(n.s).width / 2 + 4 * k : 0;
+      var nx = Math.min(W - half, Math.max(half, n.x));
+      g.strokeText(n.s, nx, ny);
+      g.fillStyle = n.c;
+      g.fillText(n.s, nx, ny);
+    }
+    g.globalAlpha = 1;
+  }
+
+  function loop(ms) {
+    // Stops once the canvas has left the page; element() starts it again.
+    if (!cv || cv.isConnected === false) { running = false; lastMs = null; return; }
+    var dt = lastMs === null ? 0 : Math.min(0.05, Math.max(0, (ms - lastMs) / 1000));
+    lastMs = ms;
+    try {
+      if (ready()) frame(ms / 1000, dt);
+    } catch (e) {
+      running = false;
+      lastMs = null;
+      if (window.console) window.console.error(e);
+      failSet(current.scene.key);
+      return;
+    }
+    window.requestAnimationFrame(loop);
+  }
+
+  function start() {
+    if (running) return;
+    running = true;
+    lastMs = null;
+    window.requestAnimationFrame(loop);
+  }
+
+  return {
+    sceneFor: sceneFor,
+    parseLine: parseLine,
+    element: element,
+    sync: sync,
+    isSimple: isSimple,
+    setSimple: setSimple
+  };
+})();
+
+window.Game = Game;
