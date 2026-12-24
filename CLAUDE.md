@@ -172,6 +172,12 @@ on a real origin `localStorage` works natively (no bundling needed). Deploy with
 passes creds via a temp curl config (never on the command line). It uploads only the static site —
 NOT `reference/`, `docs/`, `tests/`, `tools/`, or `.env`. Re-run it after any release to push HEAD.
 
+**GitHub Pages (`Nayan-cl/HeroRpg`, user-directed 2026-12-24).** `.github/workflows/pages.yml` publishes the same
+static files from `main` to `https://nayan-cl.github.io/HeroRpg/`. It runs only when started by hand (Actions >
+Publish to GitHub Pages > Run workflow), after Pages is switched on (Settings > Pages > Source: GitHub Actions).
+Starting it is user-gated like any deploy. Saves live per web address, so a hero from the Strato site moves with
+Export and Import. A new root-level page goes in both `tools/deploy.sh` and this workflow.
+
 **claude.ai Artifact publishing is ON HOLD.** The previously-used URL
 (`1c21f461-a113-44e3-a681-ff938a8ffc4a`, favicon ⚔️) is owned by a different org and cannot be
 updated from the fizor account — do not attempt to publish there.
