@@ -398,13 +398,11 @@ class-levels-buy-abilities idea carry over):
   P0/P2/P3 sim gates (spec §6): charge chance 0.15 (avg-DPS budget ≤+20%, binding cell L100 at
   87.8–98% for a never-reacting player), `ENRAGE_CHARGE_MULT` retuned 2.0→1.5 when the L99
   enrage cell hit 80% (ratchet), guardian 0.30/0.50 (effHP ×1.18 — bounded, no energy-stall).
-  **Accepted limitation (user-approved, option 1):** boss-telegraph integration is DEFERRED — a
-  boss's charged release can spike past the player's heal threshold and death in one hit (7
-  bosses fell to 5–30% win in the suite's floor tests), so only 3 lower-level bosses
-  (Matriarch/telegraph, Leviathan/enrage, Custodian/telegraph — re-simmed 85–88% win,
-  winnable-but-costly) carry a behavior; the other 8 keep their v1.4 G2 scripts unchanged. A
-  boss-tuned telegraph pass (lower boss charge multiplier + heal-before-death guarantee, own sim
-  gate) is future work.
+  **Bosses:** Matriarch/telegraph, Leviathan/enrage and Custodian/telegraph carry the behaviors above.
+  The seven L40–L100 bosses are **`relentless` [invented]** (`docs/SPEC-BOSS-CHARGED-ATTACKS.md`,
+  sim-gated): same wind-up chance, but the boss **keeps its turn** while it gathers force, and the
+  blow is **×1.5** (`RELENTLESS_CHARGED_MULT`). Losing the turn, as other monsters do, made these
+  bosses easier. The L10 Ruin Warden stays `simple`, like every monster up to L10.
 - Monsters: have levels, elements/resistances by Anima grade, can use techniques (v2.1 added 24
   monster techs), bosses are harder. XP/loot cutoff: enemy more than 5 levels below you yields
   nothing.

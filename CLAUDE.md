@@ -11,12 +11,11 @@ first player debuffs — plus the item-reachability pass that finally unwalled d
 v1.9 (the companion system + Conjurer redesign, and six tech chains completed to rank IX), and
 v1.10–v1.12 (PR #4: secondary stats, the Hero Tree, Dex-curve dodge + Bracing, scaling monster
 techs) plus v1.13 (per-town Academy curricula + boss cost retune; see "Recently completed" below)
-are all released. Two accepted
-known limitations:
+are all released. One accepted
+known limitation:
 the 5-levels-down=death contract isn't fully enforced at high levels (Fear-spared healing
-sustain — DESIGN §4), and boss-telegraph integration is deferred (a boss charged hit can spike
-past heal+death in one blow; 3 low bosses carry behaviors, the other 8 keep their v1.4 scripts —
-DESIGN §4 / SPEC-V1.5-MONSTER-AI §6). **v1.9 carries four KNOWN-ACCEPTED review items** (the user
+sustain — DESIGN §4). Boss charged attacks (`relentless`, L40–L100) are approved, not released:
+`docs/SPEC-BOSS-CHARGED-ATTACKS.md`. **v1.9 carries four KNOWN-ACCEPTED review items** (the user
 merged over them on 2026-07-25) — see "Recently completed" below; item 4 (legacy Conjurer ghosts)
 was fixed by PR #4 (v1.11); items 1–3 and PR #2's open notes are closed in v1.15.0
 (`docs/REVIEW-2026-10-29-V19-QUEUE.md`).
@@ -627,11 +626,6 @@ Artifact not redeployed (claude.ai publishing on hold; see Deployment).
   plus MMO-inspired single-player variants (Relic sets, Codex/achievements, Bounty board). Phased
   E0–E4, E0 (Ascension-scaling sim) the gate. v1.4 dependency (AP + champion affixes) now shipped —
   unblocked; save v10→v11.
-- **Boss-tuned telegraph pass** — deferred from v1.5 (user option 1; DESIGN §4 accepted
-  limitation). Bring the 8 script-only bosses into the behavior system: needs a boss-specific
-  lower charged multiplier and/or a heal-fires-before-death guarantee, gated by its own
-  `/balance-sim` (a boss charged hit currently spikes past the player's heal threshold and death
-  in one blow — 7 bosses fell to 5–30% win when naively tagged).
 - Unique champion abilities (beyond stat multipliers); Eidolon system (`manual/Version_3.0.md`);
   pets (`heropet.php` existed, no data survived). (Shipped since first listed: tier-3 trio + Curse
   in v1.2; the full level-100 arc in v1.3 (`SPEC-FULL-LEVEL-ARC.md`); reactive monsters + Tier-3

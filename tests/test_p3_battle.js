@@ -3060,7 +3060,7 @@ var lateNonSimplePct = lateNonSimple.length / lateNonBoss.length;
 assert(lateNonSimplePct >= 0.60, '>=60% of level>=40 non-boss monsters carry a non-simple behavior (the journey-ramp target, spec §5/§10 M5): got ' + lateNonSimple.length + '/' + lateNonBoss.length + ' = ' + (lateNonSimplePct * 100).toFixed(1) + '%');
 // Every non-simple behavior actually used must be one of the archetypes shipped so far (P1's
 // telegraph + P2's caster/enrage + P3's guardian/reactive).
-var knownBehaviors = { telegraph: true, caster: true, enrage: true, guardian: true, reactive: true };
+var knownBehaviors = { telegraph: true, caster: true, enrage: true, guardian: true, reactive: true, relentless: true };
 var unknownBehaviors = Game.Data.monsters.filter(function (m) { return m.behavior !== undefined && !knownBehaviors[m.behavior]; });
 assert(unknownBehaviors.length === 0, 'no monster carries an unknown behavior, got: ' + unknownBehaviors.map(function (m) { return m.id + '=' + m.behavior; }).join(', '));
 
@@ -3079,19 +3079,110 @@ assert(unknownBehaviors.length === 0, 'no monster carries an unknown behavior, g
 // only the 3 bosses with no stochastic real-RNG floor test in the suite (foothills_matriarch,
 // juneros_leviathan, kastengard_custodian) carry a P3 behavior. The other 8 (the level-10 gate
 // boss + the 7 reverted lair/finale bosses) stay simple pending a dedicated boss-tuned re-sim.
-console.log('\n=== Test 74b: v1.5 P3 data integrity -- only the 3 bosses with no real-RNG win-rate floor test carry a behavior (empirically safe set); the other 8 stay simple ===');
+// docs/SPEC-BOSS-CHARGED-ATTACKS.md §2 later gave the 7 reverted bosses 'relentless' (x1.5, no lost
+// turn); only the level-10 gate boss stays simple.
+console.log('\n=== Test 74b: boss behavior integration -- 3 v1.5 P3 bosses, 7 relentless bosses, the level-10 gate boss stays simple ===');
 var allBosses = Game.Data.monsters.filter(function (m) { return m.boss; });
 var bossesWithBehavior = ['foothills_matriarch', 'juneros_leviathan', 'kastengard_custodian'];
 var bossBehaviorAllowed = { telegraph: true, enrage: true, reactive: true };
+var relentlessBosses = ['eidas_echo', 'majiku_warlord', 'majiku_ridge_chieftain', 'ukai_deep_dweller', 'estari_warden_prime', 'society_anima_horror', 'eidas_ascendant'];
 allBosses.forEach(function (m) {
   if (bossesWithBehavior.indexOf(m.id) !== -1) {
     assert(m.behavior !== undefined && bossBehaviorAllowed[m.behavior], m.id + ' carries a telegraph/enrage/reactive behavior, got ' + m.behavior);
+  } else if (relentlessBosses.indexOf(m.id) !== -1) {
+    assert(m.behavior === 'relentless', m.id + ' carries the relentless behavior, got ' + m.behavior);
   } else {
-    assert(m.behavior === undefined, m.id + ' has no P3 behavior (Band 1 gate boss or a real-RNG-floor-tested lair/finale boss reverted after the sim regression above), got ' + m.behavior);
+    assert(m.behavior === undefined, m.id + ' (level-10 gate boss) has no behavior, got ' + m.behavior);
   }
 });
 var bossesWithScriptAndBehavior = allBosses.filter(function (m) { return m.script && m.script.length && m.behavior !== undefined; });
-assert(bossesWithScriptAndBehavior.length === 3, '3 of the 11 bosses carry both a script AND a behavior, got ' + bossesWithScriptAndBehavior.length);
+assert(bossesWithScriptAndBehavior.length === 10, '10 of the 11 bosses carry both a script AND a behavior, got ' + bossesWithScriptAndBehavior.length);
+
+// =================== Test 113: relentless — winds up without losing its turn (SPEC-BOSS-CHARGED-ATTACKS) ===================
+console.log('\n=== Test 113: relentless — wind-up keeps the turn; release ~= RELENTLESS_CHARGED_MULT x a basic hit; Defend halves; Interrupt breaks ===');
+(function () {
+  function start113(name, behavior, rngValue) {
+    var c = windUpFixture(name);
+    finalizeFixture(c);
+    setRng(fixedRng(rngValue)); // 0.10 < TELEGRAPH_CHARGE_CHANCE: forces the wind-up, clean otherwise (see Test 65)
+    var b = Game.Battle.start('plains_field_rat');
+    if (behavior) b.monster.behavior = behavior; // battle-transient override
+    b.monster.techs = [];
+    b.monster.armor = 0;
+    b.monster.hp = b.monster.hpMax = 100000; // interrupt threshold 15000
+    b.monster.damage = 100;
+    return { c: c, b: b };
+  }
+  function lastDamage(b, re) {
+    var line = b.log.filter(function (l) { return re.test(l); }).pop();
+    return line ? parseInt(line.match(/for (\d+) damage/)[1], 10) : NaN;
+  }
+
+  // Baseline: no behavior, same rng.
+  var base = start113('RelentlessBaseline', null, 0.10);
+  var baseBefore = base.b.player.hitPoints;
+  Game.Battle.attack();
+  var baseDmg = baseBefore - base.b.player.hitPoints;
+  assert(baseDmg > 0, 'sanity: the baseline basic attack lands');
+  Game.Battle.endBattle();
+
+  // a + b: wind-up turn, then release.
+  var r = start113('RelentlessWindup', 'relentless', 0.10);
+  var before = r.b.player.hitPoints;
+  Game.Battle.attack();
+  assert(!!r.b.charge && r.b.charge.mult === BALANCE.RELENTLESS_CHARGED_MULT, 'relentless winds up: charge mult ' + BALANCE.RELENTLESS_CHARGED_MULT + ', got ' + JSON.stringify(r.b.charge));
+  assert(r.b.log.indexOf(r.b.monster.name + ' gathers force for a charged blow, and keeps fighting!') !== -1, 'relentless wind-up is logged');
+  assert(before - r.b.player.hitPoints === baseDmg, 'the same turn still lands a normal, un-multiplied attack: ' + (before - r.b.player.hitPoints) + ' vs ' + baseDmg);
+  before = r.b.player.hitPoints;
+  Game.Battle.attack();
+  var charged = before - r.b.player.hitPoints;
+  assert(lastDamage(r.b, /unleashes its charged blow/) === charged, 'the next turn releases the charged blow');
+  assert(Math.abs(charged - baseDmg * BALANCE.RELENTLESS_CHARGED_MULT) <= 1, 'charged blow ~= ' + BALANCE.RELENTLESS_CHARGED_MULT + 'x a basic hit (basic ' + baseDmg + ', charged ' + charged + ')');
+  assert(r.b.charge === null, 'charge cleared after the release');
+  Game.Battle.endBattle();
+
+  // c: Defend on the release turn.
+  var d = start113('RelentlessDefend', 'relentless', 0.10);
+  Game.Battle.attack();
+  before = d.b.player.hitPoints;
+  Game.Battle.defend();
+  var defended = before - d.b.player.hitPoints;
+  assert(lastDamage(d.b, /unleashes its charged blow/) === defended, 'the defended turn is the release');
+  assert(Math.abs(defended - charged * BALANCE.DEFEND_DAMAGE_MULT) <= 1, 'Defend halves the charged blow (undefended ' + charged + ', defended ' + defended + ')');
+  Game.Battle.endBattle();
+
+  // d: a heavy hit breaks the charge.
+  var x = start113('RelentlessInterrupt', 'relentless', 0.10);
+  Game.Battle.attack();
+  assert(!!x.b.charge, 'sanity: charge pending before the heavy hit');
+  x.c.strength = 100000;
+  finalizeFixture(x.c);
+  Game.Character.recalcDerived(x.c);
+  x.c.hitPoints = x.c.hitPointsMax = 100000;
+  x.c.energy = x.c.energyMax = 100000;
+  setRng(fixedRng(0.99)); // clean hit, and no fresh wind-up after the clear
+  var hpBefore = x.b.monster.hp;
+  Game.Battle.attack();
+  assert(hpBefore - x.b.monster.hp >= BALANCE.INTERRUPT_THRESHOLD_HP_FRAC * x.b.monster.hpMax, 'sanity: the hit clears the interrupt threshold');
+  assert(x.b.charge === null, 'the heavy hit clears the charge');
+  assert(x.b.log.some(function (l) { return l.indexOf('charge collapses') !== -1; }), 'interrupt logged');
+  assert(!x.b.log.some(function (l) { return l.indexOf('unleashes its charged blow') !== -1; }), 'no charged blow lands');
+  Game.Battle.endBattle();
+
+  // Boss names stand alone in the charge lines ("The Majiku Warlord", never "The The Majiku Warlord").
+  finalizeFixture(windUpFixture('RelentlessBossName'));
+  setRng(fixedRng(0.10));
+  var n = Game.Battle.start('majiku_warlord');
+  Game.state.character.hitPoints = Game.state.character.hitPointsMax = 100000;
+  Game.Battle.attack();
+  assert(n.log.indexOf('The Majiku Warlord gathers force for a charged blow, and keeps fighting!') !== -1, 'a boss is named without a second "The"');
+  Game.Battle.endBattle();
+
+  // e: data.
+  var got = Game.Data.monsters.filter(function (m) { return m.behavior === 'relentless'; }).map(function (m) { return m.id; }).sort();
+  var want = ['eidas_ascendant', 'eidas_echo', 'estari_warden_prime', 'majiku_ridge_chieftain', 'majiku_warlord', 'society_anima_horror', 'ukai_deep_dweller'];
+  assert(JSON.stringify(got) === JSON.stringify(want), 'exactly the seven bosses are relentless, got ' + got.join(', '));
+})();
 
 // =================== Test 75: v1.5 P3 — guardian archetype (forced rng) ===================
 console.log('\n=== Test 75: v1.5 P3 guardian — forced rng guards instead of acting: battle.monsterGuard set, no damage, logged; rng >= GUARDIAN_CHANCE acts normally instead ===');

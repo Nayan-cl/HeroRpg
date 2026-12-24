@@ -637,6 +637,9 @@ Game.Battle = (function () {
     // unchanged) — its distinguishing behavior is the charge-hold reaction below, not a different
     // windup/tech roll. 'guardian' leaves windupChance/techChance at their defaults entirely (it
     // never telegraphs — its behavior is the pre-action guard check below, not a charge at all).
+    // 'relentless' (docs/SPEC-BOSS-CHARGED-ATTACKS.md §2) uses the base wind-up and tech chances,
+    // but winding up does not cost its turn: it goes on to act normally, and releases next turn at
+    // RELENTLESS_CHARGED_MULT.
     var windupChance = 0;
     var techChance = 0.5;
     if (monster.behavior === 'telegraph') {
@@ -648,6 +651,8 @@ Game.Battle = (function () {
       windupChance = BALANCE.TELEGRAPH_CHARGE_CHANCE;
       if (monster.hp / monster.hpMax < BALANCE.ENRAGE_HP_FRAC) windupChance *= BALANCE.ENRAGE_CHARGE_MULT;
     } else if (monster.behavior === 'reactive') {
+      windupChance = BALANCE.TELEGRAPH_CHARGE_CHANCE;
+    } else if (monster.behavior === 'relentless') {
       windupChance = BALANCE.TELEGRAPH_CHARGE_CHANCE;
     }
 
@@ -692,6 +697,14 @@ Game.Battle = (function () {
     if (releasing) {
       chargeMult = battle.charge.mult;
       battle.charge = null;
+    } else if (monster.behavior === 'relentless') {
+      if (rng() < windupChance) {
+        // docs/SPEC-BOSS-CHARGED-ATTACKS.md §2: announce the charge, then take the normal action below.
+        // `releasing` was read above, so this turn's action is un-multiplied. Only bosses carry this
+        // behavior, and a boss's name stands without an added "The".
+        battle.charge = { mult: BALANCE.RELENTLESS_CHARGED_MULT };
+        log(battle, monster.name + ' gathers force for a charged blow, and keeps fighting!');
+      }
     } else if (windupChance > 0 && rng() < windupChance) {
       // Wind up instead of acting: no damage, no energy spent — but it still counts as the
       // monster's turn (monsterActionsTaken already incremented above). battle.charge lives only
