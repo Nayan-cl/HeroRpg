@@ -200,6 +200,46 @@ assert(synth.indexOf('Need 40g more.') !== -1, 'synthesis says how much gold is 
 document.registerId('maincontent', maincontent);
 
 // ---------------------------------------------------------------------------
+console.log('\n=== Class technique labels, wiki, data text ===');
+
+hero.techs = ['tech_crushing_blow'];
+hero.techSets[0] = [null, null, null, null, null, null, null, null];
+Game.Screens.navigate('techs');
+assert(maincontent.queryAllByClass('tech-row')[0].textContent.indexOf('(Warrior, ') !== -1, 'class tech names its class');
+Game.Data.techs.filter(function (t) { return t.classOnly; }).forEach(function (t) {
+  var label = Game.UI.techSkillLabel(t);
+  if (!label || label === '?' || label === 'Class technique') assert(false, 'no class found for ' + t.id);
+});
+assert(Game.UI.techSkillLabel({ id: 'nope', classOnly: true }) === 'Class technique', 'unknown class tech falls back');
+
+var appended = null;
+document.body = { appendChild: function (n) { appended = n; return n; }, removeChild: function () {} };
+Game.Infobox.openTech(Game.Data.techs.filter(function (t) { return t.id === 'tech_crushing_blow'; })[0], hero);
+assert(!!appended && appended.textContent.indexOf('ClassWarrior') !== -1, 'tech info window shows the class');
+
+var wikiTechs = Game.Wiki.renderTechsSection().textContent;
+var wikiItems = Game.Wiki.renderItemsSection().textContent;
+assert(wikiTechs.indexOf('Warrior') !== -1, 'wiki names the class');
+assert(wikiItems.indexOf('synth_') === -1, 'wiki shows no recipe ids');
+assert(wikiItems.indexOf('Synthesized') !== -1 && wikiItems.indexOf("Recipe input: Soldier's Blade") !== -1,
+  'wiki names synthesis output');
+assert(/classes\.js/.test(fs.readFileSync(path.join(repoRoot, 'wiki.html'), 'utf8')), 'wiki page loads the class data');
+
+// No archive file names in anything a player can read (`cite` keys are provenance, never shown).
+var leaks = [];
+var seen = [];
+(function walk(value, where) {
+  if (typeof value === 'string') {
+    if (/\.md\b|DESIGN|reference\//.test(value)) leaks.push(where + ': ' + value);
+    return;
+  }
+  if (!value || typeof value !== 'object' || seen.indexOf(value) !== -1) return;
+  seen.push(value);
+  Object.keys(value).forEach(function (k) { if (k !== 'cite') walk(value[k], where + '.' + k); });
+})(Game.Data, 'Data');
+assert(leaks.length === 0, 'no archive references in data text: ' + leaks.join(' | '));
+
+// ---------------------------------------------------------------------------
 finished = true;
 console.log('\n' + passes + ' passed, ' + failures + ' failed');
 if (failures) process.exit(1);

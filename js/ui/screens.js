@@ -1143,6 +1143,17 @@ Game.Screens = (function () {
     renderTechs(document.getElementById('maincontent'));
   }
 
+  // Class techniques are governed by no skill; name the class whose ability grants them instead.
+  function techSkillLabel(tech) {
+    if (tech.skill) return tech.skill;
+    var names = ((Game.Data && Game.Data.classes) || []).filter(function (cls) {
+      return (cls.abilities || []).some(function (a) {
+        return a.techId === tech.id || (a.techIds || []).indexOf(tech.id) !== -1;
+      });
+    }).map(function (cls) { return cls.name; });
+    return names.join(', ') || 'Class technique';
+  }
+
   // Slot assignment within one set: a tech already in the set moves, swapping with whatever held
   // the target slot, instead of being listed twice (docs/REVIEW-2026-07-11.md UX #16). Sets saved
   // with duplicates stay as they are until the player re-assigns that tech.
@@ -1220,7 +1231,7 @@ Game.Screens = (function () {
           // v1.6 P1 (CB-4, SPEC-V1.6-REBALANCE.md §6): show the ACTUAL Energy cost (Rod-discounted
           // for an offensive tech while a Rod is equipped), via the same helper useTech charges
           // from, so this readout never disagrees with battle.
-          el('span', { class: 'tinyfont' }, ['(' + (tech.skill || '?') + (tech.grade ? ', ' + tech.grade : '') + ', ' + Game.Battle.effectiveTechEnergyCost(c, tech) + ' energy)']),
+          el('span', { class: 'tinyfont' }, ['(' + techSkillLabel(tech) + (tech.grade ? ', ' + tech.grade : '') + ', ' + Game.Battle.effectiveTechEnergyCost(c, tech) + ' energy)']),
           inSet ? el('span', { class: 'in-set' }, ['in set']) : null,
           el('button', {
             class: 'button',
@@ -1391,6 +1402,7 @@ Game.Screens = (function () {
   Game.UI.techDisplayName = techDisplayName;
   Game.UI.techEffectSummary = techEffectSummary;
   Game.UI.techCategory = techCategory;
+  Game.UI.techSkillLabel = techSkillLabel;
 
   // ---------- Explore screen (Phase 4; New_Player_Guide.md §5.1-5.2 Traveling/Hunting) ----------
   // Current location panel, destination list with level-gated Explore buttons, and — in

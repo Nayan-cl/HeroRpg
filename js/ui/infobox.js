@@ -203,8 +203,10 @@ Game.Infobox = (function () {
     var body = e('div', { class: 'panel infobox-body' });
     body.appendChild(e('div', { class: 'smallfont mt4' }, [tech.desc]));
 
-    if (tech.skill) {
-      body.appendChild(e('div', { class: 'stat-row mt8' }, [e('span', { class: 'stat-name' }, ['Skill']), e('span', {}, [tech.skill])]));
+    if (tech.skill || tech.classOnly) {
+      var skillText = (Game.UI && Game.UI.techSkillLabel) ? Game.UI.techSkillLabel(tech) : (tech.skill || 'Class technique');
+      var skillHead = (!tech.skill && skillText !== 'Class technique') ? 'Class' : 'Skill';
+      body.appendChild(e('div', { class: 'stat-row mt8' }, [e('span', { class: 'stat-name' }, [skillHead]), e('span', {}, [skillText])]));
     }
     if (tech.grade) {
       body.appendChild(e('div', { class: 'stat-row' }, [e('span', { class: 'stat-name' }, ['Grade']), e('span', {}, [tech.grade])]));
