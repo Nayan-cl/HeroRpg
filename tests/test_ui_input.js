@@ -1,0 +1,169 @@
+// Messages, keyboard play and monster names in the battle log: boots the real index.html inline
+// script on the fakedom shim.
+
+var vm = require('vm');
+var fs = require('fs');
+var path = require('path');
+var FakeDom = require('./fakedom.js');
+
+var repoRoot = path.resolve(__dirname, '..');
+var html = fs.readFileSync(path.join(repoRoot, 'index.html'), 'utf8').replace(/\r\n/g, '\n');
+
+var failures = 0;
+var done = false;
+process.on('exit', function () {
+  if (!done) { console.error('FAIL: test ended early'); process.exitCode = 1; }
+});
+function assert(cond, msg) {
+  if (!cond) { failures++; console.error('FAIL: ' + msg); } else { console.log('PASS: ' + msg); }
+}
+
+// The info window removes itself through parentNode, which the shim does not model.
+Object.defineProperty(FakeDom.FakeNode.prototype, 'parentNode', { get: function () { return this.parent; } });
+function removeChild(child) {
+  this.children.splice(this.children.indexOf(child), 1);
+  child.parent = null;
+}
+
+var document = new FakeDom.FakeDocument();
+var rawCreate = document.createElement;
+document.createElement = function (tag) { var n = rawCreate.call(document, tag); n.style = {}; return n; };
+['maincontent', 'navlist', 'statusbars', 'savepanel', 'toastbar'].forEach(function (id) {
+  var node = document.createElement('div');
+  node.style = {};
+  document.registerId(id, node);
+});
+document.body = document.createElement('body');
+
+// Timers are recorded, never run: the toast's duration is what is under test.
+var timers = [];
+global.setTimeout = function (fn, ms) { timers.push({ fn: fn, ms: ms }); return timers.length; };
+global.clearTimeout = function () {};
+
+var store = {};
+var alerts = [];
+global.document = document;
+global.alert = function (m) { alerts.push(m); };
+global.confirm = function () { return true; };
+global.window = {
+  document: document,
+  alert: global.alert,
+  confirm: global.confirm,
+  localStorage: {
+    getItem: function (k) { return Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null; },
+    setItem: function (k, v) { store[k] = String(v); },
+    removeItem: function (k) { delete store[k]; }
+  },
+  btoa: function (s) { return Buffer.from(s, 'binary').toString('base64'); },
+  atob: function (s) { return Buffer.from(s, 'base64').toString('binary'); }
+};
+
+var srcs = (html.match(/<script src="[^"]+"/g) || []).map(function (tag) {
+  return tag.replace(/^<script src="/, '').replace(/(\?[^"]*)?"$/, '');
+});
+srcs.forEach(function (src) {
+  vm.runInThisContext(fs.readFileSync(path.join(repoRoot, src), 'utf8'), { filename: src });
+});
+var Game = global.window.Game;
+
+// Run the boot script, with a hook so the test can re-boot with chosen load notes.
+var boot = html.match(/<script>\n([\s\S]*?)<\/script>\s*<\/body>/)[1];
+var realNotes = Game.Save.getLastLoadNotes;
+function bootWithNotes(notes) {
+  Game.Save.getLastLoadNotes = function () { return notes.slice(); };
+  vm.runInThisContext(boot, { filename: 'index.html' });
+  Game.Save.getLastLoadNotes = realNotes;
+}
+Game.renderNav = function () {};
+
+var bar = document.getElementById('toastbar');
+var main = document.getElementById('maincontent');
+function visible() { return bar.className.indexOf('toastbar-visible') !== -1; }
+function overlayNode() {
+  return document.body.children.filter(function (n) { return n.id === 'infobox-overlay'; })[0] || null;
+}
+
+// ---------- Toast ----------
+bootWithNotes([]);
+assert(!visible(), 'no toast without load notes');
+assert(bar.getAttribute('role') === 'status' && bar.getAttribute('aria-live') === 'polite',
+  'toast is a polite live region');
+
+Game.UI.toast('Short.');
+assert(visible() && bar.textContent === 'Short.', 'toast shows its message');
+assert(timers[timers.length - 1].ms === 4000, 'short message lasts 4s');
+Game.UI.toast(new Array(101).join('x'));
+assert(timers[timers.length - 1].ms === 6000, 'longer message lasts longer');
+Game.UI.toast(new Array(401).join('x'));
+assert(timers[timers.length - 1].ms === 8000, 'duration is capped at 8s');
+Game.UI.toast('Second.');
+assert(bar.textContent === 'Second.', 'a normal toast replaces the previous one');
+timers[timers.length - 1].fn();
+assert(!visible() && bar.textContent === '', 'the toast hides when its time is up');
+
+// ---------- Load notices ----------
+var before = timers.length;
+bootWithNotes(['First notice.', 'Second notice.', 'Third notice.']);
+assert(bar.textContent === 'First notice.\nSecond notice.\nThird notice.', 'all load notes show together, one per line');
+assert(timers.length === before, 'load notes have no timeout');
+Game.UI.toast('Later.');
+assert(bar.textContent.indexOf('First notice.') === 0 && /Later\.$/.test(bar.textContent),
+  'a later message does not push the load notes out');
+timers[timers.length - 1].fn();
+assert(bar.textContent === 'First notice.\nSecond notice.\nThird notice.', 'load notes remain after the later message expires');
+bar.click();
+assert(!visible() && bar.textContent === '', 'tapping dismisses the toast');
+
+document.body.removeChild = removeChild;
+var overlayById = null;
+var realById = document.getElementById.bind(document);
+document.getElementById = function (id) {
+  if (id === 'infobox-overlay') return overlayNode();
+  return realById(id);
+};
+bootWithNotes(['Note one.', 'Note two.', 'Note three.', 'Note four.']);
+overlayById = overlayNode();
+assert(overlayById && overlayById.textContent.indexOf('Note one.') !== -1 && overlayById.textContent.indexOf('Note four.') !== -1,
+  'more than three load notes open in a window');
+Game.Infobox.close();
+assert(!overlayNode(), 'window closes');
+
+// ---------- Quest turn-in ----------
+var c = Game.Character.create({ name: 'Tess', race: 'Human', gender: 'Female', skillPoints: {} });
+Game.state = { character: c };
+var quest = Game.Data.quests.filter(function (q) { return !(q.rewards && q.rewards.classChoice) && q.completionText; })[0];
+c.quests = {};
+c.quests[quest.id] = { status: 'active', progress: {} };
+c.currentLocation = quest.giver.areaId;
+var realCan = Game.Quests.canTurnIn, realTurn = Game.Quests.turnIn;
+Game.Quests.canTurnIn = function () { return true; };
+Game.Quests.turnIn = function () { return { ok: true, message: 'Quest complete! You receive 5 gold.', followUps: [] }; };
+function clickButton(root, label) {
+  var btn = root.queryAllByTag('button').filter(function (b) { return b.textContent === label; })[0];
+  if (btn) btn.click();
+  return !!btn;
+}
+
+alerts.length = 0;
+Game.Screens.navigate('journal');
+assert(clickButton(main, 'Turn In'), 'Journal offers Turn In');
+var win = overlayNode();
+assert(win && win.textContent.indexOf(quest.name) !== -1 && win.textContent.indexOf(quest.completionText) !== -1 &&
+  win.textContent.indexOf('You receive 5 gold.') !== -1, 'turn-in opens one window with story and reward');
+assert(alerts.length === 0, 'turn-in raises no alert');
+assert(win && clickButton(win, 'Continue') && !overlayNode(), 'Continue closes the window');
+
+delete document.body.removeChild;
+Game.Screens.navigate('journal');
+clickButton(main, 'Turn In');
+assert(bar.textContent.indexOf(quest.completionText) !== -1 && bar.textContent.indexOf('You receive 5 gold.') !== -1,
+  'without a real page the turn-in text goes to the toast');
+Game.Quests.canTurnIn = realCan;
+Game.Quests.turnIn = realTurn;
+bar.click();
+
+//__MORE__
+
+done = true;
+if (failures) { console.error(failures + ' failure(s)'); process.exitCode = 1; }
+else console.log('All UI input tests passed.');

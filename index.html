@@ -504,7 +504,7 @@
     exportBtn.textContent = 'Export Save';
     exportBtn.style.marginRight = '4px';
     exportBtn.addEventListener('click', function () {
-      if (!Game.state.character) { alert('No character to export.'); return; }
+      if (!Game.state.character) { notify('No character to export.'); return; }
       Game.Infobox.openPanel('Export Save', buildExportBody);
     });
 
@@ -534,13 +534,30 @@
     panel.appendChild(newGameBtn);
   }
 
-  // SPEC-LEGACY-CONJURER-CLEANUP 2.2: one-time notices from the retired-id sweep. Toast, with the
-  // same alert() fallback as js/ui/screens.js notify(). The sweep is persisted on the next save,
-  // so a later load finds nothing to clean and shows nothing.
+  // SPEC-LEGACY-CONJURER-CLEANUP 2.2: one-time notices from the retired-id sweep. The sweep is
+  // persisted on the next save, so a later load finds nothing to clean and shows nothing.
+  // docs/REVIEW-2026-07-11.md UX #9: several notices must all be readable, so they go out together
+  // (a toast that stays until tapped, or a window when there are more than three).
   function showLoadNotes(notes) {
-    for (var i = 0; i < notes.length; i++) {
-      if (Game.UI && Game.UI.toast) { Game.UI.toast(notes[i]); } else { alert(notes[i]); }
+    if (!notes.length) return;
+    if (notes.length > 3 && Game.Infobox && document.body && document.body.removeChild) {
+      Game.Infobox.openPanel('Notices', function (body, closePanel) {
+        notes.forEach(function (note) {
+          var line = document.createElement('div');
+          line.className = 'smallfont mt4';
+          line.textContent = note;
+          body.appendChild(line);
+        });
+        var btn = document.createElement('button');
+        btn.className = 'button mt8';
+        btn.textContent = 'Continue';
+        btn.addEventListener('click', closePanel);
+        body.appendChild(btn);
+      });
+      return;
     }
+    var text = notes.join('\n');
+    if (Game.UI && Game.UI.toast) { Game.UI.toast(text, { sticky: true }); } else { alert(text); }
   }
 
   function boot() {

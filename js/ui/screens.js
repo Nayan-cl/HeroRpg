@@ -565,7 +565,7 @@ Game.Screens = (function () {
     var hint = 'Visit an Academy to change your Legendary.';
     function swap(classId) {
       var res = Game.Classes.setLegendary(c, classId);
-      alert(res.message);
+      notify(res.message);
       Game.persist();
       refresh();
     }
@@ -1401,7 +1401,7 @@ Game.Screens = (function () {
               class: 'button',
               onclick: function () {
                 var res = Game.World.travelTo(dest.id);
-                if (!res.ok) { alert(res.message); return; }
+                if (!res.ok) { notify(res.message); return; }
                 refreshExploreScreen();
               }
             }, ['Explore'])
@@ -1696,7 +1696,7 @@ Game.Screens = (function () {
         class: 'button',
         onclick: function () {
           var res = Game.World.innRest();
-          alert(res.message);
+          notify(res.message);
           refreshTownScreen();
         }
       }, ['Rest'])
@@ -2143,7 +2143,7 @@ Game.Screens = (function () {
             class: 'button',
             onclick: function () {
               var res = Game.Quests.accept(quest.id);
-              alert(res.message);
+              notify(res.message);
               refreshTownScreen();
             }
           }, ['Accept'])
@@ -2221,6 +2221,28 @@ Game.Screens = (function () {
     });
   }
 
+  // docs/REVIEW-2026-07-11.md UX #9: one window for the story text and the reward, instead of two
+  // browser alerts. The screen refreshes first so the window sits over the updated Journal.
+  function turnInQuest(quest, choice) {
+    var res = Game.Quests.turnIn(quest.id, choice);
+    if (res.ok) noteFollowUps(res);
+    refreshJournalScreen();
+    if (!res.ok) { notify(res.message); return; }
+    var text = quest.completionText;
+    // No real DOM to put a window in (test harness): the toast carries the same text.
+    if (!(Game.Infobox && document.body && document.body.removeChild)) {
+      notify(text ? text + '\n' + res.message : res.message);
+      return;
+    }
+    Game.Infobox.openPanel(quest.name, function (body, closePanel) {
+      if (text) body.appendChild(el('div', { class: 'smallfont mt4' }, [text]));
+      body.appendChild(el('div', { class: 'smallfont mt8' }, [el('b', {}, [res.message])]));
+      body.appendChild(el('div', { class: 'mt8' }, [
+        el('button', { class: 'button', onclick: closePanel }, ['Continue'])
+      ]));
+    });
+  }
+
   function renderJournalActive(body, c) {
     var active = questsByStatus(c, 'active');
     if (!active.length) {
@@ -2275,14 +2297,7 @@ Game.Screens = (function () {
             style: 'margin-right:4px;',
             onclick: function () {
               if (!window.confirm('This choice is permanent. ' + (classDef ? classDef.name : classId) + ' will join your Hero Tree for good.')) return;
-              var res = Game.Quests.turnIn(quest.id, classId);
-              alert(res.message);
-              if (res.ok) {
-                var q = Game.Quests.getQuest(quest.id);
-                if (q && q.completionText) alert(q.completionText);
-                noteFollowUps(res);
-              }
-              refreshJournalScreen();
+              turnInQuest(quest, classId);
             }
           }, [classDef ? classDef.name : classId]));
         });
@@ -2290,14 +2305,7 @@ Game.Screens = (function () {
         buttons.appendChild(el('button', {
           class: 'button',
           onclick: function () {
-            var res = Game.Quests.turnIn(quest.id);
-            alert(res.message);
-            if (res.ok) {
-              var q = Game.Quests.getQuest(quest.id);
-              if (q && q.completionText) alert(q.completionText);
-              noteFollowUps(res);
-            }
-            refreshJournalScreen();
+            turnInQuest(quest);
           }
         }, ['Turn In']));
       } else if (ready) {
@@ -2320,7 +2328,7 @@ Game.Screens = (function () {
           }
           if (!window.confirm(warning)) return;
           var res = Game.Quests.cancel(quest.id);
-          if (!res.ok) alert(res.message);
+          if (!res.ok) notify(res.message);
           refreshJournalScreen();
         }
       }, ['Cancel']));
@@ -2948,32 +2956,54 @@ Game.Screens = (function () {
 // play either — this helper only ever toggles `className`, never touches `.style`.
 (function () {
   var toastTimer = null;
+  // Text that stays until tapped (load notices). A later normal toast is shown under it, never
+  // instead of it.
+  var stickyText = '';
+
+  function setBar(bar, text) {
+    bar.textContent = text;
+    bar.className = text ? 'toastbar toastbar-visible' : 'toastbar';
+  }
 
   function hideToast() {
     var bar = document.getElementById('toastbar');
-    if (!bar) return;
-    bar.className = 'toastbar';
-    bar.textContent = '';
-    toastTimer = null;
+    if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+    stickyText = '';
+    if (bar) setBar(bar, '');
+  }
+
+  // Screen readers only announce changes to a live region that already exists, so mark it now.
+  var region = typeof document !== 'undefined' && document.getElementById('toastbar');
+  if (region && region.setAttribute) {
+    region.setAttribute('role', 'status');
+    region.setAttribute('aria-live', 'polite');
   }
 
   Game.UI = Game.UI || {};
-  Game.UI.toast = function (message) {
+  // options.sticky: no timeout; stays until tapped.
+  Game.UI.toast = function (message, options) {
     var bar = document.getElementById('toastbar');
     if (!bar) return; // no container in this environment (e.g. test fakedom) -- silent no-op
     if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
-    bar.textContent = message;
-    bar.className = 'toastbar toastbar-visible';
+    var sticky = !!(options && options.sticky);
+    var text = stickyText ? stickyText + '\n' + message : String(message);
+    if (sticky) stickyText = text;
+    setBar(bar, text);
     // Tap-to-dismiss: bind once per element rather than once per toast() call.
     if (!bar._toastClickBound) {
       bar._toastClickBound = true;
       bar.addEventListener('click', hideToast);
     }
-    // Multiple calls replace the previous toast, never stack (single timer, single message).
-    toastTimer = setTimeout(hideToast, 4000);
-    // Belt-and-suspenders for a hypothetical future Node/fakedom harness that DOES register
-    // #toastbar: don't let a live timer keep the process alive after the script's done with it.
-    // Browsers' setTimeout return value has no .unref, so this is a no-op there.
+    if (sticky) return;
+    // Longer messages stay longer: 4s up to 60 characters, then 50ms a character, 8s at most.
+    var ms = Math.max(4000, Math.min(8000, 4000 + (String(message).length - 60) * 50));
+    // Normal toasts replace each other (single timer, single message).
+    toastTimer = setTimeout(function () {
+      toastTimer = null;
+      setBar(bar, stickyText);
+    }, ms);
+    // Belt-and-suspenders for a Node harness that registers #toastbar: don't let a live timer keep
+    // the process alive. Browsers' setTimeout return value has no .unref, so this is a no-op there.
     if (toastTimer && typeof toastTimer.unref === 'function') toastTimer.unref();
   };
 })();

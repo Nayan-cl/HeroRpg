@@ -969,32 +969,39 @@ button, a { touch-action: manipulation; } /* kill the 300ms tap delay / double-t
 }
 
 /* ===== v1.4 Mobile M3: inline toast (docs/SPEC-MOBILE-UI.md §4 M3) =====
-   Base rule (NOT scoped to a media query — the spec explicitly allows the toast at every
-   viewport, since prompt()/alert() were flagged "miserable" primarily on mobile but the
-   dismissable-banner pattern reads strictly better on desktop too). Replaces alert() for the
-   high-frequency Hunt/Camp/Forage/touch-token results (js/ui/screens.js `notify()` / index.html
-   `notify()` -> Game.UI.toast). Visibility is a class swap, never an inline .style write (see
-   Game.UI.toast's comment on the fakedom .style quirk) — `.toastbar` is the always-present
-   hidden base state, `.toastbar-visible` is added alongside it while a message is showing; same
-   specificity, so the later rule (this one) wins for any element carrying both classes. */
+   Game.UI.toast swaps the class, never inline .style. Fixed to the window so it is seen wherever
+   the page is scrolled (docs/REVIEW-2026-07-11.md UX #9), above the info window (z 1000). Hidden
+   with visibility rather than display so screen readers keep tracking the live region. */
 .toastbar {
-  display: none;
+  position: fixed;
+  visibility: hidden;
+  left: 8px;
+  right: 8px;
+  bottom: 12px;
+  margin: 0 auto;
+  max-width: 480px;
+  z-index: 1100;
+  box-sizing: border-box;
 }
 .toastbar-visible {
-  display: block;
+  visibility: visible;
   background: #3c4a56;
   color: #c4bb4b;
-  border: 1px solid #313131;
-  padding: 6px 10px;
-  margin-bottom: 6px;
+  border: 1px solid #c4bb4b;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+  padding: 8px 10px;
+  font-size: 12px;
+  line-height: 1.4;
   font-weight: bold;
+  white-space: pre-line;
+  max-height: 60vh;
+  overflow-y: auto;
   cursor: pointer; /* tap-to-dismiss */
 }
 
 @media (max-width: 640px) {
-  .toastbar-visible {
-    font-size: 12px;
-    padding: 8px 10px;
+  .toastbar {
+    bottom: calc(56px + env(safe-area-inset-bottom, 0px)); /* clear of the 48px tab bar */
   }
 }
 
