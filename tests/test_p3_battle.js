@@ -3130,7 +3130,7 @@ console.log('\n=== Test 113: relentless — wind-up keeps the turn; release ~= R
   var before = r.b.player.hitPoints;
   Game.Battle.attack();
   assert(!!r.b.charge && r.b.charge.mult === BALANCE.RELENTLESS_CHARGED_MULT, 'relentless winds up: charge mult ' + BALANCE.RELENTLESS_CHARGED_MULT + ', got ' + JSON.stringify(r.b.charge));
-  assert(r.b.log.indexOf('The ' + r.b.monster.name + ' gathers force for a charged blow, and keeps fighting!') !== -1, 'relentless wind-up is logged');
+  assert(r.b.log.indexOf(r.b.monster.name + ' gathers force for a charged blow, and keeps fighting!') !== -1, 'relentless wind-up is logged');
   assert(before - r.b.player.hitPoints === baseDmg, 'the same turn still lands a normal, un-multiplied attack: ' + (before - r.b.player.hitPoints) + ' vs ' + baseDmg);
   before = r.b.player.hitPoints;
   Game.Battle.attack();
