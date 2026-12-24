@@ -15,6 +15,8 @@ Game.UI.sceneSrc = function (file) {
 Game.UI.BattleScene = (function () {
 
   var SIMPLE_KEY = 'herorpg_simple_graphics';
+  var TALL = 180;       // sprite height from which the phone stage grows (css/theme.css)
+  var REFLECT = 0.62;   // share of a figure's height that shows on a wet floor
   var images = {};      // file -> {img, ok}
   var failed = {};      // file set key -> true
   var current = null;   // the battle being shown
@@ -166,6 +168,25 @@ Game.UI.BattleScene = (function () {
     });
     made.lamp = glow(256, '255,190,96');
   }
+  // The figure upside down and fading out: its reflection on a wet floor.
+  function reflection(rec) {
+    if (!rec.mirror) {
+      var im = rec.img, depth = im.height * REFLECT;
+      rec.mirror = layer(im.width, im.height, function (c) {
+        c.translate(0, im.height);
+        c.scale(1, -1);
+        c.drawImage(im, 0, 0);
+        c.setTransform(1, 0, 0, 1, 0, 0);
+        c.globalCompositeOperation = 'destination-in';
+        var q = c.createLinearGradient(0, 0, 0, depth);
+        q.addColorStop(0, 'rgba(0,0,0,.5)');
+        q.addColorStop(1, 'rgba(0,0,0,0)');
+        c.fillStyle = q;
+        c.fillRect(0, 0, im.width, im.height);
+      });
+    }
+    return rec.mirror;
+  }
   function flashes(rec) {
     if (!rec.white) { rec.white = solid(rec.img, '#fff4d8'); rec.red = solid(rec.img, '#e2382c'); }
     return rec;
@@ -216,7 +237,7 @@ Game.UI.BattleScene = (function () {
     if (!scene || failed[scene.key]) return null;
     if (!current || current.battle !== battle || current.scene.key !== scene.key) {
       var stage = document.createElement('div');
-      stage.className = 'bscene-stage';
+      stage.className = 'bscene-stage' + (scene.monster.size[1] > TALL ? ' bscene-tall' : '');
       var canvas = document.createElement('canvas');
       canvas.className = 'bscene-canvas';
       canvas.setAttribute('role', 'img');
@@ -410,7 +431,9 @@ Game.UI.BattleScene = (function () {
     under = plate && plate.offsetHeight ? current.node.plateHost.offsetTop + plate.offsetHeight : 80;
     var tallest = Math.max(sc.hero.size[1], sc.monster.size[1] + (sc.monster.float || 0));
     // Whole device pixels per art pixel keeps every pixel square and equal.
-    k = Math.max(1, Math.min(Math.round(W / 430), Math.floor(H * 0.63 / tallest)));
+    // At most 63% of the stage, or all the room under the plate for a figure as tall as a boss.
+    var room = Math.max(H * 0.63, H - (under + 14) * d);
+    k = Math.max(1, Math.min(Math.round(W / 430), Math.floor(room / tallest)));
     // A wide stage has its plate to one side (css/theme.css), so the figures may stand taller.
     var wide = current.node.plateHost.offsetLeft > rect.width * 0.4;
     if (wide) k = Math.max(k, Math.min(Math.round(W / 430), Math.floor((H * 0.93 - 40 * d) / tallest)));
@@ -442,14 +465,14 @@ Game.UI.BattleScene = (function () {
     var breath = still ? 0 : (Math.sin(t * (who === 'hero' ? 2.3 : 1.5)) > 0.15 ? 1 : 0);
     var x = p.x0 + Math.round(p.x) * k;
     var y = floor - (h + hover) * k + (hover ? breath * k : 0);
-    var waist = hover ? 0 : d.waist, cape = d.cape || 0, hem = h - 28, step = 4;
+    var waist = hover ? 0 : d.waist, cape = d.cape || 0, mantle = d.mantle || w, hem = h - 28, step = 4;
     function part(s, c, cw, from, to, shift) {
       if (to > from) g.drawImage(s, c, from, cw, to - from, x + c * k, y + (from + shift) * k, cw * k, (to - from) * k);
     }
     function draw(s) {
       for (var c = 0; c < w; c += step) {
         var cw = Math.min(step, w - c);
-        var sway = Math.max(0, (cape - c) / (cape || 1));
+        var sway = Math.max(0, (cape - c) / (cape || 1), (c - mantle) / (w - mantle || 1));
         if (sway > 0 && !still) {
           var wave = Math.round(Math.sin(t * 2.4 + c * 0.07) * sway * 2.6);
           part(s, c, cw, hem - 3, h, 0);
@@ -465,6 +488,13 @@ Game.UI.BattleScene = (function () {
     g.globalAlpha = Math.max(0, 1 - gone);
     var a = g.globalAlpha;
     g.drawImage(made.shadow, x + w * k * (who === 'hero' ? 0.12 : 0.08), floor - 13 * k, w * k * 0.8, 24 * k);
+    if (current.scene.area.wet && !hover && !isSimple()) {
+      var m = reflection(r);
+      for (var row = 0; row < h * REFLECT; row += 3) {
+        var ripple = still ? 0 : Math.round(Math.sin(t * 2 + row * 0.5) * (row / 60));
+        g.drawImage(m, 0, row, w, 3, x + ripple * k, floor + row * k, w * k, 3 * k);
+      }
+    }
     draw(im);
     if (p.flash > 0 && !still) { g.globalAlpha = a * 0.5; draw(p.tint === 'R' ? r.red : r.white); }
     g.restore();
@@ -565,6 +595,7 @@ Game.UI.BattleScene = (function () {
         stamp(made.spark, ex + Math.cos(a) * v * 90 * k, ey + Math.sin(a) * v * 70 * k, 4 * k, (1 - v) * 0.9);
       }
     }
+    if (!st.charge && current.scene.monster.eyeGlow && st.monsterGone === 0) stamp(made.eye, ex, ey, 13 * k, 0.5);
     if (st.guard > 0) { var h = mid('hero'); stamp(made.guard, h.x, h.y, 95 * k, Math.min(0.8, st.guard)); }
     for (i = fx.length - 1; i >= 0; i--) {
       var f = fx[i];

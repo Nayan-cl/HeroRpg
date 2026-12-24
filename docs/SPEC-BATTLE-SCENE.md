@@ -1,14 +1,17 @@
-# SPEC: Drawn battle scene (pilot: Plains of Averast)
+# SPEC: Drawn battle scene (Plains of Averast, the Kastengard Custodian)
 
 Status: approved by the user on 2026-12-24 (decision: "Build it in a pull request", after playing a test
 battle and saying "This looks right"). Presentation only: **no combat rule, number, RNG call or save field
 changes.** `[revised]` DESIGN §8 (was: icons and text only) and, for battles that have a scene, the
 2026-07-12 choice to keep two windows side by side on phones.
+Second scene approved the same day (decision: "Merge, then make the next scene"): the Kastengard hall and the
+Custodian, from the user's own pictures.
 
 ## 1. What the player sees
 
 A battle has a scene when BOTH the current area and the monster have scene art. Today that is the Plains
-of Averast and its five monsters (champions included, they share the monster id). Every other battle,
+of Averast and its five monsters (champions included, they share the monster id), and the Kastengard
+Custodian in the Ruins of Kastengard. The other Kastengard monsters have no art yet. Every other battle,
 including a camp ambush elsewhere, looks exactly as before.
 
 - **Scene:** full width at the top of the battle screen. Hero on the left, monster on the right, on a
@@ -44,7 +47,8 @@ including a camp ambush elsewhere, looks exactly as before.
 - Files in `assets/scenes/`: `<areaId>.jpg` (about 1670 × 940), `<monsterId>.png`, `hero_<race>_<gender>.png`.
 - One pixel grid: figures are drawn at 1 sprite pixel = a whole number of device pixels, the same number for
   hero and monster, no smoothing. Hero about 150 px tall, monsters 55 to 170, bosses up to about 230.
-- Monsters face left, the hero faces right, light from between them. A dark outline, blue shadows, a pale gold rim.
+- For a figure over 180 px tall the phone stage is at least 346px high
+  (phones 700px or higher), so a boss keeps the same pixel size as the plains. Monsters face left, the hero faces right, light from between them. A dark outline, blue shadows, a pale gold rim.
 - Made with ChatGPT / Codex image generation from the user's own pictures, then cleaned with
   `tools/clean_sprite.py`. Credit in `assets/CREDITS.md`.
 
@@ -54,8 +58,11 @@ including a camp ambush elsewhere, looks exactly as before.
 
 - area: `file`, `light: [x, y]` and `centre: x` and `ground: y` in backdrop pixels.
   `plains_of_averast`: light [907, 154], centre 930, ground 690.
+  `kastengard_ruins`: light [628, 138], centre 800, ground 775, `wet: true` (the floor shows a faint, rippling
+  reflection of the figures; not with Simple graphics).
 - monster: `eye: [x, y]`, `hit: [x, y above the ground]`, `numUp`, `waist`, optional `float` (pixels above
-  the ground), all in sprite pixels.
+  the ground) and `mantle` (columns right of this sway like a cloak), all in sprite pixels. `eyeGlow: true`:
+  the eyes always glow a little, and brightly for a charge.
 
 | monster | size | eye | hit | numUp | waist | float |
 |---|---|---|---|---|---|---|
@@ -64,6 +71,7 @@ including a camp ambush elsewhere, looks exactly as before.
 | plains_cutpurse_vole | 112 × 58 | 20, 33 | 40, 30 | 34 | 38 | |
 | plains_windrunner_kestrel | 150 × 111 | 11, 72 | 55, 50 | 66 | 0 | 38 |
 | plains_vermin_swarm | 166 × 93 | 14, 63 | 60, 45 | 52 | 58 | |
+| kastengard_custodian (mantle 112, eyeGlow) | 169 × 227 | 61, 32 | 62, 125 | 80 | 118 | |
 
 Log lines and what they play (texts from `js/core/battle.js`): the hero's weapon hit, tech hit, critical and
 double attack; the monster's attack, tech and charged blow; dodge, miss and block; healing and energy; the
