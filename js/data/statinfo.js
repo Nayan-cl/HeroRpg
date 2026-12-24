@@ -9,6 +9,8 @@
 var Game = window.Game || {};
 Game.Data = Game.Data || {};
 
+// The archived pages also give Strength, Dexterity and Endurance a skill-XP bonus. The remake only has
+// Intelligence's (js/balance.js INT_SKILL_XP_PER_POINT), so only Intelligence promises one here.
 Game.Data.statInfo = {
   // archived: reference/manual/Strength.md ("Adds to your total Encumbrance. Increases your
   // average amount of Damage. Increases the Experience gained in... Swords, Polearms.") — the
@@ -19,8 +21,7 @@ Game.Data.statInfo = {
     summary: 'Raw physical might.',
     effects: [
       'Increases weapon Damage for Strength-based weapons — Swords, Polearms, Blunt (about 2.5 Strength per 1 Damage).',
-      'Raises your carrying capacity (Encumbrance).',
-      'Speeds Swords & Polearms skill growth.'
+      'Raises your carrying capacity (Encumbrance).'
     ],
     cite: 'archived: reference/manual/Strength.md; DESIGN.md §3'
   },
@@ -50,8 +51,7 @@ Game.Data.statInfo = {
       'Gives you a chance to dodge, with less gained from each point the more you have. Your Dodge skill makes that chance bigger, and so do dodge abilities, shrine blessings and techniques.',
       'Increases Double Attack chance.',
       'Decides who strikes first in battle.',
-      'Increases Damage for Knife weapons.',
-      'Speeds Knives, Dodge, Thievery, Dual Wield, Double Attack & Hand-to-Hand skills.'
+      'Increases Damage for Knife weapons.'
     ],
     cite: 'archived: reference/manual/Dexterity.md; DESIGN.md §3'
   },
@@ -69,7 +69,7 @@ Game.Data.statInfo = {
       'Improves spell hit chance.',
       'Raises Magic Armor (defense vs. graded techniques).',
       'Increases Damage for Rod weapons.',
-      'Speeds Rods and all five magic schools (Evocation, Conjuration, Alteration, Absorption, Abjuration).'
+      'Speeds skill growth for Rods and all five magic schools (Evocation, Conjuration, Alteration, Absorption, Abjuration).'
     ],
     cite: 'archived: reference/manual/Intelligence.md (skill XP); DESIGN.md §3 (spell-damage role — the archived page is terse and predates it)'
   },
@@ -83,8 +83,7 @@ Game.Data.statInfo = {
       'Increases your Armor (physical damage reduction).',
       // invented: docs/SPEC-NONDEX-DEFENSE.md §2.3 (Bracing) — Heavy/Medium Armor you know how to wear
       // turns the worst of a blow even when it lands; Endurance strengthens that.
-      'Armor you know how to wear turns the worst of a blow even when it lands: each level of Heavy or Medium Armor softens the hits you take while wearing it, and Endurance makes that stronger.',
-      'Speeds Light, Medium & Heavy Armor skills.'
+      'Armor you know how to wear turns the worst of a blow even when it lands: each level of Heavy or Medium Armor softens the hits you take while wearing it, and Endurance makes that stronger.'
     ],
     cite: 'archived: reference/manual/Endurance.md; invented: docs/SPEC-NONDEX-DEFENSE.md §2.1'
   },
@@ -202,6 +201,40 @@ Game.Data.statInfo = {
     ],
     cite: 'archived concept: reference/forum/t-449.md (Nerevar, 11-26-2004); mechanics invented: docs/SPEC-SECONDARY-STATS.md §2.7'
   }
+};
+
+// Creation screen skill explanations (docs/REVIEW-2026-07-11.md UX #12) [invented wording]. Each
+// line describes what the code does today: weapon damage and its stat (core/character.js), armor
+// scaling and Bracing (core/inventory.js, core/battle.js), magic-school scaling and Rod bonus
+// (core/battle.js techEffectivePower). `stat` names an attribute only where the code uses it.
+// Display-only: no numbers, so retunes cannot make it stale.
+Game.Data.skillGroups = [
+  { name: 'Weapons', note: 'Damage with that kind of weapon.' },
+  { name: 'Armor', note: 'Better protection from that kind of gear.' },
+  { name: 'Magic', note: 'Higher levels open stronger ranks and boost attack spells.' },
+  { name: 'Combat', note: '' },
+  { name: 'Other', note: '' }
+];
+
+Game.Data.skillInfo = {
+  'Swords': { group: 'Weapons', summary: 'More damage with swords.', stat: 'Strength' },
+  'Polearms': { group: 'Weapons', summary: 'More damage with spears and other polearms.', stat: 'Strength' },
+  'Knives': { group: 'Weapons', summary: 'More damage with knives and daggers.', stat: 'Dexterity' },
+  'Rods': { group: 'Weapons', summary: 'Stronger rod blows. Any held rod also boosts attack spells.', stat: 'Intelligence' },
+  'Hand to Hand': { group: 'Weapons', summary: 'More damage with knuckles and other fist weapons.', stat: 'Strength' },
+  'Light Armor': { group: 'Armor', summary: 'Light armor pieces block more damage.', stat: '' },
+  'Medium Armor': { group: 'Armor', summary: 'Medium armor blocks more and softens hits that land.', stat: 'Endurance' },
+  'Heavy Armor': { group: 'Armor', summary: 'Heavy armor blocks more and softens hits that land.', stat: 'Endurance' },
+  'Shields': { group: 'Armor', summary: 'A shield gives more armor and blocks blows more often.', stat: '' },
+  'Evocation': { group: 'Magic', summary: 'Fire, Water and Star attack spells.', stat: 'Intelligence' },
+  'Conjuration': { group: 'Magic', summary: 'Shadow attacks and curses.', stat: 'Intelligence' },
+  'Alteration': { group: 'Magic', summary: 'Combat boosts and Earth attacks.', stat: 'Intelligence' },
+  'Absorption': { group: 'Magic', summary: 'Attacks that drain life, and protective wards.', stat: 'Intelligence' },
+  'Abjuration': { group: 'Magic', summary: 'Healing spells and Light attacks.', stat: 'Intelligence' },
+  'Dodge': { group: 'Combat', summary: 'Better chance to avoid an attack.', stat: 'Dexterity' },
+  'Double Attack': { group: 'Combat', summary: 'Chance to strike twice with a normal attack.', stat: 'Dexterity' },
+  'Dual Wield': { group: 'Combat', summary: 'Your second weapon hits harder. Needs one in each hand.', stat: '' },
+  'Thievery': { group: 'Other', summary: 'Extra gold from wins and a chance of extra loot.', stat: '' }
 };
 
 window.Game = Game;

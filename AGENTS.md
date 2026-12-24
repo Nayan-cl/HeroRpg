@@ -2,21 +2,26 @@
 
 Single-player browser remake of **herorpg.net** (2004–2008, dead), reconstructed from Wayback
 Machine scrapes. Static HTML/CSS/JS, no build step, no dependencies — open `index.html` via
-`file://`. **Shipped: v1.10.0 (save version 11, no migration) — 2026-07-26.**
+`file://`. **Shipped: v1.13.0 (save version 12) — 2026-10-28.**
 v1.4 gameplay + mobile, v1.4.1/.2 UX info passes, v1.5 (reactive monsters + Tier-3
 branching/24-class roster + the Conjurer summoner), v1.6 (a full balance & progression rebalance
 from playtest feedback), v1.7 (quest-arc redistribution, Arkan racial parity, destinations-UI
 cards, and a reference wiki), v1.8 (a technique chain for every skill — 72 new techs incl. the
 first player debuffs — plus the item-reachability pass that finally unwalled dual-wield),
 v1.9 (the companion system + Conjurer redesign, and six tech chains completed to rank IX), and
-v1.10 (per-town Academy curricula; see "Recently completed" below) are all released. Two accepted
-known limitations:
+v1.10–v1.12 (PR #4: secondary stats, the Hero Tree, Dex-curve dodge + Bracing, scaling monster
+techs) plus v1.13 (per-town Academy curricula + boss cost retune; see "Recently completed" below)
+are all released. One accepted
+known limitation:
 the 5-levels-down=death contract isn't fully enforced at high levels (Fear-spared healing
-sustain — DESIGN §4), and boss-telegraph integration is deferred (a boss charged hit can spike
-past heal+death in one blow; 3 low bosses carry behaviors, the other 8 keep their v1.4 scripts —
-DESIGN §4 / SPEC-V1.5-MONSTER-AI §6). **v1.9 carries four KNOWN-ACCEPTED review items** (the user
-merged over them on 2026-07-25) — see "Recently completed" below; the two cheap ones (legacy
-Conjurer save cleanup, PR #1's missing spec) are the top of the next cycle's queue.
+sustain — DESIGN §4). Boss charged attacks (`relentless`, L40–L100):
+`docs/SPEC-BOSS-CHARGED-ATTACKS.md`. **v1.9 carries four KNOWN-ACCEPTED review items** (the user
+merged over them on 2026-07-25) — see "Recently completed" below; item 4 (legacy Conjurer ghosts)
+was fixed by PR #4 (v1.11); items 1–3 and PR #2's open notes are closed in v1.15.0
+(`docs/REVIEW-2026-10-29-V19-QUEUE.md`).
+**On `main` of `Nayan-cl/HeroRpg`, not deployed (2026-12-24):** v1.14.0 "Every Rank Counts", v1.15.0 "The Severed
+Bond" (save 12), and that repository's PRs 1–7, which have no version number or Version Log entry yet. See "On main,
+not deployed" below. New work branches off that `main`.
 
 ## Cardinal rules
 
@@ -41,10 +46,9 @@ Conjurer save cleanup, PR #1's missing spec) are the top of the next cycle's que
    prompt — scope additions sent mid-flight via messages arrive looking like prompt injection
    and get (correctly) refused. Review every delivery: run suites yourself, read the risky
    modules, sim-check balance claims. Never eyeball a balance number — sim it.
-5. **All test suites must pass before any work is called done** (16 as of v1.13 —
-   `test_academy.js` joined in v1.13, `test_secondary_stats.js` in v1.10, `test_companion.js` in v1.9,
-   `test_v18_engine.js` and
-   `test_reachability.js` in v1.8, `test_wiki.js` in v1.7):
+5. **All test suites must pass before any work is called done** (20 —
+   `test_save_safety.js` and `test_ui_items.js` / `test_ui_build.js` / `test_ui_input.js` joined after v1.15.0, `test_academy.js` joined in v1.13, `test_secondary_stats.js` in v1.10, `test_companion.js` in
+   v1.9, `test_v18_engine.js` and `test_reachability.js` in v1.8, `test_wiki.js` in v1.7):
    `cd tests && for t in test_*.js; do node $t; done` (each exits 0 on pass).
 
 ## Architecture
@@ -66,7 +70,7 @@ Conjurer save cleanup, PR #1's missing spec) are the top of the next cycle's que
   `{ambush:true}` (camp-only, monster strikes first).
 - Guarded-hook pattern for cross-module bonuses: `if (Game.World && Game.World.shrineBonus)…`,
   same for `Game.Classes.classBonus(c, effect)` (effects: damage_pct, armor_flat,
-  magic_armor_flat, dodge_flat, energy_max_flat, hp_max_flat, gold_pct, double_attack_flat).
+  magic_armor_flat, dodge_pct, energy_max_flat, hp_max_flat, gold_pct, double_attack_flat).
 
 ## Established balance formulas (do not re-derive)
 
@@ -92,7 +96,8 @@ Conjurer save cleanup, PR #1's missing spec) are the top of the next cycle's que
 ## Content conventions
 
 - Drop tables roll top-down, **first hit wins**; new entries are APPENDED so existing rates
-  never shift (standing comment convention in monsters.js).
+  never shift (standing comment convention in monsters.js). Exception: a boss's unique goes FIRST,
+  so its listed chance is its real chance (`docs/SPEC-OPEN-BALANCE-DECISIONS.md`, B6).
 - Icons: every item/monster/player-tech id has `assets/icons/<id>.png`, 32×32 CC0 tiles from
   "Dungeon Crawl 32x32 tiles" (OpenGameArt; re-download URL in `assets/CREDITS.md`). New icons
   must be hash-distinct from existing ones (`test_icons.js` enforces presence). Rendered via
@@ -115,11 +120,18 @@ Conjurer save cleanup, PR #1's missing spec) are the top of the next cycle's que
 
 ## Testing
 
-`tests/` (fakedom.js + 16 suites) is the source of truth; suites reference the game by absolute
-path so they run from anywhere. When a change breaks a hardcoded expectation (monster counts,
+`tests/` (fakedom.js + 20 suites) is the source of truth; every suite (and
+`tools/build_artifact.js`) resolves the repo from `__dirname`, so they run in place on any checkout
+and from any working directory — never hard-code an absolute path (they used to hard-code
+`D:/Claude - collection folder/HeroRPG`, fixed 2026-10-28). When a change breaks a hardcoded expectation (monster counts,
 save version), update the stale constant — never weaken a behavioral assertion. New mechanics
 need stubbed-RNG tests. fakedom quirk: dynamically created elements lack `.style` unless the
-harness wraps createElement (see tools/build_artifact.js smoke-test pattern).
+harness wraps createElement (see tools/build_artifact.js smoke-test pattern). Node's
+`console.assert` never fails a process, so a suite that uses it must `require('./strict_assert.js')`.
+
+`.github/workflows/tests.yml` runs every `tests/test_*.js` plus the single-file build on each pull
+request and on pushes to `main` and `v*` branches. It does not replace running the suites before a
+commit.
 
 ## Version control (git; GitHub remote)
 
@@ -130,7 +142,7 @@ Git repo on branch `main`; remote `origin` = `github.com/ArtifactForge-fz/HeroRp
 - **Commit each completed unit of work.** A commit's scope is one session's deliverable, not one
   file change: it may be a single feature/mechanic/fix, OR several related features produced in
   one session (e.g. a multi-agent run spawned from a single user prompt with sub-tasks). Commit
-  when that work is complete AND all ten suites pass (`cd tests && for t in test_*.js; do node $t;
+  when that work is complete AND all suites pass (`cd tests && for t in test_*.js; do node $t;
   done`). Keep unrelated, separately-motivated work in separate commits.
 - **Never commit with red suites.** A failing suite means the work isn't done; fix it first.
   (Exception: an explicitly-labeled WIP checkpoint the user asked for.)
@@ -171,9 +183,77 @@ localStorage fallback — and syntax-checks its 3 script blocks as it writes. A 
 `post-commit` hook (`tools/git-hooks/`, wired via `git config core.hooksPath tools/git-hooks`)
 rebuilds it after every commit so a deployable single-file build always matches HEAD. The hooks
 path lives in local `.git/config` (untracked) — re-run that `git config` after a fresh clone to
-re-enable it. Never build/ship from a tree with red suites.
+re-enable it. If the artifact goes stale, check `git config core.hooksPath` first: it was unset in
+this clone until 2026-10-28, which is why the hook "didn't fire" on the v1.9 merges. Never
+build/ship from a tree with red suites.
 
-## Recently completed (2026-07-26) — v1.10.0 (per-town Academy curricula)
+## On main, not deployed (2026-12-24) — v1.14.0, v1.15.0 and PRs 1–7
+
+Merged into `main` of `Nayan-cl/HeroRpg`, where development continues. Upstream PR #5 on `ArtifactForge-fz/HeroRpg`
+still holds only v1.14.0 + v1.15.0, from branch `v1.11-hero-tree`: don't push to that branch, or that PR changes.
+
+**After v1.15.0** (PRs on `Nayan-cl/HeroRpg`). The release that includes them needs a version bump, Version Log
+lines (suggestions in the PRs) and new `?v=` cache-busters; the game still shows v1.15.0. No save change.
+- PR 1: test workflow, `tests/strict_assert.js`. PR 2: Spellweave text, Oruk quest from L6, Ashwood Spear 5 damage.
+- PR 3: a save the game can't open is kept, never overwritten (`docs/SPEC-UNREADABLE-SAVES.md`).
+- PR 4: item lists, character creation help, loot at full pack, in-game messages, keyboard play, text defects.
+- PR 5: monsters 5+ levels up hit ×2; Radiant Smite uses Strength (`docs/SPEC-FEAR-OVERWHELM.md`).
+- PR 6: charged attacks for the L40–L100 bosses (`docs/SPEC-BOSS-CHARGED-ATTACKS.md`).
+- PR 7: boss uniques at their listed chance, Crystal prices, Shadowstep and Dice Throw, exact heal numbers
+  (`docs/SPEC-OPEN-BALANCE-DECISIONS.md`, simulated with PRs 2, 4, 5 and 6 included).
+
+**v1.15.0** (folded into PR #5 on 2026-10-29, user-directed; v1.14.0 below was never deployed on its own):
+- **v1.9 review queue** re-measured (`docs/REVIEW-2026-10-29-V19-QUEUE.md`); PR #1's missing spec written and its
+  owed 88-monster caster sim run (`docs/SPEC-TECH-CHAIN-COMPLETION.md`).
+- **Three contract fixes** (`docs/SPEC-CONTRACT-FIXES-V19-QUEUE.md`): Shadowlash II skillReq 5 → 8; Scout's Dirk +
+  Watchman's Spear (L5); command techs refused while `Game.Companion.isSuppressed(battle)`.
+- **Companion-targeting specials** (`docs/SPEC-COMPANION-TARGET-SPECIALS.md`): `vsCompanion` tech field; Cleaving
+  Roar on 8 / Banish Conduit on 6 L60+ regulars + all five T3 bosses; a boss's Banish backlashes
+  `COMPANION_BACKLASH_BOSS_FRAC` (0.30) of the summoner's max HP. Conjurer cheapest T3 boss cost 40.0–44.2%
+  (was 34.9–37.8); finale 0.8 under its 45%.
+- Real DCSS elemental portraits for `comp_*`. All gates re-run on the implemented code: identical to P0.
+- Follow-ups (same day): companion command techs and kinds marked sim-locked (no value change); the boss fixture's
+  `kit` tool choice runs on 60 fights (`KIT_FIGHTS`, `docs/SPEC-BOSS-SIM-FULL-KIT.md` D6; no verdict crossed a floor); companion
+  HP carry-over and champion carriers simmed (`docs/SPEC-COMPANION-TARGET-SPECIALS.md` §9).
+- The 5-levels-down holes left open here (melee basic attacks, Firebolt-only casters) are taken up in
+  `docs/SPEC-FEAR-OVERWHELM.md` (monsters 5+ levels up hit ×2), together with Radiant Smite's Strength scaling.
+
+**v1.14.0:**
+
+Save
+version stays 12 (no migration; Legendary twins reach old saves via `save.js` `grantAbilityTechs()`).
+Changelog entries (v1.15.0 and v1.14.0), README status and every `?v=` cache-buster are at v1.15.0. **Not deployed.**
+The boss grid now models the prepared hero's full kit; each spec below was gated by it at 300 trials.
+- **Boss sims:** class techs + the Conjurer companion (`docs/SPEC-BOSS-SIM-TECHS.md`); the full kit —
+  Academy chains, a shard-budget shrine package, Defend, whole-fight tool choice that also scores no
+  tools and every single tool (`docs/SPEC-BOSS-SIM-FULL-KIT.md`, D6 amended).
+- **Melee class techs** strike with the weapon; Legendary weapon twins; Seer's Ward = Spell Power
+  (`docs/SPEC-MELEE-CLASS-TECHS.md`). **Water/Fire/Earth/Wind** companion retunes
+  (`docs/SPEC-WATER-PACT-COST.md`, `docs/SPEC-COMPANION-BOSS-COST.md`).
+- **Academy weapon chains** re-tapered monotonic (peak 0.85 × old rank V), weapon-tech `powerMult`
+  after armor, Fear scales a tech's pierce (`docs/SPEC-ACADEMY-WEAPON-CHAINS.md`).
+- **Spell chains** ranks VI–IX keep rising; graded hero spells meet Magic Armor + ½ Armor
+  (`docs/SPEC-SPELL-CHAINS-AND-ARMOR.md`). **Anima Reckoning** non-elemental, power 95
+  (`docs/SPEC-ANIMA-RECKONING.md`).
+- **Companion attacks** no longer draw on Attunement / Spell Power and meet ½ Armor
+  (`docs/SPEC-COMPANION-SPELLPOWER.md`; supersedes SPEC-TECH-POLARITY finding d and
+  SPEC-SECONDARY-STATS D7 for companions).
+- **Gate verdict:** B1/B3 pass in all 132 boss × lineage cells. B2 fails only where the user accepted
+  it: twinblades at the L10 boss (34%), Assassin at the finale (44%), the Conjurer at L60 (34.9%) and
+  at the finale (38%) — both raised in v1.15.0 to 40.0% / 44.2%. Five levels down at L10: melee 0–24%, casters 27% (accepted); L29+ is the old
+  accepted Fear-sustain limitation.
+- **Before deploying:** browser-check the Legendary twin load notice and the changed techs, the L5 weapons in the
+  Ju`Mak shop, a refused command tech at 5 levels down and a boss Banish backlash, then
+  `sh tools/deploy.sh` (user-gated).
+
+## Recently completed (2026-10-28) — v1.13.0 (per-town Academy curricula + boss cost retune)
+
+**Merged with PR #4 (Nayan-cl, v1.10–v1.12) on 2026-10-28.** The Academy work was built and committed
+locally as "v1.10.0" on 2026-07-26 but never pushed or deployed (live stayed v1.9.0); PR #4 had
+independently used v1.10.0 for Keen Edges & Lucky Coins, so the Academy curricula were renumbered
+to **v1.13.0** (save 12, no migration) and ship together with PR #4's unreleased boss cost retune.
+Code comments that said "v1.10" for the Academy now say v1.13. Section below is the original
+Academy write-up (its "v1.10" = this v1.13).
 
 User-directed content/UX change: "skills/techs should also be separated over the different towns —
 e.g. Starspark 3 is quite late, and does not need to be learnable in the starting city." Before
@@ -208,8 +288,107 @@ school flavour**, tier being the hard gate.
 - Verified beyond the suites: the Academy panel was rendered through fakedom at Eldor / Saratus /
   Skyspire (Skyspire correctly shows no "Taught elsewhere" section), and the wiki column resolves
   Starspark III → Saratus (L14+), Starspark IX → Skyspire Landing (L85+).
-- Residual: a human browser pass over the new Academy sections (fakedom can't see layout), and the
-  four v1.9 review items below are still open and unchanged.
+- Residual: a human browser pass over the new Academy sections (fakedom can't see layout), and
+  v1.9 review items 1–3 below are still open (item 4 was fixed in v1.11).
+
+## Recently completed (2026-10-23) — boss cost retune (shipped in v1.13.0)
+
+Specs `docs/SPEC-BOSS-COST-BAND.md` (the measurable boss contract) and
+`docs/SPEC-BOSS-COST-RETUNE.md` (all decisions user-resolved; §3.3 = sim gate). Commit `73a6c36`.
+**No save change.** Changelog line lives in the v1.13.0 entry.
+- Boss contract: see "Established balance formulas" above. Metric = **HP spent per win** (HP lost
+  + HP healed, over max HP), because HP left on win doesn't respond to boss strength (sweep proof
+  in the retune spec §1.2/§3.1).
+- Boss defs in `js/data/monsters.js` wrap the old base + premium in a multiplier: L40–L90 ×1.25 HP /
+  ×1.3 damage; L18 ×1.25/×1.1, L25 ×1.5/×1.3, L32 ×1.75/×1.3, L100 ×1.25/×1.1; L10 unchanged.
+  User-directed exception to the ratchet rule (boss constants only).
+- `tests/boss_fixture.js` is the one prepared-warrior boss fixture (Warrior → Crusader → Paladin);
+  all 7 boss sims use it. It uses a Crystal before Energy runs out — `useItem` is refused at
+  0 Energy, so "Crystal once `!canAct`" never fires (the old sims' bug).
+- Accepted trade-offs: under-geared heroes lose most boss fights (28–52% for the old fixtures);
+  the uniform buff makes warrior/caster lines pay most of the increase (a boss-accuracy-vs-dodge
+  spec could target the rogue line instead). Boss Dexterity only decides initiative, not dodge.
+
+## Recently completed (2026-10-23) — v1.12.0 "The Whole Arsenal" (live since 2026-10-28)
+
+`docs/SPEC-MONSTER-TECH-POWER.md` (sim-locked, §3.1), its own release after v1.11.0. **No save
+change** (save version stays 12). Merged to `main` with PR #4 (`dbc83a8`) and deployed with v1.13.0
+on 2026-10-28.
+- Monster tech power = `max(tech.power, round(F × monster.damage))`, F 1.00 regular / 0.70 boss;
+  `signature: true` (Red Moon's Judgment only) ×1.3. Boss basic attacks = `round(0.55 × damage)`.
+- Graded techs hitting the player: Magic Armor + 0.5 × Armor (× Fear), Bracing × 0.5, Block at half
+  chance (still no `rng()` roll at chance 0). Ungraded techs / basic attacks unchanged.
+- Constants in `js/balance.js`: `MONSTER_TECH_DAMAGE_FRACTION`, `BOSS_TECH_DAMAGE_FRACTION`,
+  `BOSS_BASIC_ATTACK_MULT`, `SIGNATURE_TECH_MULT`, `TECH_PHYSICAL_DEFENSE_SHARE`. Helpers
+  `Game.Battle.monsterTechPower` / `monsterBasicPower` (wiki.html now loads battle.js for the latter).
+
+## Recently completed (2026-10-23) — v1.11.0 "The Hero Tree" (live since 2026-10-28)
+
+Three user-directed specs in one release, stacked on v1.10.0. Built in the `HeroRpg-playable`
+working copy (not a git checkout), then **committed on branch `v1.11-hero-tree`** in a fresh clone
+(`HeroRpg-git`, branched from `main` `e06c63d`): one commit for v1.10.0, one for v1.11.0.
+Merged to `main` with PR #4 (`dbc83a8`) and deployed with v1.13.0 on 2026-10-28. **Save version
+11 → 12.**
+- **Working-copy drift (found while committing):** `HeroRpg-playable` predated part of `main` —
+  PR #1's six tech chains (42 ranks), the Conjurer techs' `skill: 'Conjuration'` link, and its
+  `test_companion.js` Test 12 + changelog lines. The commits keep `main`'s content; Test 12 was
+  moved to the Hero Tree setup. The v1.10/v1.11 sims ran without those 42 ranks (their caster
+  fixture uses Firebolt only). Develop in the git clone from now on, not the plain-file copy.
+- **Hero Tree** (`docs/SPEC-CLASS-LINEAGE.md`, [revised] Classes.md slots/activation/wipe): the
+  tier 1/2/3 class picks are permanent and always active (`c.lineage`), plus one Legendary slot
+  (`c.legendaryClass`, change only at an Academy, progress kept, its techs unslotted on swap-out).
+  No deactivation. Class XP = one pool `CLASS_XP_POOL_FRACTION` 0.5 split evenly over active,
+  un-maxed classes (a class is "Mastered" once its earned levels cover every ability).
+  `activate`/`deactivate` are gone; `activeClassIds`/`lineageOf`/`setLegendary`/`isClassMaxed`
+  are new. Migration v11→v12 per spec §2.4.
+- **Rogue boss cost** (`docs/SPEC-ROGUE-BOSS-COST.md`): Dex dodge with diminishing returns
+  (`DEX_DODGE_MAX` 0.30, `DEX_DODGE_HALF` 100); Dodge skill, `dodge_pct` passives (renamed from
+  `dodge_flat`, powers ×2.5), shrine and dodge buffs all multiply it; all 11 bosses get
+  `dexterity = BOSS_DEXTERITY(level)` = 5·level+10.
+- **Bracing** (`docs/SPEC-NONDEX-DEFENSE.md`): Heavy/Medium Armor pieces cut landed monster hits
+  after the penetration floor (1%/armor-skill level per full set, ×(1 + 0.002·Endurance), cap
+  0.50, ×Fear); Estari Ruin Warden damage 33 → 28.
+- **Review re-sim** (lineage spec §3.2): Heavy/Medium lineages win the L100 boss 99–100% (was
+  88–96%); Gambit/Assassin now pay at every boss (≤ 78% HP left); casters slip as accepted (L10
+  boss 86.3%, L90–100 95.7–98.3%). **Follow-ups:** caster compensation spec (still open); boss
+  tech power scaling spec (done: v1.12.0, `docs/SPEC-MONSTER-TECH-POWER.md`).
+- **Sim-harness gotcha:** `Game.Classes.activate` (v1.10 and earlier) took `(c, classId, slot)`.
+  The v1.10 P0 script passed `(c, slot, classId)`, so its fixtures never had a class active and
+  `docs/SPEC-SECONDARY-STATS.md` §3.1 was measured without class bonuses.
+- Process: lead spec + sims; two Sonnet agents in sequence (lineage, then dodge + Bracing; they
+  share `classes.js`/`balance.js`/`screens.js`/tests); lead review re-ran all 15 suites, read the
+  migration/balance/battle diffs, re-simmed the shipped code and checked the Hero Tree UI in a
+  real browser (served over http — the browser pane renders `file://` pages as static snapshots).
+
+## Recently completed (2026-10-21) — v1.10.0 "Keen Edges & Lucky Coins" (live since 2026-10-28)
+
+**Secondary stats** + a player-facing text cleanup. Spec `docs/SPEC-SECONDARY-STATS.md` (all
+decisions D1–D9 user-resolved; §3.1 = P0 sim results). Save version unchanged (11) — no new
+persisted field. Prepared in the `HeroRpg-playable` working copy, which is **not a git checkout**:
+delivered as `Pathc/release-v1.10.0.patch` (one level up), then committed on `v1.11-hero-tree`
+(`6147946`). Merged to `main` with PR #4 (`dbc83a8`) and deployed with v1.13.0 on 2026-10-28.
+- **Mechanics:** seven secondary stats on one aggregator (`Game.Character.getSecondaryStat`:
+  base + gear `bonuses` + class passives + shrine, capped): crit chance/damage (5% base ×1.5,
+  resolved on the SAME single rng() roll as glancing — glancing keeps the low band, so RNG
+  call order is unchanged), Accuracy (weapon attacks + weapon/physicalRoll techs, not spells),
+  Armor Penetration (stacks with tech `armorPierce`, total cap 0.75, incl. Limit Break),
+  shield Block (one extra rng() only when block > 0), Spell Power (same slot as Attunement;
+  boosts servitor ticks too), Luck (lucky forage pick + small XP multiplier; no extra rng() at 0).
+  No crit on Limit Breaks, heals, ticks, or monster/companion hits.
+- **Sources:** `bonuses` on all 98 weapon/shield items (one signature stat per family, levelReq
+  bands), optional `bonusEffects` on 8 existing class passives (ids/costs/ability counts
+  unchanged), 7 shrine buffs appended.
+- **Fear (D8):** new stats ×fearMultiplier at 1–4 levels below, suppressed to 0 at 5+
+  (`SECONDARY_FEAR_SUPPRESS_LEVELS`). P0 found that unscaled stats widened the 5-down hole (Ranger
+  L86 76→92% win); only full suppression at 5+ restored shipped numbers. The implemented code was
+  re-simmed against the pre-work snapshot: 5-down cells identical, bosses still cost HP.
+- **Cleanup:** 31 player-visible archive-file notes (`(Arkan.md)` etc.) removed from item/area/
+  monster/tech/class/quest text and button tooltips; citations kept as code comments.
+  Shadowknight's "+13% Damage (all sources)" corrected to "weapon Damage" (`damage_pct` only
+  feeds weapon damage — same fix as Wizard/Magus).
+- Process: lead spec + P0 sim; one Sonnet agent implemented; lead review fixed one hard-coded
+  constant duplicate. Real-browser check done (Status "Combat Stats" panel, item info lines,
+  wiki column, crit battle log, Version Log/footer).
 
 ## Recently completed (2026-07-25) — v1.9.0 (merged from two EXTERNAL PRs; live)
 
@@ -243,17 +422,19 @@ final roster 211 techs, no duplicate ids). Save version **10 → 11**.
      coin flip into **99.7% (Water) / 91.3% (Earth) / 76.0% (Fire)**, then 0% at +5 — a hard
      cliff. At-level also gets cheaper (HP left 62% → 87–91%, consumables 0.7 → 0.0). The **true
      5-down contract is intact** — independently verified, all five companion states identical at
-     +6, so the Fear-suppress ratchet genuinely works.
+     +6, so the Fear-suppress ratchet genuinely works. PR #5's companion retunes (Water heal
+     threshold, damage ×0.85, split Taunt) were simmed against bosses only; this +4 cell has not
+     been re-measured.
   4. **Legacy Conjurer saves keep ghosts** (verified by probe — no crash, screens render, the dead
      tech reports "Unknown technique"): the retired tech id stays in `c.techs`, the retired
      ability id in the class entry, and the **5 class levels spent on it are burned unrefunded**
      (a class-level-8 Conjurer is left 3 free — one of four Pacts). ~3 lines in the v10→v11
-     migration would clear it. **This one is live for real players — fix it first.**
+     migration would clear it. **This one is live for real players — fix it first.** **Fixed in v1.11 (`docs/SPEC-LEGACY-CONJURER-CLEANUP.md`).**
 - Also open from PR #2's own notes: companion icons are adapted copies (bespoke art wanted), no
   shipped monster carries the new `target` specials yet, command-tech powers are provisional.
 - Ops note: the tracked `post-commit` hook did NOT fire on the merge commits — the single-file
-  artifact was left stale and had to be rebuilt by hand (`node tools/build_artifact.js`). Check
-  `tools/herorpg_artifact.html`'s timestamp after any merge.
+  artifact was left stale and had to be rebuilt by hand (`node tools/build_artifact.js`). Cause
+  (found 2026-10-28): `core.hooksPath` wasn't set in the clone; see Deployment.
 
 ## Recently completed (2026-07-19) — v1.8.0 (branch `v1.8-techs-reachability`)
 
@@ -263,8 +444,7 @@ hard-depended on the audit's T1-a fix (no offhand weapon was obtainable in the s
 Specs: `docs/SPEC-V1.8-TECHS-AND-REACHABILITY.md` (release plan, D-A/D-B/D-C decisions taken on
 pre-registered recommendations), `docs/SPEC-TECH-POLARITY.md` (§0 = P0-locked constants),
 `docs/AUDIT-ITEM-REACHABILITY.md`. Save version unchanged (10) — all new state battle-transient.
-**Branch NOT merged to `main`, NOT deployed — both user-gated.** (v1.7 is also still unmerged;
-v1.8 stacks on it.) Five phases, each committed green on all 13 suites:
+Since merged to `main` (release commit `1437353`) and live. Five phases, each committed green on all 13 suites:
 - **P0** (`ec80ad6`): sim gate — real engine + prototype source patches, 300 trials/cell,
   L5/12/22/40 × at-level/true-5-down/boss. Contract passed every row; no 5-down widening.
   Ratchet retunes: stat-buff durations 3→5 (action economy), Attunement 12/24/40/60,
@@ -299,7 +479,7 @@ v1.8 stacks on it.) Five phases, each committed green on all 13 suites:
 Content & UX cycle from user requests (post-v1.6): quest front-loading, the backlogged Arkan
 feedback, a clearer destinations UI, and a reference wiki. Spec `docs/SPEC-V1.7-CONTENT-UX.md`;
 Arkan design authority `docs/SPEC-ARKAN-DIFFERENTIATION.md` (now committed). Save version
-unchanged (10). **Branch NOT yet merged to `main` and NOT deployed — both user-gated.** Four
+unchanged (10). Since merged to `main` (release commit `91c8ec1`) and live. Four
 phases + release, each green on all 11 suites:
 - **P-U/P-Q** (`16fd6b0`): the Explore "Destinations" list is now a **card grid with recommended
   level ranges** + the home-town travel-UI fix (closes the backlogged Arkan/Saratus bug — an Arkan
@@ -329,8 +509,7 @@ findings (code-cited, tagged) in `docs/REVIEW-2026-07-16.md`; spec + locked cons
 sim results in `docs/SPEC-V1.6-REBALANCE.md`. Save version unchanged (10, no migration).
 Three user-gated decisions (2026-07-16): full scope · defense = penetration floor + constant
 tuning · keep the 5-down limitation accepted (don't chase it). Five phases, each committed
-green; P0 was the mandatory sim gate. **Branch not yet merged to `main`; not deployed — both
-user-gated.**
+green; P0 was the mandatory sim gate. Since merged to `main` (`bee1ff1`) and live.
 - **P0 sim gate** (`3768a8c`..): locked every combat + progression constant vs the difficulty
   contract before any game code (battle grid + progression calc, real engine via node vm).
 - **P1 combat & stats** (`3768a8c`): defensive-only **penetration floor** (0.30 — a monster hit
@@ -463,11 +642,6 @@ Artifact not redeployed (claude.ai publishing on hold; see Deployment).
   E0–E4, E0 (Ascension-scaling sim) the gate. v1.4 dependency (AP + champion affixes) now shipped —
   unblocked. Spec brought in line with v1.15.0 on 2026-12-24 (first sim in §8, decisions settled in §10); save
   v12→v13.
-- **Boss-tuned telegraph pass** — deferred from v1.5 (user option 1; DESIGN §4 accepted
-  limitation). Bring the 8 script-only bosses into the behavior system: needs a boss-specific
-  lower charged multiplier and/or a heal-fires-before-death guarantee, gated by its own
-  `/balance-sim` (a boss charged hit currently spikes past the player's heal threshold and death
-  in one blow — 7 bosses fell to 5–30% win when naively tagged).
 - Unique champion abilities (beyond stat multipliers); Eidolon system (`manual/Version_3.0.md`);
   pets (`heropet.php` existed, no data survived). (Shipped since first listed: tier-3 trio + Curse
   in v1.2; the full level-100 arc in v1.3 (`SPEC-FULL-LEVEL-ARC.md`); reactive monsters + Tier-3

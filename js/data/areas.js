@@ -310,7 +310,7 @@ Game.Data.areas = [
       // archived: Arkan.md "battlemages reinforce the front with white and black magic derived
       // from the study of runes" — Saratus's Academy trains the Arkan magic tradition.
       { type: 'academy', specialty: ['Evocation', 'Abjuration', 'Conjuration', 'Absorption', 'Alteration', 'Rods'],
-        specialtyLabel: 'The Arkan battlemage academy: every arcane school, taught openly (Arkan.md).' },
+        specialtyLabel: 'The Arkan battlemage academy: every arcane school, taught openly.' },
       // archived: DESIGN.md §6 facility list includes Spirit Shrine at any major city; the
       // Arkan magic-and-technology capital is a natural second Shrine site. NO synthesis here —
       // Synthesis Shop stays Eldor-exclusive (DESIGN.md §6, archived: "Synthesis Shop is now open

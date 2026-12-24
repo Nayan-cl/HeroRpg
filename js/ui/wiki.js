@@ -194,9 +194,10 @@ Game.Wiki = (function () {
         recipeOutputs: itemRecipeOutputSources(item.id),
         exchanges: itemExchangeSources(item.id),
         // ---- Used for ----
+        // Output names, not recipe ids; two recipes can share an output.
         recipeInputs: itemRecipeInputTargets(item.id).map(function (r) {
-          return r.id + ' -> ' + itemName(r.output, items);
-        }),
+          return itemName(r.output, items);
+        }).filter(function (name, i, all) { return all.indexOf(name) === i; }),
         collectTargets: itemQuestCollectTargets(item.id)
       };
     });
@@ -372,7 +373,7 @@ Game.Wiki = (function () {
       if (r.forage.length) sourceParts.push('Forage: ' + r.forage.join(', '));
       if (r.questRewards.length) sourceParts.push('Quest reward: ' + r.questRewards.join(', '));
       if (r.questHandouts.length) sourceParts.push('Quest hand-out: ' + r.questHandouts.join(', '));
-      if (r.recipeOutputs.length) sourceParts.push('Synthesized: ' + r.recipeOutputs.join(', '));
+      if (r.recipeOutputs.length) sourceParts.push('Synthesized');
       if (r.exchanges.length) {
         sourceParts.push('AA Exchange: ' + r.exchanges.map(function (x) { return x.areaName + ' (' + x.costAp + ' AP)'; }).join(', '));
       }
@@ -397,7 +398,8 @@ Game.Wiki = (function () {
         el('td', { class: 'tinyfont' }, [sourceParts.join('  —  ')]),
         el('td', { class: 'tinyfont' }, [usedForParts.join('  —  ')])
       ]);
-      var text = [item.name, item.id, item.slot, item.skill, (item.tags || []).join(' ')].join(' ');
+      var recipeIds = r.recipeOutputs.concat(itemRecipeInputTargets(item.id).map(function (x) { return x.id; }));
+      var text = [item.name, item.id, item.slot, item.skill, (item.tags || []).join(' '), recipeIds.join(' ')].join(' ');
       entries.push({ node: tr, text: text });
       t.appendChild(tr);
     });
@@ -523,6 +525,18 @@ Game.Wiki = (function () {
     return host ? host.name + ' (L' + host.minLevel + '+)' : '—';
   }
 
+  // Class techniques have no governing skill: name the class whose ability grants them.
+  function techSkillText(tech) {
+    if (tech.skill) return tech.skill;
+    if (!tech.classOnly) return '';
+    var names = ((Game.Data && Game.Data.classes) || []).filter(function (cls) {
+      return (cls.abilities || []).some(function (a) {
+        return a.techId === tech.id || (a.techIds || []).indexOf(tech.id) !== -1;
+      });
+    }).map(function (cls) { return cls.name; });
+    return names.join(', ') || 'Class technique';
+  }
+
   function renderTechsSection() {
     var chains = buildTechChains();
     var totalCount = (Game.Data.techs || []).length;
@@ -541,7 +555,7 @@ Game.Wiki = (function () {
           // and classOnly techs are never sold at an Academy, so they say so rather than naming a
           // town that cannot actually teach them.
           el('td', { class: 'tinyfont' }, [techAcademyText(tech)]),
-          el('td', { class: 'tinyfont' }, [tech.skill || '']),
+          el('td', { class: 'tinyfont' }, [techSkillText(tech)]),
           el('td', { class: 'tinyfont' }, [tech.grade || '—']),
           el('td', { class: 'tinyfont' }, [tech.effect || '']),
           el('td', { class: 'tinyfont right' }, [tech.power != null ? String(tech.power) : (tech.powerMult != null ? ('x' + tech.powerMult) : '')]),
@@ -553,7 +567,7 @@ Game.Wiki = (function () {
           el('td', { class: 'tinyfont right' }, [tech.shardCost != null ? String(tech.shardCost) : '']),
           el('td', { class: 'tinyfont' }, [tech.classOnly ? 'Yes' : ''])
         ]);
-        var text = [tech.name, tech.id, group.chain, tech.skill].join(' ');
+        var text = [tech.name, tech.id, group.chain, techSkillText(tech)].join(' ');
         entries.push({ node: tr, text: text });
         t.appendChild(tr);
       });

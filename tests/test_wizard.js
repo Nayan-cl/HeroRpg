@@ -1,3 +1,4 @@
+require('./strict_assert.js'); // failed console.assert checks must fail the suite
 var vm = require('vm');
 var fs = require('fs');
 var path = require('path');

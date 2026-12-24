@@ -37,6 +37,12 @@ Game.Screens = (function () {
         else e.setAttribute(k, attrs[k]);
       }
     }
+    // docs/REVIEW-2026-07-11.md UX #20: clickable rows, tabs and slots are reachable with Tab and
+    // announced as buttons (js/ui/keyboard.js handles Enter/Space).
+    if (attrs && typeof attrs.onclick === 'function' && !/^(button|a|input|select|textarea)$/i.test(tag)) {
+      if (attrs.tabindex === undefined || attrs.tabindex === null) e.setAttribute('tabindex', '0');
+      if (!attrs.role) e.setAttribute('role', 'button');
+    }
     if (children) {
       for (var i = 0; i < children.length; i++) {
         if (children[i] == null) continue;
@@ -136,6 +142,41 @@ Game.Screens = (function () {
     return wrap;
   }
 
+  // One skill on the creation screen: name + what it does on the left, - value + on the right.
+  function creationSkillRow(skill, remaining, idx) {
+    var value = wizard.skillPoints[skill];
+    var info = (Game.Data && Game.Data.skillInfo && Game.Data.skillInfo[skill]) || null;
+    var text = [el('span', { class: 'sp-name' }, [skill])];
+    if (info) {
+      text.push(el('span', { class: 'sp-summary' }, [
+        info.summary + (info.stat ? ' Helped by ' + info.stat + '.' : '')
+      ]));
+    }
+    return el('div', { class: 'skillpoint-row alt' + (idx % 2) }, [
+      el('div', { class: 'sp-info' }, text),
+      el('button', {
+        class: 'button',
+        disabled: value <= 0 ? 'disabled' : null,
+        onclick: function () {
+          wizard.skillPoints[skill] = Math.max(0, wizard.skillPoints[skill] - 1);
+          renderCreation(document.getElementById('maincontent'));
+        }
+      }, ['-']),
+      el('span', { class: 'stat-value' }, [String(value)]),
+      el('button', {
+        class: 'button',
+        disabled: (value >= BALANCE.CREATION_SKILL_POINT_MAX_PER_SKILL || remaining <= 0) ? 'disabled' : null,
+        onclick: function () {
+          if (wizard.skillPoints[skill] < BALANCE.CREATION_SKILL_POINT_MAX_PER_SKILL && skillPointTotal() < BALANCE.CREATION_SKILL_POINTS) {
+            wizard.skillPoints[skill] += 1;
+            renderCreation(document.getElementById('maincontent'));
+          }
+        }
+      }, ['+'])
+    ]);
+  }
+
+  // docs/REVIEW-2026-07-11.md UX #12: skills explained where the points are spent.
   function renderStep2() {
     var wrap = el('div', {});
     var total = skillPointTotal();
@@ -146,35 +187,42 @@ Game.Screens = (function () {
       BALANCE.CREATION_SKILL_POINT_MAX_PER_SKILL + ' per skill. Remaining: ',
       el('b', {}, [String(remaining)])
     ]));
+    wrap.appendChild(el('p', {}, [
+      'Skills also grow as you use them, so these points are a head start. Your highest weapon ' +
+      'skill decides your starting weapon. Points in a magic school or a weapon (not Rods) also ' +
+      'give you a first technique.'
+    ]));
+    if (Game.Inventory && Game.Inventory.starterWeaponId) {
+      var weapon = Game.Inventory.getItem(Game.Inventory.starterWeaponId(wizard.skillPoints));
+      if (weapon) {
+        wrap.appendChild(el('p', { class: 'starter-weapon' }, ['Starting weapon: ', el('b', {}, [weapon.name])]));
+      }
+    }
 
     var table = el('div', { class: 'contentpage' });
-    BALANCE.SKILLS.forEach(function (skill) {
-      var value = wizard.skillPoints[skill];
-      var row = el('div', { class: 'skillpoint-row alt' + (BALANCE.SKILLS.indexOf(skill) % 2) }, [
-        el('span', { class: 'sp-name' }, [skill]),
-        el('button', {
-          class: 'button',
-          disabled: value <= 0 ? 'disabled' : null,
-          onclick: function () {
-            wizard.skillPoints[skill] = Math.max(0, wizard.skillPoints[skill] - 1);
-            renderCreation(document.getElementById('maincontent'));
-          }
-        }, ['-']),
-        el('span', { class: 'stat-value' }, [String(value)]),
-        el('button', {
-          class: 'button',
-          disabled: (value >= BALANCE.CREATION_SKILL_POINT_MAX_PER_SKILL || remaining <= 0) ? 'disabled' : null,
-          onclick: function () {
-            if (wizard.skillPoints[skill] < BALANCE.CREATION_SKILL_POINT_MAX_PER_SKILL && skillPointTotal() < BALANCE.CREATION_SKILL_POINTS) {
-              wizard.skillPoints[skill] += 1;
-              renderCreation(document.getElementById('maincontent'));
-            }
-          }
-        }, ['+'])
-      ]);
-      table.appendChild(row);
+    var info = (Game.Data && Game.Data.skillInfo) || null;
+    var groups = (info && Game.Data.skillGroups) || [{ name: null }];
+    var idx = 0;
+    groups.forEach(function (group) {
+      var members = BALANCE.SKILLS.filter(function (skill) {
+        return !group.name || (info[skill] && info[skill].group === group.name);
+      });
+      if (!members.length) return;
+      if (group.name) {
+        table.appendChild(el('div', { class: 'thead' }, [group.name]));
+        if (group.note) table.appendChild(el('div', { class: 'sp-group-note' }, [group.note]));
+      }
+      members.forEach(function (skill) {
+        table.appendChild(creationSkillRow(skill, remaining, idx++));
+      });
     });
     wrap.appendChild(table);
+
+    wrap.appendChild(el('p', { class: 'wizard-remaining' }, [
+      remaining > 0
+        ? 'Spend ' + remaining + ' more point' + (remaining === 1 ? '' : 's') + ' to continue.'
+        : 'All points spent.'
+    ]));
 
     var footer = el('div', { class: 'wizard-footer' }, [
       el('button', { class: 'button', onclick: function () { wizard.step = 1; renderCreation(document.getElementById('maincontent')); } }, ['Back']),
@@ -565,7 +613,7 @@ Game.Screens = (function () {
     var hint = 'Visit an Academy to change your Legendary.';
     function swap(classId) {
       var res = Game.Classes.setLegendary(c, classId);
-      alert(res.message);
+      notify(res.message);
       Game.persist();
       refresh();
     }
@@ -763,6 +811,150 @@ Game.Screens = (function () {
   Game.UI = Game.UI || {};
   Game.UI.formatMoney = formatMoney;
 
+  // ---------- Item lists (docs/REVIEW-2026-07-11.md UX #10, #11, #16, #17) [invented] ----------
+
+  var ITEM_CATEGORIES = [
+    ['weapon', 'Weapons'], ['armor', 'Armor'], ['consumable', 'Consumables'],
+    ['material', 'Materials'], ['other', 'Other']
+  ];
+  var ITEM_SORTS = [
+    ['recent', 'Recently added'], ['name', 'Name'], ['level', 'Level (high first)'],
+    ['weight', 'Weight (heavy first)'], ['value', 'Value (high first)']
+  ];
+  var ITEM_BAR_MIN_ROWS = 6; // shorter lists are readable without filter/sort controls
+  var itemListPrefs = {}; // list key -> { filter, sort }; this session only, never saved
+
+  function itemCategory(item) {
+    if (item.id.indexOf('quest_') === 0 || item.id.indexOf('material_') === 0) return 'material';
+    if (item.slot === 'weapon' || (item.slot === 'offhand' && item.damage !== undefined)) return 'weapon';
+    if (item.slot !== 'none') return 'armor';
+    if (item.heal || item.energyRestore || item.tentQuality || item.combatUsable) return 'consumable';
+    return 'other';
+  }
+
+  // One row per item id, in order of first appearance.
+  function stackItems(ids) {
+    var byId = {};
+    var stacks = [];
+    ids.forEach(function (id) {
+      if (byId[id]) { byId[id].count++; return; }
+      var item = Game.Inventory.getItem(id);
+      if (!item) return;
+      byId[id] = { id: id, item: item, count: 1 };
+      stacks.push(byId[id]);
+    });
+    return stacks;
+  }
+
+  function stackName(stack) {
+    return stack.item.name + (stack.count > 1 ? ' x' + stack.count : '');
+  }
+
+  function sortStacks(rows, sort) {
+    var copy = rows.slice();
+    if (sort === 'name') copy.sort(function (a, b) { return a.item.name.localeCompare(b.item.name); });
+    if (sort === 'level') copy.sort(function (a, b) { return (b.item.levelReq || 0) - (a.item.levelReq || 0); });
+    if (sort === 'weight') copy.sort(function (a, b) { return (b.item.weight || 0) - (a.item.weight || 0); });
+    if (sort === 'value') copy.sort(function (a, b) { return (b.item.value || 0) - (a.item.value || 0); });
+    return copy;
+  }
+
+  // Applies the list's remembered filter/sort and builds the control bar (null for short lists,
+  // where nothing is filtered so no row can be hidden without a control to bring it back).
+  function itemListView(key, rows, refresh, sortable) {
+    if (!itemListPrefs[key]) itemListPrefs[key] = { filter: 'all', sort: 'recent' };
+    var prefs = itemListPrefs[key];
+    if (rows.length < ITEM_BAR_MIN_ROWS) return { bar: null, rows: rows, filter: 'all', label: '' };
+
+    var counts = {};
+    var total = 0;
+    rows.forEach(function (r) {
+      var cat = itemCategory(r.item);
+      counts[cat] = (counts[cat] || 0) + r.count;
+      total += r.count;
+    });
+    if (prefs.filter !== 'all' && !counts[prefs.filter]) prefs.filter = 'all';
+
+    var bar = el('div', { class: 'itemlist-bar' });
+    var label = '';
+    [['all', 'All']].concat(ITEM_CATEGORIES).forEach(function (cat) {
+      var n = cat[0] === 'all' ? total : counts[cat[0]];
+      if (!n) return;
+      if (cat[0] !== 'all' && prefs.filter === cat[0]) label = cat[1];
+      bar.appendChild(el('span', {
+        class: 'infobox-tab' + (prefs.filter === cat[0] ? ' active' : ''),
+        onclick: function () { prefs.filter = cat[0]; refresh(); }
+      }, [cat[1] + ' (' + n + ')']));
+    });
+
+    if (sortable) {
+      var select = el('select', {
+        class: 'itemlist-sort',
+        'aria-label': 'Sort by',
+        onchange: function (ev) { prefs.sort = ev.target.value; refresh(); }
+      });
+      ITEM_SORTS.forEach(function (opt) {
+        select.appendChild(el('option', {
+          value: opt[0], selected: prefs.sort === opt[0] ? 'selected' : null
+        }, [opt[1]]));
+      });
+      bar.appendChild(select);
+    }
+
+    var shown = rows.filter(function (r) {
+      return prefs.filter === 'all' || itemCategory(r.item) === prefs.filter;
+    });
+    return {
+      bar: bar, filter: prefs.filter, label: label,
+      rows: sortable ? sortStacks(shown, prefs.sort) : shown
+    };
+  }
+
+  function itemButton(label, onclick, attrs) {
+    var a = { class: 'button', onclick: onclick };
+    for (var k in attrs) {
+      if (Object.prototype.hasOwnProperty.call(attrs, k)) a[k] = attrs[k];
+    }
+    return el('button', a, [label]);
+  }
+
+  // Icon, name xN, small detail, then the buttons (which wrap below on a narrow screen).
+  function itemRow(stack, idx, nameClass, meta, actions) {
+    return el('div', { class: 'stat-row item-row alt' + (idx % 2) }, [
+      Game.UI.icon(stack.item.id, 32),
+      el('span', { class: 'item-name' + (nameClass ? ' ' + nameClass : '') }, [stackName(stack)]),
+      meta ? el('span', { class: 'tinyfont' }, [meta]) : null,
+      el('span', { class: 'item-actions' }, actions)
+    ]);
+  }
+
+  // Shop/Exchange lists: category sub-headers while showing All, stock order inside each.
+  function appendGrouped(container, view, buildRow) {
+    var idx = 0;
+    if (view.filter !== 'all') {
+      view.rows.forEach(function (r) { container.appendChild(buildRow(r, idx++)); });
+      return;
+    }
+    ITEM_CATEGORIES.forEach(function (cat) {
+      var members = view.rows.filter(function (r) { return itemCategory(r.item) === cat[0]; });
+      if (!members.length) return;
+      container.appendChild(el('div', { class: 'itemlist-group' }, [cat[1]]));
+      members.forEach(function (r) { container.appendChild(buildRow(r, idx++)); });
+    });
+  }
+
+  // Discard one unit, with the same confirm rule everywhere it is offered.
+  function confirmDiscardOne(c, itemId) {
+    var item = Game.Inventory.getItem(itemId);
+    // v1.6 P3 EI-3b: one-click discard for a quest_ material nothing can still need — see
+    // isSpentQuestMaterial above. Everything else keeps the confirm.
+    if (!isSpentQuestMaterial(c, itemId) &&
+        !window.confirm('Discard ' + (item ? item.name : itemId) + ' forever?')) return false;
+    Game.Inventory.discard(c, itemId);
+    Game.persist();
+    return true;
+  }
+
   // ---------- Inventory screen (DESIGN.md §6, §8; New_Player_Guide.md "The Inventory Screen") ----------
 
   var SLOT_LABELS = {
@@ -812,7 +1004,7 @@ Game.Screens = (function () {
           class: 'button',
           onclick: function () {
             var result = Game.Inventory.unequip(c, slot);
-            if (!result.ok) { alert(result.message); return; }
+            if (!result.ok) { notify(result.message); return; }
             Game.persist();
             refreshInventoryScreen();
           }
@@ -827,9 +1019,9 @@ Game.Screens = (function () {
         var dropped = Game.Inventory.getItem(droppedId);
         // Fix #8: dropping an item on the wrong equipment slot used to fail silently. Give the
         // same kind of feedback the Auto-Equip box already gives on a failed drop.
-        if (!dropped || dropped.slot !== slot) { alert("That item doesn't fit that slot."); return; }
+        if (!dropped || dropped.slot !== slot) { notify("That item doesn't fit that slot."); return; }
         var result = Game.Inventory.equip(c, droppedId);
-        if (!result.ok) { alert('Cannot equip: ' + result.failures.join('; ')); return; }
+        if (!result.ok) { notify('Cannot equip: ' + result.failures.join('; ')); return; }
         Game.persist();
         refreshInventoryScreen();
       });
@@ -849,9 +1041,9 @@ Game.Screens = (function () {
     var autoEquipBox = el('div', { class: 'dropbox' }, [el('b', {}, ['Auto-Equip'])]);
     Game.DragDrop.makeDropTarget(autoEquipBox, function (droppedId) {
       var item = Game.Inventory.getItem(droppedId);
-      if (!item || item.slot === 'none') { alert('This item cannot be equipped.'); return; }
+      if (!item || item.slot === 'none') { notify('This item cannot be equipped.'); return; }
       var result = Game.Inventory.equip(c, droppedId);
-      if (!result.ok) { alert('Cannot equip: ' + result.failures.join('; ')); return; }
+      if (!result.ok) { notify('Cannot equip: ' + result.failures.join('; ')); return; }
       Game.persist();
       refreshInventoryScreen();
     });
@@ -861,9 +1053,9 @@ Game.Screens = (function () {
       var slot = null;
       Game.Inventory.EQUIP_SLOTS.forEach(function (s) { if (c.equipment[s] === droppedId) slot = s; });
       // Fix #8: dropping a non-equipped item on the Unequip box used to fail silently.
-      if (!slot) { alert('That item is not currently equipped.'); return; }
+      if (!slot) { notify('That item is not currently equipped.'); return; }
       var result = Game.Inventory.unequip(c, slot);
-      if (!result.ok) { alert(result.message); return; }
+      if (!result.ok) { notify(result.message); return; }
       Game.persist();
       refreshInventoryScreen();
     });
@@ -871,14 +1063,7 @@ Game.Screens = (function () {
     var discardBox = el('div', { class: 'dropbox' }, [el('b', {}, ['Discard'])]);
     Game.DragDrop.makeDropTarget(discardBox, function (droppedId) {
       if (c.inventory.indexOf(droppedId) === -1) return; // only unequipped items
-      var item = Game.Inventory.getItem(droppedId);
-      // v1.6 P3 EI-3b: one-click discard for a quest_ material nothing can still need — see
-      // isSpentQuestMaterial above. Everything else keeps the confirm, unchanged.
-      if (!isSpentQuestMaterial(c, droppedId) &&
-          !window.confirm('Discard ' + (item ? item.name : droppedId) + ' forever?')) return;
-      Game.Inventory.discard(c, droppedId);
-      Game.persist();
-      refreshInventoryScreen();
+      if (confirmDiscardOne(c, droppedId)) refreshInventoryScreen();
     });
 
     dropBoxWrap.appendChild(autoEquipBox);
@@ -893,47 +1078,42 @@ Game.Screens = (function () {
     if (c.inventory.length === 0) {
       listPanel.appendChild(el('div', { class: 'smallfont' }, ['Your backpack is empty.']));
     } else {
-      c.inventory.forEach(function (itemId, idx) {
-        var item = Game.Inventory.getItem(itemId);
-        if (!item) return;
+      var view = itemListView('backpack', stackItems(c.inventory), refreshInventoryScreen, true);
+      if (view.bar) listPanel.appendChild(view.bar);
+      view.rows.forEach(function (stack, idx) {
+        var itemId = stack.id;
+        var item = stack.item;
         var usable = Game.Inventory.canUse(c, item);
-
-        var row = el('div', {
-          class: 'stat-row alt' + (idx % 2),
-          ondblclick: function () { Game.Infobox.open(item, c); }
-        });
-        row.appendChild(Game.UI.icon(item.id, 32));
-        row.appendChild(el('span', { class: 'stat-name' + (usable.ok ? '' : ' req-bad') }, [item.name]));
-        row.appendChild(el('span', { class: 'tinyfont' }, ['(' + (item.skill || item.tags.join(',') || 'misc') + ', wt ' + item.weight + ')']));
+        var actions = [];
 
         if (item.slot !== 'none') {
-          row.appendChild(el('button', {
-            class: 'button',
-            onclick: function () {
-              var result = Game.Inventory.equip(c, itemId);
-              if (!result.ok) { alert('Cannot equip: ' + result.failures.join('; ')); return; }
-              Game.persist();
-              refreshInventoryScreen();
-            }
-          }, ['Equip']));
-        }
-
-        row.appendChild(el('button', {
-          class: 'button',
-          onclick: function () {
-            // v1.6 P3 EI-3b: one-click discard for a quest_ material nothing can still need.
-            if (!isSpentQuestMaterial(c, itemId) &&
-                !window.confirm('Discard ' + item.name + ' forever?')) return;
-            Game.Inventory.discard(c, itemId);
+          actions.push(itemButton('Equip', function () {
+            var result = Game.Inventory.equip(c, itemId);
+            if (!result.ok) { notify('Cannot equip: ' + result.failures.join('; ')); return; }
             Game.persist();
             refreshInventoryScreen();
-          }
-        }, ['Discard']));
+          }));
+        }
 
-        row.appendChild(el('button', {
-          class: 'button',
-          onclick: function () { Game.Infobox.open(item, c); }
-        }, ['Info']));
+        actions.push(itemButton('Discard', function () {
+          if (confirmDiscardOne(c, itemId)) refreshInventoryScreen();
+        }));
+
+        if (stack.count > 1) {
+          actions.push(itemButton('Discard all', function () {
+            if (!window.confirm('Discard all ' + stack.count + ' x ' + item.name + ' forever?')) return;
+            for (var n = 0; n < stack.count; n++) Game.Inventory.discard(c, itemId);
+            Game.persist();
+            refreshInventoryScreen();
+          }));
+        }
+
+        actions.push(itemButton('Info', function () { Game.Infobox.open(item, c); }));
+
+        var row = itemRow(stack, idx, usable.ok ? '' : 'req-bad',
+          '(' + (item.skill || item.tags.join(',') || 'misc') + ', wt ' + item.weight +
+          (stack.count > 1 ? ' each' : '') + ')', actions);
+        row.addEventListener('dblclick', function () { Game.Infobox.open(item, c); });
 
         Game.DragDrop.makeDraggable(row, itemId);
         listPanel.appendChild(row);
@@ -961,6 +1141,44 @@ Game.Screens = (function () {
 
   function refreshTechsScreen() {
     renderTechs(document.getElementById('maincontent'));
+  }
+
+  // Class techniques are governed by no skill; name the class whose ability grants them instead.
+  function techSkillLabel(tech) {
+    if (tech.skill) return tech.skill;
+    var names = ((Game.Data && Game.Data.classes) || []).filter(function (cls) {
+      return (cls.abilities || []).some(function (a) {
+        return a.techId === tech.id || (a.techIds || []).indexOf(tech.id) !== -1;
+      });
+    }).map(function (cls) { return cls.name; });
+    return names.join(', ') || 'Class technique';
+  }
+
+  // Slot assignment within one set: a tech already in the set moves, swapping with whatever held
+  // the target slot, instead of being listed twice (docs/REVIEW-2026-07-11.md UX #16). Sets saved
+  // with duplicates stay as they are until the player re-assigns that tech.
+  function assignTech(set, slotIdx, techId) {
+    if (set[slotIdx] === techId) return;
+    var displaced = set[slotIdx] || null;
+    for (var i = 0; i < set.length; i++) {
+      if (set[i] !== techId) continue;
+      set[i] = displaced;
+      displaced = null;
+    }
+    set[slotIdx] = techId;
+  }
+
+  // Compared with the stored save, not a remembered copy: any autosave elsewhere also saves the
+  // sets (docs/REVIEW-2026-07-11.md UX #18). Read-only; unreadable storage shows nothing.
+  function techSetsUnsaved(c) {
+    try {
+      var raw = window.localStorage.getItem('herorpg_save');
+      if (!raw) return false;
+      var stored = JSON.parse(raw).state.character.techSets;
+      return JSON.stringify(stored) !== JSON.stringify(c.techSets);
+    } catch (e) {
+      return false;
+    }
   }
 
   function renderTechs(root) {
@@ -999,6 +1217,7 @@ Game.Screens = (function () {
         var tech = getTechById(techId);
         if (!tech) return;
         var selected = techsSelectedId === techId;
+        var inSet = c.techSets[techsActiveSet].indexOf(techId) !== -1;
         var row = el('div', {
           class: 'stat-row tech-row alt' + (idx % 2) + (selected ? ' selected' : ''),
           onclick: function () {
@@ -1012,7 +1231,8 @@ Game.Screens = (function () {
           // v1.6 P1 (CB-4, SPEC-V1.6-REBALANCE.md §6): show the ACTUAL Energy cost (Rod-discounted
           // for an offensive tech while a Rod is equipped), via the same helper useTech charges
           // from, so this readout never disagrees with battle.
-          el('span', { class: 'tinyfont' }, ['(' + (tech.skill || '?') + (tech.grade ? ', ' + tech.grade : '') + ', ' + Game.Battle.effectiveTechEnergyCost(c, tech) + ' energy)']),
+          el('span', { class: 'tinyfont' }, ['(' + techSkillLabel(tech) + (tech.grade ? ', ' + tech.grade : '') + ', ' + Game.Battle.effectiveTechEnergyCost(c, tech) + ' energy)']),
+          inSet ? el('span', { class: 'in-set' }, ['in set']) : null,
           el('button', {
             class: 'button',
             onclick: function (ev) { if (ev && ev.stopPropagation) ev.stopPropagation(); Game.Infobox.openTech(tech, c); }
@@ -1054,7 +1274,7 @@ Game.Screens = (function () {
           title: slotted ? slotted.name : 'Empty slot',
           onclick: function () {
             if (techsSelectedId) {
-              set[slotIdx] = techsSelectedId;
+              assignTech(set, slotIdx, techsSelectedId);
               techsSelectedId = null;
             } else if (set[slotIdx]) {
               set[slotIdx] = null;
@@ -1070,14 +1290,16 @@ Game.Screens = (function () {
 
     // Save Settings persists the sets (Techniques.md: "Now click the 'Save Settings' button
     // in order to save the current technique setup.")
-    setsPanel.appendChild(el('div', { class: 'mt8' }, [
+    setsPanel.appendChild(el('div', { class: 'mt8 techset-save' }, [
       el('button', {
         class: 'button',
         onclick: function () {
           Game.persist();
-          alert('Settings saved.');
+          notify('Settings saved.');
+          refreshTechsScreen();
         }
-      }, ['Save Settings'])
+      }, ['Save Settings']),
+      techSetsUnsaved(c) ? el('span', { class: 'unsaved' }, ['Unsaved changes']) : null
     ]));
 
     root.appendChild(setsPanel);
@@ -1180,6 +1402,7 @@ Game.Screens = (function () {
   Game.UI.techDisplayName = techDisplayName;
   Game.UI.techEffectSummary = techEffectSummary;
   Game.UI.techCategory = techCategory;
+  Game.UI.techSkillLabel = techSkillLabel;
 
   // ---------- Explore screen (Phase 4; New_Player_Guide.md §5.1-5.2 Traveling/Hunting) ----------
   // Current location panel, destination list with level-gated Explore buttons, and — in
@@ -1401,7 +1624,7 @@ Game.Screens = (function () {
               class: 'button',
               onclick: function () {
                 var res = Game.World.travelTo(dest.id);
-                if (!res.ok) { alert(res.message); return; }
+                if (!res.ok) { notify(res.message); return; }
                 refreshExploreScreen();
               }
             }, ['Explore'])
@@ -1507,7 +1730,7 @@ Game.Screens = (function () {
             refreshTownScreen();
           }
         }, [
-          el('span', { class: 'stat-name' }, ['▸ ' + FACILITY_LABELS[type]])
+          el('span', { class: 'stat-name facility-name' }, ['▸ ' + FACILITY_LABELS[type]])
         ]);
         facPanel.appendChild(header);
         rowIdx++;
@@ -1522,7 +1745,7 @@ Game.Screens = (function () {
           refreshTownScreen();
         }
       }, [
-        el('span', { class: 'stat-name' }, ['◂ ' + FACILITY_LABELS[type] + ' — back to all facilities'])
+        el('span', { class: 'stat-name facility-name' }, ['◂ ' + FACILITY_LABELS[type] + ' — back to all facilities'])
       ]);
       facPanel.appendChild(header);
       var body = el('div', { class: 'mt4 mb8' });
@@ -1542,66 +1765,91 @@ Game.Screens = (function () {
   }
 
   // ---- Shop sub-panel: buy list w/ prices + sellable inventory w/ sale prices ----
+
+  // One Buy row for the Shop and the AA Exchange. `shortfall` is visible text because touch
+  // screens have no tooltip to explain a disabled button (UX #16).
+  function buyRow(c, item, idx, price, shortfall, onBuy) {
+    var usable = Game.Inventory.canUse(c, item);
+    var lowLevel = item.levelReq && c.level < item.levelReq;
+    var actions = [
+      el('span', { class: 'tinyfont' }, [price]),
+      shortfall ? el('span', { class: 'tinyfont req-bad' }, [shortfall]) : null,
+      itemButton('Buy', onBuy, { disabled: shortfall ? 'disabled' : null, title: shortfall || null }),
+      itemButton('Info', function () { Game.Infobox.open(item, c); })
+    ];
+    var row = itemRow({ item: item, count: 1 }, idx, usable.ok ? '' : 'req-bad', null, actions);
+    if (item.levelReq) {
+      row.children[1].appendChild(el('span', {
+        class: 'tinyfont item-level' + (lowLevel ? ' req-bad' : '')
+      }, [' Lv ' + item.levelReq]));
+    }
+    return row;
+  }
+
   function renderShopPanel(body, c, area, shopFacility) {
     body.appendChild(el('div', { class: 'tcat2' }, ['Buy']));
-    var stock = shopFacility.stock || [];
-    stock.forEach(function (itemId, idx) {
+    var stock = [];
+    (shopFacility.stock || []).forEach(function (itemId) {
       var item = Game.Inventory.getItem(itemId);
-      if (!item) return;
-      var afford = Game.Character.goldTotalAsGold(c) >= item.value;
-      var row = el('div', { class: 'stat-row alt' + (idx % 2) }, [
-        Game.UI.icon(item.id, 32),
-        el('span', { class: 'stat-name', style: 'width:170px; flex:0 0 170px;' }, [item.name]),
-        el('span', { class: 'tinyfont' }, [item.value + 'g']),
-        el('button', {
-          class: 'button',
-          disabled: afford ? null : 'disabled',
-          onclick: function () {
-            var res = Game.World.buy(itemId);
-            if (!res.ok) alert(res.message);
-            refreshTownScreen();
-          }
-        }, ['Buy']),
-        el('button', { class: 'button', onclick: function () { Game.Infobox.open(item, c); } }, ['Info'])
-      ]);
-      body.appendChild(row);
+      if (item) stock.push({ id: itemId, item: item, count: 1 });
+    });
+    var buyView = itemListView('buy', stock, refreshTownScreen, false);
+    if (buyView.bar) body.appendChild(buyView.bar);
+    appendGrouped(body, buyView, function (entry, idx) {
+      var item = entry.item;
+      var missing = item.value - Game.Character.goldTotalAsGold(c);
+      return buyRow(c, item, idx, item.value + 'g', missing > 0 ? 'Need ' + missing + 'g more' : '', function () {
+        var res = Game.World.buy(entry.id);
+        if (!res.ok) notify(res.message);
+        refreshTownScreen();
+      });
     });
 
     body.appendChild(el('div', { class: 'tcat2 mt8' }, ['Sell (your inventory)']));
     if (!c.inventory.length) {
       body.appendChild(el('div', { class: 'smallfont mt4' }, ['Nothing to sell.']));
-    } else {
-      c.inventory.forEach(function (itemId, idx) {
-        var item = Game.Inventory.getItem(itemId);
-        if (!item) return;
-        var row = el('div', { class: 'stat-row alt' + (idx % 2) }, [
-          Game.UI.icon(item.id, 32),
-          el('span', { class: 'stat-name', style: 'width:170px; flex:0 0 170px;' }, [item.name]),
-          el('span', { class: 'tinyfont' }, [Game.World.sellValue(item) + 'g']),
-          el('button', {
-            class: 'button',
-            onclick: function () {
-              // Fix #5: js/core/world.js sell() will happily sell 'unique' (monster-drop-only,
-              // never restockable) or 'quest_'-prefixed items with no warning. Confirm those two
-              // cases only; ordinary items keep the existing 1-click sell. Wording mirrors the
-              // Discard confirm above ("Discard X forever?").
-              // v1.6 P3 EI-3b: a quest_ material nothing can still need (isSpentQuestMaterial,
-              // EI-3a) is exempted from the confirm too — it's pure zero-utility junk at that
-              // point, the exact per-item nag the feedback called out. A quest_ item some quest
-              // is STILL actively collecting keeps the confirm (selling it away mid-collection
-              // would cost real progress).
-              var isIrreplaceable = (item.tags && item.tags.indexOf('unique') !== -1) ||
-                (itemId.indexOf('quest_') === 0 && !isSpentQuestMaterial(c, itemId));
-              if (isIrreplaceable && !window.confirm('Sell ' + item.name + ' forever? This item cannot be bought back.')) return;
-              var res = Game.World.sell(itemId);
-              if (!res.ok) alert(res.message);
-              refreshTownScreen();
-            }
-          }, ['Sell'])
-        ]);
-        body.appendChild(row);
-      });
+      return;
     }
+    var sellView = itemListView('sell', stackItems(c.inventory), refreshTownScreen, true);
+    if (sellView.bar) body.appendChild(sellView.bar);
+    sellView.rows.forEach(function (stack, idx) {
+      var itemId = stack.id;
+      var item = stack.item;
+      var price = Game.World.sellValue(item);
+      // Fix #5: js/core/world.js sell() will happily sell 'unique' (monster-drop-only, never
+      // restockable) or 'quest_'-prefixed items with no warning. Confirm those two cases only;
+      // ordinary items keep the 1-click sell. A quest_ material nothing can still need
+      // (isSpentQuestMaterial) is junk and exempt (v1.6 P3 EI-3b).
+      var isIrreplaceable = (item.tags && item.tags.indexOf('unique') !== -1) ||
+        (itemId.indexOf('quest_') === 0 && !isSpentQuestMaterial(c, itemId));
+      var actions = [
+        el('span', { class: 'tinyfont' }, [price + 'g' + (stack.count > 1 ? ' each' : '')]),
+        itemButton('Sell', function () {
+          if (isIrreplaceable && !window.confirm('Sell ' + item.name + ' forever? This item cannot be bought back.')) return;
+          var res = Game.World.sell(itemId);
+          if (!res.ok) notify(res.message);
+          refreshTownScreen();
+        })
+      ];
+      if (stack.count > 1) {
+        var total = price * stack.count;
+        actions.push(itemButton('Sell all (' + total + 'g)', function () {
+          var question = 'Sell all ' + stack.count + ' x ' + item.name + ' for ' + total + ' gold?' +
+            (isIrreplaceable ? ' They cannot be bought back.' : '');
+          if (!window.confirm(question)) return;
+          var sold = 0;
+          var res = { ok: true };
+          while (sold < stack.count) {
+            res = Game.World.sell(itemId);
+            if (!res.ok) break;
+            sold++;
+          }
+          notify(res.ok ? 'Sold ' + sold + ' x ' + item.name + ' for ' + (price * sold) + ' gold.' : res.message);
+          refreshTownScreen();
+        }));
+      }
+      body.appendChild(itemRow(stack, idx, '', null, actions));
+    });
   }
 
   // ---- AA Exchange sub-panel (v1.4 P2, G1): buy list priced in Advantage Points instead of
@@ -1612,27 +1860,20 @@ Game.Screens = (function () {
   function renderExchangePanel(body, c, area, exchangeFacility) {
     body.appendChild(el('div', { class: 'tcat2' }, ['Buy with Advantage Points']));
     body.appendChild(el('div', { class: 'smallfont mt4 mb4' }, ['You have ' + (c.ap || 0) + ' Advantage Points.']));
-    var stock = exchangeFacility.stock || [];
-    stock.forEach(function (entry, idx) {
+    var stock = [];
+    (exchangeFacility.stock || []).forEach(function (entry) {
       var item = Game.Inventory.getItem(entry.itemId);
-      if (!item) return;
-      var afford = (c.ap || 0) >= entry.costAp;
-      var row = el('div', { class: 'stat-row alt' + (idx % 2) }, [
-        Game.UI.icon(item.id, 32),
-        el('span', { class: 'stat-name', style: 'width:170px; flex:0 0 170px;' }, [item.name]),
-        el('span', { class: 'tinyfont' }, [entry.costAp + ' AP']),
-        el('button', {
-          class: 'button',
-          disabled: afford ? null : 'disabled',
-          onclick: function () {
-            var res = Game.World.buyAp(entry.itemId);
-            if (!res.ok) alert(res.message);
-            refreshTownScreen();
-          }
-        }, ['Buy']),
-        el('button', { class: 'button', onclick: function () { Game.Infobox.open(item, c); } }, ['Info'])
-      ]);
-      body.appendChild(row);
+      if (item) stock.push({ id: entry.itemId, item: item, count: 1, costAp: entry.costAp });
+    });
+    var view = itemListView('exchange', stock, refreshTownScreen, false);
+    if (view.bar) body.appendChild(view.bar);
+    appendGrouped(body, view, function (entry, idx) {
+      var missing = entry.costAp - (c.ap || 0);
+      return buyRow(c, entry.item, idx, entry.costAp + ' AP', missing > 0 ? 'Need ' + missing + ' AP more' : '', function () {
+        var res = Game.World.buyAp(entry.id);
+        if (!res.ok) notify(res.message);
+        refreshTownScreen();
+      });
     });
   }
 
@@ -1659,8 +1900,16 @@ Game.Screens = (function () {
 
       var canAfford = Game.Character.goldTotalAsGold(c) >= recipe.gold;
       var canMake = missing.length === 0 && canAfford;
+      var why = [];
+      if (missing.length) {
+        why.push('Missing ' + missing.map(function (m) {
+          var it = Game.Inventory.getItem(m.itemId);
+          return (m.shortfall > 1 ? m.shortfall + 'x ' : '') + (it ? it.name : m.itemId);
+        }).join(', ') + '.');
+      }
+      if (!canAfford) why.push('Need ' + (recipe.gold - Game.Character.goldTotalAsGold(c)) + 'g more.');
 
-      var row = el('div', { class: 'stat-row alt' + (idx % 2) }, [
+      var row = el('div', { class: 'stat-row wrap-row alt' + (idx % 2) }, [
         el('span', { style: 'display:flex; flex-wrap:wrap;' }, inputSpans),
         el('span', { class: 'tinyfont', style: 'display:inline-flex; align-items:center; gap:3px;' }, [
           ' -> ', Game.UI.icon(recipe.output, 32), (outputItem ? outputItem.name : recipe.output) + ' (' + recipe.gold + 'g) '
@@ -1670,10 +1919,11 @@ Game.Screens = (function () {
           disabled: canMake ? null : 'disabled',
           onclick: function () {
             var res = Game.World.synthesize(recipe.id);
-            if (!res.ok) alert(res.message);
+            if (!res.ok) notify(res.message);
             refreshTownScreen();
           }
-        }, ['Synthesize'])
+        }, ['Synthesize']),
+        why.length ? el('span', { class: 'tinyfont why-not' }, [why.join(' ')]) : null
       ]);
       body.appendChild(row);
     });
@@ -1696,7 +1946,7 @@ Game.Screens = (function () {
         class: 'button',
         onclick: function () {
           var res = Game.World.innRest();
-          alert(res.message);
+          notify(res.message);
           refreshTownScreen();
         }
       }, ['Rest'])
@@ -1729,9 +1979,9 @@ Game.Screens = (function () {
         class: 'button',
         onclick: function () {
           var amt = parseInt(townVaultGoldAmount, 10);
-          if (!amt || amt <= 0) { alert('Enter a positive amount.'); return; }
+          if (!amt || amt <= 0) { notify('Enter a positive amount.'); return; }
           var res = Game.World.depositGold(amt);
-          if (!res.ok) alert(res.message);
+          if (!res.ok) notify(res.message);
           refreshTownScreen();
         }
       }, ['Deposit']),
@@ -1739,12 +1989,26 @@ Game.Screens = (function () {
         class: 'button',
         onclick: function () {
           var amt = parseInt(townVaultGoldAmount, 10);
-          if (!amt || amt <= 0) { alert('Enter a positive amount.'); return; }
+          if (!amt || amt <= 0) { notify('Enter a positive amount.'); return; }
           var res = Game.World.withdrawGold(amt);
-          if (!res.ok) alert(res.message);
+          if (!res.ok) notify(res.message);
           refreshTownScreen();
         }
-      }, ['Withdraw'])
+      }, ['Withdraw']),
+      itemButton('Deposit all gold', function () {
+        var all = Game.Character.goldTotalAsGold(c);
+        if (all <= 0) { notify('You have no gold to deposit.'); return; }
+        var res = Game.World.depositGold(all);
+        notify(res.message);
+        refreshTownScreen();
+      }),
+      itemButton('Withdraw all gold', function () {
+        var all = c.vault.platinum * BALANCE.GOLD_PER_PLATINUM + c.vault.gold;
+        if (all <= 0) { notify('There is no gold in your Vault.'); return; }
+        var res = Game.World.withdrawGold(all);
+        notify(res.message);
+        refreshTownScreen();
+      })
     ]);
     body.appendChild(goldRow);
 
@@ -1752,21 +2016,8 @@ Game.Screens = (function () {
     if (!c.inventory.length) {
       body.appendChild(el('div', { class: 'smallfont mt4' }, ['Nothing to deposit.']));
     } else {
-      c.inventory.forEach(function (itemId, idx) {
-        var item = Game.Inventory.getItem(itemId);
-        if (!item) return;
-        body.appendChild(el('div', { class: 'stat-row alt' + (idx % 2) }, [
-          Game.UI.icon(item.id, 32),
-          el('span', { class: 'stat-name' }, [item.name]),
-          el('button', {
-            class: 'button',
-            onclick: function () {
-              var res = Game.World.depositItem(itemId);
-              if (!res.ok) alert(res.message);
-              refreshTownScreen();
-            }
-          }, ['Deposit'])
-        ]));
+      appendVaultList(body, 'vaultIn', c.inventory, 'Deposit', Game.World.depositItem, function (moved) {
+        return 'Deposited ' + countItems(moved) + ' into the Vault.';
       });
     }
 
@@ -1774,23 +2025,58 @@ Game.Screens = (function () {
     if (!c.vault.items.length) {
       body.appendChild(el('div', { class: 'smallfont mt4' }, ['Your Vault is empty.']));
     } else {
-      c.vault.items.forEach(function (itemId, idx) {
-        var item = Game.Inventory.getItem(itemId);
-        if (!item) return;
-        body.appendChild(el('div', { class: 'stat-row alt' + (idx % 2) }, [
-          Game.UI.icon(item.id, 32),
-          el('span', { class: 'stat-name' }, [item.name]),
-          el('button', {
-            class: 'button',
-            onclick: function () {
-              var res = Game.World.withdrawItem(itemId);
-              if (!res.ok) alert(res.message);
-              refreshTownScreen();
-            }
-          }, ['Withdraw'])
-        ]));
+      appendVaultList(body, 'vaultOut', c.vault.items, 'Withdraw', Game.World.withdrawItem, function (moved, left) {
+        return 'Withdrew ' + countItems(moved) + '.' +
+          (left ? ' ' + countItems(left) + ' left in the Vault: too heavy to carry.' : '');
       });
     }
+  }
+
+  function countItems(n) {
+    return n + (n === 1 ? ' item' : ' items');
+  }
+
+  // One vault direction: a stack row per item plus a "<verb> all" for what the filter shows.
+  function appendVaultList(body, key, ids, verb, move, summary) {
+    var view = itemListView(key, stackItems(ids), refreshTownScreen, true);
+    if (view.bar) body.appendChild(view.bar);
+
+    // Keeps going past an item that does not fit, so lighter ones still come across; one
+    // summary message instead of one per item.
+    function moveMany(stacks) {
+      var moved = 0;
+      var left = 0;
+      var failure = '';
+      stacks.forEach(function (stack) {
+        for (var n = 0; n < stack.count; n++) {
+          var res = move(stack.id);
+          if (res.ok) moved++;
+          else { left++; failure = res.message; }
+        }
+      });
+      // Nothing moved and only one item tried: the plain reason says more than "0 items".
+      notify(!moved && left === 1 ? failure : summary(moved, left));
+      refreshTownScreen();
+    }
+
+    var allLabel = verb + ' all' + (view.label ? ' ' + view.label : '');
+    body.appendChild(el('div', { class: 'mt4 mb4' }, [
+      itemButton(allLabel, function () { moveMany(view.rows); })
+    ]));
+
+    view.rows.forEach(function (stack, idx) {
+      var actions = [itemButton(verb, function () {
+        var res = move(stack.id);
+        if (!res.ok) notify(res.message);
+        refreshTownScreen();
+      })];
+      if (stack.count > 1) {
+        actions.push(itemButton('All', function () { moveMany([stack]); },
+          { title: verb + ' all ' + stack.count }));
+      }
+      body.appendChild(itemRow(stack, idx, '',
+        'wt ' + stack.item.weight + (stack.count > 1 ? ' each' : ''), actions));
+    });
   }
 
   // ---- Academy sub-panel: TP readout, learnable techs (met/unmet/learned) ----
@@ -1869,7 +2155,7 @@ Game.Screens = (function () {
           class: 'button',
           onclick: function () {
             var res = Game.World.learnTech(tech.id);
-            if (!res.ok) alert(res.message);
+            if (!res.ok) notify(res.message);
             refreshTownScreen();
           }
         }, ['Learn']));
@@ -1965,7 +2251,7 @@ Game.Screens = (function () {
               class: 'button',
               onclick: function () {
                 var res = Game.Classes.buyAbility(c, classId, ability.id);
-                if (!res.ok) alert(res.message);
+                if (!res.ok) notify(res.message);
                 refreshTownScreen();
               }
             }, ['Buy']));
@@ -1981,6 +2267,21 @@ Game.Screens = (function () {
     }
   }
 
+  // Shards are spent on one tap otherwise (docs/REVIEW-2026-07-11.md UX #19). buyBuff resets an
+  // active blessing to its full duration rather than adding to it, so the text says that.
+  function shrineBuyQuestion(c, buff) {
+    var lines = [
+      'Buy ' + buff.name + ' for ' + buff.shardCost + ' Anima Shards?',
+      'Lasts ' + buff.battles + ' battles. Shards left after: ' + (c.animaShards - buff.shardCost) + '.'
+    ];
+    c.shrineBuffs.forEach(function (entry) {
+      if (entry.id !== buff.id) return;
+      lines.push('Already active (' + entry.battlesLeft + ' battles left). Buying again resets it to ' +
+        buff.battles + ' battles; it does not stack.');
+    });
+    return lines.join('\n');
+  }
+
   // ---- Spirit Shrine sub-panel: buffs, active buffs w/ battlesLeft, uncurse list ----
   function renderShrinePanel(body, c) {
     body.appendChild(el('div', { class: 'stat-row' }, [
@@ -1991,18 +2292,22 @@ Game.Screens = (function () {
     body.appendChild(el('div', { class: 'tcat2 mt8' }, ['Buffs']));
     (Game.Data.shrine || []).forEach(function (buff, idx) {
       var afford = c.animaShards >= buff.shardCost;
-      var row = el('div', { class: 'stat-row alt' + (idx % 2) }, [
+      var row = el('div', { class: 'stat-row wrap-row alt' + (idx % 2) }, [
         el('span', { class: 'stat-name', style: 'width:150px; flex:0 0 150px;' }, [buff.name]),
         el('span', { class: 'tinyfont' }, [buff.shardCost + ' shards']),
         el('button', {
           class: 'button',
           disabled: afford ? null : 'disabled',
           onclick: function () {
+            if (!window.confirm(shrineBuyQuestion(c, buff))) return;
             var res = Game.World.buyBuff(buff.id);
-            if (!res.ok) alert(res.message);
+            if (!res.ok) notify(res.message);
             refreshTownScreen();
           }
         }, ['Buy']),
+        afford ? null : el('span', { class: 'tinyfont why-not' }, [
+          'Need ' + (buff.shardCost - c.animaShards) + ' more shard' + (buff.shardCost - c.animaShards === 1 ? '' : 's') + '.'
+        ]),
         el('span', { class: 'tinyfont' }, [buff.desc])
       ]);
       body.appendChild(row);
@@ -2028,7 +2333,7 @@ Game.Screens = (function () {
       body.appendChild(el('div', { class: 'tcat2 mt8' }, ['Cleanse Haunting']));
       var fee = Game.World.cleanseHauntingFee(c);
       var affordCleanse = Game.Character.goldTotalAsGold(c) >= fee;
-      body.appendChild(el('div', { class: 'stat-row' }, [
+      body.appendChild(el('div', { class: 'stat-row wrap-row' }, [
         el('span', { class: 'stat-name affliction-red', style: 'width:150px; flex:0 0 150px;' }, ['Haunted']),
         el('span', { class: 'tinyfont' }, [fee + ' gold']),
         el('button', {
@@ -2036,10 +2341,13 @@ Game.Screens = (function () {
           disabled: affordCleanse ? null : 'disabled',
           onclick: function () {
             var res = Game.World.cleanseHaunting();
-            if (!res.ok) alert(res.message);
+            if (!res.ok) notify(res.message);
             refreshTownScreen();
           }
         }, ['Cleanse']),
+        affordCleanse ? null : el('span', { class: 'tinyfont why-not' }, [
+          'Need ' + (fee - Game.Character.goldTotalAsGold(c)) + 'g more.'
+        ]),
         el('span', { class: 'tinyfont' }, ['Removes the Haunting affliction (halved magical/consumable healing).'])
       ]));
     }
@@ -2058,7 +2366,7 @@ Game.Screens = (function () {
           class: 'button',
           onclick: function () {
             var res = Game.World.uncurse(slot);
-            if (!res.ok) alert(res.message);
+            if (!res.ok) notify(res.message);
             refreshTownScreen();
           }
         }, ['Uncurse'])
@@ -2143,7 +2451,7 @@ Game.Screens = (function () {
             class: 'button',
             onclick: function () {
               var res = Game.Quests.accept(quest.id);
-              alert(res.message);
+              notify(res.message);
               refreshTownScreen();
             }
           }, ['Accept'])
@@ -2221,6 +2529,28 @@ Game.Screens = (function () {
     });
   }
 
+  // docs/REVIEW-2026-07-11.md UX #9: one window for the story text and the reward, instead of two
+  // browser alerts. The screen refreshes first so the window sits over the updated Journal.
+  function turnInQuest(quest, choice) {
+    var res = Game.Quests.turnIn(quest.id, choice);
+    if (res.ok) noteFollowUps(res);
+    refreshJournalScreen();
+    if (!res.ok) { notify(res.message); return; }
+    var text = quest.completionText;
+    // No real DOM to put a window in (test harness): the toast carries the same text.
+    if (!(Game.Infobox && document.body && document.body.removeChild)) {
+      notify(text ? text + '\n' + res.message : res.message);
+      return;
+    }
+    Game.Infobox.openPanel(quest.name, function (body, closePanel) {
+      if (text) body.appendChild(el('div', { class: 'smallfont mt4' }, [text]));
+      body.appendChild(el('div', { class: 'smallfont mt8' }, [el('b', {}, [res.message])]));
+      body.appendChild(el('div', { class: 'mt8' }, [
+        el('button', { class: 'button', onclick: closePanel }, ['Continue'])
+      ]));
+    });
+  }
+
   function renderJournalActive(body, c) {
     var active = questsByStatus(c, 'active');
     if (!active.length) {
@@ -2275,14 +2605,7 @@ Game.Screens = (function () {
             style: 'margin-right:4px;',
             onclick: function () {
               if (!window.confirm('This choice is permanent. ' + (classDef ? classDef.name : classId) + ' will join your Hero Tree for good.')) return;
-              var res = Game.Quests.turnIn(quest.id, classId);
-              alert(res.message);
-              if (res.ok) {
-                var q = Game.Quests.getQuest(quest.id);
-                if (q && q.completionText) alert(q.completionText);
-                noteFollowUps(res);
-              }
-              refreshJournalScreen();
+              turnInQuest(quest, classId);
             }
           }, [classDef ? classDef.name : classId]));
         });
@@ -2290,14 +2613,7 @@ Game.Screens = (function () {
         buttons.appendChild(el('button', {
           class: 'button',
           onclick: function () {
-            var res = Game.Quests.turnIn(quest.id);
-            alert(res.message);
-            if (res.ok) {
-              var q = Game.Quests.getQuest(quest.id);
-              if (q && q.completionText) alert(q.completionText);
-              noteFollowUps(res);
-            }
-            refreshJournalScreen();
+            turnInQuest(quest);
           }
         }, ['Turn In']));
       } else if (ready) {
@@ -2320,7 +2636,7 @@ Game.Screens = (function () {
           }
           if (!window.confirm(warning)) return;
           var res = Game.Quests.cancel(quest.id);
-          if (!res.ok) alert(res.message);
+          if (!res.ok) notify(res.message);
           refreshJournalScreen();
         }
       }, ['Cancel']));
@@ -2481,6 +2797,77 @@ Game.Screens = (function () {
     ]);
   }
 
+  // ---- Loot that does not fit (REVIEW-2026-07-11.md UX #3) [invented]: the backpack is locked
+  // out during a battle, so the victory panel says up front what is too heavy and lets the player
+  // drop items to make room. Weights are checked in Game.Battle.claimLoot's order.
+  function lootRoom(battle, c) {
+    var free = Game.Inventory.carryCapacity(c) - Game.Inventory.currentWeight(c);
+    var bag = 0;
+    c.inventory.forEach(function (id) {
+      var it = Game.Inventory.getItem(id);
+      if (it) bag += it.weight;
+    });
+    var plan = { free: free, items: [], tooHeavy: [], noRoomForAll: [], fitsNow: [], weight: 0, need: 0 };
+    var room = free + bag; // the most that dropping everything could ever free
+    var emptyRoom = room;
+    var left = free;
+    [battle.pendingLoot, battle.pendingStolenLoot].forEach(function (id) {
+      var item = id ? Game.Inventory.getItem(id) : null;
+      if (!item) return;
+      if (item.weight <= left) { plan.fitsNow.push(item); left -= item.weight; }
+      if (item.weight > emptyRoom) { plan.tooHeavy.push(item); return; }
+      if (item.weight > room) { plan.noRoomForAll.push(item); return; }
+      room -= item.weight;
+      plan.items.push(item);
+      plan.weight += item.weight;
+    });
+    plan.need = Math.max(0, plan.weight - free);
+    return plan;
+  }
+
+  // Writes the weight lines into `outcome` and returns the drop list (or null). The caller puts the
+  // list under Continue, so a long backpack does not push that button out of reach.
+  function renderLootRoom(outcome, battle, c) {
+    var plan = lootRoom(battle, c);
+    if (!plan.need && !plan.tooHeavy.length && !plan.noRoomForAll.length) {
+      battle.lootMessage = null; // an earlier "too heavy" no longer applies
+      return null;
+    }
+    function line(text, bad) {
+      outcome.appendChild(el('div', { class: 'tinyfont mt4' + (bad ? ' req-bad' : '') }, [text]));
+    }
+    if (battle.lootMessage) line(battle.lootMessage, true);
+    plan.tooHeavy.forEach(function (item) {
+      line(item.name + ' weighs ' + item.weight + ' — more than you can carry, even with an empty backpack. ' +
+        'Continue leaves it behind.', true);
+    });
+    plan.noRoomForAll.forEach(function (item) {
+      line('There is no room for ' + item.name + ' as well, even with an empty backpack.', true);
+    });
+    if (!plan.need) return null;
+
+    plan.items.forEach(function (item) {
+      line(item.name + ' weighs ' + item.weight + ' — you have ' + Math.max(0, plan.free) + ' free capacity.');
+    });
+    line('Drop at least ' + plan.need + ' weight to carry ' + (plan.items.length > 1 ? 'it all.' : 'it.'), true);
+    if (plan.fitsNow.length) {
+      line('Loot now takes only the ' + plan.fitsNow.map(function (it) { return it.name; }).join(' and ') + '.');
+    }
+
+    var list = el('div', { class: 'mt8' }, [el('div', { class: 'tcat2' }, ['Make room'])]);
+    var stacks = sortStacks(stackItems(c.inventory), 'weight').filter(function (st) { return st.item.weight > 0; });
+    stacks.forEach(function (stack, idx) {
+      // Weight sits beside Drop so both stay together in the narrow outcome column.
+      list.appendChild(itemRow(stack, idx, '', null, [
+        el('span', { class: 'tinyfont' }, ['wt ' + stack.item.weight + (stack.count > 1 ? ' each' : '')]),
+        itemButton('Drop', function () {
+          if (confirmDiscardOne(c, stack.id)) refreshBattleScreen();
+        })
+      ]));
+    });
+    return list;
+  }
+
   function renderBattle(root) {
     var battle = Game.Battle.getBattle();
     root.innerHTML = '';
@@ -2513,7 +2900,8 @@ Game.Screens = (function () {
     // (yellow) bar which tells how much Fear you have").
     var fearLv = Game.Battle.fearLevels(battle);
     if (fearLv > 0) {
-      vit.appendChild(battleBar('Fear', 'fear', fearLv * 10, 100, '-' + (fearLv * 10) + '% stats'));
+      var fearText = '-' + (fearLv * 10) + '% stats' + (Game.Battle.isOverwhelmed(battle) ? ', overwhelmed' : ''); // SPEC-FEAR-OVERWHELM §1
+      vit.appendChild(battleBar('Fear', 'fear', fearLv * 10, 100, fearText));
     }
     if (c.fury > 0) {
       // v1.4 P4 (G3): make the Limit Break trade-off legible right on the meter that pays for it —
@@ -2759,6 +3147,7 @@ Game.Screens = (function () {
     // ---- Outcome panel (win/loss/fled/monsterFled) ----
     if (over) {
       var outcome = el('div', { class: 'panel mt8' });
+      var dropList = null;
       if (battle.phase === 'won') {
         outcome.appendChild(el('div', {}, [el('b', {}, ['Victory!'])]));
         var r = battle.rewards;
@@ -2781,41 +3170,30 @@ Game.Screens = (function () {
           var lootRow = el('div', { class: 'mt8', style: 'display:flex; align-items:center; gap:4px; flex-wrap:wrap;' });
           if (battle.pendingLoot) {
             var lootItem = Game.Inventory.getItem(battle.pendingLoot);
-            lootRow.appendChild(Game.UI.icon(battle.pendingLoot, 32));
-            lootRow.appendChild(el('span', { class: 'loot-icon', title: lootItem ? lootItem.name : battle.pendingLoot }, ['🎁 ' + (lootItem ? lootItem.name : battle.pendingLoot) + ' ']));
+            lootRow.appendChild(el('span', { class: 'loot-entry' }, [
+              Game.UI.icon(battle.pendingLoot, 32),
+              el('span', { class: 'loot-icon', title: lootItem ? lootItem.name : battle.pendingLoot }, ['🎁 ' + (lootItem ? lootItem.name : battle.pendingLoot) + ' '])
+            ]));
           }
           if (battle.pendingStolenLoot) {
             // v1.2 Phase 1 item 4 (Thievery): a distinct icon/label for the bonus stolen item.
             var stolenItem = Game.Inventory.getItem(battle.pendingStolenLoot);
-            lootRow.appendChild(Game.UI.icon(battle.pendingStolenLoot, 32));
-            lootRow.appendChild(el('span', { class: 'loot-icon', title: stolenItem ? stolenItem.name : battle.pendingStolenLoot }, ['🗝️ ' + (stolenItem ? stolenItem.name : battle.pendingStolenLoot) + ' ']));
+            lootRow.appendChild(el('span', { class: 'loot-entry' }, [
+              Game.UI.icon(battle.pendingStolenLoot, 32),
+              el('span', { class: 'loot-icon', title: stolenItem ? stolenItem.name : battle.pendingStolenLoot }, ['🗝️ ' + (stolenItem ? stolenItem.name : battle.pendingStolenLoot) + ' '])
+            ]));
           }
           lootRow.appendChild(el('button', {
             class: 'button',
             onclick: function () {
               var res = Game.Battle.claimLoot();
-              if (!res.ok) alert(res.message);
+              if (!res.ok) notify(res.message);
               Game.persist();
               refreshBattleScreen();
             }
           }, ['Loot']));
           outcome.appendChild(lootRow);
-          if (battle.lootMessage) {
-            outcome.appendChild(el('div', { class: 'tinyfont req-bad mt4' }, [battle.lootMessage]));
-            // Fix #4a: name the exact shortfall (item weight vs. free capacity) instead of just
-            // "too much weight" — read-only math against js/core/inventory.js's own formulas.
-            var freeCapacity = Game.Inventory.carryCapacity(c) - Game.Inventory.currentWeight(c);
-            var stillPendingIds = [];
-            if (battle.pendingLoot) stillPendingIds.push(battle.pendingLoot);
-            if (battle.pendingStolenLoot) stillPendingIds.push(battle.pendingStolenLoot);
-            stillPendingIds.forEach(function (pendingId) {
-              var pendingItem = Game.Inventory.getItem(pendingId);
-              if (!pendingItem) return;
-              outcome.appendChild(el('div', { class: 'tinyfont mt4' }, [
-                pendingItem.name + ' weighs ' + pendingItem.weight + ' — you have ' + Math.max(0, freeCapacity) + ' free capacity.'
-              ]));
-            });
-          }
+          dropList = renderLootRoom(outcome, battle, c);
         }
       } else if (battle.phase === 'lost') {
         outcome.appendChild(el('div', {}, [el('b', { class: 'req-bad' }, ['Defeat...'])]));
@@ -2853,6 +3231,7 @@ Game.Screens = (function () {
           }
         }, ['Continue'])
       ]));
+      if (dropList) outcome.appendChild(dropList);
       right.appendChild(outcome);
     }
 
@@ -2877,6 +3256,39 @@ Game.Screens = (function () {
     } catch (e) { /* no-op under fakedom / non-DOM test harness */ }
   }
 
+  // ---------- Unreadable save (docs/SPEC-UNREADABLE-SAVES.md section 3) ----------
+
+  function loadProblem() {
+    return Game.Save && Game.Save.getLoadProblem ? Game.Save.getLoadProblem() : null;
+  }
+
+  function renderSaveProblem(root) {
+    root.innerHTML = '';
+    var problem = loadProblem();
+
+    // index.html owns the panels these open (Game.SaveActions).
+    function action(name) {
+      return function () { if (Game.SaveActions) Game.SaveActions[name](); };
+    }
+
+    var why = problem && problem.kind === 'newer'
+      ? 'This save was made by a newer version of HeroRPG than the one running here. Reload the page to get the latest version.'
+      : 'The save data in this browser is damaged, so this version of the game can’t read it.';
+
+    root.appendChild(el('div', { class: 'tcat' }, ['Your saved character could not be opened']));
+    root.appendChild(el('div', { class: 'panel' }, [
+      el('p', {}, [why]),
+      el('p', {}, ['Nothing has been deleted.']),
+      el('div', { class: 'btn-row mt8' }, [
+        el('button', { class: 'button', onclick: function () { window.location.reload(); } }, ['Reload the Page']),
+        el('button', { class: 'button', onclick: action('copySaveText') }, ['Copy Save Text']),
+        el('button', { class: 'button', onclick: action('openImport') }, ['Import Save']),
+        el('button', { class: 'button', onclick: action('startNew') }, ['Start a New Character'])
+      ]),
+      el('div', { class: 'smallfont mt8' }, ['If you start a new character, the old save is kept under "Kept Saves".'])
+    ]));
+  }
+
   // ---------- Router ----------
 
   var routes = {
@@ -2887,7 +3299,8 @@ Game.Screens = (function () {
     explore: function (root) { renderExplore(root); },
     battle: function (root) { renderBattle(root); },
     town: function (root) { renderTown(root); },
-    journal: function (root) { renderJournal(root); }
+    journal: function (root) { renderJournal(root); },
+    saveproblem: function (root) { renderSaveProblem(root); }
   };
 
   var currentScreen = 'creation';
@@ -2904,6 +3317,9 @@ Game.Screens = (function () {
     if (Game.state.battle && screenName !== 'battle') {
       screenName = 'battle';
     }
+    // SPEC-UNREADABLE-SAVES section 3: no path reaches the wizard while a save problem is pending.
+    if (screenName === 'creation' && loadProblem()) screenName = 'saveproblem';
+    else if (screenName === 'saveproblem' && !loadProblem()) screenName = 'creation';
     currentScreen = screenName;
     var root = document.getElementById('maincontent');
     routes[screenName](root);
@@ -2923,7 +3339,16 @@ Game.Screens = (function () {
     navigate('town');
   }
 
+  // Escape (js/ui/keyboard.js) closes the battle item list; false when it was not open.
+  function closeBattleItems() {
+    if (!battleShowItems || !Game.state.battle) return false;
+    battleShowItems = false;
+    refreshBattleScreen();
+    return true;
+  }
+
   return {
+    closeBattleItems: closeBattleItems,
     navigate: navigate,
     getCurrentScreen: getCurrentScreen,
     resetWizard: resetWizard,
@@ -2948,32 +3373,54 @@ Game.Screens = (function () {
 // play either — this helper only ever toggles `className`, never touches `.style`.
 (function () {
   var toastTimer = null;
+  // Text that stays until tapped (load notices). A later normal toast is shown under it, never
+  // instead of it.
+  var stickyText = '';
+
+  function setBar(bar, text) {
+    bar.textContent = text;
+    bar.className = text ? 'toastbar toastbar-visible' : 'toastbar';
+  }
 
   function hideToast() {
     var bar = document.getElementById('toastbar');
-    if (!bar) return;
-    bar.className = 'toastbar';
-    bar.textContent = '';
-    toastTimer = null;
+    if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+    stickyText = '';
+    if (bar) setBar(bar, '');
+  }
+
+  // Screen readers only announce changes to a live region that already exists, so mark it now.
+  var region = typeof document !== 'undefined' && document.getElementById('toastbar');
+  if (region && region.setAttribute) {
+    region.setAttribute('role', 'status');
+    region.setAttribute('aria-live', 'polite');
   }
 
   Game.UI = Game.UI || {};
-  Game.UI.toast = function (message) {
+  // options.sticky: no timeout; stays until tapped.
+  Game.UI.toast = function (message, options) {
     var bar = document.getElementById('toastbar');
     if (!bar) return; // no container in this environment (e.g. test fakedom) -- silent no-op
     if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
-    bar.textContent = message;
-    bar.className = 'toastbar toastbar-visible';
+    var sticky = !!(options && options.sticky);
+    var text = stickyText ? stickyText + '\n' + message : String(message);
+    if (sticky) stickyText = text;
+    setBar(bar, text);
     // Tap-to-dismiss: bind once per element rather than once per toast() call.
     if (!bar._toastClickBound) {
       bar._toastClickBound = true;
       bar.addEventListener('click', hideToast);
     }
-    // Multiple calls replace the previous toast, never stack (single timer, single message).
-    toastTimer = setTimeout(hideToast, 4000);
-    // Belt-and-suspenders for a hypothetical future Node/fakedom harness that DOES register
-    // #toastbar: don't let a live timer keep the process alive after the script's done with it.
-    // Browsers' setTimeout return value has no .unref, so this is a no-op there.
+    if (sticky) return;
+    // Longer messages stay longer: 4s up to 60 characters, then 50ms a character, 8s at most.
+    var ms = Math.max(4000, Math.min(8000, 4000 + (String(message).length - 60) * 50));
+    // Normal toasts replace each other (single timer, single message).
+    toastTimer = setTimeout(function () {
+      toastTimer = null;
+      setBar(bar, stickyText);
+    }, ms);
+    // Belt-and-suspenders for a Node harness that registers #toastbar: don't let a live timer keep
+    // the process alive. Browsers' setTimeout return value has no .unref, so this is a no-op there.
     if (toastTimer && typeof toastTimer.unref === 'function') toastTimer.unref();
   };
 })();

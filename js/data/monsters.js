@@ -456,16 +456,16 @@ Game.Data.monsters = [
     goldMax: 60,
     shardChance: 0.5,
     drops: [
+      // Boss signature unique, rolled FIRST so its listed chance is its real chance [invented]
+      // (docs/SPEC-OPEN-BALANCE-DECISIONS.md, B6).
+      { itemId: 'rod_wardens_anima_core', chance: 0.04 },
       { itemId: 'sword_arkan_runeblade', chance: 0.1 },
       { itemId: 'heavy_legs_warplate_legguards', chance: 0.08 },
       { itemId: 'lore_estari_shard_tablet', chance: 0.25 },
       // Phase 6a: class quest materials for "The Trials of Eldor" (js/data/quests.js).
       // Appended last so prior loot rates are unchanged (drops roll top-down, first hit wins).
       { itemId: 'quest_condensed_anima_core', chance: 0.6 },
-      { itemId: 'quest_estari_ward_fragment', chance: 0.6 },
-      // Phase 9: unique equipment (js/data/items.js) — boss signature. Appended last so prior
-      // loot rates are unchanged.
-      { itemId: 'rod_wardens_anima_core', chance: 0.04 }
+      { itemId: 'quest_estari_ward_fragment', chance: 0.6 }
     ],
     desc: 'The last active guardian of a buried Estari excavation site, its stone core corrupted by centuries of restless Anima.'
   },
@@ -870,12 +870,12 @@ Game.Data.monsters = [
     goldMax: 85,
     shardChance: 0.5,
     drops: [
+      // Boss signature unique, rolled FIRST so its listed chance is its real chance [invented]
+      // (docs/SPEC-OPEN-BALANCE-DECISIONS.md, B6).
+      { itemId: 'hth_matriarchs_fang_wraps', chance: 0.04 },
       { itemId: 'polearm_foothills_pike', chance: 0.12 },
       { itemId: 'medium_body_foothills_hauberk', chance: 0.1 },
-      { itemId: 'quest_matriarch_horn', chance: 0.6 },
-      // Phase 9: unique equipment (js/data/items.js) — boss signature. Appended last so prior
-      // loot rates are unchanged.
-      { itemId: 'hth_matriarchs_fang_wraps', chance: 0.04 }
+      { itemId: 'quest_matriarch_horn', chance: 0.6 }
     ],
     desc: 'The eldest and largest of the Barrier Wolves\' pack-mothers, who has driven every hunting party back from the western passes for a generation. The Isle of Juneros lies beyond her camp — nothing crosses without her leave.'
   },
@@ -1057,12 +1057,12 @@ Game.Data.monsters = [
     goldMax: 110,
     shardChance: 0.55,
     drops: [
+      // Boss signature unique, rolled FIRST so its listed chance is its real chance [invented]
+      // (docs/SPEC-OPEN-BALANCE-DECISIONS.md, B6).
+      { itemId: 'heavy_body_leviathanhide_bulwark', chance: 0.04 },
       { itemId: 'polearm_foothills_pike', chance: 0.08 },
       { itemId: 'heavy_body_juneros_scaleplate', chance: 0.12 },
-      { itemId: 'quest_leviathan_scale', chance: 0.6 },
-      // Phase 9: unique equipment (js/data/items.js) — boss signature. Appended last so prior
-      // loot rates are unchanged.
-      { itemId: 'heavy_body_leviathanhide_bulwark', chance: 0.04 }
+      { itemId: 'quest_leviathan_scale', chance: 0.6 }
     ],
     desc: 'A vast, water-graded shape that surfaces only for the settlements\' oldest fishing grounds, guarding the deep shoal the way the Matriarch once guarded the western passes.'
   },
@@ -1356,16 +1356,8 @@ Game.Data.monsters = [
     level: 40,
     boss: true,
     dexterity: BALANCE.BOSS_DEXTERITY(40), // invented: SPEC-ROGUE-BOSS-COST §2.3
-    // v1.5 P3 (docs/SPEC-V1.5-MONSTER-AI.md §5, boss integration): NO behavior assigned —
-    // empirically reverted. An earlier pass assigned 'enrage' here, but a real-RNG re-sim
-    // (tests/test_p6b_content.js Part 4, "eidas_echo simulated beats-check") showed a charged
-    // telegraph release can bypass this fight's HP-threshold-triggered healing (a single
-    // AFFIX_CHARGED_MULT=2.0 spike can cross the sim AI's heal-at-<40%-HP check AND the death
-    // threshold in the same hit, whereas the sim's own healing logic can only react BETWEEN
-    // actions) — win rate collapsed from ~70-85% to 30% (floor is >=60%). See
-    // foothills_matriarch/juneros_leviathan/kastengard_custodian for the archetype set that DID
-    // clear their re-sim; this and the other lair/finale bosses with a real-RNG win-rate floor
-    // test are left without a P3 behavior pending a dedicated boss-tuned re-sim (deferred).
+    // invented (docs/SPEC-BOSS-CHARGED-ATTACKS.md §2): relentless — charges a x1.5 blow without losing its turn.
+    behavior: 'relentless',
     // v1.4 P3 (G2) boss script (docs/SPEC-V1.4-GAMEPLAY.md §4): two MODEST entries (heal 0.10 under
     // the 0.15 ceiling; enrage 1.15 under the 1.25 ceiling) — the projection first restabilizes,
     // then burns hottest as its own unmaking nears (a mild prelude to eidas_ascendant's later,
@@ -1396,20 +1388,19 @@ Game.Data.monsters = [
     // true fallback that only fires when nothing rarer hit. STANDING RULE going forward: a
     // chance-1 (or any guaranteed) drop must never be followed by anything else in a monster's
     // drops array — first-hit-wins means every entry after it is dead. Effective per-kill
-    // probabilities with this order: sword_kastengard_relic_blade 0.1, rod_eidas_remnant_wand
-    // 0.9*0.1=0.09, heavy_body_vault_bulwark 0.81*0.1=0.081, quest_eidas_echo_seal
-    // 0.729*0.7=0.5103 (~51%, ~2 kills expected), sword_skyspire_ember_blade
-    // 0.729*0.3*0.05=0.01094 (~1.1%, ~91 kills expected, matching this game's other boss-unique
-    // rates, e.g. foothills_matriarch's hth_matriarchs_fang_wraps at ~1.3%), lore_eidas_final_journal
-    // (fallback) 0.729*0.3*0.95=0.2078 (~21%, ~5 kills expected) — eidas_echo is a repeatable Lair
+    // probabilities with this order: sword_skyspire_ember_blade 0.05 (~20 kills expected),
+    // sword_kastengard_relic_blade 0.095, rod_eidas_remnant_wand 0.086, heavy_body_vault_bulwark
+    // 0.077, quest_eidas_echo_seal 0.95*0.729*0.7=0.485 (~2 kills expected), lore_eidas_final_journal
+    // (fallback) 0.95*0.729*0.3=0.208 (~5 kills expected) — eidas_echo is a repeatable Lair
     // fight (js/data/areas.js kastengard_deep.lair), so all four remain comfortably obtainable.
     drops: [
+      // Boss signature unique, rolled FIRST so its listed chance is its real chance [invented]
+      // (docs/SPEC-OPEN-BALANCE-DECISIONS.md, B6).
+      { itemId: 'sword_skyspire_ember_blade', chance: 0.05 },
       { itemId: 'sword_kastengard_relic_blade', chance: 0.1 },
       { itemId: 'rod_eidas_remnant_wand', chance: 0.1 },
       { itemId: 'heavy_body_vault_bulwark', chance: 0.1 },
       { itemId: 'quest_eidas_echo_seal', chance: 0.7 },
-      // Phase 9: unique equipment (js/data/items.js) — boss signature, the roster's capstone.
-      { itemId: 'sword_skyspire_ember_blade', chance: 0.05 },
       // Guaranteed fallback — MUST stay last (see standing rule above).
       { itemId: 'lore_eidas_final_journal', chance: 1 }
     ],
@@ -1621,13 +1612,8 @@ Game.Data.monsters = [
     level: 50,
     boss: true,
     dexterity: BALANCE.BOSS_DEXTERITY(50), // invented: SPEC-ROGUE-BOSS-COST §2.3
-    // v1.5 P3 (docs/SPEC-V1.5-MONSTER-AI.md §5, boss integration): NO behavior assigned —
-    // empirically reverted. An earlier pass assigned 'telegraph' here, but the real-RNG re-sim
-    // (tests/test_p3_battle.js Test 32) collapsed from 87% win rate to 14-20% (floor is >=60%): a
-    // charged release (AFFIX_CHARGED_MULT=2.0) can bypass this fight's HP-threshold-triggered
-    // healing in one hit, which the sim's item-AI (mirrors a non-optimal player) can only react to
-    // BETWEEN actions. See eidas_echo's comment (same file) for the full citation; left without a
-    // P3 behavior pending a dedicated boss-tuned re-sim (deferred).
+    // invented (docs/SPEC-BOSS-CHARGED-ATTACKS.md §2): relentless — charges a x1.5 blow without losing its turn.
+    behavior: 'relentless',
     // v1.4 P3 (G2) boss script (docs/SPEC-V1.4-GAMEPLAY.md §4): MODEST enrage (amount 1.15, under
     // the 1.25 ceiling) — the Warlord rallies his war-camp for the killing blow. Re-simmed (P3):
     // majiku_warlord's real-RNG win-rate floor test (tests/test_p3_battle.js Test 32) stays
@@ -1648,11 +1634,11 @@ Game.Data.monsters = [
     goldMax: 380,
     shardChance: 0.55,
     drops: [
+      // Boss signature unique, rolled FIRST so its listed chance is its real chance [invented]
+      // (docs/SPEC-OPEN-BALANCE-DECISIONS.md, B6).
+      { itemId: 'sword_warlords_broken_oath', chance: 0.05 },
       { itemId: 'heavy_head_kuraan_warhelm', chance: 0.1 },
-      { itemId: 'quest_majiku_warband_sigil', chance: 0.6 },
-      // Band A unique equipment (js/data/items.js) — boss signature. Appended last so prior loot
-      // rates (including the guaranteed-ish sigil above) are unchanged.
-      { itemId: 'sword_warlords_broken_oath', chance: 0.05 }
+      { itemId: 'quest_majiku_warband_sigil', chance: 0.6 }
     ],
     desc: 'The Majiku commander who has held the Forests of Kuraan for a generation, dug into a deep camp behind wardframes and ironclad vanguard alike. Breaking him is the whole reason the Reclamation Camp exists — costly, but not, at last, impossible.'
   },
@@ -1843,10 +1829,8 @@ Game.Data.monsters = [
     level: 60,
     boss: true,
     dexterity: BALANCE.BOSS_DEXTERITY(60), // invented: SPEC-ROGUE-BOSS-COST §2.3
-    // v1.5 P3 (docs/SPEC-V1.5-MONSTER-AI.md §5, boss integration): NO behavior assigned —
-    // empirically reverted (same real-RNG win-rate-floor collapse documented on majiku_warlord's
-    // and eidas_echo's entries in this file, tests/test_p3_battle.js Test 35); left without a P3
-    // behavior pending a dedicated boss-tuned re-sim (deferred).
+    // invented (docs/SPEC-BOSS-CHARGED-ATTACKS.md §2): relentless — charges a x1.5 blow without losing its turn.
+    behavior: 'relentless',
     // v1.4 P3 (G2) boss script (docs/SPEC-V1.4-GAMEPLAY.md §4): MODEST fortify (amount 16, ~7% of
     // this boss's own damage stat 223, under the ~15% ceiling) — the Chieftain digs in behind his
     // host's shieldwall. Re-simmed (P3): test_p3_battle.js Test 35's real-RNG floor stays
@@ -1867,11 +1851,11 @@ Game.Data.monsters = [
     goldMax: 440,
     shardChance: 0.6,
     drops: [
+      // Boss signature unique, rolled FIRST so its listed chance is its real chance [invented]
+      // (docs/SPEC-OPEN-BALANCE-DECISIONS.md, B6).
+      { itemId: 'polearm_chieftains_warpike', chance: 0.05 },
       { itemId: 'heavy_head_ridgeplate_helm', chance: 0.1 },
-      { itemId: 'quest_majiku_host_standard', chance: 0.6 },
-      // Band B unique equipment (js/data/items.js) — boss signature. Appended last so prior loot
-      // rates (including the guaranteed-ish standard above) are unchanged.
-      { itemId: 'polearm_chieftains_warpike', chance: 0.05 }
+      { itemId: 'quest_majiku_host_standard', chance: 0.6 }
     ],
     desc: 'The Majiku commander who holds the whole host together from the ridgeline war-camps, dug in behind shamans, hostguard vanguard, and the highland cold itself. Breaking him breaks the host — the whole reason Serath\'s column pushed this far north.'
   },
@@ -2062,10 +2046,8 @@ Game.Data.monsters = [
     level: 70,
     boss: true,
     dexterity: BALANCE.BOSS_DEXTERITY(70), // invented: SPEC-ROGUE-BOSS-COST §2.3
-    // v1.5 P3 (docs/SPEC-V1.5-MONSTER-AI.md §5, boss integration): NO behavior assigned —
-    // empirically reverted (same real-RNG win-rate-floor collapse documented on majiku_warlord's
-    // and eidas_echo's entries in this file, tests/test_p3_battle.js Test 38); left without a P3
-    // behavior pending a dedicated boss-tuned re-sim (deferred).
+    // invented (docs/SPEC-BOSS-CHARGED-ATTACKS.md §2): relentless — charges a x1.5 blow without losing its turn.
+    behavior: 'relentless',
     // v1.4 P3 (G2) boss script (docs/SPEC-V1.4-GAMEPLAY.md §4): MODEST heal (amount 0.10, under the
     // 0.15 ceiling) — the cave-dwelling thing draws strength from the old stone. Re-simmed (P3):
     // test_p3_battle.js Test 38's real-RNG floor stays comfortably above its >=60% floor with this
@@ -2086,11 +2068,11 @@ Game.Data.monsters = [
     goldMax: 500,
     shardChance: 0.65,
     drops: [
+      // Boss signature unique, rolled FIRST so its listed chance is its real chance [invented]
+      // (docs/SPEC-OPEN-BALANCE-DECISIONS.md, B6).
+      { itemId: 'hth_deep_dwellers_claw', chance: 0.05 },
       { itemId: 'heavy_head_glacial_warhelm', chance: 0.1 },
-      { itemId: 'quest_ukai_deep_rune', chance: 0.6 },
-      // Band C unique equipment (js/data/items.js) — boss signature. Appended last so prior loot
-      // rates (including the guaranteed-ish rune above) are unchanged.
-      { itemId: 'hth_deep_dwellers_claw', chance: 0.05 }
+      { itemId: 'quest_ukai_deep_rune', chance: 0.6 }
     ],
     desc: 'Whatever the Ukai actually mean by "Deep-Dweller" — something old, cave-shaped, and utterly unimpressed by an outsider column, held in reserve at the undercaverns\' heart for exactly this kind of trespass. Breaking it, per every Ukai elder who will still speak to outsiders, is the only argument the cavern-dwellers have ever respected. Costly, but not, at last, impossible.'
   },
@@ -2290,10 +2272,8 @@ Game.Data.monsters = [
     level: 80,
     boss: true,
     dexterity: BALANCE.BOSS_DEXTERITY(80), // invented: SPEC-ROGUE-BOSS-COST §2.3
-    // v1.5 P3 (docs/SPEC-V1.5-MONSTER-AI.md §5, boss integration): NO behavior assigned —
-    // empirically reverted (same real-RNG win-rate-floor collapse documented on majiku_warlord's
-    // and eidas_echo's entries in this file, tests/test_p3_battle.js Test 41); left without a P3
-    // behavior pending a dedicated boss-tuned re-sim (deferred).
+    // invented (docs/SPEC-BOSS-CHARGED-ATTACKS.md §2): relentless — charges a x1.5 blow without losing its turn.
+    behavior: 'relentless',
     // v1.4 P3 (G2) boss script (docs/SPEC-V1.4-GAMEPLAY.md §4): MODEST fortify (amount 21, ~7% of
     // this boss's own damage stat 293, under the ~15% ceiling) — the ward-construct channels the
     // Wellspring itself. Re-simmed (P3): test_p3_battle.js Test 41's real-RNG floor stays
@@ -2314,11 +2294,11 @@ Game.Data.monsters = [
     goldMax: 560,
     shardChance: 0.7,
     drops: [
+      // Boss signature unique, rolled FIRST so its listed chance is its real chance [invented]
+      // (docs/SPEC-OPEN-BALANCE-DECISIONS.md, B6).
+      { itemId: 'sword_warden_primes_relic', chance: 0.05 },
       { itemId: 'heavy_head_warden_helm', chance: 0.1 },
-      { itemId: 'quest_anima_taint_sample', chance: 0.6 },
-      // Band D unique equipment (js/data/items.js) — boss signature. Appended last so prior loot
-      // rates (including the guaranteed-ish sample above) are unchanged.
-      { itemId: 'sword_warden_primes_relic', chance: 0.05 }
+      { itemId: 'quest_anima_taint_sample', chance: 0.6 }
     ],
     desc: "The Estari's own last answer to anyone who would break the Council of Three's ban: an ancient ward-construct grown huge and merciless at the Wellspring's own heart, unable to tell a careless excavator from a hero who never meant to mine a single seam. It does not negotiate. It only enforces."
   },
@@ -2524,10 +2504,8 @@ Game.Data.monsters = [
     level: 90,
     boss: true,
     dexterity: BALANCE.BOSS_DEXTERITY(90), // invented: SPEC-ROGUE-BOSS-COST §2.3
-    // v1.5 P3 (docs/SPEC-V1.5-MONSTER-AI.md §5, boss integration): NO behavior assigned —
-    // empirically reverted (same real-RNG win-rate-floor collapse documented on majiku_warlord's
-    // and eidas_echo's entries in this file, tests/test_p3_battle.js Test 44); left without a P3
-    // behavior pending a dedicated boss-tuned re-sim (deferred).
+    // invented (docs/SPEC-BOSS-CHARGED-ATTACKS.md §2): relentless — charges a x1.5 blow without losing its turn.
+    behavior: 'relentless',
     // v1.4 P3 (G2) boss script (docs/SPEC-V1.4-GAMEPLAY.md §4): MODEST enrage (amount 1.12, under
     // the 1.25 ceiling) — the Horror's hunger sharpens as it nears its own end. Re-simmed (P3):
     // test_p3_battle.js Test 44's real-RNG floor stays comfortably above its >=60% floor with this
@@ -2548,11 +2526,11 @@ Game.Data.monsters = [
     goldMax: 620,
     shardChance: 0.75,
     drops: [
+      // Boss signature unique, rolled FIRST so its listed chance is its real chance [invented]
+      // (docs/SPEC-OPEN-BALANCE-DECISIONS.md, B6).
+      { itemId: 'sword_anima_horrors_edge', chance: 0.05 },
       { itemId: 'heavy_head_spireward_helm', chance: 0.1 },
-      { itemId: 'quest_society_cipher_page', chance: 0.6 },
-      // Band E unique equipment (js/data/items.js) — boss signature. Appended last so prior loot
-      // rates (including the guaranteed-ish page above) are unchanged.
-      { itemId: 'sword_anima_horrors_edge', chance: 0.05 }
+      { itemId: 'quest_society_cipher_page', chance: 0.6 }
     ],
     desc: "The last thing the Society of Modern Magic ever built, or the first thing it stopped being able to control — raw Anima given a shape vast enough to fill the sanctum Eidas left behind. It does not remember the Council of Three's ban, or the Society's own founding purpose. It only remembers that it is hungry, and that the Skyspire is its own."
   },
@@ -2777,11 +2755,8 @@ Game.Data.monsters = [
     level: 100,
     boss: true,
     dexterity: BALANCE.BOSS_DEXTERITY(100), // invented: SPEC-ROGUE-BOSS-COST §2.3
-    // v1.5 P3 (docs/SPEC-V1.5-MONSTER-AI.md §5, boss integration): NO behavior assigned —
-    // empirically reverted. This fight is ALREADY the game's costliest by design (header comment
-    // above) with the least win-rate headroom of any boss; the same real-RNG collapse documented
-    // on majiku_warlord's and eidas_echo's entries in this file (tests/test_p3_battle.js Test 47)
-    // applies here too. Left without a P3 behavior pending a dedicated boss-tuned re-sim (deferred).
+    // invented (docs/SPEC-BOSS-CHARGED-ATTACKS.md §2): relentless — charges a x1.5 blow without losing its turn.
+    behavior: 'relentless',
     // v1.4 P3 (G2) boss script (docs/SPEC-V1.4-GAMEPLAY.md §4): deliberately the flavor-richest
     // but NUMERICALLY MILDEST script in the game — this fight is already the hardest in the game
     // (see the header comment above), so it gets a single scripted Curse (25% outgoing-damage
@@ -2809,12 +2784,11 @@ Game.Data.monsters = [
     goldMax: 660,
     shardChance: 0.8,
     drops: [
+      // Boss signature unique, rolled FIRST so its listed chance is its real chance [invented]
+      // (docs/SPEC-OPEN-BALANCE-DECISIONS.md, B6).
+      { itemId: 'sword_ascendants_judgment', chance: 0.05 },
       { itemId: 'heavy_head_redmoon_helm', chance: 0.1 },
-      { itemId: 'quest_eidas_sigil_shard', chance: 0.6 },
-      // Band F unique equipment (js/data/items.js) — boss signature, the arc's FINAL capstone
-      // drop. Appended last so prior loot rates (including the guaranteed-ish shard above) are
-      // unchanged.
-      { itemId: 'sword_ascendants_judgment', chance: 0.05 }
+      { itemId: 'quest_eidas_sigil_shard', chance: 0.6 }
     ],
     desc: "Not an echo this time. Eidas himself, three centuries gone and changed past anything Kastengard's Society ever imagined — the 'divine race' was never a failure, hero, only unfinished, and he finished it on himself first. Whatever answers you were chasing since the Skyspire, they end here, in the light of the moon he built his sanctum to reach."
   }

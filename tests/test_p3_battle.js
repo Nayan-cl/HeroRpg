@@ -2303,8 +2303,9 @@ for (var fzI = 1; fzI < 7; fzI++) {
 }
 var plateauFz = dmgHistoryFz.slice(7); // actions 8-12: multiplier pinned at the +40% cap
 assert(plateauFz.every(function (d) { return d === plateauFz[0]; }), 'frenzied damage plateaus once the +40% cap is reached (actions 8-12): ' + JSON.stringify(plateauFz));
-var expectedCapDmgFz = Math.round(baseDamageFz * (1 + BALANCE.AFFIX_FRENZIED_CAP));
-assert(plateauFz[0] === expectedCapDmgFz, 'plateau damage matches round(baseDamage x (1+cap)) = ' + expectedCapDmgFz + ', got ' + plateauFz[0]);
+// The level-1 hero is overwhelmed by a level-50 boss, so the base is doubled first (SPEC-FEAR-OVERWHELM §1).
+var expectedCapDmgFz = Math.round(baseDamageFz * BALANCE.FEAR_OVERWHELM_DAMAGE_MULT * (1 + BALANCE.AFFIX_FRENZIED_CAP));
+assert(plateauFz[0] === expectedCapDmgFz, 'plateau damage matches round(baseDamage x overwhelm x (1+cap)) = ' + expectedCapDmgFz + ', got ' + plateauFz[0]);
 Game.Battle.endBattle();
 
 // =================== Test 52: v1.4 P3 (G2) — Warded champion affix ===================
@@ -2678,12 +2679,12 @@ assert(fireScales === 'Intelligence', 'spell tech "Scales with" is Intelligence,
 assert(!!fireDmg && RANGE_RE.test(fireDmg), 'spell tech Effective Damage shows a lo–hi range, got "' + fireDmg + '"');
 Game.Infobox.close();
 
-// healing tech: Mend Wounds I (tech_mend_wounds_1, effect:'heal') — Effective Healing is a range
-// too, but with NO "(before enemy defenses)" caveat (healing isn't mitigated).
+// healing tech: Mend Wounds I (tech_mend_wounds_1, effect:'heal') — a heal never rolls the damage
+// variance, so Effective Healing is the exact amount battle restores, with no "(before enemy defenses)" caveat.
 Game.Infobox.openTech(Game.Battle.getTech('tech_mend_wounds_1'), c63);
 var healOverlay = lastOverlay();
 var healValue = overlayRowValue(healOverlay, 'Effective Healing');
-assert(!!healValue && RANGE_RE.test(healValue), 'healing tech Effective Healing shows a lo–hi range, got "' + healValue + '"');
+assert(healValue === String(Game.Battle.techEffectivePower(c63, Game.Battle.getTech('tech_mend_wounds_1'))), 'healing tech Effective Healing shows the exact amount it heals, got "' + healValue + '"');
 assert(!!healValue && healValue.indexOf('before enemy defenses') === -1, 'healing tech range has no "before enemy defenses" caveat, got "' + healValue + '"');
 Game.Infobox.close();
 
@@ -3059,7 +3060,7 @@ var lateNonSimplePct = lateNonSimple.length / lateNonBoss.length;
 assert(lateNonSimplePct >= 0.60, '>=60% of level>=40 non-boss monsters carry a non-simple behavior (the journey-ramp target, spec §5/§10 M5): got ' + lateNonSimple.length + '/' + lateNonBoss.length + ' = ' + (lateNonSimplePct * 100).toFixed(1) + '%');
 // Every non-simple behavior actually used must be one of the archetypes shipped so far (P1's
 // telegraph + P2's caster/enrage + P3's guardian/reactive).
-var knownBehaviors = { telegraph: true, caster: true, enrage: true, guardian: true, reactive: true };
+var knownBehaviors = { telegraph: true, caster: true, enrage: true, guardian: true, reactive: true, relentless: true };
 var unknownBehaviors = Game.Data.monsters.filter(function (m) { return m.behavior !== undefined && !knownBehaviors[m.behavior]; });
 assert(unknownBehaviors.length === 0, 'no monster carries an unknown behavior, got: ' + unknownBehaviors.map(function (m) { return m.id + '=' + m.behavior; }).join(', '));
 
@@ -3078,19 +3079,110 @@ assert(unknownBehaviors.length === 0, 'no monster carries an unknown behavior, g
 // only the 3 bosses with no stochastic real-RNG floor test in the suite (foothills_matriarch,
 // juneros_leviathan, kastengard_custodian) carry a P3 behavior. The other 8 (the level-10 gate
 // boss + the 7 reverted lair/finale bosses) stay simple pending a dedicated boss-tuned re-sim.
-console.log('\n=== Test 74b: v1.5 P3 data integrity -- only the 3 bosses with no real-RNG win-rate floor test carry a behavior (empirically safe set); the other 8 stay simple ===');
+// docs/SPEC-BOSS-CHARGED-ATTACKS.md §2 later gave the 7 reverted bosses 'relentless' (x1.5, no lost
+// turn); only the level-10 gate boss stays simple.
+console.log('\n=== Test 74b: boss behavior integration -- 3 v1.5 P3 bosses, 7 relentless bosses, the level-10 gate boss stays simple ===');
 var allBosses = Game.Data.monsters.filter(function (m) { return m.boss; });
 var bossesWithBehavior = ['foothills_matriarch', 'juneros_leviathan', 'kastengard_custodian'];
 var bossBehaviorAllowed = { telegraph: true, enrage: true, reactive: true };
+var relentlessBosses = ['eidas_echo', 'majiku_warlord', 'majiku_ridge_chieftain', 'ukai_deep_dweller', 'estari_warden_prime', 'society_anima_horror', 'eidas_ascendant'];
 allBosses.forEach(function (m) {
   if (bossesWithBehavior.indexOf(m.id) !== -1) {
     assert(m.behavior !== undefined && bossBehaviorAllowed[m.behavior], m.id + ' carries a telegraph/enrage/reactive behavior, got ' + m.behavior);
+  } else if (relentlessBosses.indexOf(m.id) !== -1) {
+    assert(m.behavior === 'relentless', m.id + ' carries the relentless behavior, got ' + m.behavior);
   } else {
-    assert(m.behavior === undefined, m.id + ' has no P3 behavior (Band 1 gate boss or a real-RNG-floor-tested lair/finale boss reverted after the sim regression above), got ' + m.behavior);
+    assert(m.behavior === undefined, m.id + ' (level-10 gate boss) has no behavior, got ' + m.behavior);
   }
 });
 var bossesWithScriptAndBehavior = allBosses.filter(function (m) { return m.script && m.script.length && m.behavior !== undefined; });
-assert(bossesWithScriptAndBehavior.length === 3, '3 of the 11 bosses carry both a script AND a behavior, got ' + bossesWithScriptAndBehavior.length);
+assert(bossesWithScriptAndBehavior.length === 10, '10 of the 11 bosses carry both a script AND a behavior, got ' + bossesWithScriptAndBehavior.length);
+
+// =================== Test 113: relentless — winds up without losing its turn (SPEC-BOSS-CHARGED-ATTACKS) ===================
+console.log('\n=== Test 113: relentless — wind-up keeps the turn; release ~= RELENTLESS_CHARGED_MULT x a basic hit; Defend halves; Interrupt breaks ===');
+(function () {
+  function start113(name, behavior, rngValue) {
+    var c = windUpFixture(name);
+    finalizeFixture(c);
+    setRng(fixedRng(rngValue)); // 0.10 < TELEGRAPH_CHARGE_CHANCE: forces the wind-up, clean otherwise (see Test 65)
+    var b = Game.Battle.start('plains_field_rat');
+    if (behavior) b.monster.behavior = behavior; // battle-transient override
+    b.monster.techs = [];
+    b.monster.armor = 0;
+    b.monster.hp = b.monster.hpMax = 100000; // interrupt threshold 15000
+    b.monster.damage = 100;
+    return { c: c, b: b };
+  }
+  function lastDamage(b, re) {
+    var line = b.log.filter(function (l) { return re.test(l); }).pop();
+    return line ? parseInt(line.match(/for (\d+) damage/)[1], 10) : NaN;
+  }
+
+  // Baseline: no behavior, same rng.
+  var base = start113('RelentlessBaseline', null, 0.10);
+  var baseBefore = base.b.player.hitPoints;
+  Game.Battle.attack();
+  var baseDmg = baseBefore - base.b.player.hitPoints;
+  assert(baseDmg > 0, 'sanity: the baseline basic attack lands');
+  Game.Battle.endBattle();
+
+  // a + b: wind-up turn, then release.
+  var r = start113('RelentlessWindup', 'relentless', 0.10);
+  var before = r.b.player.hitPoints;
+  Game.Battle.attack();
+  assert(!!r.b.charge && r.b.charge.mult === BALANCE.RELENTLESS_CHARGED_MULT, 'relentless winds up: charge mult ' + BALANCE.RELENTLESS_CHARGED_MULT + ', got ' + JSON.stringify(r.b.charge));
+  assert(r.b.log.indexOf(r.b.monster.name + ' gathers force for a charged blow, and keeps fighting!') !== -1, 'relentless wind-up is logged');
+  assert(before - r.b.player.hitPoints === baseDmg, 'the same turn still lands a normal, un-multiplied attack: ' + (before - r.b.player.hitPoints) + ' vs ' + baseDmg);
+  before = r.b.player.hitPoints;
+  Game.Battle.attack();
+  var charged = before - r.b.player.hitPoints;
+  assert(lastDamage(r.b, /unleashes its charged blow/) === charged, 'the next turn releases the charged blow');
+  assert(Math.abs(charged - baseDmg * BALANCE.RELENTLESS_CHARGED_MULT) <= 1, 'charged blow ~= ' + BALANCE.RELENTLESS_CHARGED_MULT + 'x a basic hit (basic ' + baseDmg + ', charged ' + charged + ')');
+  assert(r.b.charge === null, 'charge cleared after the release');
+  Game.Battle.endBattle();
+
+  // c: Defend on the release turn.
+  var d = start113('RelentlessDefend', 'relentless', 0.10);
+  Game.Battle.attack();
+  before = d.b.player.hitPoints;
+  Game.Battle.defend();
+  var defended = before - d.b.player.hitPoints;
+  assert(lastDamage(d.b, /unleashes its charged blow/) === defended, 'the defended turn is the release');
+  assert(Math.abs(defended - charged * BALANCE.DEFEND_DAMAGE_MULT) <= 1, 'Defend halves the charged blow (undefended ' + charged + ', defended ' + defended + ')');
+  Game.Battle.endBattle();
+
+  // d: a heavy hit breaks the charge.
+  var x = start113('RelentlessInterrupt', 'relentless', 0.10);
+  Game.Battle.attack();
+  assert(!!x.b.charge, 'sanity: charge pending before the heavy hit');
+  x.c.strength = 100000;
+  finalizeFixture(x.c);
+  Game.Character.recalcDerived(x.c);
+  x.c.hitPoints = x.c.hitPointsMax = 100000;
+  x.c.energy = x.c.energyMax = 100000;
+  setRng(fixedRng(0.99)); // clean hit, and no fresh wind-up after the clear
+  var hpBefore = x.b.monster.hp;
+  Game.Battle.attack();
+  assert(hpBefore - x.b.monster.hp >= BALANCE.INTERRUPT_THRESHOLD_HP_FRAC * x.b.monster.hpMax, 'sanity: the hit clears the interrupt threshold');
+  assert(x.b.charge === null, 'the heavy hit clears the charge');
+  assert(x.b.log.some(function (l) { return l.indexOf('charge collapses') !== -1; }), 'interrupt logged');
+  assert(!x.b.log.some(function (l) { return l.indexOf('unleashes its charged blow') !== -1; }), 'no charged blow lands');
+  Game.Battle.endBattle();
+
+  // Boss names stand alone in the charge lines ("The Majiku Warlord", never "The The Majiku Warlord").
+  finalizeFixture(windUpFixture('RelentlessBossName'));
+  setRng(fixedRng(0.10));
+  var n = Game.Battle.start('majiku_warlord');
+  Game.state.character.hitPoints = Game.state.character.hitPointsMax = 100000;
+  Game.Battle.attack();
+  assert(n.log.indexOf('The Majiku Warlord gathers force for a charged blow, and keeps fighting!') !== -1, 'a boss is named without a second "The"');
+  Game.Battle.endBattle();
+
+  // e: data.
+  var got = Game.Data.monsters.filter(function (m) { return m.behavior === 'relentless'; }).map(function (m) { return m.id; }).sort();
+  var want = ['eidas_ascendant', 'eidas_echo', 'estari_warden_prime', 'majiku_ridge_chieftain', 'majiku_warlord', 'society_anima_horror', 'ukai_deep_dweller'];
+  assert(JSON.stringify(got) === JSON.stringify(want), 'exactly the seven bosses are relentless, got ' + got.join(', '));
+})();
 
 // =================== Test 75: v1.5 P3 — guardian archetype (forced rng) ===================
 console.log('\n=== Test 75: v1.5 P3 guardian — forced rng guards instead of acting: battle.monsterGuard set, no damage, logged; rng >= GUARDIAN_CHANCE acts normally instead ===');
@@ -3883,9 +3975,9 @@ assert(magusSim.avgCasts > 0, 'the techs policy actually casts the Magus class t
 // =================== Test 104: melee class techs strike with the weapon (SPEC-MELEE-CLASS-TECHS) ===================
 console.log('\n=== Test 104: SPEC-MELEE-CLASS-TECHS — the warrior/thief class techs are weapon techs; damage = getDamage x powerMult - Armor ===');
 (function () {
-  var MELEE = { tech_crushing_blow: 1.3, tech_quick_stab: 1.3, tech_execution_blow: 1.5, tech_shadowstep_strike: 0.65,
+  var MELEE = { tech_crushing_blow: 1.3, tech_quick_stab: 1.3, tech_execution_blow: 1.5, tech_shadowstep_strike: 0.8,
     tech_efficient_strike: 1.3, tech_shadow_blade: 1.7, tech_berserker_frenzy: 1.85, tech_paladin_smite: 1.55,
-    tech_warden_bulwark: 1.34, tech_dice_throw: 1.3, tech_lethal_strike: 1.75, tech_ranger_volley: 0.88, tech_dragoon_leap: 1.67 };
+    tech_warden_bulwark: 1.34, tech_dice_throw: 1.9, tech_lethal_strike: 1.75, tech_ranger_volley: 0.88, tech_dragoon_leap: 1.67 };
   Object.keys(MELEE).forEach(function (id) {
     var t = Game.Battle.getTech(id);
     assert(t.weaponTech === true && t.powerMult === MELEE[id] && t.grade === null && t.power === undefined,
@@ -4100,6 +4192,81 @@ console.log('\n=== Test 110: SPEC-ANIMA-RECKONING §2 — tech_anima_reckoning i
   assert(dealt === expected, 'Anima Reckoning loses nothing to Armor (' + A + ') or Magic Armor (' + M + '): dealt ' + dealt + ', expected ' + expected);
   assert(dealt > 0, 'sanity: the cast actually landed (dealt ' + dealt + ')');
   Game.Battle.endBattle();
+})();
+
+// =================== Test 111: SPEC-FEAR-OVERWHELM §1 — 5+ levels up, monster actions hit twice as hard ===================
+console.log('\n=== Test 111: SPEC-FEAR-OVERWHELM §1 — overwhelmed (5+ levels up) doubles monster base power; 4 levels up is unchanged ===');
+(function () {
+  var GAP = BALANCE.FEAR_OVERWHELM_LEVELS, MULT = BALANCE.FEAR_OVERWHELM_DAMAGE_MULT;
+  var LINE = 'Fear overwhelms you — this foe is far above your level, and its blows land twice as hard.';
+  var CREEP = 'A yellow bar of Fear creeps in — this foe is above your level.';
+  var def = Game.Data.monsters.filter(function (m) { return m.id === 'vault_forsaken_archivist'; })[0];
+  assert(GAP === 5 && MULT === 2.0, 'locked constants: FEAR_OVERWHELM_LEVELS 5, FEAR_OVERWHELM_DAMAGE_MULT 2.0');
+
+  // One monster reply under a constant 0.5 rng (neutral variance, no glancing, no dodge), zero
+  // defenses: the hit equals the base power. 'caster' behavior makes the 0.5 roll pick the tech.
+  function reply(levelsUp, techId) {
+    var c = makeCharacter({ name: 'OverwhelmTest' });
+    c.dexterity = 999;
+    c.level = def.level - levelsUp;
+    Game.Character.recalcDerived(c);
+    c.hitPoints = c.hitPointsMax = 1000000;
+    c.energy = c.energyMax = 1000000;
+    setRng(fixedRng(0.5));
+    var b = Game.Battle.start(def.id);
+    b.monster.hp = b.monster.hpMax = 1000000;
+    b.monster.energy = b.monster.energyMax = 1000000;
+    b.monster.script = [];
+    b.monster.techs = techId ? [techId] : [];
+    b.monster.behavior = techId ? 'caster' : 'simple';
+    var realArmor = Game.Character.getArmor, realMA = Game.Character.getMagicArmor, realBlock = Game.Character.getBlockChance;
+    Game.Character.getArmor = function () { return 0; };
+    Game.Character.getMagicArmor = function () { return 0; };
+    Game.Character.getBlockChance = function () { return 0; };
+    var before = c.hitPoints;
+    var overwhelmed = Game.Battle.isOverwhelmed(b);
+    Game.Battle.attack();
+    Game.Character.getArmor = realArmor; Game.Character.getMagicArmor = realMA; Game.Character.getBlockChance = realBlock;
+    var res = { lost: before - c.hitPoints, log: b.log.join('\n'), overwhelmed: overwhelmed, monster: b.monster };
+    Game.Battle.endBattle();
+    return res;
+  }
+
+  [['basic attack', null], ['graded tech', 'mon_anima_lance']].forEach(function (kind) {
+    var near = reply(GAP - 1, kind[1]);
+    var far = reply(GAP, kind[1]);
+    var basePower = kind[1] ? Game.Battle.monsterTechPower(near.monster, Game.Battle.getTech(kind[1]))
+      : Game.Battle.monsterBasicPower(near.monster);
+    assert(near.lost === Math.round(basePower), kind[0] + ' ' + (GAP - 1) + ' levels up lands for its normal ' + Math.round(basePower) + ', got ' + near.lost);
+    assert(far.lost === Math.round(basePower * MULT), kind[0] + ' ' + GAP + ' levels up lands for ' + basePower + ' x ' + MULT + ' = ' + Math.round(basePower * MULT) + ', got ' + far.lost);
+    assert(near.overwhelmed === false && far.overwhelmed === true, 'isOverwhelmed is false at ' + (GAP - 1) + ' and true at ' + GAP + ' levels up');
+  });
+
+  var at4 = reply(GAP - 1, null), at5 = reply(GAP, null), at0 = reply(0, null);
+  assert(at4.log.indexOf(CREEP) !== -1 && at4.log.indexOf(LINE) === -1, '4 levels up logs the yellow-bar line, not the overwhelmed line');
+  assert(at5.log.indexOf(LINE) !== -1 && at5.log.indexOf(CREEP) === -1, '5 levels up logs the overwhelmed line instead of the yellow-bar line');
+  assert(at0.log.indexOf(LINE) === -1 && at0.log.indexOf(CREEP) === -1 && at0.overwhelmed === false, 'at level: no Fear line, not overwhelmed');
+})();
+
+// =================== Test 112: SPEC-FEAR-OVERWHELM §2 — Radiant Smite heals with the higher of Strength and Intelligence ===================
+console.log('\n=== Test 112: SPEC-FEAR-OVERWHELM §2 — Radiant Smite scales with max(Str, Int); other heals ignore Strength ===');
+(function () {
+  var smite = Game.Battle.getTech('tech_radiant_smite');
+  var mend = Game.Battle.getTech('tech_mend_wounds_1');
+  assert(smite.healStat === 'strength' && smite.power === 48 && smite.energyCost === 24, 'Radiant Smite: healStat strength, power 48, energy 24');
+  var c = makeCharacter({ name: 'SmiteTest' });
+  function heal(tech, str, int) {
+    c.strength = str; c.intelligence = int;
+    return Game.Battle.techEffectivePower(c, tech);
+  }
+  var sp = Game.Character.getSecondaryStat ? Game.Character.getSecondaryStat(c, 'spellPower') : 0;
+  assert(sp === 0, 'fixture: no Spell Power on this character');
+  var strHigh = heal(smite, 94, 6);
+  assert(strHigh === Math.round(smite.power * (1 + 94 * 0.01)), 'Str 94 > Int 6: heals round(48 x 1.94) = ' + Math.round(48 * 1.94) + ', got ' + strHigh);
+  var intHigh = heal(smite, 6, 80);
+  assert(intHigh === Math.round(smite.power * (1 + 80 * 0.01)), 'Int 80 > Str 6: heals round(48 x 1.80) = ' + Math.round(48 * 1.8) + ', got ' + intHigh);
+  var mendHeal = heal(mend, 94, 6);
+  assert(!mend.healStat && mendHeal === Math.round(mend.power * (1 + 6 * 0.01)), 'Mend Wounds I ignores Strength: round(' + mend.power + ' x 1.06), got ' + mendHeal);
 })();
 
 // =================== Summary ===================

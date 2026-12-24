@@ -2,6 +2,7 @@
 
 **Status:** SHIPPED in v1.5.0 (2026-07-13, branch `v1.5`) — P0–P3 complete, all sim gates recorded
 in §6 (P0 constants LOCKED, P1/P2 acceptance re-sims, P3 guardian gate + the boss finding).
+**Boss pass:** done in `docs/SPEC-BOSS-CHARGED-ATTACKS.md` (2026-12-24), which replaces the deferral below.
 **Scope reduction (user-approved, option 1):** boss-telegraph integration DEFERRED to a boss-tuned
 pass (see §6 P3 finding + the CLAUDE.md backlog); only Matriarch/Leviathan/Custodian ship a
 behavior. Authored 2026-07-12.

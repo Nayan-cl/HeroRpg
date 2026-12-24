@@ -1,0 +1,38 @@
+name: Tests
+
+on:
+  push:
+    branches: [main, 'v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      # Runs every suite even after one fails, so a single run shows everything that is broken.
+      # A new tests/test_*.js file is picked up without changing this workflow.
+      - name: Run all test suites
+        run: |
+          failed=""
+          for suite in tests/test_*.js; do
+            echo "::group::$suite"
+            node "$suite" || failed="$failed $suite"
+            echo "::endgroup::"
+          done
+          if [ -n "$failed" ]; then
+            echo "::error::Failed suites:$failed"
+            exit 1
+          fi
+
+      - name: Build the single-file version
+        run: node tools/build_artifact.js

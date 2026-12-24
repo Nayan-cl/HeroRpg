@@ -546,6 +546,7 @@ var BALANCE = {
   // only free parameter is how many times a single charge may be held off, bounded here so a player
   // cannot Defend-stall a charge forever ("the player can't stall forever" -- spec §3 table).
   REACTIVE_MAX_CHARGE_DELAYS: 1, // invented (v1.5 P3): a reactive monster may hold a pending charge past a player Defend at most this many times before releasing regardless
+  RELENTLESS_CHARGED_MULT: 1.5, // invented (docs/SPEC-BOSS-CHARGED-ATTACKS.md §2, sim §3.2): charged blow of a 'relentless' boss, x its basic attack; the boss also keeps its turn while winding up
 
   // ==================== v1.6 P1: Combat & Stats (docs/SPEC-V1.6-REBALANCE.md §3/§6, CB-1..CB-6) ====================
   // Playtest triage: docs/REVIEW-2026-07-16.md. All numbers LOCKED by the lead's P0 sim gate
@@ -808,6 +809,13 @@ var BALANCE = {
   // XP_LOOT_CUTOFF_LEVELS). The RULE (Fear scales stats) is [archived]; the "suppress entirely at
   // 5+" threshold is [invented] (D8) — the P0 sim found new stats ignoring Fear widened the
   // 5-levels-down win rate above shipped levels; full suppression at 5+ restored it exactly.
-  SECONDARY_FEAR_SUPPRESS_LEVELS: 5
+  SECONDARY_FEAR_SUPPRESS_LEVELS: 5,
+
+  // invented (docs/SPEC-FEAR-OVERWHELM.md §1, sim §3.2): a monster this many levels above the hero
+  // (or more) overwhelms them. Continues the 5-level threshold of the two *_FEAR_SUPPRESS_LEVELS.
+  FEAR_OVERWHELM_LEVELS: 5,
+  // invented (docs/SPEC-FEAR-OVERWHELM.md §1, sim §3.2): base power multiplier on every action of an
+  // overwhelming monster (basic, tech, charged release).
+  FEAR_OVERWHELM_DAMAGE_MULT: 2.0
 };
 
