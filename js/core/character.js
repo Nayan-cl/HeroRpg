@@ -124,6 +124,12 @@ Game.Character = (function () {
       // §7 guardrail: AP is a parallel currency, not a gold faucet).
       ap: 0,
 
+      // Colosseum and Relics, save v13 (docs/SPEC-ENDGAME-LOOP.md §9.1).
+      honor: 0,
+      relicShards: 0,
+      relics: { owned: {}, slots: [null, null] },
+      ascensionHigh: 0, // highest tier cleared
+
       // v1.9 (docs/SPEC-COMPANION-SYSTEM.md §2.1): the active companion, save v10->v11
       // (js/core/save.js). null = no companion bound; otherwise { kindId, hp } — hpMax/armor/
       // magicArmor are always DERIVED from the kind def (js/data/companions.js) + character.level

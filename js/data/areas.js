@@ -952,9 +952,10 @@ Game.Data.areas = [
       { type: 'academy', specialty: ['Evocation', 'Conjuration', 'Rods', 'Alteration'],
         specialtyLabel: "The Society of Modern Magic's last logistics corps: the master ranks, taught nowhere else." },
       { type: 'shrine' },
-      { type: 'tavern' }
+      { type: 'tavern' },
+      { type: 'colosseum' } // [invented] docs/SPEC-ENDGAME-LOOP.md §4: the last town before the story ends
     ],
-    desc: "A landing platform anchored partway up the Skyspire's own shaft, the last solid ground before the tower's upper spans give way to open sky. What's left of the Society of Modern Magic's own logistics corps — non-combatants who never earned a seat on Eidas's vessel three centuries ago — still keep it running: Inn, Vault, Academy, Spirit Shrine, and a Shop stocked for the final climb."
+    desc: "A landing platform anchored partway up the Skyspire's own shaft, the last solid ground before the tower's upper spans give way to open sky. What's left of the Society of Modern Magic's own logistics corps — non-combatants who never earned a seat on Eidas's vessel three centuries ago — still keep it running: Inn, Vault, Academy, Spirit Shrine, and a Shop stocked for the final climb. Past the platform's far end stands the gate of the Colosseum."
   },
 
   // =====================================================================

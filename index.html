@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HeroRPG</title>
-<link rel="stylesheet" href="css/theme.css?v=1.16.0">
+<link rel="stylesheet" href="css/theme.css?v=1.17.0">
 </head>
 <body>
 <div id="app">
@@ -63,34 +63,37 @@
   <nav id="mobiletabs"></nav>
 </div>
 
-<script src="js/balance.js?v=1.16.0"></script>
-<script src="js/data/items.js?v=1.16.0"></script>
-<script src="js/data/monsters.js?v=1.16.0"></script>
-<script src="js/data/techs.js?v=1.16.0"></script>
-<script src="js/data/areas.js?v=1.16.0"></script>
-<script src="js/data/changelog.js?v=1.16.0"></script>
-<script src="js/data/shrine.js?v=1.16.0"></script>
-<script src="js/data/recipes.js?v=1.16.0"></script>
-<script src="js/data/quests.js?v=1.16.0"></script>
-<script src="js/data/story.js?v=1.16.0"></script>
-<script src="js/data/classes.js?v=1.16.0"></script>
-<script src="js/data/statinfo.js?v=1.16.0"></script>
-<script src="js/data/companions.js?v=1.16.0"></script>
-<script src="js/core/character.js?v=1.16.0"></script>
-<script src="js/core/inventory.js?v=1.16.0"></script>
-<script src="js/core/battle.js?v=1.16.0"></script>
-<script src="js/core/companion.js?v=1.16.0"></script>
-<script src="js/core/world.js?v=1.16.0"></script>
+<script src="js/balance.js?v=1.17.0"></script>
+<script src="js/data/items.js?v=1.17.0"></script>
+<script src="js/data/monsters.js?v=1.17.0"></script>
+<script src="js/data/techs.js?v=1.17.0"></script>
+<script src="js/data/areas.js?v=1.17.0"></script>
+<script src="js/data/changelog.js?v=1.17.0"></script>
+<script src="js/data/shrine.js?v=1.17.0"></script>
+<script src="js/data/recipes.js?v=1.17.0"></script>
+<script src="js/data/quests.js?v=1.17.0"></script>
+<script src="js/data/story.js?v=1.17.0"></script>
+<script src="js/data/classes.js?v=1.17.0"></script>
+<script src="js/data/statinfo.js?v=1.17.0"></script>
+<script src="js/data/companions.js?v=1.17.0"></script>
+<script src="js/data/relics.js?v=1.17.0"></script>
+<script src="js/core/character.js?v=1.17.0"></script>
+<script src="js/core/inventory.js?v=1.17.0"></script>
+<script src="js/core/battle.js?v=1.17.0"></script>
+<script src="js/core/companion.js?v=1.17.0"></script>
+<script src="js/core/world.js?v=1.17.0"></script>
 
-<script src="js/core/quests.js?v=1.16.0"></script>
-<script src="js/core/classes.js?v=1.16.0"></script>
-<script src="js/core/save.js?v=1.16.0"></script>
-<script src="js/ui/icons.js?v=1.16.0"></script>
-<script src="js/ui/screens.js?v=1.16.0"></script>
-<script src="js/ui/dragdrop.js?v=1.16.0"></script>
-<script src="js/ui/infobox.js?v=1.16.0"></script>
-<script src="js/ui/keyboard.js?v=1.16.0"></script>
-<script src="js/debug.js?v=1.16.0"></script>
+<script src="js/core/quests.js?v=1.17.0"></script>
+<script src="js/core/classes.js?v=1.17.0"></script>
+<script src="js/core/relics.js?v=1.17.0"></script>
+<script src="js/core/arena.js?v=1.17.0"></script>
+<script src="js/core/save.js?v=1.17.0"></script>
+<script src="js/ui/icons.js?v=1.17.0"></script>
+<script src="js/ui/screens.js?v=1.17.0"></script>
+<script src="js/ui/dragdrop.js?v=1.17.0"></script>
+<script src="js/ui/infobox.js?v=1.17.0"></script>
+<script src="js/ui/keyboard.js?v=1.17.0"></script>
+<script src="js/debug.js?v=1.17.0"></script>
 <script>
 (function () {
   var Game = window.Game;
@@ -301,9 +304,10 @@
   var ACTIONS_FACILITY_LABELS = {
     shop: 'Shop', synthesis: 'Synthesis', inn: 'Inn',
     vault: 'Vault', academy: 'Academy', shrine: 'Spirit Shrine', tavern: 'Tavern',
-    exchange: 'AA Exchange' // v1.4 P2 (G1): the AA Exchange facility (js/data/areas.js)
+    exchange: 'AA Exchange', // v1.4 P2 (G1): the AA Exchange facility (js/data/areas.js)
+    colosseum: 'Colosseum'
   };
-  var ACTIONS_FACILITY_ORDER = ['shop', 'exchange', 'synthesis', 'inn', 'vault', 'academy', 'shrine', 'tavern'];
+  var ACTIONS_FACILITY_ORDER = ['shop', 'exchange', 'synthesis', 'inn', 'vault', 'academy', 'shrine', 'tavern', 'colosseum'];
 
   Game.renderActions = function () {
     var wrap = document.getElementById('actionswrap');

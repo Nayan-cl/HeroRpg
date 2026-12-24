@@ -5,7 +5,7 @@ var Game = window.Game || {};
 Game.Save = (function () {
 
   var STORAGE_KEY = 'herorpg_save';
-  var CURRENT_VERSION = 12;
+  var CURRENT_VERSION = 13;
 
   // Ids removed from js/data — kept here so old saves are cleaned on load
   // (docs/SPEC-LEGACY-CONJURER-CLEANUP.md section 2.1). An explicit table, never a generic
@@ -27,14 +27,29 @@ Game.Save = (function () {
 
 
   // Transient fields are never persisted: `battle` (Phase 3) holds a live reference to the
-  // character plus per-fight state; reloading mid-battle simply abandons the battle.
+  // character plus per-fight state; reloading mid-battle simply abandons the battle. `arena` (the
+  // Colosseum run) is the same.
   function persistableState(state) {
     var copy = {};
     for (var k in state) {
       if (!Object.prototype.hasOwnProperty.call(state, k)) continue;
-      if (k === 'battle') continue;
+      if (k === 'battle' || k === 'arena') continue;
       copy[k] = state[k];
     }
+    var run = Game.Arena && Game.Arena.activeRun();
+    if (run && copy.character === run.hero) copy.character = withoutRelicHp(copy.character);
+    return copy;
+  }
+
+  // docs/SPEC-ENDGAME-LOOP.md §9.1 A4: a save made during a run stores HP as without Relics.
+  // Works on a shallow copy; the live hero is not touched.
+  function withoutRelicHp(c) {
+    var copy = {};
+    for (var k in c) {
+      if (Object.prototype.hasOwnProperty.call(c, k)) copy[k] = c[k];
+    }
+    copy.hitPointsMax = c.hitPointsMax - Game.Relics.relicBonus(c, 'hp_max_flat');
+    copy.hitPoints = Math.min(c.hitPoints, copy.hitPointsMax);
     return copy;
   }
 
@@ -557,6 +572,19 @@ Game.Save = (function () {
         delete c12.secondaryClass;
       }
       version = 12;
+    }
+
+    // v12 -> v13: the Colosseum and Relics (docs/SPEC-ENDGAME-LOOP.md §9.1). Only adds what is
+    // missing; an existing character starts with nothing earned, same as a fresh one.
+    if (version === 12) {
+      if (state && state.character) {
+        var c13 = state.character;
+        if (typeof c13.honor !== 'number') c13.honor = 0;
+        if (typeof c13.relicShards !== 'number') c13.relicShards = 0;
+        if (!c13.relics) c13.relics = { owned: {}, slots: [null, null] };
+        if (typeof c13.ascensionHigh !== 'number') c13.ascensionHigh = 0;
+      }
+      version = 13;
     }
 
     Array.prototype.push.apply(notes, sanitizeRetired(state).concat(grantAbilityTechs(state)));

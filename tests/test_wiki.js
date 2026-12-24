@@ -6,7 +6,7 @@
 // js/ui/wiki.js through the same vm+fakedom harness the other suites use, then checks:
 //   1) the pure-data cross-reference builders (item->shop, item->monster-drop%, monster->area,
 //      area level range) against known, hand-verified entries in the real data;
-//   2) Game.Wiki.render() produces all five sections with the right row counts using a fakedom
+//   2) Game.Wiki.render() produces all six sections with the right row counts using a fakedom
 //      root element, and that a monster's drop rate renders as a literal "NN%" string somewhere
 //      in its row (the spec's headline ask: drop rates readable at a glance).
 
@@ -39,6 +39,7 @@ loadScript('data/techs.js');
 loadScript('data/areas.js');
 loadScript('data/recipes.js');
 loadScript('data/quests.js');
+loadScript('data/relics.js');
 loadScript('core/battle.js'); // v1.12 (SPEC-MONSTER-TECH-POWER): Game.Battle.monsterBasicPower for the monster table's Dmg column
 loadScript('ui/wiki.js');
 
@@ -187,12 +188,12 @@ var root = document.createElement('div');
 Game.Wiki.render(root);
 
 var sectionIds = root.children.filter(function (c) { return c.className && c.className.indexOf('wiki-section') !== -1; }).map(function (c) { return c.id; });
-['wiki-items', 'wiki-monsters', 'wiki-areas', 'wiki-techs', 'wiki-recipes'].forEach(function (id) {
+['wiki-items', 'wiki-monsters', 'wiki-areas', 'wiki-techs', 'wiki-recipes', 'wiki-colosseum'].forEach(function (id) {
   assert(sectionIds.indexOf(id) !== -1, 'render() should produce a #' + id + ' section, got sections ' + JSON.stringify(sectionIds));
 });
 
 var tables = root.queryAllByTag('table');
-assert(tables.length === 5, 'render() should produce 5 tables (one per section), got ' + tables.length);
+assert(tables.length === 6, 'render() should produce 6 tables (one per section), got ' + tables.length);
 
 // Items table: header row + one row per item.
 var itemsSection = root.children.filter(function (c) { return c.id === 'wiki-items'; })[0];
@@ -219,6 +220,19 @@ assert(recipeTrs.length === Game.Data.recipes.length + 1, 'recipes table should 
 var techsSection = root.children.filter(function (c) { return c.id === 'wiki-techs'; })[0];
 var techTrs = techsSection.queryAllByTag('table')[0].queryAllByTag('tr');
 assert(techTrs.length === Game.Data.techs.length + 1, 'techniques table should have header + ' + Game.Data.techs.length + ' rows, got ' + techTrs.length);
+
+// ---------- Colosseum & Relics section (docs/SPEC-ENDGAME-LOOP.md) ----------
+var arenaSection = Game.Wiki.renderColosseumSection();
+var arenaRows = arenaSection.queryAllByTag('tr');
+assert(arenaRows.length === Game.Data.relics.length + 1, 'one row per Relic plus the header, got ' + arenaRows.length);
+assert(Game.Data.relics.every(function (r) { return arenaSection.textContent.indexOf(r.name) !== -1; }), 'every Relic is named');
+assert(arenaSection.textContent.indexOf('+3% weapon Damage') !== -1 && arenaSection.textContent.indexOf('+15% weapon Damage') !== -1,
+  'rank I and rank V effects are shown');
+assert(arenaSection.textContent.indexOf('Victor Eternal (3000)') !== -1, 'Honor titles are listed');
+var wikiRoot = document.createElement('div');
+Game.Wiki.render(wikiRoot);
+assert(wikiRoot.queryAllByTag('a').some(function (a) { return a.getAttribute('href') === '#wiki-colosseum'; }),
+  'the jump list links the section');
 
 console.log('\n===================================');
 if (failures === 0) {

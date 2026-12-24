@@ -403,3 +403,18 @@ look identical to that monster in battle.
 | comp_water | mon/nonliving/water_elemental |
 | comp_earth | mon/nonliving/earth_elemental |
 | comp_wind | mon/nonliving/twister1 |
+
+## v1.17 Relic icons (docs/SPEC-ENDGAME-LOOP.md §6)
+
+Four are recoloured from tiles already installed here (same Dungeon Crawl CC0 source); three are drawn for
+this project and released under CC0 as well. All are 32x32 PNGs.
+
+| game id | source |
+|---|---|
+| relic_victors_edge | sword_ascendants_judgment, recoloured |
+| relic_star_of_the_sands | crystal_light, recoloured |
+| relic_gatekeepers_plate | heavy_body_warden_plate, recoloured |
+| relic_moonless_veil | light_body_steppewind_mantle, recoloured |
+| relic_heart_of_the_colossus | drawn by hand |
+| relic_executioners_coin | drawn by hand |
+| relic_everburning_lamp | drawn by hand |

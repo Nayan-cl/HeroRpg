@@ -643,6 +643,22 @@ class-levels-buy-abilities idea carry over):
     item's gold `value` is ≤50 (vendor-trash), so selling one back for gold can never out-earn
     the AP spent buying it.
 
+### Endgame: the Colosseum — [archived names, lost mechanics]
+
+Full rules, numbers and sim results: `docs/SPEC-ENDGAME-LOOP.md`. The names Colosseum
+(`forum/f-84.md`), Honor (`forum/f-87.md`) and Relic (`manual/Classes.md`) are **[archived]**; everything
+below is **[invented]**.
+
+- **Colosseum** (Skyspire Landing, level 100, after The Ascendant's Fall): five fights in a row, three
+  Champions, the Society Anima-Horror and Eidas Ascendant. Tier T gives them +10% × (T − 1) HP and damage;
+  clearing T opens T + 1. 25% of HP and Energy comes back between fights, at most 12 supplies, no changes
+  of gear or techs. From round 21 of a fight the opponent hits 10% harder per round.
+- **Companions:** each one the run has seen adds 350 Energy to the next Bind.
+- **Rewards:** AP, skill XP and class XP per fight; Honor and Relic Shards per run. No gold, drops or
+  Anima Shards, and no quest or class unlock progress. A lost run costs only the run, no death penalty.
+- **Honor** buys titles, never power. **Relics:** seven, five ranks, two worn, and they work only inside a
+  run, through the same sums and caps as class passives.
+
 ## 7. Quests — [archived names, lost text]
 
 Journal with active/completed tabs, cancellable, multi-reward (gold/items/TP/class unlocks).

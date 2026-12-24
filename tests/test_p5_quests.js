@@ -447,7 +447,7 @@ assert(loaded10.character.quests && typeof loaded10.character.quests === 'object
 Game.state = loaded10;
 Game.persist();
 var resaved10 = JSON.parse(localStorageStore['herorpg_save']);
-assert(resaved10.version === 12, 'resave stamps CURRENT_VERSION 12 (v1.9 companion migration on top), got ' + resaved10.version);
+assert(resaved10.version === 13, 'resave stamps CURRENT_VERSION 13 (v1.9 companion migration on top), got ' + resaved10.version);
 
 
 // v1 -> v5 chain

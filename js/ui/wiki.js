@@ -601,7 +601,63 @@ Game.Wiki = (function () {
     return wrap;
   }
 
-  // Top jump-nav — five anchors, one per section, so a long single-page wiki (270+ items) is
+  // Same words as Game.UI.relicEffectText (js/ui/icons.js), which wiki.html doesn't load.
+  var RELIC_WORDS = {
+    damage_pct: ['%', ' weapon Damage'], spell_power_flat: ['', ' Spell Power'],
+    hp_max_flat: ['', ' maximum HP'], armor_flat: ['', ' Armor'], magic_armor_flat: ['', ' Magic Armor'],
+    crit_chance_flat: ['%', ' critical hit chance'], arena_recovery: ['%', ' recovery between fights']
+  };
+
+  function relicEffectText(relic, rank) {
+    return relic.effects.map(function (entry) {
+      var w = RELIC_WORDS[entry.effect];
+      var value = entry.power * rank / BALANCE.RELIC_MAX_RANK;
+      return '+' + Math.round(w[0] ? value * 100 : value) + w[0] + w[1];
+    }).join(', ');
+  }
+
+  function relicTotalCost() {
+    var total = 0;
+    for (var r = 1; r <= BALANCE.RELIC_MAX_RANK; r++) total += BALANCE.RELIC_RANK_COST(r);
+    return total;
+  }
+
+  // docs/SPEC-ENDGAME-LOOP.md sections 3-7.
+  function renderColosseumSection() {
+    var wrap = section('wiki-colosseum', 'Colosseum & Relics');
+    var quest = ((Game.Data && Game.Data.quests) || []).filter(function (q) { return q.id === BALANCE.ARENA_ENTRY_QUEST; })[0];
+    var rules = [
+      'Open at level ' + BALANCE.ARENA_MIN_LEVEL + (quest ? ' after the quest "' + quest.name + '"' : '') + '.',
+      'A run is five fights in a row. You may bring up to ' + BALANCE.ARENA_SUPPLY_LIMIT + ' consumables.',
+      'You recover ' + Math.round(BALANCE.ARENA_RECOVERY * 100) + '% of your HP and Energy between fights.',
+      'Each tier above the first gives opponents +' + Math.round(BALANCE.ASCENSION_STEP * 100) + '% health and damage. Clear a tier to open the next.',
+      'From round ' + (BALANCE.ARENA_PATIENCE_ROUNDS + 1) + ' of a fight, opponents hit +' + Math.round(BALANCE.ARENA_IMPATIENCE_STEP * 100) + '% harder every round.',
+      'Each new companion summoned in a run costs ' + BALANCE.ARENA_REBIND_COST_STEP + ' more Energy than the last.',
+      'Losing or escaping costs you only the run.',
+      'A cleared tier pays ' + BALANCE.HONOR_PER_CLEAR + ' Honor and ' + BALANCE.RELIC_SHARDS_PER_CLEAR +
+        ' Relic Shard per tier number. A run you do not clear pays ' + BALANCE.HONOR_PER_FIGHT_LOST_RUN +
+        ' Honor per tier number for each fight won.',
+      'You can wear ' + BALANCE.RELIC_SLOTS + ' Relics. They only work in the Colosseum.',
+      'Honor titles: ' + BALANCE.HONOR_RANKS.map(function (r) { return r.title + ' (' + r.honor + ')'; }).join(', ') + '.'
+    ];
+    wrap.appendChild(el('ul', { class: 'panel arena-rules' }, rules.map(function (t) { return el('li', {}, [t]); })));
+
+    var t = table(['Icon', 'Relic', 'Rank I', 'Rank V', 'Total Shards', 'Description']);
+    ((Game.Data && Game.Data.relics) || []).forEach(function (relic) {
+      t.appendChild(el('tr', {}, [
+        el('td', {}, [icon(relic.id)]),
+        el('td', {}, [relic.name]),
+        el('td', { class: 'tinyfont' }, [relicEffectText(relic, 1)]),
+        el('td', { class: 'tinyfont' }, [relicEffectText(relic, BALANCE.RELIC_MAX_RANK)]),
+        el('td', { class: 'tinyfont right' }, [String(relicTotalCost())]),
+        el('td', { class: 'tinyfont' }, [relic.desc])
+      ]));
+    });
+    wrap.appendChild(scrollWrap(t));
+    return wrap;
+  }
+
+  // Top jump-nav — one anchor per section, so a long single-page wiki (270+ items) is
   // still easy to get around without a build step's worth of routing.
   function renderNav() {
     var nav = el('div', { class: 'panel wiki-nav mb8' }, [
@@ -613,7 +669,9 @@ Game.Wiki = (function () {
       ' · ',
       el('a', { href: '#wiki-techs' }, ['Techniques']),
       ' · ',
-      el('a', { href: '#wiki-recipes' }, ['Recipes'])
+      el('a', { href: '#wiki-recipes' }, ['Recipes']),
+      ' · ',
+      el('a', { href: '#wiki-colosseum' }, ['Colosseum & Relics'])
     ]);
     return nav;
   }
@@ -626,6 +684,7 @@ Game.Wiki = (function () {
     rootEl.appendChild(renderAreasSection());
     rootEl.appendChild(renderTechsSection());
     rootEl.appendChild(renderRecipesSection());
+    rootEl.appendChild(renderColosseumSection());
   }
 
   return {
@@ -655,6 +714,8 @@ Game.Wiki = (function () {
     renderAreasSection: renderAreasSection,
     renderTechsSection: renderTechsSection,
     renderRecipesSection: renderRecipesSection,
+    renderColosseumSection: renderColosseumSection,
+    relicEffectText: relicEffectText,
     render: render
   };
 })();
