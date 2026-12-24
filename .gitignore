@@ -30,3 +30,6 @@ build/
 
 # Generated online-artifact bundle (rebuilt by tools/git-hooks/post-commit)
 tools/herorpg_artifact.html
+
+# Python cache of the art tools
+__pycache__/
