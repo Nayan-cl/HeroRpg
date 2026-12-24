@@ -155,7 +155,7 @@ Game.Data.classes = [
         effect: 'damage_pct',
         power: 0.06,
         classLevelCost: 3,
-        desc: 'Anima flows more readily through a trained Magician — +6% Damage (all sources).'
+        desc: 'Anima flows more readily through a trained Magician — +6% weapon Damage.'
       },
       {
         id: 'magician_anima_surge',

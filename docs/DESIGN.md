@@ -672,14 +672,14 @@ lore (Estari ruins, Anima excavation taboo, Majiku raids, Skyspire mythology).
     no version bump.
 - **v1.6 P4 — `levelMax` gates accept only, not turn-in [revised]** (`docs/SPEC-V1.6-REBALANCE.md`
   §3, CF-3; playtest triage `docs/REVIEW-2026-07-16.md` CF-3): `levelMax` is set on exactly one
-  quest (`the_oruk`, levelMin 5/levelMax 10, archived band, `Recent_Updates.md` 2007-04-06), but
+  quest (`the_oruk`, levelMin 6/levelMax 10, archived band, `Recent_Updates.md` 2007-04-06), but
   `js/core/quests.js` `turnIn()` re-ran the SAME level-band check used at accept — so a hero who
   accepted inside the band (level 6-9) and then leveled past 10 before returning to Militia
   Captain Dorwen could never turn it in again, a permanent soft-lock that could clog the 3-slot
   Journal forever (only `cancel()` escaped it, discarding the quest's own progress). Fixed by
   giving `levelCheck(c, quest, ignoreMax)` an `ignoreMax` flag: `accept()` and `availableAt()`
   (the Tavern's offer-list gate) still call it with the default `false` — a hero still cannot
-  ACCEPT the_oruk outside level 5-10 — but `turnIn()`'s own re-check now passes `true`, so
+  ACCEPT the_oruk outside level 6-10 — but `turnIn()`'s own re-check now passes `true`, so
   out-leveling `levelMax` after acceptance never blocks completion. `levelMin` is unaffected (still
   checked at both accept and turn-in — moot in practice, since level never decreases, but no
   reason to relax it). No save impact — reads existing `c.level`/`c.quests` state only.
