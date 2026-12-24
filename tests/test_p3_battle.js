@@ -3883,9 +3883,9 @@ assert(magusSim.avgCasts > 0, 'the techs policy actually casts the Magus class t
 // =================== Test 104: melee class techs strike with the weapon (SPEC-MELEE-CLASS-TECHS) ===================
 console.log('\n=== Test 104: SPEC-MELEE-CLASS-TECHS — the warrior/thief class techs are weapon techs; damage = getDamage x powerMult - Armor ===');
 (function () {
-  var MELEE = { tech_crushing_blow: 1.3, tech_quick_stab: 1.3, tech_execution_blow: 1.5, tech_shadowstep_strike: 0.65,
+  var MELEE = { tech_crushing_blow: 1.3, tech_quick_stab: 1.3, tech_execution_blow: 1.5, tech_shadowstep_strike: 0.8,
     tech_efficient_strike: 1.3, tech_shadow_blade: 1.7, tech_berserker_frenzy: 1.85, tech_paladin_smite: 1.55,
-    tech_warden_bulwark: 1.34, tech_dice_throw: 1.3, tech_lethal_strike: 1.75, tech_ranger_volley: 0.88, tech_dragoon_leap: 1.67 };
+    tech_warden_bulwark: 1.34, tech_dice_throw: 1.9, tech_lethal_strike: 1.75, tech_ranger_volley: 0.88, tech_dragoon_leap: 1.67 };
   Object.keys(MELEE).forEach(function (id) {
     var t = Game.Battle.getTech(id);
     assert(t.weaponTech === true && t.powerMult === MELEE[id] && t.grade === null && t.power === undefined,
