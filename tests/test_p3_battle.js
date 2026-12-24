@@ -2678,12 +2678,12 @@ assert(fireScales === 'Intelligence', 'spell tech "Scales with" is Intelligence,
 assert(!!fireDmg && RANGE_RE.test(fireDmg), 'spell tech Effective Damage shows a lo–hi range, got "' + fireDmg + '"');
 Game.Infobox.close();
 
-// healing tech: Mend Wounds I (tech_mend_wounds_1, effect:'heal') — Effective Healing is a range
-// too, but with NO "(before enemy defenses)" caveat (healing isn't mitigated).
+// healing tech: Mend Wounds I (tech_mend_wounds_1, effect:'heal') — a heal never rolls the damage
+// variance, so Effective Healing is the exact amount battle restores, with no "(before enemy defenses)" caveat.
 Game.Infobox.openTech(Game.Battle.getTech('tech_mend_wounds_1'), c63);
 var healOverlay = lastOverlay();
 var healValue = overlayRowValue(healOverlay, 'Effective Healing');
-assert(!!healValue && RANGE_RE.test(healValue), 'healing tech Effective Healing shows a lo–hi range, got "' + healValue + '"');
+assert(healValue === String(Game.Battle.techEffectivePower(c63, Game.Battle.getTech('tech_mend_wounds_1'))), 'healing tech Effective Healing shows the exact amount it heals, got "' + healValue + '"');
 assert(!!healValue && healValue.indexOf('before enemy defenses') === -1, 'healing tech range has no "before enemy defenses" caveat, got "' + healValue + '"');
 Game.Infobox.close();
 
