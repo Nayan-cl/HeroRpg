@@ -273,7 +273,11 @@ Game.Infobox = (function () {
         : ('+' + tech.power + ' ' + statLabel);
       body.appendChild(e('div', { class: 'stat-row' }, [e('span', { class: 'stat-name' }, ['Effect']), e('span', {}, [statText])]));
     } else {
-      body.appendChild(e('div', { class: 'stat-row' }, [e('span', { class: 'stat-name' }, ['Scales with']), e('span', {}, ['Intelligence'])]));
+      // docs/SPEC-FEAR-OVERWHELM.md §2: a `healStat` heal uses the higher of that stat and Intelligence.
+      var scalesWith = tech.healStat
+        ? tech.healStat.charAt(0).toUpperCase() + tech.healStat.slice(1) + ' or Intelligence, whichever is higher'
+        : 'Intelligence';
+      body.appendChild(e('div', { class: 'stat-row' }, [e('span', { class: 'stat-name' }, ['Scales with']), e('span', {}, [scalesWith])]));
       body.appendChild(e('div', { class: 'stat-row' }, [e('span', { class: 'stat-name' }, ['Power']), e('span', {}, [String(tech.power)])]));
 
       // "Effective damage" (or healing) factoring Intelligence, via the same formula battle uses,

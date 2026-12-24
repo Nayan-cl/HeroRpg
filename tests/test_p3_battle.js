@@ -2303,8 +2303,9 @@ for (var fzI = 1; fzI < 7; fzI++) {
 }
 var plateauFz = dmgHistoryFz.slice(7); // actions 8-12: multiplier pinned at the +40% cap
 assert(plateauFz.every(function (d) { return d === plateauFz[0]; }), 'frenzied damage plateaus once the +40% cap is reached (actions 8-12): ' + JSON.stringify(plateauFz));
-var expectedCapDmgFz = Math.round(baseDamageFz * (1 + BALANCE.AFFIX_FRENZIED_CAP));
-assert(plateauFz[0] === expectedCapDmgFz, 'plateau damage matches round(baseDamage x (1+cap)) = ' + expectedCapDmgFz + ', got ' + plateauFz[0]);
+// The level-1 hero is overwhelmed by a level-50 boss, so the base is doubled first (SPEC-FEAR-OVERWHELM §1).
+var expectedCapDmgFz = Math.round(baseDamageFz * BALANCE.FEAR_OVERWHELM_DAMAGE_MULT * (1 + BALANCE.AFFIX_FRENZIED_CAP));
+assert(plateauFz[0] === expectedCapDmgFz, 'plateau damage matches round(baseDamage x overwhelm x (1+cap)) = ' + expectedCapDmgFz + ', got ' + plateauFz[0]);
 Game.Battle.endBattle();
 
 // =================== Test 52: v1.4 P3 (G2) — Warded champion affix ===================
@@ -4100,6 +4101,81 @@ console.log('\n=== Test 110: SPEC-ANIMA-RECKONING §2 — tech_anima_reckoning i
   assert(dealt === expected, 'Anima Reckoning loses nothing to Armor (' + A + ') or Magic Armor (' + M + '): dealt ' + dealt + ', expected ' + expected);
   assert(dealt > 0, 'sanity: the cast actually landed (dealt ' + dealt + ')');
   Game.Battle.endBattle();
+})();
+
+// =================== Test 111: SPEC-FEAR-OVERWHELM §1 — 5+ levels up, monster actions hit twice as hard ===================
+console.log('\n=== Test 111: SPEC-FEAR-OVERWHELM §1 — overwhelmed (5+ levels up) doubles monster base power; 4 levels up is unchanged ===');
+(function () {
+  var GAP = BALANCE.FEAR_OVERWHELM_LEVELS, MULT = BALANCE.FEAR_OVERWHELM_DAMAGE_MULT;
+  var LINE = 'Fear overwhelms you — this foe is far above your level, and its blows land twice as hard.';
+  var CREEP = 'A yellow bar of Fear creeps in — this foe is above your level.';
+  var def = Game.Data.monsters.filter(function (m) { return m.id === 'vault_forsaken_archivist'; })[0];
+  assert(GAP === 5 && MULT === 2.0, 'locked constants: FEAR_OVERWHELM_LEVELS 5, FEAR_OVERWHELM_DAMAGE_MULT 2.0');
+
+  // One monster reply under a constant 0.5 rng (neutral variance, no glancing, no dodge), zero
+  // defenses: the hit equals the base power. 'caster' behavior makes the 0.5 roll pick the tech.
+  function reply(levelsUp, techId) {
+    var c = makeCharacter({ name: 'OverwhelmTest' });
+    c.dexterity = 999;
+    c.level = def.level - levelsUp;
+    Game.Character.recalcDerived(c);
+    c.hitPoints = c.hitPointsMax = 1000000;
+    c.energy = c.energyMax = 1000000;
+    setRng(fixedRng(0.5));
+    var b = Game.Battle.start(def.id);
+    b.monster.hp = b.monster.hpMax = 1000000;
+    b.monster.energy = b.monster.energyMax = 1000000;
+    b.monster.script = [];
+    b.monster.techs = techId ? [techId] : [];
+    b.monster.behavior = techId ? 'caster' : 'simple';
+    var realArmor = Game.Character.getArmor, realMA = Game.Character.getMagicArmor, realBlock = Game.Character.getBlockChance;
+    Game.Character.getArmor = function () { return 0; };
+    Game.Character.getMagicArmor = function () { return 0; };
+    Game.Character.getBlockChance = function () { return 0; };
+    var before = c.hitPoints;
+    var overwhelmed = Game.Battle.isOverwhelmed(b);
+    Game.Battle.attack();
+    Game.Character.getArmor = realArmor; Game.Character.getMagicArmor = realMA; Game.Character.getBlockChance = realBlock;
+    var res = { lost: before - c.hitPoints, log: b.log.join('\n'), overwhelmed: overwhelmed, monster: b.monster };
+    Game.Battle.endBattle();
+    return res;
+  }
+
+  [['basic attack', null], ['graded tech', 'mon_anima_lance']].forEach(function (kind) {
+    var near = reply(GAP - 1, kind[1]);
+    var far = reply(GAP, kind[1]);
+    var basePower = kind[1] ? Game.Battle.monsterTechPower(near.monster, Game.Battle.getTech(kind[1]))
+      : Game.Battle.monsterBasicPower(near.monster);
+    assert(near.lost === Math.round(basePower), kind[0] + ' ' + (GAP - 1) + ' levels up lands for its normal ' + Math.round(basePower) + ', got ' + near.lost);
+    assert(far.lost === Math.round(basePower * MULT), kind[0] + ' ' + GAP + ' levels up lands for ' + basePower + ' x ' + MULT + ' = ' + Math.round(basePower * MULT) + ', got ' + far.lost);
+    assert(near.overwhelmed === false && far.overwhelmed === true, 'isOverwhelmed is false at ' + (GAP - 1) + ' and true at ' + GAP + ' levels up');
+  });
+
+  var at4 = reply(GAP - 1, null), at5 = reply(GAP, null), at0 = reply(0, null);
+  assert(at4.log.indexOf(CREEP) !== -1 && at4.log.indexOf(LINE) === -1, '4 levels up logs the yellow-bar line, not the overwhelmed line');
+  assert(at5.log.indexOf(LINE) !== -1 && at5.log.indexOf(CREEP) === -1, '5 levels up logs the overwhelmed line instead of the yellow-bar line');
+  assert(at0.log.indexOf(LINE) === -1 && at0.log.indexOf(CREEP) === -1 && at0.overwhelmed === false, 'at level: no Fear line, not overwhelmed');
+})();
+
+// =================== Test 112: SPEC-FEAR-OVERWHELM §2 — Radiant Smite heals with the higher of Strength and Intelligence ===================
+console.log('\n=== Test 112: SPEC-FEAR-OVERWHELM §2 — Radiant Smite scales with max(Str, Int); other heals ignore Strength ===');
+(function () {
+  var smite = Game.Battle.getTech('tech_radiant_smite');
+  var mend = Game.Battle.getTech('tech_mend_wounds_1');
+  assert(smite.healStat === 'strength' && smite.power === 48 && smite.energyCost === 24, 'Radiant Smite: healStat strength, power 48, energy 24');
+  var c = makeCharacter({ name: 'SmiteTest' });
+  function heal(tech, str, int) {
+    c.strength = str; c.intelligence = int;
+    return Game.Battle.techEffectivePower(c, tech);
+  }
+  var sp = Game.Character.getSecondaryStat ? Game.Character.getSecondaryStat(c, 'spellPower') : 0;
+  assert(sp === 0, 'fixture: no Spell Power on this character');
+  var strHigh = heal(smite, 94, 6);
+  assert(strHigh === Math.round(smite.power * (1 + 94 * 0.01)), 'Str 94 > Int 6: heals round(48 x 1.94) = ' + Math.round(48 * 1.94) + ', got ' + strHigh);
+  var intHigh = heal(smite, 6, 80);
+  assert(intHigh === Math.round(smite.power * (1 + 80 * 0.01)), 'Int 80 > Str 6: heals round(48 x 1.80) = ' + Math.round(48 * 1.8) + ', got ' + intHigh);
+  var mendHeal = heal(mend, 94, 6);
+  assert(!mend.healStat && mendHeal === Math.round(mend.power * (1 + 6 * 0.01)), 'Mend Wounds I ignores Strength: round(' + mend.power + ' x 1.06), got ' + mendHeal);
 })();
 
 // =================== Summary ===================

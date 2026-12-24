@@ -314,6 +314,9 @@ class-levels-buy-abilities idea carry over):
   technique (from equipped sets), flee. Every action costs Energy.
 - **Fear**: fighting above your level shows a yellow bar; stats −10% per level difference; affects
   spell damage but not healing.
+  - **Overwhelmed [invented]** (`docs/SPEC-FEAR-OVERWHELM.md` §1): 5 or more levels below the monster,
+    the base power of every monster action (basic, tech, charged release) is ×2, before variance,
+    dodge and mitigation; the companion's share too. A boss's Banish backlash is unchanged.
   - **Known limitation (v1.3 level arc):** because Fear spares healing (archived) and the extended
     arc hands out abundant healing techs + energy consumables, a fully-supplied high-level character
     can out-sustain a fight 5+ levels above them — so the archived "deep underdog = near-certain
@@ -323,6 +326,8 @@ class-levels-buy-abilities idea carry over):
     **v1.4 re-check:** the P0 sim confirmed the new low-cost energy provisions (§6) don't move
     this needle — true 5-down cells stayed at 0.0% win with and without provisions in the kit
     (`docs/SPEC-V1.4-GAMEPLAY.md` P0 RESULTS §4); the known limitation is unchanged, not worsened.
+    **After the Overwhelmed rule above** it is mostly closed; casters above L33 still win some fights
+    five levels up (`docs/SPEC-FEAR-OVERWHELM.md` §3.2).
 - **Fury Meter**: kills at-or-above your level add ticks, +1% combat & skill XP each; resets on
   death, flee, or daily — single-player: reset on death/flee/inn rest **[adapted]**.
   - **v1.4 — Limit Breaks, spent from the same streak [archived names, `forum/t-796.md`;
@@ -507,6 +512,8 @@ class-levels-buy-abilities idea carry over):
 - Equipped via drag-and-drop into **3 sets × 8 slots**; clicking an icon in battle casts it.
 - Uses: attack, healing, stat buffs; double-click any icon for info; "effective damage" display
   factors Intelligence.
+  **[invented]** (`docs/SPEC-FEAR-OVERWHELM.md` §2): a heal tech with a `healStat` (Radiant Smite:
+  Strength) scales with the higher of that stat and Intelligence, same 1% per point.
 - **Anima grades**: elemental system — Fire, Water, Wind, Earth + **Star** (lightning) + **Light**
   (healing) + **Dark** (`Recent_Updates.md` 2007-04-20). Monsters have per-grade resistances.
 - **Crystals & Spheres (implemented v1.2):** graded **B-class Crystals** (restore Energy) and

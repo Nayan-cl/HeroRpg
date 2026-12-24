@@ -2900,7 +2900,8 @@ Game.Screens = (function () {
     // (yellow) bar which tells how much Fear you have").
     var fearLv = Game.Battle.fearLevels(battle);
     if (fearLv > 0) {
-      vit.appendChild(battleBar('Fear', 'fear', fearLv * 10, 100, '-' + (fearLv * 10) + '% stats'));
+      var fearText = '-' + (fearLv * 10) + '% stats' + (Game.Battle.isOverwhelmed(battle) ? ', overwhelmed' : ''); // SPEC-FEAR-OVERWHELM §1
+      vit.appendChild(battleBar('Fear', 'fear', fearLv * 10, 100, fearText));
     }
     if (c.fury > 0) {
       // v1.4 P4 (G3): make the Limit Break trade-off legible right on the meter that pays for it —
