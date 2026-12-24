@@ -609,8 +609,8 @@ body {
 
 .tech-slot {
   position: relative;
-  width: 32px;
-  height: 32px;
+  width: 50px;
+  height: 50px;
   border: 1px solid #313131;
   background: #72838b;
   display: flex;
@@ -686,11 +686,19 @@ body {
   padding: 10px 0 14px 0;
 }
 
-/* ===== Phase 8: pixel-art icons (Dungeon Crawl 32x32 tiles, CC0 — assets/CREDITS.md) ===== */
+/* ===== Pixel-art icons (assets/CREDITS.md): 48 for items, techniques and Relics, 32 for the rest ===== */
 
 .icon32 {
   width: 32px;
   height: 32px;
+  image-rendering: pixelated;
+  vertical-align: middle;
+}
+
+.icon48 {
+  flex: none;
+  width: 48px;
+  height: 48px;
   image-rendering: pixelated;
   vertical-align: middle;
 }
@@ -994,12 +1002,6 @@ button, a { touch-action: manipulation; } /* kill the 300ms tap delay / double-t
     font-size: 16px;
   }
 
-  /* ---- Tech slots: 44x44 touch target; the 32px icon stays centered (flex rule set above) ---- */
-  .tech-slot {
-    width: 44px;
-    height: 44px;
-  }
-
   /* ---- v1.4 UX transparency pass: enlarge the small ⓘ affordances for touch (audit A3 same
      44px-ish spirit; kept modest here since these are secondary/corner badges, not primary
      targets) ---- */
@@ -1180,7 +1182,7 @@ button, a { touch-action: manipulation; } /* kill the 300ms tap delay / double-t
   color: #ffffff;
 }
 
-/* Tech-slot variant: a small corner badge overlaid on the 32/44px slot (which is now
+/* Tech-slot variant: a small corner badge overlaid on the slot (which is now
    position:relative — see the .tech-slot rule above) instead of a sibling in the flex row, since
    there's no room to spare inside the slot itself. */
 .tech-slot-info {
@@ -1417,5 +1419,13 @@ button, a { touch-action: manipulation; } /* kill the 300ms tap delay / double-t
   .bscene .battle-action { font-size: 13px; min-height: 44px; }
   .bscene .techset-tabs .infobox-tab { flex: 1 1 0; text-align: center; padding: 8px 4px; }
   .bscene .techset-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
-  .bscene .tech-slot { width: auto; height: 44px; }
+  .bscene .tech-slot { width: auto; }
+}
+
+/* 48px icons on a phone: room for the item's name and both buttons, and the set as two rows of four. */
+@media (max-width: 640px) {
+  .equip-row .stat-name { flex-basis: 56px; width: 56px; }
+  .equip-row .button { padding-left: 8px; padding-right: 8px; }
+  .techset-grid { max-width: 220px; }
+  .bscene .techset-grid { max-width: none; }
 }

@@ -925,7 +925,7 @@ Game.Screens = (function () {
   // Icon, name xN, small detail, then the buttons (which wrap below on a narrow screen).
   function itemRow(stack, idx, nameClass, meta, actions) {
     return el('div', { class: 'stat-row item-row alt' + (idx % 2) }, [
-      Game.UI.icon(stack.item.id, 32),
+      Game.UI.icon(stack.item.id, 48),
       el('span', { class: 'item-name' + (nameClass ? ' ' + nameClass : '') }, [stackName(stack)]),
       meta ? el('span', { class: 'tinyfont' }, [meta]) : null,
       el('span', { class: 'item-actions' }, actions)
@@ -994,9 +994,9 @@ Game.Screens = (function () {
       var itemId = c.equipment[slot];
       var item = itemId ? Game.Inventory.getItem(itemId) : null;
 
-      var row = el('div', { class: 'stat-row alt' + (idx % 2) });
+      var row = el('div', { class: 'stat-row equip-row alt' + (idx % 2) });
       row.appendChild(el('span', { class: 'stat-name' }, [SLOT_LABELS[slot]]));
-      row.appendChild(item ? Game.UI.icon(item.id, 32) : el('span', { class: 'icon32' }));
+      row.appendChild(item ? Game.UI.icon(item.id, 48) : el('span', { class: 'icon48' }));
       var label = el('span', {
         class: 'equip-slot-label',
         ondblclick: function () { if (item) Game.Infobox.open(item, c); }
@@ -1315,7 +1315,7 @@ Game.Screens = (function () {
   // look-and-feel reference; the rendered element is the pixel icon (name via title tooltip on
   // the containing tech-slot/tech-row, set by callers).
   function techIcon(tech) {
-    return Game.UI.icon(tech.id, 32);
+    return Game.UI.icon(tech.id, 48);
   }
 
   // v1.8 P4 (SPEC-TECH-POLARITY.md §2.0; SPEC-V1.8-TECHS-AND-REACHABILITY.md §3 Task A): UI-only
@@ -1899,7 +1899,7 @@ Game.Screens = (function () {
         var need = inputCounts[id];
         var have = missingIds[id] !== undefined;
         return el('span', { class: 'stat-row', style: 'margin-right:6px; display:inline-flex;' }, [
-          Game.UI.icon(id, 32),
+          Game.UI.icon(id, 48),
           el('span', { class: have ? 'req-bad' : '' }, [(need > 1 ? need + 'x ' : '') + (it ? it.name : id)])
         ]);
       });
@@ -1918,7 +1918,7 @@ Game.Screens = (function () {
       var row = el('div', { class: 'stat-row wrap-row alt' + (idx % 2) }, [
         el('span', { style: 'display:flex; flex-wrap:wrap;' }, inputSpans),
         el('span', { class: 'tinyfont', style: 'display:inline-flex; align-items:center; gap:3px;' }, [
-          ' -> ', Game.UI.icon(recipe.output, 32), (outputItem ? outputItem.name : recipe.output) + ' (' + recipe.gold + 'g) '
+          ' -> ', Game.UI.icon(recipe.output, 48), (outputItem ? outputItem.name : recipe.output) + ' (' + recipe.gold + 'g) '
         ]),
         el('button', {
           class: 'button',
@@ -2138,7 +2138,7 @@ Game.Screens = (function () {
       var known = c.techs.indexOf(tech.id) !== -1;
       var check = Game.World.canLearn(c, tech);
       var row = el('div', { class: 'stat-row alt' + (idx % 2) + (known ? ' greyed' : '') });
-      row.appendChild(Game.UI.icon(tech.id, 32));
+      row.appendChild(Game.UI.icon(tech.id, 48));
       row.appendChild(el('span', { class: 'stat-name', style: 'width:150px; flex:0 0 150px;' }, [
         techDisplayName(tech) + (tech.chain ? ' (' + tech.chain + ' ' + tech.rank + ')' : '')
       ]));
@@ -2205,7 +2205,7 @@ Game.Screens = (function () {
         ]));
         group.techs.forEach(function (tech, idx) {
           var row = el('div', { class: 'stat-row alt' + (idx % 2) + ' greyed' });
-          row.appendChild(Game.UI.icon(tech.id, 32));
+          row.appendChild(Game.UI.icon(tech.id, 48));
           row.appendChild(el('span', { class: 'stat-name', style: 'width:150px; flex:0 0 150px;' }, [
             techDisplayName(tech) + (tech.chain ? ' (' + tech.chain + ' ' + tech.rank + ')' : '')
           ]));
@@ -2904,7 +2904,7 @@ Game.Screens = (function () {
         var row = el('div', { class: 'stat-row item-row arena-slot alt' + (slot % 2) });
         if (relic) {
           var rank = relics.rankOf(c, relic.id);
-          row.appendChild(Game.UI.icon(relic.id, 32));
+          row.appendChild(Game.UI.icon(relic.id, 48));
           row.appendChild(el('span', { class: 'item-name' }, [relic.name + ' ' + ROMAN[rank]]));
           row.appendChild(el('span', { class: 'tinyfont' }, [text(relic, rank)]));
           row.appendChild(el('span', { class: 'item-actions' }, [
@@ -2949,7 +2949,7 @@ Game.Screens = (function () {
         }
       }
       wrap.appendChild(el('div', { class: 'stat-row item-row arena-relic alt' + (idx % 2) }, [
-        Game.UI.icon(relic.id, 32),
+        Game.UI.icon(relic.id, 48),
         info,
         el('span', { class: 'item-actions' }, actions)
       ]));
@@ -3612,7 +3612,7 @@ Game.Screens = (function () {
           if (battle.pendingLoot) {
             var lootItem = Game.Inventory.getItem(battle.pendingLoot);
             lootRow.appendChild(el('span', { class: 'loot-entry' }, [
-              Game.UI.icon(battle.pendingLoot, 32),
+              Game.UI.icon(battle.pendingLoot, 48),
               el('span', { class: 'loot-icon', title: lootItem ? lootItem.name : battle.pendingLoot }, ['🎁 ' + (lootItem ? lootItem.name : battle.pendingLoot) + ' '])
             ]));
           }
@@ -3620,7 +3620,7 @@ Game.Screens = (function () {
             // v1.2 Phase 1 item 4 (Thievery): a distinct icon/label for the bonus stolen item.
             var stolenItem = Game.Inventory.getItem(battle.pendingStolenLoot);
             lootRow.appendChild(el('span', { class: 'loot-entry' }, [
-              Game.UI.icon(battle.pendingStolenLoot, 32),
+              Game.UI.icon(battle.pendingStolenLoot, 48),
               el('span', { class: 'loot-icon', title: stolenItem ? stolenItem.name : battle.pendingStolenLoot }, ['🗝️ ' + (stolenItem ? stolenItem.name : battle.pendingStolenLoot) + ' '])
             ]));
           }

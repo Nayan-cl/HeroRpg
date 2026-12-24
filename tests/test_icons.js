@@ -80,6 +80,16 @@ playerTechs.forEach(function (t) {
 assert(missingTechs.length === 0, 'all ' + playerTechs.length + ' player-usable techs (incl. classOnly) have icons' + (missingTechs.length ? (': missing ' + missingTechs.join(', ')) : ''));
 assert(playerTechs.some(function (t) { return t.classOnly; }), 'sanity: at least one classOnly tech exists and was checked');
 
+// docs/SPEC-ICONS.md: items, techniques and Relics are 48x48 (PNG width and height sit at bytes 16 and 20).
+loadScript('data/relics.js');
+var wrongSize = Game.Data.items.concat(playerTechs, Game.Data.relics).filter(function (entry) {
+  var file = path.join(iconsDir, entry.id + '.png');
+  if (!fs.existsSync(file)) return true;
+  var png = fs.readFileSync(file);
+  return png.readUInt32BE(16) !== 48 || png.readUInt32BE(20) !== 48;
+}).map(function (entry) { return entry.id; });
+assert(wrongSize.length === 0, 'every item, technique and Relic icon is 48x48: ' + wrongSize.join(', '));
+
 // =================== Test 4: credits file exists ===================
 console.log('\n=== Test 4: assets/CREDITS.md exists ===');
 assert(fs.existsSync(path.join(root, 'assets/CREDITS.md')), 'assets/CREDITS.md exists');
@@ -101,6 +111,8 @@ assert(img32.src === 'assets/icons/sword_rusty_shortblade.png', 'icon src points
 assert(typeof img32.onerror === 'function', 'icon has an onerror handler (graceful when a file is missing)');
 img32.onerror(); // should not throw, and should hide the element
 assert(img32.style.display === 'none', 'onerror hides the image element');
+
+assert(Game.UI.icon('potion_healing', 48).className === 'icon48', 'icon(id, 48) uses the icon48 class');
 
 var img64 = Game.UI.icon('eidas_echo', 64);
 assert(img64.className === 'icon64', 'icon(id, 64) uses the icon64 class: got ' + img64.className);

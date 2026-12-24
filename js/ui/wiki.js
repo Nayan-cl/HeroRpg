@@ -326,8 +326,8 @@ Game.Wiki = (function () {
     return wrap;
   }
 
-  function icon(id) {
-    return el('img', { class: 'icon32', src: 'assets/icons/' + id + '.png', alt: id });
+  function icon(id, size) {
+    return el('img', { class: 'icon' + (size || 32), src: 'assets/icons/' + id + '.png', alt: id });
   }
 
   function renderItemsSection() {
@@ -388,7 +388,7 @@ Game.Wiki = (function () {
       if (!usedForParts.length) usedForParts.push('—');
 
       var tr = el('tr', { title: item.desc || '' }, [
-        el('td', {}, [icon(item.id)]),
+        el('td', {}, [icon(item.id, 48)]),
         el('td', {}, [item.name]),
         el('td', { class: 'tinyfont' }, [item.slot || '']),
         el('td', { class: 'tinyfont' }, [item.skill || '']),
@@ -645,7 +645,7 @@ Game.Wiki = (function () {
     var t = table(['Icon', 'Relic', 'Rank I', 'Rank V', 'Total Shards', 'Description']);
     ((Game.Data && Game.Data.relics) || []).forEach(function (relic) {
       t.appendChild(el('tr', {}, [
-        el('td', {}, [icon(relic.id)]),
+        el('td', {}, [icon(relic.id, 48)]),
         el('td', {}, [relic.name]),
         el('td', { class: 'tinyfont' }, [relicEffectText(relic, 1)]),
         el('td', { class: 'tinyfont' }, [relicEffectText(relic, BALANCE.RELIC_MAX_RANK)]),

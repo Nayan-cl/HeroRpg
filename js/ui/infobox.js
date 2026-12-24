@@ -121,7 +121,7 @@ Game.Infobox = (function () {
     function renderBody() {
       box.innerHTML = '';
       box.appendChild(e('div', { class: 'tcat' }, [
-        Game.UI.icon(item.id, 32),
+        Game.UI.icon(item.id, 48),
         ' ' + item.name,
         e('span', { class: 'infobox-close', 'aria-label': 'Close', onclick: close }, [' [x]'])
       ]));
@@ -195,7 +195,7 @@ Game.Infobox = (function () {
 
     var box = e('div', { class: 'infobox panelsurround' });
     box.appendChild(e('div', { class: 'tcat' }, [
-      Game.UI.icon(tech.id, 32),
+      Game.UI.icon(tech.id, 48),
       ' ' + displayName,
       e('span', { class: 'infobox-close', onclick: close }, [' [x]'])
     ]));

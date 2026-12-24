@@ -28,7 +28,7 @@ A complete brief contains:
    - Drop tables roll top-down first-hit-wins: APPEND new entries only; nothing may
      follow a chance-1 entry.
    - One RNG surface (`Game.Battle._rng`); never add a second.
-   - Every new item/monster/tech id needs `assets/icons/<id>.png` (32×32, DCSS CC0);
+   - Every new item/monster/tech id needs `assets/icons/<id>.png` (48×48 for items, techs and Relics, see docs/SPEC-ICONS.md);
      monster icons must be byte-distinct from each other.
    - New character fields need all 3: `character.js create()`, save-version bump +
      migration step, migration test incl. the full v1→current chain.
