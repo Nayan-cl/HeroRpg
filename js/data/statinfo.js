@@ -204,4 +204,38 @@ Game.Data.statInfo = {
   }
 };
 
+// Creation screen skill explanations (docs/REVIEW-2026-07-11.md UX #12) [invented wording]. Each
+// line describes what the code does today: weapon damage and its stat (core/character.js), armor
+// scaling and Bracing (core/inventory.js, core/battle.js), magic-school scaling and Rod bonus
+// (core/battle.js techEffectivePower). `stat` names an attribute only where the code uses it.
+// Display-only: no numbers, so retunes cannot make it stale.
+Game.Data.skillGroups = [
+  { name: 'Weapons', note: 'Damage with that kind of weapon.' },
+  { name: 'Armor', note: 'Better protection from that kind of gear.' },
+  { name: 'Magic', note: 'Higher levels open stronger ranks and boost attack spells.' },
+  { name: 'Combat', note: '' },
+  { name: 'Other', note: '' }
+];
+
+Game.Data.skillInfo = {
+  'Swords': { group: 'Weapons', summary: 'More damage with swords.', stat: 'Strength' },
+  'Polearms': { group: 'Weapons', summary: 'More damage with spears and other polearms.', stat: 'Strength' },
+  'Knives': { group: 'Weapons', summary: 'More damage with knives and daggers.', stat: 'Dexterity' },
+  'Rods': { group: 'Weapons', summary: 'Stronger rod blows. Any held rod also boosts attack spells.', stat: 'Intelligence' },
+  'Hand to Hand': { group: 'Weapons', summary: 'More damage with knuckles and other fist weapons.', stat: 'Strength' },
+  'Light Armor': { group: 'Armor', summary: 'Light armor pieces block more damage.', stat: '' },
+  'Medium Armor': { group: 'Armor', summary: 'Medium armor blocks more and softens hits that land.', stat: 'Endurance' },
+  'Heavy Armor': { group: 'Armor', summary: 'Heavy armor blocks more and softens hits that land.', stat: 'Endurance' },
+  'Shields': { group: 'Armor', summary: 'A shield gives more armor and blocks blows more often.', stat: '' },
+  'Evocation': { group: 'Magic', summary: 'Fire, Water and Star attack spells.', stat: 'Intelligence' },
+  'Conjuration': { group: 'Magic', summary: 'Shadow attacks and curses.', stat: 'Intelligence' },
+  'Alteration': { group: 'Magic', summary: 'Combat boosts and Earth attacks.', stat: 'Intelligence' },
+  'Absorption': { group: 'Magic', summary: 'Attacks that drain life, and protective wards.', stat: 'Intelligence' },
+  'Abjuration': { group: 'Magic', summary: 'Healing spells and Light attacks.', stat: 'Intelligence' },
+  'Dodge': { group: 'Combat', summary: 'Better chance to avoid an attack.', stat: 'Dexterity' },
+  'Double Attack': { group: 'Combat', summary: 'Chance to strike twice with a normal attack.', stat: 'Dexterity' },
+  'Dual Wield': { group: 'Combat', summary: 'Your second weapon hits harder. Needs one in each hand.', stat: '' },
+  'Thievery': { group: 'Other', summary: 'Extra gold from wins and a chance of extra loot.', stat: '' }
+};
+
 window.Game = Game;

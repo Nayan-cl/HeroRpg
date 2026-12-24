@@ -370,6 +370,30 @@ body {
   flex: 0 0 110px;
 }
 
+.skillpoint-row .sp-info {
+  flex: 1 1 0;
+  min-width: 0;
+  padding-left: 4px;
+}
+
+.skillpoint-row .sp-info .sp-name {
+  display: block;
+  width: auto;
+  font-weight: bold;
+}
+
+.skillpoint-row .sp-summary { display: block; }
+
+.skillpoint-row .stat-value {
+  min-width: 14px;
+  text-align: center;
+}
+
+.sp-group-note {
+  padding: 2px 4px;
+  font-style: italic;
+}
+
 .wizard-footer {
   margin-top: 8px;
   display: flex;

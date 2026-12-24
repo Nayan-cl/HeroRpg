@@ -142,6 +142,41 @@ Game.Screens = (function () {
     return wrap;
   }
 
+  // One skill on the creation screen: name + what it does on the left, - value + on the right.
+  function creationSkillRow(skill, remaining, idx) {
+    var value = wizard.skillPoints[skill];
+    var info = (Game.Data && Game.Data.skillInfo && Game.Data.skillInfo[skill]) || null;
+    var text = [el('span', { class: 'sp-name' }, [skill])];
+    if (info) {
+      text.push(el('span', { class: 'sp-summary' }, [
+        info.summary + (info.stat ? ' Helped by ' + info.stat + '.' : '')
+      ]));
+    }
+    return el('div', { class: 'skillpoint-row alt' + (idx % 2) }, [
+      el('div', { class: 'sp-info' }, text),
+      el('button', {
+        class: 'button',
+        disabled: value <= 0 ? 'disabled' : null,
+        onclick: function () {
+          wizard.skillPoints[skill] = Math.max(0, wizard.skillPoints[skill] - 1);
+          renderCreation(document.getElementById('maincontent'));
+        }
+      }, ['-']),
+      el('span', { class: 'stat-value' }, [String(value)]),
+      el('button', {
+        class: 'button',
+        disabled: (value >= BALANCE.CREATION_SKILL_POINT_MAX_PER_SKILL || remaining <= 0) ? 'disabled' : null,
+        onclick: function () {
+          if (wizard.skillPoints[skill] < BALANCE.CREATION_SKILL_POINT_MAX_PER_SKILL && skillPointTotal() < BALANCE.CREATION_SKILL_POINTS) {
+            wizard.skillPoints[skill] += 1;
+            renderCreation(document.getElementById('maincontent'));
+          }
+        }
+      }, ['+'])
+    ]);
+  }
+
+  // docs/REVIEW-2026-07-11.md UX #12: skills explained where the points are spent.
   function renderStep2() {
     var wrap = el('div', {});
     var total = skillPointTotal();
@@ -152,35 +187,42 @@ Game.Screens = (function () {
       BALANCE.CREATION_SKILL_POINT_MAX_PER_SKILL + ' per skill. Remaining: ',
       el('b', {}, [String(remaining)])
     ]));
+    wrap.appendChild(el('p', {}, [
+      'Skills also grow as you use them, so these points are a head start. Your highest weapon ' +
+      'skill decides your starting weapon. Points in a magic school or a weapon (not Rods) also ' +
+      'give you a first technique.'
+    ]));
+    if (Game.Inventory && Game.Inventory.starterWeaponId) {
+      var weapon = Game.Inventory.getItem(Game.Inventory.starterWeaponId(wizard.skillPoints));
+      if (weapon) {
+        wrap.appendChild(el('p', { class: 'starter-weapon' }, ['Starting weapon: ', el('b', {}, [weapon.name])]));
+      }
+    }
 
     var table = el('div', { class: 'contentpage' });
-    BALANCE.SKILLS.forEach(function (skill) {
-      var value = wizard.skillPoints[skill];
-      var row = el('div', { class: 'skillpoint-row alt' + (BALANCE.SKILLS.indexOf(skill) % 2) }, [
-        el('span', { class: 'sp-name' }, [skill]),
-        el('button', {
-          class: 'button',
-          disabled: value <= 0 ? 'disabled' : null,
-          onclick: function () {
-            wizard.skillPoints[skill] = Math.max(0, wizard.skillPoints[skill] - 1);
-            renderCreation(document.getElementById('maincontent'));
-          }
-        }, ['-']),
-        el('span', { class: 'stat-value' }, [String(value)]),
-        el('button', {
-          class: 'button',
-          disabled: (value >= BALANCE.CREATION_SKILL_POINT_MAX_PER_SKILL || remaining <= 0) ? 'disabled' : null,
-          onclick: function () {
-            if (wizard.skillPoints[skill] < BALANCE.CREATION_SKILL_POINT_MAX_PER_SKILL && skillPointTotal() < BALANCE.CREATION_SKILL_POINTS) {
-              wizard.skillPoints[skill] += 1;
-              renderCreation(document.getElementById('maincontent'));
-            }
-          }
-        }, ['+'])
-      ]);
-      table.appendChild(row);
+    var info = (Game.Data && Game.Data.skillInfo) || null;
+    var groups = (info && Game.Data.skillGroups) || [{ name: null }];
+    var idx = 0;
+    groups.forEach(function (group) {
+      var members = BALANCE.SKILLS.filter(function (skill) {
+        return !group.name || (info[skill] && info[skill].group === group.name);
+      });
+      if (!members.length) return;
+      if (group.name) {
+        table.appendChild(el('div', { class: 'thead' }, [group.name]));
+        if (group.note) table.appendChild(el('div', { class: 'sp-group-note' }, [group.note]));
+      }
+      members.forEach(function (skill) {
+        table.appendChild(creationSkillRow(skill, remaining, idx++));
+      });
     });
     wrap.appendChild(table);
+
+    wrap.appendChild(el('p', { class: 'wizard-remaining' }, [
+      remaining > 0
+        ? 'Spend ' + remaining + ' more point' + (remaining === 1 ? '' : 's') + ' to continue.'
+        : 'All points spent.'
+    ]));
 
     var footer = el('div', { class: 'wizard-footer' }, [
       el('button', { class: 'button', onclick: function () { wizard.step = 1; renderCreation(document.getElementById('maincontent')); } }, ['Back']),
