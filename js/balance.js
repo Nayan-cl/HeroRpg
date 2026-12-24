@@ -202,6 +202,10 @@ var BALANCE = {
   // survived, not its content, so the mechanic itself below is invented in that thread's spirit).
   // Rolled only inside Game.World.hunt() — never in a Lair/boss fight, never in debug.js fight().
   CHAMPION_CHANCE: 0.08, // invented
+  // invented (docs/SPEC-FIRST-LEVELS.md §2.2/§2.3, sim §3): below this hero level, hunts and ambushes
+  // bring no monster above HUNT_NEWCOMER_MONSTER_LEVEL (unless the area has no other) and no Champions.
+  HUNT_NEWCOMER_LEVEL: 3,
+  HUNT_NEWCOMER_MONSTER_LEVEL: 2,
   CHAMPION_HP_MULT: 1.5, // invented
   CHAMPION_DAMAGE_MULT: 1.35, // invented
   CHAMPION_REWARD_MULT: 2, // invented
@@ -814,6 +818,9 @@ var BALANCE = {
   // invented (docs/SPEC-FEAR-OVERWHELM.md §1, sim §3.2): a monster this many levels above the hero
   // (or more) overwhelms them. Continues the 5-level threshold of the two *_FEAR_SUPPRESS_LEVELS.
   FEAR_OVERWHELM_LEVELS: 5,
+  // [revised] (docs/SPEC-FIRST-LEVELS.md §2.1, sim §3): below this hero level, monsters less than
+  // FEAR_OVERWHELM_LEVELS above the hero cause no Fear (exception to reference/manual/Fear.md).
+  FEAR_START_LEVEL: 5,
   // invented (docs/SPEC-FEAR-OVERWHELM.md §1, sim §3.2): base power multiplier on every action of an
   // overwhelming monster (basic, tech, charged release).
   FEAR_OVERWHELM_DAMAGE_MULT: 2.0,

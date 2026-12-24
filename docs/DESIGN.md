@@ -155,6 +155,8 @@ delivery model as the original ("text-based, web 2.0", AJAX-era) and as the Avat
 
 ### Creation — [archived] (`New_Player_Guide.md`)
 Race (Human/Arkan) → distribute **5 skill points, max 3 per skill** → name + gender.
+- **Wand starters [invented]** (`docs/SPEC-FIRST-LEVELS.md` §2.4): a new hero whose starting weapon is a
+  Rod and whose starter technique is not an attack spell also knows Firebolt I.
 
 ### Progression — [archived numbers]
 - Level up grants **+2 Training Points** (buy techniques at Academy) and **+5 Stat Points**
@@ -314,6 +316,8 @@ class-levels-buy-abilities idea carry over):
   technique (from equipped sets), flee. Every action costs Energy.
 - **Fear**: fighting above your level shows a yellow bar; stats −10% per level difference; affects
   spell damage but not healing.
+  - **No Fear for newcomers [revised]** (`docs/SPEC-FIRST-LEVELS.md` §2.1): heroes below level 5 feel
+    no Fear from monsters 1–4 levels above them; at 5+ levels above, full Fear and Overwhelmed apply.
   - **Overwhelmed [invented]** (`docs/SPEC-FEAR-OVERWHELM.md` §1): 5 or more levels below the monster,
     the base power of every monster action (basic, tech, charged release) is ×2, before variance,
     dodge and mitigation; the companion's share too. A boss's Banish backlash is unchanged.
@@ -347,6 +351,8 @@ class-levels-buy-abilities idea carry over):
     (Eidas Ascendant) to 85% — too strong for a repeatable button — while ×2.0 lifted that
     fight's baseline 66.3% win to ~77% without changing its HP cost, which is the intended
     "strong but not degenerate" shape.
+- **Newcomer hunts [invented]** (`docs/SPEC-FIRST-LEVELS.md` §2.2–2.3): below level 3, hunts and
+  ambushes bring only monsters of level 2 or lower (unless the area has none) and no Champions.
 - **v1.4 — Champion hunts, affixes, and boss scripts** [archived intent, `site/homepage_2006.md`
   Hero 6.5 plan: "strategic boss battles… scripted abilities, summons, status effects, item
   usage" + a "Champion Bosses" forum-thread title; specifics **[invented]** within that intent,

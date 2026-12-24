@@ -174,6 +174,16 @@ assert(cNoStarter.techs.length === 0, 'no starter tech without a magic-school or
 var cTie = makeCharacter({ skills: { 'Evocation': 2, 'Swords': 2 }, name: 'TieBuild' });
 assert(cTie.techs.indexOf('tech_firebolt_1') !== -1 && cTie.techs.indexOf('tech_cleave_1') === -1, 'tied magic/weapon creation investment goes to magic (Firebolt I, not Cleave I)');
 
+// docs/SPEC-FIRST-LEVELS.md §2.4: a Rod with no attack spell also gets Firebolt I.
+assert(cMage.techs.join() === 'tech_mend_wounds_1,tech_firebolt_1', 'Abjuration + Rods knows Mend Wounds and Firebolt: ' + cMage.techs.join());
+assert(cMage.techSets[0][1] === 'tech_firebolt_1', 'Firebolt takes the next free slot');
+var cWand = makeCharacter({ skills: { 'Rods': 3, 'Dodge': 2 }, name: 'WandOnly' });
+assert(cWand.techs.join() === 'tech_firebolt_1' && cWand.techSets[0][0] === 'tech_firebolt_1', 'Rods + Dodge knows Firebolt: ' + cWand.techs.join());
+var cEvo = makeCharacter({ skills: { 'Evocation': 3, 'Rods': 2 }, name: 'Evoker' });
+assert(cEvo.techs.join() === 'tech_firebolt_1' && cEvo.techSets[0][1] === null, 'Evocation + Rods knows Firebolt once: ' + cEvo.techs.join());
+var cSwordMage = makeCharacter({ skills: { 'Abjuration': 3, 'Swords': 2 }, name: 'SwordMage' });
+assert(cSwordMage.techs.join() === 'tech_mend_wounds_1', 'Abjuration + Swords gets no Firebolt: ' + cSwordMage.techs.join());
+
 // =================== Test 2: dex order ===================
 console.log('\n=== Test 2: higher-dex monster strikes first ===');
 var c2 = makeCharacter({ name: 'DexTest' });
@@ -201,10 +211,11 @@ Game.Battle.endBattle();
 // =================== Test 3: Fear ===================
 console.log('\n=== Test 3: Fear reduces player damage ~20% vs +2-level monster; healing unaffected ===');
 var c3 = makeCharacter({ skills: { 'Abjuration': 3 }, name: 'FearTest' });
-c3.level = 1;
+c3.level = 5; // FEAR_START_LEVEL: below it there is no Fear 2 levels down (SPEC-FIRST-LEVELS.md §2.1)
 // rng = 0.5 -> variance factor exactly 1.0, no dodge (0.5 > caps), no glancing, no double attack.
 setRng(fixedRng(0.5));
-var b3 = Game.Battle.start('plains_vermin_swarm'); // level 3 vs level 1 => fear 2 levels => x0.8
+var b3 = Game.Battle.start('plains_vermin_swarm');
+b3.monster.level = 7; // level 7 vs level 5 => fear 2 levels => x0.8
 assert(Game.Battle.fearLevels(b3) === 2, 'fear levels = 2');
 assert(Math.abs(Game.Battle.fearMultiplier(b3) - 0.8) < 1e-9, 'fear multiplier = 0.8');
 
@@ -227,6 +238,35 @@ assert(!!healLine, 'heal log line present: ' + healLine);
 var healed = healLine ? parseInt(healLine.match(/recover (\d+) HP/)[1], 10) : -1;
 assert(healed === expectedHeal, 'healing (' + healed + ') matches un-feared formula (' + expectedHeal + ') — Fear did not reduce it');
 Game.Battle.endBattle();
+
+// =================== Test 3b: no Fear for newcomers (docs/SPEC-FIRST-LEVELS.md §2.1) ===================
+console.log('\n=== Test 3b: below level 5 no Fear short of being overwhelmed ===');
+function fearCase(heroLevel, monsterLevel) {
+  var hero = makeCharacter({ name: 'NewcomerFearTest' });
+  hero.level = heroLevel;
+  setRng(fixedRng(0.5));
+  var battle = Game.Battle.start('plains_field_rat');
+  battle.monster.level = monsterLevel;
+  battle.monster.hp = 1000;
+  var before = battle.monster.hp;
+  Game.Battle.attack();
+  var result = {
+    levels: Game.Battle.fearLevels(battle),
+    mult: Game.Battle.fearMultiplier(battle),
+    dealt: before - battle.monster.hp,
+    full: Math.max(1, Math.round(Game.Character.getDamage(hero) - battle.monster.armor)),
+    overwhelmed: Game.Battle.isOverwhelmed(battle)
+  };
+  Game.state.battle = null;
+  return result;
+}
+var fear4v5 = fearCase(4, 5);
+assert(fear4v5.levels === 0 && fear4v5.mult === 1 && fear4v5.dealt === fear4v5.full,
+  'level 4 vs level 5: no Fear, full damage (' + fear4v5.dealt + '/' + fear4v5.full + ')');
+var fear5v6 = fearCase(5, 6);
+assert(fear5v6.levels === 1 && Math.abs(fear5v6.mult - 0.9) < 1e-9, 'level 5 vs level 6: 10% Fear');
+var fear1v6 = fearCase(1, 6);
+assert(fear1v6.levels === 5 && Math.abs(fear1v6.mult - 0.5) < 1e-9 && fear1v6.overwhelmed, 'level 1 vs level 6: 50% Fear and overwhelmed');
 
 // =================== Test 4: energy rules ===================
 console.log('\n=== Test 4: player at 0 energy can only flee; monster at 0 energy flees ===');
@@ -1338,6 +1378,8 @@ c25.techs.push('tech_vault_reckoning');
 c25.techSets[0][1] = 'tech_vault_reckoning'; // slot 0 already holds the Swords starter tech (Cleave I)
 setRng(fixedRng(0.99));
 var b25 = Game.Battle.start('estari_loose_rubble'); // magicArmor 2, nonzero -> the fix is visible
+c25.level = 5; // Fear 3 levels down, as before; below level 5 there is none (SPEC-FIRST-LEVELS.md §2.1)
+b25.monster.level = 8;
 setRng(fixedRng(0.5)); // hit-chance check passes, no glancing, neutral variance
 var tech25 = Game.Battle.getTech('tech_vault_reckoning');
 var fear25 = Game.Battle.fearMultiplier(b25);

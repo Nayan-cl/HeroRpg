@@ -40,10 +40,17 @@ Game.World = (function () {
   // Shared by hunt() and camp()'s ambush mishap: the area's regular (non-boss) monster pool.
   // Bosses never come from either random source — they stay explicit Lair fights (area.lair).
   function nonBossPool(area) {
-    return (area.monsters || []).filter(function (monsterId) {
+    var pool = (area.monsters || []).filter(function (monsterId) {
       var def = Game.Battle.getMonsterDef(monsterId);
       return def && !def.boss;
     });
+    // invented, docs/SPEC-FIRST-LEVELS.md §2.2: newcomers meet only the weakest monsters, if the
+    // area has any.
+    if (Game.state.character.level >= BALANCE.HUNT_NEWCOMER_LEVEL) return pool;
+    var weak = pool.filter(function (monsterId) {
+      return Game.Battle.getMonsterDef(monsterId).level <= BALANCE.HUNT_NEWCOMER_MONSTER_LEVEL;
+    });
+    return weak.length ? weak : pool;
   }
 
   // ---------------- Hunt: random encounter (Phase 8; replaces the old per-monster pick list)
@@ -73,7 +80,9 @@ Game.World = (function () {
     // "Champion Bosses" forum-thread title, reference/site/homepage_2006.md — see balance.js
     // CHAMPION_* comment). Rolled here ONLY: never for Lair/boss fights (those call
     // Game.Battle.start directly with no options, elsewhere), never from debug.js fight().
-    var champion = rng() < BALANCE.CHAMPION_CHANCE;
+    // docs/SPEC-FIRST-LEVELS.md §2.3: the roll happens at every level (same rng order); newcomers
+    // never get the Champion.
+    var champion = rng() < BALANCE.CHAMPION_CHANCE && c.level >= BALANCE.HUNT_NEWCOMER_LEVEL;
     var battle = Game.Battle.start(pick, champion ? { champion: true } : null);
     if (!battle) return { ok: false, encounter: false, message: 'Something stirs, then vanishes.' };
     return { ok: true, encounter: true, monsterId: pick, champion: champion, battle: battle };
