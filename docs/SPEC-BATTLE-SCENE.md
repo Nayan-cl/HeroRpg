@@ -128,3 +128,15 @@ charge announcement; win, loss, escape and monster escape.
 - The battle screen renders under fakedom with and without a scene; the old layout is unchanged without one.
 - Playing the scene makes no `_rng` call and does not change the battle (compare JSON before and after).
 - `tools/build_artifact.js` output contains the scene pictures as data URIs.
+
+## Class figures
+
+User-directed 2026-12-24: own sprites for every base class and specialisation, for men, women and both races,
+and a small detail for the Legendary classes on top of any class.
+
+- The hero shows the highest Hero Tree class that has a picture (`heroFor` in `js/ui/battlescene.js`), else the
+  classless hero. The weapon in the picture belongs to the class, not to the equipped item. `[invented]`
+- Files: `hero_<race>_<gender>_<classId>.png`. Data: `heroClasses` in `js/data/battlescenes.js`, only the size and
+  the x of the feet. The feet line up with the classless hero, so weapons and cloaks may differ in length.
+- Made four at a time (one sheet per class) from a sheet of the four classless heroes, so face, hair and stance stay
+  the same.

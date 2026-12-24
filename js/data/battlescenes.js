@@ -8,6 +8,8 @@
 //          stick out past the right edge of the fight) — all in sprite pixels;
 //          eyeGlow (the eyes always glow, not only for a charge).
 // hero:    file, size, hit, numUp, waist, cape (columns left of this sway).
+// heroClasses: per class id, for each of heroKeys [width, height, x of the middle between the feet].
+//          Files are hero_<race>_<gender>_<classId>.png; the rest follows from the feet (heroFor).
 
 var Game = window.Game || {};
 
@@ -74,6 +76,16 @@ Game.Data.battleScenes = {
     Human_Female: { file: 'hero_human_female.png', size: [202, 149], hit: [98, 78], numUp: 62, waist: 74, cape: 72 },
     Arkan_Male: { file: 'hero_arkan_male.png', size: [197, 156], hit: [96, 82], numUp: 62, waist: 78, cape: 68 },
     Arkan_Female: { file: 'hero_arkan_female.png', size: [199, 153], hit: [96, 80], numUp: 62, waist: 76, cape: 68 }
+  },
+  heroKeys: ['Human_Male', 'Human_Female', 'Arkan_Male', 'Arkan_Female'],
+  heroClasses: {
+    warrior: [[187, 153, 72], [186, 149, 71], [186, 156, 74], [186, 153, 74]],
+    gladiator: [[181, 153, 80], [182, 149, 82], [179, 156, 78], [181, 153, 80]],
+    crusader: [[207, 153, 92], [206, 149, 91], [207, 156, 94], [206, 153, 92]],
+    shadowknight: [[226, 152, 101], [226, 149, 100], [226, 156, 103], [226, 153, 102]],
+    berserker: [[192, 152, 83], [191, 149, 82], [193, 156, 86], [191, 153, 82]],
+    paladin: [[197, 155, 96], [196, 154, 96], [196, 156, 96], [196, 154, 96]],
+    warden: [[166, 153, 96], [166, 149, 95], [168, 156, 97], [168, 153, 98]]
   }
 };
 

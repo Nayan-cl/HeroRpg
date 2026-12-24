@@ -105,6 +105,16 @@ Object.keys(data.heroes).forEach(function (key) {
   assert(fs.existsSync(path.join(sceneDir, d.file)) && pngSize(d.file).join() === d.size.join(), 'hero picture exists with its size: ' + key);
 });
 
+Object.keys(data.heroClasses).forEach(function (id) {
+  var def = Game.Data.classes.filter(function (d) { return d.id === id; })[0];
+  assert(def && !def.legendary, 'class art is for a Hero Tree class: ' + id);
+  data.heroKeys.forEach(function (key, i) {
+    var m = data.heroClasses[id][i], f = 'hero_' + key.toLowerCase() + '_' + id + '.png';
+    assert(fs.existsSync(path.join(sceneDir, f)) && pngSize(f).join() === m[0] + ',' + m[1], 'class picture exists with its size: ' + f);
+    assert(m[2] > 50 && m[2] < m[0] - 40, 'feet are inside the picture: ' + f);
+  });
+});
+
 // ---------- sceneFor ----------
 function hero(extra) {
   var c = Game.Character.create({ name: 'Scene', race: 'Human', gender: 'Female', skillPoints: {} });
@@ -120,6 +130,12 @@ assert(Scene.sceneFor({ monster: { id: 'vault_runic_horror' } }, hero()) === nul
 assert(Scene.sceneFor({ monster: { id: 'kastengard_custodian' } }, hero({ currentLocation: 'kastengard_ruins' })).area.wet === true,
   'the Custodian has a scene in the Ruins of Kastengard');
 assert(Scene.sceneFor(boar, hero({ race: 'Estari' })).hero.file === 'hero_human_male.png', 'unknown race falls back to Human Male');
+var tree = { tier1: 'warrior', tier2: null, tier3: null };
+assert(Scene.sceneFor(boar, hero({ lineage: tree })).hero.file === 'hero_human_female_warrior.png', 'a Warrior wears Warrior clothes');
+tree = { tier1: 'warrior', tier2: 'crusader', tier3: 'paladin' };
+var paladin = Scene.sceneFor(boar, hero({ lineage: tree, race: 'Arkan', gender: 'Male' }));
+assert(paladin.hero.file === 'hero_arkan_male_paladin.png', 'the highest class counts, for each race and gender');
+assert(paladin.hero.shift === 90 - data.heroClasses.paladin[2][2], 'the feet stay on the same spot');
 
 // ---------- Parser, against lines from real battles ----------
 var realRng = Game.Battle._rng;

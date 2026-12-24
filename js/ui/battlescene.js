@@ -27,9 +27,18 @@ Game.UI.BattleScene = (function () {
 
   // ---------- Pure parts ----------
 
+  var FEET = 90; // [invented] x of the feet in the classless hero pictures; class pictures line up with it
+
+  // The highest class of the Hero Tree that has a picture, else the classless hero.
   function heroFor(data, character) {
     var key = character.race + '_' + character.gender;
-    return data.heroes[has(data.heroes, key) ? key : 'Human_Male'];
+    if (!has(data.heroes, key)) key = 'Human_Male';
+    var tree = character.lineage || {};
+    var id = [tree.tier3, tree.tier2, tree.tier1].filter(function (c) { return c && has(data.heroClasses, c); })[0];
+    if (!id) return data.heroes[key];
+    var m = data.heroClasses[id][data.heroKeys.indexOf(key)];
+    return { file: 'hero_' + key.toLowerCase() + '_' + id + '.png', size: [m[0], m[1]], hit: [m[2] + 9, 80],
+      numUp: 62, waist: m[1] >> 1, cape: m[2] - 18, shift: FEET - m[2] };
   }
 
   function sceneFor(battle, character) {
@@ -455,7 +464,7 @@ Game.UI.BattleScene = (function () {
     // On the painted ground, but lower when that would put a head under the plate.
     floor = Math.round(Math.min(H - 8 * d, Math.max(Math.min(H * 0.86, bg.y + area.ground * s), top + tallest * k)));
     var gap = Math.min(W * 0.94, 460 * k);
-    pose.hero.x0 = Math.round(W / 2 - gap / 2);
+    pose.hero.x0 = Math.round(W / 2 - gap / 2) + (sc.hero.shift || 0) * k;
     pose.monster.x0 = Math.round(W / 2 + gap / 2 - (sc.monster.size[0] - (sc.monster.over || 0)) * k);
   }
 
