@@ -92,6 +92,7 @@ Object.keys(data.monsters).forEach(function (id) {
   assert(!!Game.Battle.getMonsterDef(id), 'scene monster exists in the game: ' + id);
   var d = data.monsters[id];
   assert(fs.existsSync(path.join(sceneDir, d.file)) && pngSize(d.file).join() === d.size.join(), 'sprite size matches: ' + id);
+  assert(!d.over || d.over < d.size[0] / 2, 'most of the figure stays inside the fight: ' + id);
 });
 Game.Data.areas.filter(function (a) { return data.areas[a.id]; }).forEach(function (a) {
   a.monsters.concat(a.lair ? a.lair.monsterId : []).forEach(function (id) {
@@ -113,9 +114,9 @@ function hero(extra) {
 }
 var boar = { monster: { id: 'plains_wild_boar' } };
 var sc = Scene.sceneFor(boar, hero());
-assert(sc && sc.hero.file === 'hero_human_female.png' && sc.area.file === 'plains_of_averast.jpg', 'plains monster on the plains has a scene');
-assert(Scene.sceneFor(boar, hero({ currentLocation: 'saratus_plains' })) === null, 'none for the same monster elsewhere');
-assert(Scene.sceneFor({ monster: { id: 'saratus_wardframe' } }, hero()) === null, 'none for an unlisted monster on the plains');
+assert(sc && sc.hero.file === 'hero_human_female.png' && sc.area.file === 'plains_of_averast.webp', 'plains monster on the plains has a scene');
+assert(Scene.sceneFor(boar, hero({ currentLocation: 'moon_bridge' })) === null, 'none for the same monster elsewhere');
+assert(Scene.sceneFor({ monster: { id: 'vault_runic_horror' } }, hero()) === null, 'none for an unlisted monster on the plains');
 assert(Scene.sceneFor({ monster: { id: 'kastengard_custodian' } }, hero({ currentLocation: 'kastengard_ruins' })).area.wet === true,
   'the Custodian has a scene in the Ruins of Kastengard');
 assert(Scene.sceneFor(boar, hero({ race: 'Estari' })).hero.file === 'hero_human_male.png', 'unknown race falls back to Human Male');
@@ -272,7 +273,7 @@ function startOn(monsterId, location) {
 function byClass(cls) { return maincontent.queryAllByClass(cls); }
 function buttonLabels() { return maincontent.queryAllByTag('button').map(function (b) { return b.textContent; }).join('|'); }
 
-startOn('plains_wild_boar', 'saratus_plains');
+startOn('plains_wild_boar', 'moon_bridge');
 assert(byClass('battle-layout').length === 1 && byClass('battlefield').length === 1 && byClass('bscene').length === 0,
   'without a scene the old layout renders');
 assert(byClass('tcat')[0].textContent === 'Battle — Wild Boar (Lv ' + Game.state.battle.monster.level + ')', 'old title');
@@ -326,7 +327,7 @@ function run(seconds) {
   }
 }
 var live = startOn('plains_windrunner_kestrel', 'plains_of_averast');
-assert(imagesAsked.length === 3 && imagesAsked[0][0] === 'assets/scenes/plains_of_averast.jpg', 'pictures load when a scene battle starts');
+assert(imagesAsked.length === 3 && imagesAsked[0][0] === 'assets/scenes/plains_of_averast.webp', 'pictures load when a scene battle starts');
 imagesAsked.forEach(function (a) { a[1].onload(); });
 live.charge = { mult: 2 };
 var realRandom = Math.random;
@@ -350,7 +351,7 @@ Math.random = realRandom;
 // The Custodian's hall: same playback, with a reflection and glowing eyes.
 imagesAsked.length = 0;
 var boss = startOn('kastengard_custodian', 'kastengard_ruins');
-assert(imagesAsked.map(function (a) { return a[0]; }).join() === 'assets/scenes/kastengard_ruins.jpg,assets/scenes/kastengard_custodian.png',
+assert(imagesAsked.map(function (a) { return a[0]; }).join() === 'assets/scenes/kastengard_ruins.webp,assets/scenes/kastengard_custodian.png',
   'the hall and the Custodian load, the hero is kept');
 assert(byClass('bscene-plate')[0].textContent.indexOf('[BOSS]') !== -1, 'the plate marks the boss');
 imagesAsked.forEach(function (a) { a[1].onload(); });
@@ -375,13 +376,26 @@ startOn('plains_field_rat', 'plains_of_averast');
 assert(imagesAsked.length === 1 && imagesAsked[0][0] === 'assets/scenes/plains_field_rat.png', 'only the new picture is fetched');
 imagesAsked[0][1].onerror();
 assert(byClass('bscene').length === 0 && byClass('battlefield').length === 1, 'a failed picture falls back to the old panel');
+
+// The Explore screen fetches the area's backdrop ahead of the first fight; the hero is loaded already.
+Game.state.battle = null;
+Game.state.character.currentLocation = 'saratus_plains';
+imagesAsked.length = 0;
+Game.Screens.navigate('explore');
+Game.Screens.navigate('explore');
+assert(imagesAsked.map(function (a) { return a[0]; }).join() === 'assets/scenes/saratus_plains.webp', 'Explore loads the backdrop once');
+imagesAsked[0][1].onerror();
+Game.state.character.currentLocation = 'moon_bridge';
+imagesAsked.length = 0;
+Game.Screens.navigate('explore');
+assert(imagesAsked.length === 0, 'an area without art loads nothing');
 Game.Battle._rng = realRng;
 
 // ---------- Single-file build ----------
 childProcess.execFileSync(process.execPath, [path.join(repoRoot, 'tools', 'build_artifact.js')], { stdio: 'pipe' });
 var out = fs.readFileSync(path.join(repoRoot, 'tools', 'herorpg_artifact.html'), 'utf8');
 fs.readdirSync(sceneDir).forEach(function (f) {
-  var mime = /\.jpg$/.test(f) ? 'image/jpeg' : 'image/png';
+  var mime = /\.webp$/.test(f) ? 'image/webp' : 'image/png';
   var uri = 'data:' + mime + ';base64,' + fs.readFileSync(path.join(sceneDir, f)).toString('base64');
   assert(out.indexOf(JSON.stringify(f) + ':"' + uri + '"') !== -1, 'the build embeds ' + f);
 });

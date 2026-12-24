@@ -27,15 +27,18 @@ Game.UI.BattleScene = (function () {
 
   // ---------- Pure parts ----------
 
+  function heroFor(data, character) {
+    var key = character.race + '_' + character.gender;
+    return data.heroes[has(data.heroes, key) ? key : 'Human_Male'];
+  }
+
   function sceneFor(battle, character) {
     var data = Game.Data.battleScenes;
     if (!data || !battle || !battle.monster || !character) return null;
     var areaId = character.currentLocation;
     var monsterId = battle.monster.id;
     if (!has(data.areas, areaId) || !has(data.monsters, monsterId)) return null;
-    var heroKey = character.race + '_' + character.gender;
-    if (!has(data.heroes, heroKey)) heroKey = 'Human_Male';
-    var scene = { area: data.areas[areaId], monster: data.monsters[monsterId], hero: data.heroes[heroKey] };
+    var scene = { area: data.areas[areaId], monster: data.monsters[monsterId], hero: heroFor(data, character) };
     scene.key = scene.area.file + '|' + scene.monster.file + '|' + scene.hero.file;
     return scene;
   }
@@ -208,6 +211,15 @@ Game.UI.BattleScene = (function () {
       rec.sets.forEach(failSet);
     };
     rec.img.src = Game.UI.sceneSrc(file);
+  }
+
+  // Fetches an area's backdrop and the hero ahead of the first fight there. A picture that fails is
+  // handled when a fight asks for it.
+  function preload(character) {
+    var data = Game.Data.battleScenes;
+    if (!data || !character || !canDraw() || !has(data.areas, character.currentLocation)) return;
+    load(data.areas[character.currentLocation].file, 'preload');
+    load(heroFor(data, character).file, 'preload');
   }
 
   // A set with a missing picture uses the old panel: redraw the battle screen once.
@@ -434,9 +446,6 @@ Game.UI.BattleScene = (function () {
     // At most 63% of the stage, or all the room under the plate for a figure as tall as a boss.
     var room = Math.max(H * 0.63, H - (under + 14) * d);
     k = Math.max(1, Math.min(Math.round(W / 430), Math.floor(room / tallest)));
-    // A wide stage has its plate to one side (css/theme.css), so the figures may stand taller.
-    var wide = current.node.plateHost.offsetLeft > rect.width * 0.4;
-    if (wide) k = Math.max(k, Math.min(Math.round(W / 430), Math.floor((H * 0.93 - 40 * d) / tallest)));
     var area = sc.area, back = rec('area').img;
     var s = Math.max(W / back.width, H / back.height);
     bg.s = s;
@@ -444,11 +453,10 @@ Game.UI.BattleScene = (function () {
     bg.y = (H - back.height * s) * 0.8;
     var top = (under + 6) * d;
     // On the painted ground, but lower when that would put a head under the plate.
-    floor = wide ? Math.round(H * 0.93) :
-      Math.round(Math.min(H - 8 * d, Math.max(Math.min(H * 0.86, bg.y + area.ground * s), top + tallest * k)));
+    floor = Math.round(Math.min(H - 8 * d, Math.max(Math.min(H * 0.86, bg.y + area.ground * s), top + tallest * k)));
     var gap = Math.min(W * 0.94, 460 * k);
     pose.hero.x0 = Math.round(W / 2 - gap / 2);
-    pose.monster.x0 = Math.round(W / 2 + gap / 2 - sc.monster.size[0] * k);
+    pose.monster.x0 = Math.round(W / 2 + gap / 2 - (sc.monster.size[0] - (sc.monster.over || 0)) * k);
   }
 
   function stamp(m, x, y, r, a) {
@@ -661,6 +669,7 @@ Game.UI.BattleScene = (function () {
     sceneFor: sceneFor,
     parseLine: parseLine,
     element: element,
+    preload: preload,
     sync: sync,
     isSimple: isSimple,
     setSimple: setSimple

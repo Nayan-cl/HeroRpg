@@ -40,8 +40,8 @@ for (const f of fs.readdirSync(iconDir).filter(f => f.endsWith('.png'))) {
 // Battle scene pictures -> data URI map, keyed by file name (docs/SPEC-BATTLE-SCENE.md)
 const sceneDir = path.join(ROOT, 'assets/scenes');
 const scenes = {};
-for (const f of fs.readdirSync(sceneDir).filter(f => /\.(png|jpg)$/.test(f))) {
-  const type = f.endsWith('.jpg') ? 'image/jpeg' : 'image/png';
+for (const f of fs.readdirSync(sceneDir).filter(f => /\.(png|webp)$/.test(f))) {
+  const type = f.endsWith('.webp') ? 'image/webp' : 'image/png';
   scenes[f] = 'data:' + type + ';base64,' + fs.readFileSync(path.join(sceneDir, f)).toString('base64');
 }
 
