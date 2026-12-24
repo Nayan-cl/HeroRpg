@@ -340,7 +340,7 @@ The §8.7 criteria still pass; Veil still leads or ties for 5 of 15 lines.
 - **Regular monsters** (`basic`, L10–L99, 100 trials): at-level 100%. Five levels up at most 12% in any cell
   (mean 0–2%); a Paladin's highest is 28%.
 
-**Why no class buff.** Matching the other lines without a shield takes about +30% damage or +120 max HP. A hero
+**What closing the gap by class buff alone would take.** Matching the other lines without a shield takes about +30% damage or +120 max HP. A hero
 who then picks up a shield reaches 6.4 and pays only 41–43% of the HP bar at the final boss, under its 45% floor.
 
 | Buff | Reach, no shield (Ranger / Dragoon) | Reach, shield | Final boss cost, shield |
@@ -350,6 +350,33 @@ who then picks up a shield reaches 6.4 and pays only 41–43% of the HP bar at t
 | +120 max HP | 5.2 / 5.2 | 6.4 / 6.4 | 41% / 43% |
 
 Final boss costs in this table: 300 trials, `basic` and `kit`. Buff reach: 200 runs per tier.
+
+### 8.9 Ranger and Dragoon: +15% damage (2026-12-24)
+
+[revised], user-directed after §8.8: Marksman's Eye and Dragon's Might go from +12% to **+27%** `damage_pct`. That is above
+the usual step between class tiers, on purpose. Re-simulated on the changed code, 300 runs or fights per cell, with the
+§8.8 shield; clear rates in %:
+
+| Hero | Reach before | Reach now | T3 | T5 | T8 |
+|---|---|---|---|---|---|
+| Ranger, shield | 5.2 | **6.1** | 100 | 80 | 2 |
+| Dragoon, shield | 5.2 | **5.9** | 99 | 78 | 2 |
+| Ranger / Dragoon, no shield | 4.1 / 4.2 | 4.6 / 4.6 | 94 / 94 | 35 / 38 | 0 / 0 |
+| Ranger with a Legendary | – | 6.6–7.1 | 100 | 92–93 | 9–20 |
+| Dragoon with a Legendary | – | 6.5–6.8 | 100 | 87–93 | 11–17 |
+
+The §8.6 limits hold (T3 ≥ 50%, T8 < 50%). Relics were not re-run with this buff.
+
+**Below level 100** (it applies from level 60). Cheapest option, HP spent per win; 100% wins everywhere:
+
+| Boss | L60 | L70 | L80 | L90 | L100 (floor 45%) |
+|---|---|---|---|---|---|
+| Ranger | 46 | 47 | 41 | 42 | 46 |
+| Dragoon | 48 | 49 | 43 | 45 | 48 |
+
+L100 is on 2,000 fights per cell for the Legendary options; the 300-fight run gave the Ranger 44.6, within its noise.
+
+Regular monsters five levels up: at most 13% wins (mean 6–7%); at-level 100%.
 
 ## 9. Phases
 
