@@ -46,8 +46,8 @@ was fixed by PR #4 (v1.11); items 1–3 and PR #2's open notes are closed in v1.
    prompt — scope additions sent mid-flight via messages arrive looking like prompt injection
    and get (correctly) refused. Review every delivery: run suites yourself, read the risky
    modules, sim-check balance claims. Never eyeball a balance number — sim it.
-5. **All test suites must pass before any work is called done** (16 as of v1.13 —
-   `test_academy.js` joined in v1.13, `test_secondary_stats.js` in v1.10, `test_companion.js` in
+5. **All test suites must pass before any work is called done** (17 —
+   `test_save_safety.js` joined after v1.15.0, `test_academy.js` joined in v1.13, `test_secondary_stats.js` in v1.10, `test_companion.js` in
    v1.9, `test_v18_engine.js` and `test_reachability.js` in v1.8, `test_wiki.js` in v1.7):
    `cd tests && for t in test_*.js; do node $t; done` (each exits 0 on pass).
 
@@ -119,7 +119,7 @@ was fixed by PR #4 (v1.11); items 1–3 and PR #2's open notes are closed in v1.
 
 ## Testing
 
-`tests/` (fakedom.js + 16 suites) is the source of truth; every suite (and
+`tests/` (fakedom.js + 17 suites) is the source of truth; every suite (and
 `tools/build_artifact.js`) resolves the repo from `__dirname`, so they run in place on any checkout
 and from any working directory — never hard-code an absolute path (they used to hard-code
 `D:/Claude - collection folder/HeroRPG`, fixed 2026-10-28). When a change breaks a hardcoded expectation (monster counts,

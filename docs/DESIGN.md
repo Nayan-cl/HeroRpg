@@ -714,6 +714,9 @@ Eidolons/v3.0 systems, arcade. Pets (`heropet.php` existed) — deferred, no des
      leveling was judged far too fast); see the §3 Progression subsection above for the full note
      (also covers the paired skill-XP and class-XP re-pace, PG-1..PG-3).
 2. **Save**: localStorage, versioned JSON, export/import string for backup.
+   - **[invented]** (`docs/SPEC-UNREADABLE-SAVES.md`): a save the game can't open (newer version or
+     damaged) is never replaced silently. The player is told, and the old save is set aside under
+     "Kept Saves" before anything new is written.
 3. **Content volume v1**: levels 1–40 playable; 2 towns (Eldor, Ju`Mak) + 5 hunting areas; ~60
    items; ~35 monsters + 4 bosses; ~30 techs; ~12 quests; 3 classes.
    - **v1.2 actual (exceeds v1 targets):** 5 settlements (Eldor, Ju`Mak, Laik, Saratus, Kastengard
