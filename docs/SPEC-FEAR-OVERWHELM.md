@@ -1,7 +1,7 @@
 # SPEC — Fear overwhelms (fights 5+ levels up) and Radiant Smite for melee
 
-**Status:** PROPOSED, implemented on its own branch on top of `v1.11-hero-tree` (v1.15.0). The numbers
-(D1, D2) wait for user approval; nothing here is released. Authored 2026-12-24.
+**Status:** PROPOSED, implemented on its own branch on top of `v1.11-hero-tree` (v1.15.0). D1 approved by
+the user 2026-12-24 (×2 at every level); D2 waits for approval. Nothing here is released. Authored 2026-12-24.
 
 **Relationship to authority:** §1 adds one `[invented]` rule next to the archived Fear rule
 (`reference/manual/Fear.md`, 10% of stats per level, unchanged) and continues the `[invented]` 5-level
@@ -114,7 +114,7 @@ smallest change that works. With §1, a Paladin using it five levels up wins 0% 
 
 | # | Question | Recommendation |
 |---|---|---|
-| D1 | Overwhelmed at 5+ levels up: ×2 everywhere, or only against monsters up to L29 (keeps the accepted high-level limit as is) | ×2 everywhere: one rule at every level |
+| D1 | Overwhelmed at 5+ levels up: ×2 everywhere, or only against monsters up to L29 (keeps the accepted high-level limit as is) | ×2 everywhere: one rule at every level. **Approved 2026-12-24** |
 | D2 | Radiant Smite scales with the higher of Strength and Intelligence, power unchanged | Yes |
 
 ## 5. Tests
