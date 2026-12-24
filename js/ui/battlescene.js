@@ -27,15 +27,18 @@ Game.UI.BattleScene = (function () {
 
   // ---------- Pure parts ----------
 
+  function heroFor(data, character) {
+    var key = character.race + '_' + character.gender;
+    return data.heroes[has(data.heroes, key) ? key : 'Human_Male'];
+  }
+
   function sceneFor(battle, character) {
     var data = Game.Data.battleScenes;
     if (!data || !battle || !battle.monster || !character) return null;
     var areaId = character.currentLocation;
     var monsterId = battle.monster.id;
     if (!has(data.areas, areaId) || !has(data.monsters, monsterId)) return null;
-    var heroKey = character.race + '_' + character.gender;
-    if (!has(data.heroes, heroKey)) heroKey = 'Human_Male';
-    var scene = { area: data.areas[areaId], monster: data.monsters[monsterId], hero: data.heroes[heroKey] };
+    var scene = { area: data.areas[areaId], monster: data.monsters[monsterId], hero: heroFor(data, character) };
     scene.key = scene.area.file + '|' + scene.monster.file + '|' + scene.hero.file;
     return scene;
   }
@@ -208,6 +211,15 @@ Game.UI.BattleScene = (function () {
       rec.sets.forEach(failSet);
     };
     rec.img.src = Game.UI.sceneSrc(file);
+  }
+
+  // Fetches an area's backdrop and the hero ahead of the first fight there. A picture that fails is
+  // handled when a fight asks for it.
+  function preload(character) {
+    var data = Game.Data.battleScenes;
+    if (!data || !character || !canDraw() || !has(data.areas, character.currentLocation)) return;
+    load(data.areas[character.currentLocation].file, 'preload');
+    load(heroFor(data, character).file, 'preload');
   }
 
   // A set with a missing picture uses the old panel: redraw the battle screen once.
@@ -657,6 +669,7 @@ Game.UI.BattleScene = (function () {
     sceneFor: sceneFor,
     parseLine: parseLine,
     element: element,
+    preload: preload,
     sync: sync,
     isSimple: isSimple,
     setSimple: setSimple

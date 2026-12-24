@@ -1440,6 +1440,7 @@ Game.Screens = (function () {
     var area = Game.World.currentArea();
 
     root.appendChild(el('div', { class: 'tcat' }, ['Explore']));
+    if (Game.UI.BattleScene) Game.UI.BattleScene.preload(c);
 
     // ---- Current location panel ----
     var here = el('div', { class: 'panel' });

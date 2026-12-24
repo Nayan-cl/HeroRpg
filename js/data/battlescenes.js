@@ -15,14 +15,14 @@ Game.Data = Game.Data || {};
 
 Game.Data.battleScenes = {
   areas: {
-    plains_of_averast: { file: 'plains_of_averast.jpg', light: [907, 154], centre: 930, ground: 690 },
-    kastengard_ruins: { file: 'kastengard_ruins.jpg', light: [628, 138], centre: 800, ground: 775, wet: true },
-    estari_ruins: { file: 'estari_ruins.jpg', light: [925, 118], centre: 880, ground: 725 },
-    kuraan_border_woods: { file: 'kuraan_border_woods.jpg', light: [940, 40], centre: 900, ground: 695 },
-    gares_riverbanks: { file: 'gares_riverbanks.jpg', light: [909, 146], centre: 930, ground: 725 },
-    saratus_plains: { file: 'saratus_plains.jpg', light: [839, 112], centre: 860, ground: 745 },
-    northern_foothills: { file: 'northern_foothills.jpg', light: [715, 140], centre: 800, ground: 760 },
-    isle_of_juneros: { file: 'isle_of_juneros.jpg', light: [909, 151], centre: 900, ground: 745, wet: true }
+    plains_of_averast: { file: 'plains_of_averast.webp', light: [907, 154], centre: 930, ground: 690 },
+    kastengard_ruins: { file: 'kastengard_ruins.webp', light: [628, 138], centre: 800, ground: 775, wet: true },
+    estari_ruins: { file: 'estari_ruins.webp', light: [925, 118], centre: 880, ground: 725 },
+    kuraan_border_woods: { file: 'kuraan_border_woods.webp', light: [940, 40], centre: 900, ground: 695 },
+    gares_riverbanks: { file: 'gares_riverbanks.webp', light: [909, 146], centre: 930, ground: 725 },
+    saratus_plains: { file: 'saratus_plains.webp', light: [839, 112], centre: 860, ground: 745 },
+    northern_foothills: { file: 'northern_foothills.webp', light: [715, 140], centre: 800, ground: 760 },
+    isle_of_juneros: { file: 'isle_of_juneros.webp', light: [909, 151], centre: 900, ground: 745, wet: true }
   },
   monsters: {
     plains_field_rat: { file: 'plains_field_rat.png', size: [122, 68], eye: [18, 41], hit: [42, 34], numUp: 36, waist: 44 },

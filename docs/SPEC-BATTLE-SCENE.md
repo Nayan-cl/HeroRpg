@@ -38,13 +38,13 @@ including a camp ambush elsewhere, looks exactly as before.
 | S3 | Animations are derived from new `battle.log` lines (see §4). A line it doesn't recognise plays nothing. |
 | S4 | Missing or failed pictures: the battle falls back to the old panel. A scene error must never break the battle screen (guard the calls). |
 | S5 | Works from `file://`: only `drawImage` and compositing. Never `getImageData`, `toDataURL` or WebGL (the browser blocks them there). |
-| S6 | Pictures load when a scene battle starts, not at page load. The draw loop stops when the canvas is no longer on the page. |
+| S6 | An area's backdrop and the hero load on the Explore screen there, the monster when its battle starts; nothing loads at page load. The draw loop stops when the canvas is no longer on the page. |
 | S7 | Text in the scene is never covered: damage numbers stay below the plate, and the "Defend now!" line stays inside the scene. |
 | S8 | One place builds scene picture paths (`Game.UI.sceneSrc(file)`), so `tools/build_artifact.js` can patch that one line, as for icons. |
 
 ## 3. Art rules
 
-- Files in `assets/scenes/`: `<areaId>.jpg` (about 1670 × 940), `<monsterId>.png`, `hero_<race>_<gender>.png`.
+- Files in `assets/scenes/`: `<areaId>.webp` (about 1670 × 940, quality 82, made from the raw picture), `<monsterId>.png`, `hero_<race>_<gender>.png`.
 - One pixel grid: figures are drawn at 1 sprite pixel = a whole number of device pixels, the same number for
   hero and monster, no smoothing. Hero about 150 px tall, monsters 55 to 170, bosses up to about 230.
 - For a figure over 180 px tall the phone stage is at least 346px high
