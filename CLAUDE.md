@@ -102,9 +102,10 @@ Bond" and v1.16.0 "Fair Warning" (that repository's PRs 1–7), all save 12, and
 - Drop tables roll top-down, **first hit wins**; new entries are APPENDED so existing rates
   never shift (standing comment convention in monsters.js). Exception: a boss's unique goes FIRST,
   so its listed chance is its real chance (`docs/SPEC-OPEN-BALANCE-DECISIONS.md`, B6).
-- Icons: every item/monster/player-tech id has `assets/icons/<id>.png`, 32×32 CC0 tiles from
-  "Dungeon Crawl 32x32 tiles" (OpenGameArt; re-download URL in `assets/CREDITS.md`). New icons
-  must be hash-distinct from existing ones (`test_icons.js` enforces presence). Rendered via
+- Icons: every item/monster/player-tech/Relic id has `assets/icons/<id>.png`. Items, techs and Relics are 48×48
+  art made for the game (`docs/SPEC-ICONS.md`: style, level bands, `tools/cut_icons.py`); monsters and
+  companions are still 32×32 CC0 Dungeon Crawl tiles (`assets/CREDITS.md`), and monster icons must be
+  hash-distinct (`test_icons.js` enforces presence, sizes and distinct monsters). Rendered via
   `Game.UI.icon(id, size)` — the ONLY place icon paths are built (the artifact bundler patches
   that one line).
 - **Academy curricula (v1.10):** a tech is taught only where `skillReq <= BALANCE.ACADEMY_SKILLREQ_CAP[townId]`

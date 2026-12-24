@@ -1,5 +1,9 @@
 # Icon credits
 
+**Since 2026-12-24 every item, technique and Relic icon was made for HeroRPG** with OpenAI image generation
+(Codex) and cut with `tools/cut_icons.py` (`docs/SPEC-ICONS.md`). They are not from the Dungeon Crawl Stone Soup
+set. The rest of this section records the older tiles, which are still in use for monsters and companions only.
+
 The pixel-art icons in `assets/icons/` are drawn from **Dungeon Crawl Stone Soup's 32x32 tile
 set** ("Dungeon Crawl 32x32 tiles"), distributed on OpenGameArt.org:
 

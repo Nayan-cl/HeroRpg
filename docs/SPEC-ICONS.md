@@ -1,0 +1,32 @@
+# SPEC: Icons for items, techniques and Relics
+
+`[revised]`, user-directed 2026-12-24: "I want to improve and replace all current sprite work". Replaces the
+Dungeon Crawl tiles for every item, player technique and Relic. Presentation only: no rule, number or save change.
+
+- One 48×48 PNG per id in `assets/icons/<id>.png`. All ranks of a technique share one picture.
+  Monsters and companions keep their 32×32 tiles until their own battle figures are drawn.
+- `Game.UI.icon(id, 48)` for items, techniques and Relics; 32 or 64 for monsters and companions. Shown at
+  exactly 48 px, so one drawn pixel is one CSS pixel.
+- Style: one bold shape that fills the square, light from the top left, dark outline, at most 28 colours.
+  Dark subjects get a light edge so they stay visible on dark rows.
+- Weapons lie with the point at the top right. Armour is empty and seen from the front.
+- Gear shows its level band:
+
+| Required level | Look |
+|---|---|
+| 1 to 15 | worn iron, wood, plain leather |
+| 16 to 24 | good steel with brass |
+| 25 to 34 | sea-grey steel with blue-green inlay |
+| 35 to 44 | dark bronze with amber light |
+| 45 to 54 | green-grey steel, leaf engraving (Kuraan) |
+| 55 to 64 | black iron, red cloth, bone (Majiku) |
+| 65 to 74 | frosted steel, ice-blue light (Frosthold) |
+| 75 to 84 | black stone, teal runes (Estari) |
+| 85 to 94 | silver and gold, yellow storm light (Skyspire) |
+| 95 and up | white and black metal, red moon |
+
+- Crystals and Spheres: one colour per class (B blue, C green, D orange, E ice white, F teal, G yellow, H red).
+  The grade shows in the number of points or rings.
+- Making new ones: a generated sheet of 4 by 4 pictures on flat magenta (green for purple subjects), cut with
+  `tools/cut_icons.py`. Credit in `assets/CREDITS.md`. `tests/test_icons.js` checks that every id has a file of
+  the right size.
