@@ -33,3 +33,6 @@ tools/herorpg_artifact.html
 
 # Python cache of the art tools
 __pycache__/
+
+# Published version, built by tools/build_site.js
+/_site/

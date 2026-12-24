@@ -36,3 +36,6 @@ jobs:
 
       - name: Build the single-file version
         run: node tools/build_artifact.js
+
+      - name: Build the published version and test it
+        run: node tools/build_site.js _site --check

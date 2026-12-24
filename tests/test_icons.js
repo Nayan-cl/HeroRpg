@@ -117,6 +117,12 @@ assert(Game.UI.icon('potion_healing', 48).className === 'icon48', 'icon(id, 48) 
 var img64 = Game.UI.icon('eidas_echo', 64);
 assert(img64.className === 'icon64', 'icon(id, 64) uses the icon64 class: got ' + img64.className);
 
+// docs/SPEC-LOAD-SPEED.md: fetched when near the screen the first time, requested normally after that.
+var first = Game.UI.icon('crystal_pure_anima', 48);
+assert(first.loading === 'lazy', 'an icon that has not loaded yet is lazy');
+first.onload();
+assert(Game.UI.icon('crystal_pure_anima', 48).loading === undefined, 'an icon that has loaded before is not lazy');
+
 // =================== Summary ===================
 console.log('\n===================================');
 console.log(passes + ' passed, ' + failures + ' failed.');
