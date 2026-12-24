@@ -14,7 +14,7 @@ techs) plus v1.13 (per-town Academy curricula + boss cost retune; see "Recently 
 are all released. One accepted
 known limitation:
 the 5-levels-down=death contract isn't fully enforced at high levels (Fear-spared healing
-sustain — DESIGN §4). Boss charged attacks (`relentless`, L40–L100) are proposed in
+sustain — DESIGN §4). Boss charged attacks (`relentless`, L40–L100) are approved, not released:
 `docs/SPEC-BOSS-CHARGED-ATTACKS.md`. **v1.9 carries four KNOWN-ACCEPTED review items** (the user
 merged over them on 2026-07-25) — see "Recently completed" below; item 4 (legacy Conjurer ghosts)
 was fixed by PR #4 (v1.11); items 1–3 and PR #2's open notes are closed in v1.15.0

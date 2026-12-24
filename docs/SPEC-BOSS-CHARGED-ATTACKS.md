@@ -1,7 +1,7 @@
 # SPEC — Charged attacks for the script-only bosses (`relentless`)
 
-**Status:** PROPOSED, implemented on its own branch on top of `v1.11-hero-tree` (v1.15.0). The numbers
-(D1–D3) wait for user approval; nothing here is released. Authored 2026-12-24.
+**Status:** APPROVED by the user 2026-12-24 (×1.5), implemented on its own branch on top of
+`v1.11-hero-tree` (v1.15.0). Not released. Authored 2026-12-24.
 
 **Relationship to authority:** [archived intent] `reference/site/homepage_2006.md` (Hero 6.5 plan: "Strategic
 boss battles", "Intelligent reactions based on hero actions"); specifics [invented]. Closes the boss pass deferred
@@ -88,7 +88,9 @@ proposal on top, 0% (highest cell 2%).
 
 ## 4. Decisions
 
-| # | Question | Recommendation |
+The user approved the proposal on 2026-12-24.
+
+| # | Question | Decision |
 |---|---|---|
 | D1 | Boss keeps attacking while it charges, or loses the turn like other monsters | Keeps attacking: otherwise the charge makes bosses easier |
 | D2 | Charged blow ×1.5 or ×1.75 | ×1.5 |
