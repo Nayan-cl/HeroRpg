@@ -312,7 +312,7 @@ Game.Data.classes = [
         classLevelCost: 4,
         // archived: reference/manual/Recent_Updates.md ("Healing spells use the Light grade")
         desc: 'The Crusader calls on Light-grade Anima, the grade of every healing spell, to mend ' +
-          'their own wounds mid-battle.'
+          'their own wounds mid-battle. It heals more with the higher of Strength and Intelligence.'
       }
     ]
   },

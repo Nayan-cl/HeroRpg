@@ -987,9 +987,10 @@ Game.Data.techs = [
     energyCost: 24,
     power: 48,
     effect: 'heal',
+    healStat: 'strength', // invented (docs/SPEC-FEAR-OVERWHELM.md §2): heals with max(Int, Str)
     classOnly: true,
     classId: 'crusader',
-    desc: 'The Crusader calls on Light-grade Anima to mend their own wounds mid-battle. Crusader class technique.'
+    desc: 'The Crusader calls on Light-grade Anima to mend their own wounds mid-battle. It heals more with the higher of Strength and Intelligence. Crusader class technique.'
   },
   {
     id: 'tech_arcane_cataclysm',

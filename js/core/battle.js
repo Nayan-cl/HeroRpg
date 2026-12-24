@@ -58,6 +58,12 @@ Game.Battle = (function () {
     return mult < 0 ? 0 : mult; // invented floor: Fear cannot push a stat below zero
   }
 
+  // [invented] docs/SPEC-FEAR-OVERWHELM.md §1: the monster is far enough above the hero that its
+  // actions hit harder (monsterAct).
+  function isOverwhelmed(battle) {
+    return fearLevels(battle) >= BALANCE.FEAR_OVERWHELM_LEVELS;
+  }
+
   // ---------------- Secondary stats (docs/SPEC-SECONDARY-STATS.md §2.1, Fear interaction D8) ----------------
 
   // Battle-scoped wrapper around Game.Character.getSecondaryStat that applies the Fear rule (D8,
@@ -289,7 +295,10 @@ Game.Battle = (function () {
       log(battle, 'A Champion prowls the area — it looks far stronger than its kin!');
       if (monsterCopy.affix) log(battle, AFFIX_ANNOUNCE[monsterCopy.affix]);
     }
-    if (fearLevels(battle) > 0) {
+    if (isOverwhelmed(battle)) {
+      // docs/SPEC-FEAR-OVERWHELM.md §1
+      log(battle, 'Fear overwhelms you — this foe is far above your level, and its blows land twice as hard.');
+    } else if (fearLevels(battle) > 0) {
       log(battle, 'A yellow bar of Fear creeps in — this foe is above your level.');
     }
 
@@ -743,6 +752,9 @@ Game.Battle = (function () {
     // `actionBase` BEFORE the rest of this pipeline (variance/glancing/mitigation/Fear/defending)
     // below — reuses it verbatim, same as every other action.
     if (releasing) actionBase *= chargeMult;
+    // [invented] docs/SPEC-FEAR-OVERWHELM.md §1: before variance/dodge/mitigation, and before the
+    // companion split so its share is multiplied too. The boss backlash is a max-HP share, unaffected.
+    if (isOverwhelmed(battle)) actionBase *= BALANCE.FEAR_OVERWHELM_DAMAGE_MULT;
     // v1.4 P3 (G2) Frenzied champion affix: escalating +5%/action, capped +40% (LOCKED by the P0
     // sim — docs/SPEC-V1.4-GAMEPLAY.md P0 RESULTS item 2; the uncapped version broke the >=85% win
     // floor at L90/100). Applies to the raw base power, upstream of the same variance/glancing/
@@ -1152,7 +1164,10 @@ Game.Battle = (function () {
     if (tech.effect === 'heal') {
       // docs/SPEC-SECONDARY-STATS.md §2.6: Spell Power adds flat power to heals too, same slot as
       // the tech's own power, before the Int scaling term.
-      return Math.round((tech.power + secondaryStat(c, 'spellPower')) * (1 + c.intelligence * 0.01)); // invented: mild Int scaling for healing
+      // [invented] docs/SPEC-FEAR-OVERWHELM.md §2: a tech with `healStat` scales with the higher of
+      // Intelligence and that stat, same 1% per point.
+      var healScale = Math.max(c.intelligence, tech.healStat ? c[tech.healStat] : 0);
+      return Math.round((tech.power + secondaryStat(c, 'spellPower')) * (1 + healScale * 0.01)); // invented: mild Int scaling for healing
     }
     if (tech.effect === 'buff') {
       return tech.power; // flat +damage; buff/debuff techs are unchanged by Spell Power (§2.6)
@@ -2344,6 +2359,7 @@ Game.Battle = (function () {
     techEffectivePower: techEffectivePower,
     effectiveTechEnergyCost: effectiveTechEnergyCost,
     fearLevels: fearLevels,
+    isOverwhelmed: isOverwhelmed,
     fearMultiplier: fearMultiplier,
     playerDodgeChance: playerDodgeChance,
     playerBraceFraction: playerBraceFraction,
