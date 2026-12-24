@@ -107,7 +107,8 @@ Bond" and v1.16.0 "Fair Warning" (that repository's PRs 1–7), all save 12, and
   companions are still 32×32 CC0 Dungeon Crawl tiles (`assets/CREDITS.md`), and monster icons must be
   hash-distinct (`test_icons.js` enforces presence, sizes and distinct monsters). Rendered via
   `Game.UI.icon(id, size)` — the ONLY place icon paths are built (the artifact bundler patches
-  that one line). Icons load only when near the screen (`docs/SPEC-LOAD-SPEED.md`).
+  that one line). Icons load only when near the screen; new PNGs go through `tools/pack_png.py`
+  (`docs/SPEC-LOAD-SPEED.md`).
 - **Academy curricula (v1.10):** a tech is taught only where `skillReq <= BALANCE.ACADEMY_SKILLREQ_CAP[townId]`
   (`Game.World.teachesTech` / `academyForTech`; the cap table is the ONE source, read by world.js,
   the Academy panel and the wiki). Adding an academy town means adding its cap — world.js fails

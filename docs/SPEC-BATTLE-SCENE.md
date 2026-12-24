@@ -38,7 +38,7 @@ including a camp ambush elsewhere, looks exactly as before.
 | S3 | Animations are derived from new `battle.log` lines (see §4). A line it doesn't recognise plays nothing. |
 | S4 | Missing or failed pictures: the battle falls back to the old panel. A scene error must never break the battle screen (guard the calls). |
 | S5 | Works from `file://`: only `drawImage` and compositing. Never `getImageData`, `toDataURL` or WebGL (the browser blocks them there). |
-| S6 | An area's backdrop and the hero load on the Explore screen there, the monster when its battle starts; nothing loads at page load. The draw loop stops when the canvas is no longer on the page. |
+| S6 | An area's backdrop, the hero and the area's monsters load on any screen while the hero is in that area. Elsewhere nothing loads. The draw loop stops when the canvas is no longer on the page. |
 | S7 | Text in the scene is never covered: damage numbers stay below the plate, and the "Defend now!" line stays inside the scene. |
 | S8 | One place builds scene picture paths (`Game.UI.sceneSrc(file)`), so `tools/build_artifact.js` can patch that one line, as for icons. |
 
@@ -51,7 +51,7 @@ including a camp ambush elsewhere, looks exactly as before.
   (phones 700px or higher) and 520px on a wide screen, so a boss keeps the same pixel size as the plains.
 - From 900px wide the plate is one strip along the top of the stage and the page header is hidden, as on phones. Monsters face left, the hero faces right, light from between them. A dark outline, blue shadows, a pale gold rim.
 - Made with ChatGPT / Codex image generation from the user's own pictures, then cleaned with
-  `tools/clean_sprite.py`. Credit in `assets/CREDITS.md`.
+  `tools/clean_sprite.py`, which also packs the file (`tools/pack_png.py`). Credit in `assets/CREDITS.md`.
 
 ## 4. Data: `js/data/battlescenes.js`
 
