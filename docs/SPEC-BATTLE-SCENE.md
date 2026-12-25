@@ -1,4 +1,4 @@
-# SPEC: Drawn battle scene (levels 1 to 25, Ruins of Kastengard)
+# SPEC: Drawn battle scene
 
 Status: approved by the user on 2026-12-24 (decision: "Build it in a pull request", after playing a test
 battle and saying "This looks right"). Presentation only: **no combat rule, number, RNG call or save field
@@ -10,7 +10,7 @@ Custodian, from the user's own pictures.
 ## 1. What the player sees
 
 A battle has a scene when BOTH the current area and the monster have scene art. Today that is every
-hunting area for levels 1 to 25 and the Ruins of Kastengard, with all their monsters and bosses (champions
+hunting area, with all their monsters and bosses (champions
 included, they share the monster id). Every other battle,
 including a camp ambush elsewhere, looks exactly as before.
 
