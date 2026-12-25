@@ -11,6 +11,7 @@ outline and reduces the colours. Rules for size and style: docs/SPEC-BATTLE-SCEN
 import argparse
 import numpy as np
 from PIL import Image
+import pack_png
 
 OUTLINE = (16, 13, 20)
 
@@ -67,5 +68,5 @@ if __name__ == '__main__':
     p.add_argument('--key', choices=['magenta', 'green'], default='magenta')
     a = p.parse_args()
     out = clean(Image.open(a.raw), a.width, a.scale, a.colours, a.key)
-    out.save(a.out)
+    pack_png.save(out, a.out)
     print(a.out, out.size)

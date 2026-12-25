@@ -11,6 +11,7 @@ import os
 import numpy as np
 from PIL import Image
 from scipy import ndimage
+import pack_png
 from clean_sprite import background, clean
 
 SIZE, FILL = 48, 46
@@ -52,4 +53,4 @@ if __name__ == '__main__':
     p.add_argument('--key', choices=['magenta', 'green'], default='magenta')
     a = p.parse_args()
     for name, icon in cut(Image.open(a.sheet), a.names.split(','), a.key):
-        icon.save(os.path.join(a.outdir, name + '.png'))
+        pack_png.save(icon, os.path.join(a.outdir, name + '.png'))

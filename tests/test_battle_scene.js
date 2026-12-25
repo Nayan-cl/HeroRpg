@@ -392,6 +392,15 @@ run(1);
 Game.Data.battleScenes.areas.kastengard_ruins.wet = true;
 assert(wetDraws > drawn && drawn > 0, 'a wet floor adds a reflection');
 assert(JSON.stringify(boss) === bossBefore, 'drawing the hall does not change the battle');
+// A 120 Hz screen: every other frame is skipped.
+drawn = 0;
+clockMs += 8;
+frames.splice(0).forEach(function (fn) { fn(clockMs); });
+assert(drawn === 0 && frames.length === 1, 'a frame 8 ms after the last is skipped and the loop goes on');
+clockMs += 8;
+frames.splice(0).forEach(function (fn) { fn(clockMs); });
+assert(drawn > 0, 'the next one is drawn');
+
 // Leaving the page stops the loop.
 byClass('bscene-canvas')[0].isConnected = false;
 run(1);
@@ -404,14 +413,21 @@ assert(imagesAsked.length === 1 && imagesAsked[0][0] === 'assets/scenes/plains_f
 imagesAsked[0][1].onerror();
 assert(byClass('bscene').length === 0 && byClass('battlefield').length === 1, 'a failed picture falls back to the old panel');
 
-// The Explore screen fetches the area's backdrop ahead of the first fight; the hero is loaded already.
+// Any screen in a hunting area fetches what its fights need; the hero is loaded already.
 Game.state.battle = null;
 Game.state.character.currentLocation = 'saratus_plains';
 imagesAsked.length = 0;
+Game.Screens.navigate('status');
 Game.Screens.navigate('explore');
-Game.Screens.navigate('explore');
-assert(imagesAsked.map(function (a) { return a[0]; }).join() === 'assets/scenes/saratus_plains.webp', 'Explore loads the backdrop once');
-imagesAsked[0][1].onerror();
+var wanted = [Game.Data.battleScenes.areas.saratus_plains.file].concat(Game.World.getArea('saratus_plains').monsters
+  .filter(function (id) { return Game.Data.battleScenes.monsters[id]; })
+  .map(function (id) { return Game.Data.battleScenes.monsters[id].file; }))
+  .map(function (f) { return 'assets/scenes/' + f; });
+var askedNow = imagesAsked.map(function (a) { return a[0]; });
+assert(wanted.length > 2 && askedNow[0] === wanted[0], 'the backdrop is fetched first');
+assert(askedNow.every(function (f, i) { return wanted.indexOf(f) !== -1 && askedNow.indexOf(f) === i; }) &&
+  askedNow.indexOf('assets/scenes/saratus_wardframe.png') !== -1, 'then the monsters of the area, each once');
+imagesAsked.forEach(function (a) { a[1].onerror(); });
 Game.state.character.currentLocation = 'moon_bridge';
 imagesAsked.length = 0;
 Game.Screens.navigate('explore');
