@@ -12,6 +12,24 @@ Game.Data = Game.Data || {};
 Game.Data.changelog = [
 
   {
+    version: 'v1.18.0',
+    date: '2026-12-25',
+    title: 'A World Redrawn',
+    saveVersion: 13,
+    highlights: [
+      'Battles come to life: your hero and your foe now face each other in a drawn scene, with hits, ' +
+        'misses, heals and charged blows you can see.',
+      'The first eight hunting grounds are drawn this way, from the Plains of Averast to the Ruins of ' +
+        'Kastengard, with every monster in them. The rest of the world follows later.',
+      'Prefer it calm? Tick Simple graphics on the battle screen.',
+      'Every item, technique and Relic has a new, larger picture. Gear shows its level: worn iron at the ' +
+        'start, runes, ice and storm light later on.',
+      'The game opens faster, above all on a phone, and fights start without a wait.',
+      'Messages no longer say "the The" or use the wrong "a" or "an".'
+    ]
+  },
+
+  {
     version: 'v1.17.0',
     date: '2026-12-24',
     title: 'The Colosseum',
