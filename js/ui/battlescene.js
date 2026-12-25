@@ -233,6 +233,8 @@ Game.UI.BattleScene = (function () {
     if (!data || !character || !canDraw() || !has(data.areas, character.currentLocation)) return;
     load(data.areas[character.currentLocation].file, 'preload');
     load(heroFor(data, character).file, 'preload');
+    var legend = character.legendaryClass;
+    if (legend && has(data.legends, legend)) load('legend_' + legend + '.png', 'preload');
     var area = Game.World && Game.World.getArea(character.currentLocation);
     ((area && area.monsters) || []).forEach(function (id) {
       if (has(data.monsters, id)) load(data.monsters[id].file, 'preload');
