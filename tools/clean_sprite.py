@@ -49,7 +49,8 @@ def clean(image, width=None, scale=None, colours=56, key='magenta', inner=30):
         spill = edge & (rgb[..., 1] - np.maximum(rgb[..., 0], rgb[..., 2]) > 40)
     else:
         tint = np.minimum(rgb[..., 0], rgb[..., 2]) - rgb[..., 1]
-        spill = (edge & (tint > 20)) | (inside & (tint > inner))
+        spill = (edge & (tint > 20)) | (inside & (tint > inner)) | \
+            (inside & (tint > 50) & (np.abs(rgb[..., 0] - rgb[..., 2]) < 45))
     rgb[(edge & (rgb.mean(-1) < 120)) | spill] = OUTLINE
     im = Image.fromarray(np.dstack([rgb, inside * 255]).astype(np.uint8), 'RGBA')
     out = im.convert('RGB').quantize(colours, method=0, kmeans=4, dither=0).convert('RGB')

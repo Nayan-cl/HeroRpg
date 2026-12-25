@@ -122,6 +122,11 @@ Object.keys(data.legends).forEach(function (id) {
   assert(pngSize('legend_' + id + '.png').join() === data.legends[id].join(), 'Legendary detail exists with its size: ' + id);
 });
 
+assert(Game.Data.areas.every(function (area) {
+  var foes = (area.monsters || []).concat(area.lair ? area.lair.monsterId : []);
+  return !foes.length || (!!data.areas[area.id] && foes.every(function (id) { return !!data.monsters[id]; }));
+}), 'every hunting area and everything that lives there is drawn');
+
 // ---------- sceneFor ----------
 function hero(extra) {
   var c = Game.Character.create({ name: 'Scene', race: 'Human', gender: 'Female', skillPoints: {} });
@@ -132,8 +137,8 @@ function hero(extra) {
 var boar = { monster: { id: 'plains_wild_boar' } };
 var sc = Scene.sceneFor(boar, hero());
 assert(sc && sc.hero.file === 'hero_human_female.png' && sc.area.file === 'plains_of_averast.webp', 'plains monster on the plains has a scene');
-assert(Scene.sceneFor(boar, hero({ currentLocation: 'moon_bridge' })) === null, 'none for the same monster elsewhere');
-assert(Scene.sceneFor({ monster: { id: 'vault_runic_horror' } }, hero()) === null, 'none for an unlisted monster on the plains');
+assert(Scene.sceneFor(boar, hero({ currentLocation: 'eldor' })) === null, 'none for the same monster elsewhere');
+assert(Scene.sceneFor({ monster: { id: 'no_art_yet' } }, hero()) === null, 'none for an unlisted monster on the plains');
 assert(Scene.sceneFor({ monster: { id: 'kastengard_custodian' } }, hero({ currentLocation: 'kastengard_ruins' })).area.wet === true,
   'the Custodian has a scene in the Ruins of Kastengard');
 assert(Scene.sceneFor(boar, hero({ race: 'Estari' })).hero.file === 'hero_human_male.png', 'unknown race falls back to Human Male');
@@ -300,7 +305,7 @@ function startOn(monsterId, location) {
 function byClass(cls) { return maincontent.queryAllByClass(cls); }
 function buttonLabels() { return maincontent.queryAllByTag('button').map(function (b) { return b.textContent; }).join('|'); }
 
-startOn('plains_wild_boar', 'moon_bridge');
+startOn('plains_wild_boar', 'eldor');
 assert(byClass('battle-layout').length === 1 && byClass('battlefield').length === 1 && byClass('bscene').length === 0,
   'without a scene the old layout renders');
 assert(byClass('tcat')[0].textContent === 'Battle — Wild Boar (Lv ' + Game.state.battle.monster.level + ')', 'old title');
@@ -428,7 +433,7 @@ assert(wanted.length > 2 && askedNow[0] === wanted[0], 'the backdrop is fetched 
 assert(askedNow.every(function (f, i) { return wanted.indexOf(f) !== -1 && askedNow.indexOf(f) === i; }) &&
   askedNow.indexOf('assets/scenes/saratus_wardframe.png') !== -1, 'then the monsters of the area, each once');
 imagesAsked.forEach(function (a) { a[1].onerror(); });
-Game.state.character.currentLocation = 'moon_bridge';
+Game.state.character.currentLocation = 'eldor';
 imagesAsked.length = 0;
 Game.Screens.navigate('explore');
 assert(imagesAsked.length === 0, 'an area without art loads nothing');

@@ -129,6 +129,9 @@ charge announcement; win, loss, escape and monster escape.
 - Playing the scene makes no `_rng` call and does not change the battle (compare JSON before and after).
 - `tools/build_artifact.js` output contains the scene pictures as data URIs.
 
+Every hunting area and every monster and boss in it is drawn (levels 1 to 100), and a test keeps it so. Towns have no
+fights, so they have no scene.
+
 ## Class figures
 
 User-directed 2026-12-24: own sprites for every base class and specialisation, for men, women and both races,
