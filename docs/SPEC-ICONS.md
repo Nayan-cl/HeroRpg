@@ -1,12 +1,12 @@
-# SPEC: Icons for items, techniques and Relics
+# SPEC: Icons
 
 `[revised]`, user-directed 2026-12-24: "I want to improve and replace all current sprite work". Replaces the
 Dungeon Crawl tiles for every item, player technique and Relic. Presentation only: no rule, number or save change.
 
 - One 48×48 PNG per id in `assets/icons/<id>.png`. All ranks of a technique share one picture.
-  Monsters and companions keep their 32×32 tiles until their own battle figures are drawn.
-- `Game.UI.icon(id, 48)` for items, techniques and Relics; 32 or 64 for monsters and companions. Shown at
-  exactly 48 px, so one drawn pixel is one CSS pixel.
+- Monsters and companions: a portrait cut from the battle figure by `tools/cut_portraits.py`, a small figure whole,
+  a large one as head and shoulders. Run it again when a figure or its `eye` changes.
+- `Game.UI.icon(id, 48)` everywhere. Shown at exactly 48 px, so one drawn pixel is one CSS pixel.
 - Style: one bold shape that fills the square, light from the top left, dark outline, at most 28 colours.
   Dark subjects get a light edge so they stay visible on dark rows.
 - Weapons lie with the point at the top right. Armour is empty and seen from the front.

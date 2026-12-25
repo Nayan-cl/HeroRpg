@@ -1462,7 +1462,7 @@ Game.Screens = (function () {
         var flavorList = el('div', { class: 'mt4', style: 'display:flex; flex-wrap:wrap; gap:8px;' });
         regularMonsters.forEach(function (m) {
           flavorList.appendChild(el('span', { class: 'smallfont', style: 'display:flex; align-items:center; gap:3px;' }, [
-            Game.UI.icon(m.id, 32), m.name
+            Game.UI.icon(m.id, 48), m.name
           ]));
         });
         actions.appendChild(flavorRow);
@@ -1485,7 +1485,7 @@ Game.Screens = (function () {
         if (lairMonster) {
           var lairLocked = c.level < area.lair.minLevel;
           var lairRow = el('div', { class: 'stat-row mt8' }, [
-            Game.UI.icon(lairMonster.id, 32),
+            Game.UI.icon(lairMonster.id, 48),
             lairLocked ? el('span', { class: 'tinyfont req-bad' }, ['Requires Level ' + area.lair.minLevel]) : el('button', {
               class: 'button',
               title: 'Fight ' + lairMonster.name,
@@ -1702,6 +1702,14 @@ Game.Screens = (function () {
     }
 
     var here = el('div', { class: 'panel' });
+    // The town's picture (docs/SPEC-BATTLE-SCENE.md, Towns), not above an open facility: its list needs the room.
+    var view = Game.Data.battleScenes && Game.Data.battleScenes.towns[area.id];
+    if (view && !(area.facilities || []).some(function (f) { return f.type === townOpenFacility; })) {
+      var picture = el('img', { class: 'town-view', alt: '', style: 'object-position: ' + view.focus + ';' });
+      picture.onerror = function () { picture.className = 'bscene-off'; };
+      picture.src = Game.UI.sceneSrc(view.file);
+      here.appendChild(picture);
+    }
     here.appendChild(el('div', {}, [el('b', {}, [area.name])]));
     here.appendChild(el('div', { class: 'smallfont mt4' }, [area.desc]));
     root.appendChild(here);
@@ -3340,7 +3348,7 @@ Game.Screens = (function () {
     if (battle.companion && battle.companion.def) {
       var comp = battle.companion;
       vit.appendChild(el('div', { class: 'mt8', style: 'display:flex; align-items:center; gap:6px;' }, [
-        Game.UI.icon(comp.kindId, 32),
+        Game.UI.icon(comp.kindId, 48),
         el('span', { class: 'statbar-label' }, [comp.def.name])
       ]));
       vit.appendChild(battleBar('Ally', 'companion', comp.hp, comp.hpMax));
@@ -3557,7 +3565,7 @@ Game.Screens = (function () {
     var right = el('div', { class: stage ? 'bscene-right' : 'battle-right' });
     var field = el('div', { class: 'battlefield' });
     field.appendChild(el('div', { style: 'display:flex; align-items:center; gap:6px;' }, [
-      Game.UI.icon(m.id, 64),
+      Game.UI.icon(m.id, 48),
       el('span', {}, [
         el('b', { class: 'orangetext' }, [m.name]),
         el('span', { class: 'smallfont' }, [' — Level ' + m.level + monsterTag(m)])

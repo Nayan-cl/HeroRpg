@@ -127,6 +127,16 @@ assert(Game.Data.areas.every(function (area) {
   return !foes.length || (!!data.areas[area.id] && foes.every(function (id) { return !!data.monsters[id]; }));
 }), 'every hunting area and everything that lives there is drawn');
 
+Object.keys(data.towns).forEach(function (id) {
+  assert(fs.existsSync(path.join(sceneDir, data.towns[id].file)), 'town picture exists: ' + id);
+});
+assert(Game.Data.areas.every(function (area) { return area.type !== 'town' || !!data.towns[area.id]; }), 'every town is drawn');
+assert(fs.existsSync(path.join(sceneDir, data.arena.file)), 'the Colosseum backdrop exists');
+Game.Data.companions.forEach(function (kind) {
+  var d = data.companions[kind.id];
+  assert(d && pngSize(d.file).join() === d.size.join(), 'companion picture exists with its size: ' + kind.id);
+});
+
 // ---------- sceneFor ----------
 function hero(extra) {
   var c = Game.Character.create({ name: 'Scene', race: 'Human', gender: 'Female', skillPoints: {} });
@@ -138,6 +148,9 @@ var boar = { monster: { id: 'plains_wild_boar' } };
 var sc = Scene.sceneFor(boar, hero());
 assert(sc && sc.hero.file === 'hero_human_female.png' && sc.area.file === 'plains_of_averast.webp', 'plains monster on the plains has a scene');
 assert(Scene.sceneFor(boar, hero({ currentLocation: 'eldor' })) === null, 'none for the same monster elsewhere');
+assert(Scene.sceneFor({ monster: { id: 'plains_wild_boar' }, arena: {} }, hero({ currentLocation: 'skyspire_landing' })).area.file === 'colosseum.webp',
+  'a Colosseum fight has the Colosseum behind it');
+assert(Scene.parseLine('Your Granite Golem is destroyed.').kind === 'allyLost', 'the companion can fall');
 assert(Scene.sceneFor({ monster: { id: 'no_art_yet' } }, hero()) === null, 'none for an unlisted monster on the plains');
 assert(Scene.sceneFor({ monster: { id: 'kastengard_custodian' } }, hero({ currentLocation: 'kastengard_ruins' })).area.wet === true,
   'the Custodian has a scene in the Ruins of Kastengard');
@@ -264,7 +277,9 @@ expect(tired, /escapes from battle/, 'monsterFled', 'monster', 'monster escape')
     Game.Companion.summon(c, kind.id);
     c.hitPoints = 100;
   }, [defend, attack, defend, attack], fixedRng([], 0.5)));
-  find(b, / at your /).forEach(function (p) { assert(p.e === null, 'a blow on the companion plays nothing: ' + p.line); });
+  find(b, / at your /).forEach(function (p) {
+    assert(p.e && p.e.kind === 'allyHit' && p.e.amount > 0, 'a blow on the companion lands on the companion: ' + p.line);
+  });
   find(b, /^Your .+ (uses .+ on|also chips) /).forEach(function (p) {
     assert(p.e && p.e.kind === 'companion', 'companion hit is not the hero\'s or monster\'s: ' + p.line);
   });
@@ -294,8 +309,9 @@ find(battleAll, /appears!$|^You gain |^You are poisoned|wears off|^Your [^.]+ fa
 });
 
 // ---------- The battle screen ----------
-function startOn(monsterId, location) {
+function startOn(monsterId, location, companion) {
   var c = hero({ currentLocation: location });
+  if (companion) Game.Companion.summon(c, companion);
   Game.state = { character: c };
   Game.Battle._rng = fixedRng([], 0.5);
   var b = Game.Battle.start(monsterId);
@@ -380,6 +396,24 @@ assert(texts.indexOf('7') !== -1 && texts.indexOf('Dodge') !== -1 && texts.index
 assert(rolls === 0, 'playing the scene rolls nothing');
 assert(JSON.stringify(live) === before, 'playing the scene does not change the battle');
 Math.random = realRandom;
+// A companion: its picture is fetched next to the scene's, and the fight does not wait for it.
+Game.state.battle = null;
+imagesAsked.length = 0;
+var allied = startOn('plains_windrunner_kestrel', 'plains_of_averast', 'comp_earth');
+assert(allied.companion && imagesAsked.map(function (a) { return a[0]; }).join() === 'assets/scenes/comp_earth.png', 'only the companion is new');
+function play(lines) { lines.forEach(function (l) { allied.log.push(l); }); texts.length = 0; drawn = 0; Scene.sync(allied); run(2); }
+var blow = 'The X attacks at your Granite Golem for 6 damage.';
+play([blow]);
+assert(drawn > 0 && texts.indexOf('6') === -1, 'without its picture the fight goes on and the blow is left out');
+imagesAsked[0][1].onload();
+play([blow]);
+assert(texts.indexOf('6') !== -1, 'with its picture the blow shows');
+var withAlly = (run(1), drawn = 0, run(1), drawn);
+allied.companion.hp = 0;
+play(['Your Granite Golem is destroyed.']);
+drawn = 0; run(1);
+assert(drawn <= withAlly, 'a fallen companion adds nothing');
+Game.state.battle = null;
 // The Custodian's hall: same playback, with a reflection and glowing eyes.
 imagesAsked.length = 0;
 var boss = startOn('kastengard_custodian', 'kastengard_ruins');
@@ -438,6 +472,16 @@ imagesAsked.length = 0;
 Game.Screens.navigate('explore');
 assert(imagesAsked.length === 0, 'an area without art loads nothing');
 Game.Battle._rng = realRng;
+
+// ---------- The town screen ----------
+Game.state = { character: hero({ currentLocation: 'eldor' }) };
+Game.Screens.navigate('town');
+assert(byClass('town-view').length === 1 && byClass('town-view')[0].src === 'assets/scenes/eldor.webp', 'a town shows its picture');
+byClass('town-view')[0].onerror();
+assert(byClass('town-view').length === 0, 'a picture that fails goes away');
+Game.Screens.navigate('town');
+maincontent.queryAllByClass('stat-row')[0].click();
+assert(byClass('town-view').length === 0, 'an open facility gets the room');
 
 // ---------- Single-file build ----------
 childProcess.execFileSync(process.execPath, [path.join(repoRoot, 'tools', 'build_artifact.js')], { stdio: 'pipe' });

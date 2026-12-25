@@ -103,9 +103,9 @@ Bond" and v1.16.0 "Fair Warning" (that repository's PRs 1–7), all save 12, v1.
 - Drop tables roll top-down, **first hit wins**; new entries are APPENDED so existing rates
   never shift (standing comment convention in monsters.js). Exception: a boss's unique goes FIRST,
   so its listed chance is its real chance (`docs/SPEC-OPEN-BALANCE-DECISIONS.md`, B6).
-- Icons: every item/monster/player-tech/Relic id has `assets/icons/<id>.png`. Items, techs and Relics are 48×48
-  art made for the game (`docs/SPEC-ICONS.md`: style, level bands, `tools/cut_icons.py`); monsters and
-  companions are still 32×32 CC0 Dungeon Crawl tiles (`assets/CREDITS.md`), and monster icons must be
+- Icons: every item/monster/player-tech/Relic id has `assets/icons/<id>.png`. All are 48×48
+  art made for the game (`docs/SPEC-ICONS.md`: style, level bands, `tools/cut_icons.py`); monster and
+  companion icons are cut from their battle figures (`tools/cut_portraits.py`), and monster icons must be
   hash-distinct (`test_icons.js` enforces presence, sizes and distinct monsters). Rendered via
   `Game.UI.icon(id, size)` — the ONLY place icon paths are built (the artifact bundler patches
   that one line). Icons load only when near the screen; new PNGs go through `tools/pack_png.py`
