@@ -138,5 +138,7 @@ and a small detail for the Legendary classes on top of any class.
   classless hero. The weapon in the picture belongs to the class, not to the equipped item. `[invented]`
 - Files: `hero_<race>_<gender>_<classId>.png`. Data: `heroClasses` in `js/data/battlescenes.js`, only the size and
   the x of the feet. The feet line up with the classless hero, so weapons and cloaks may differ in length.
+- A Legendary class adds one floating detail behind the shoulder (`legend_<classId>.png`, `legends` in the data): blue
+  runes for the Runeblade, a broken seal for the Vaultbreaker, a crystal for the Heir of the Echo. `[invented]`
 - Made four at a time (one sheet per class) from a sheet of the four classless heroes, so face, hair and stance stay
   the same.

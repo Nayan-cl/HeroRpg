@@ -115,6 +115,13 @@ Object.keys(data.heroClasses).forEach(function (id) {
   });
 });
 
+assert(Game.Data.classes.every(function (d) {
+  return d.legendary ? !!data.legends[d.id] : !!data.heroClasses[d.id];
+}), 'every class has its picture');
+Object.keys(data.legends).forEach(function (id) {
+  assert(pngSize('legend_' + id + '.png').join() === data.legends[id].join(), 'Legendary detail exists with its size: ' + id);
+});
+
 // ---------- sceneFor ----------
 function hero(extra) {
   var c = Game.Character.create({ name: 'Scene', race: 'Human', gender: 'Female', skillPoints: {} });
@@ -136,6 +143,10 @@ tree = { tier1: 'warrior', tier2: 'crusader', tier3: 'paladin' };
 var paladin = Scene.sceneFor(boar, hero({ lineage: tree, race: 'Arkan', gender: 'Male' }));
 assert(paladin.hero.file === 'hero_arkan_male_paladin.png', 'the highest class counts, for each race and gender');
 assert(paladin.hero.shift === 90 - data.heroClasses.paladin[2][2], 'the feet stay on the same spot');
+assert(!paladin.legend, 'no detail without a Legendary class');
+assert(Scene.sceneFor(boar, hero({ lineage: tree, legendaryClass: 'vaultbreaker' })).legend.file === 'legend_vaultbreaker.png',
+  'a Legendary class adds its detail to any class');
+assert(Scene.sceneFor(boar, hero({ legendaryClass: 'vaultbreaker' })).hero.file === 'hero_human_female.png', 'and to a hero without a class');
 
 // ---------- Parser, against lines from real battles ----------
 var realRng = Game.Battle._rng;
