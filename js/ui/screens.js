@@ -1440,7 +1440,6 @@ Game.Screens = (function () {
     var area = Game.World.currentArea();
 
     root.appendChild(el('div', { class: 'tcat' }, ['Explore']));
-    if (Game.UI.BattleScene) Game.UI.BattleScene.preload(c);
 
     // ---- Current location panel ----
     var here = el('div', { class: 'panel' });
@@ -3777,6 +3776,8 @@ Game.Screens = (function () {
     Game.renderNav();
     Game.renderStatusBars();
     if (Game.renderActions) Game.renderActions();
+    // Every screen offers Hunt in a hunting area (Actions panel), so its pictures are fetched on any.
+    if (Game.UI.BattleScene && !Game.state.battle) Game.UI.BattleScene.preload(Game.state.character);
   }
 
   function getCurrentScreen() {

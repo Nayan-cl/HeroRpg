@@ -17,6 +17,7 @@ Game.UI.BattleScene = (function () {
   var SIMPLE_KEY = 'herorpg_simple_graphics';
   var TALL = 180;       // sprite height from which the phone stage grows (css/theme.css)
   var REFLECT = 0.62;   // share of a figure's height that shows on a wet floor
+  var MIN_FRAME_MS = 10; // [invented] docs/SPEC-LOAD-SPEED.md; screens up to 90 Hz draw every frame
   var images = {};      // file -> {img, ok}
   var failed = {};      // file set key -> true
   var current = null;   // the battle being shown
@@ -213,13 +214,17 @@ Game.UI.BattleScene = (function () {
     rec.img.src = Game.UI.sceneSrc(file);
   }
 
-  // Fetches an area's backdrop and the hero ahead of the first fight there. A picture that fails is
-  // handled when a fight asks for it.
+  // Fetches an area's backdrop, the hero and the area's monsters ahead of the first fight there.
+  // A picture that fails is handled when a fight asks for it.
   function preload(character) {
     var data = Game.Data.battleScenes;
     if (!data || !character || !canDraw() || !has(data.areas, character.currentLocation)) return;
     load(data.areas[character.currentLocation].file, 'preload');
     load(heroFor(data, character).file, 'preload');
+    var area = Game.World && Game.World.getArea(character.currentLocation);
+    ((area && area.monsters) || []).forEach(function (id) {
+      if (has(data.monsters, id)) load(data.monsters[id].file, 'preload');
+    });
   }
 
   // A set with a missing picture uses the old panel: redraw the battle screen once.
@@ -451,6 +456,14 @@ Game.UI.BattleScene = (function () {
     bg.s = s;
     bg.x = Math.min(0, Math.max(W - back.width * s, W / 2 - area.centre * s));
     bg.y = (H - back.height * s) * 0.8;
+    // The visible part at stage size, drawn once: resizing the big picture was most of a frame's
+    // work. The rim is for shaking (at most 7 by 4 art pixels).
+    var rim = 8 * k;
+    made.back = layer(W + rim * 2, H + rim * 2, function (c) {
+      c.imageSmoothingEnabled = true;
+      c.drawImage(back, bg.x + rim, bg.y + rim, back.width * s, back.height * s);
+    });
+    made.back.rim = rim;
     var top = (under + 6) * d;
     // On the painted ground, but lower when that would put a head under the plate.
     floor = Math.round(Math.min(H - 8 * d, Math.max(Math.min(H * 0.86, bg.y + area.ground * s), top + tallest * k)));
@@ -563,7 +576,7 @@ Game.UI.BattleScene = (function () {
     g.fillStyle = '#0e111c';
     g.fillRect(0, 0, W, H);
     g.translate(ox, oy);
-    g.drawImage(back, bg.x, bg.y, back.width * bg.s, back.height * bg.s);
+    g.drawImage(made.back, -made.back.rim, -made.back.rim);
     var lx = bg.x + area.light[0] * bg.s, ly = bg.y + area.light[1] * bg.s, u = back.height * bg.s;
     var flick = still ? 1 : 1 + Math.sin(t * 7.3) * 0.05 + Math.sin(t * 12.7) * 0.035;
     if (!plain) {
@@ -644,6 +657,8 @@ Game.UI.BattleScene = (function () {
   function loop(ms) {
     // Stops once the canvas has left the page; element() starts it again.
     if (!cv || cv.isConnected === false) { running = false; lastMs = null; return; }
+    // 120 Hz screens: every other frame is enough for this art and halves the work.
+    if (lastMs !== null && ms - lastMs < MIN_FRAME_MS) { window.requestAnimationFrame(loop); return; }
     var dt = lastMs === null ? 0 : Math.min(0.05, Math.max(0, (ms - lastMs) / 1000));
     lastMs = ms;
     try {
