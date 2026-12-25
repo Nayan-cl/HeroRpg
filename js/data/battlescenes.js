@@ -8,6 +8,8 @@
 //          stick out past the right edge of the fight) — all in sprite pixels;
 //          eyeGlow (the eyes always glow, not only for a charge).
 // hero:    file, size, hit, numUp, waist, cape (columns left of this sway).
+// heroClasses: per class id, for each of heroKeys [width, height, x of the middle between the feet].
+//          Files are hero_<race>_<gender>_<classId>.png; the rest follows from the feet (heroFor).
 
 var Game = window.Game || {};
 
@@ -74,7 +76,35 @@ Game.Data.battleScenes = {
     Human_Female: { file: 'hero_human_female.png', size: [202, 149], hit: [98, 78], numUp: 62, waist: 74, cape: 72 },
     Arkan_Male: { file: 'hero_arkan_male.png', size: [197, 156], hit: [96, 82], numUp: 62, waist: 78, cape: 68 },
     Arkan_Female: { file: 'hero_arkan_female.png', size: [199, 153], hit: [96, 80], numUp: 62, waist: 76, cape: 68 }
-  }
+  },
+  heroKeys: ['Human_Male', 'Human_Female', 'Arkan_Male', 'Arkan_Female'],
+  heroClasses: {
+    warrior: [[187, 153, 72], [186, 149, 71], [186, 156, 74], [186, 153, 74]],
+    gladiator: [[181, 153, 80], [182, 149, 82], [179, 156, 78], [181, 153, 80]],
+    crusader: [[207, 153, 92], [206, 149, 91], [207, 156, 94], [206, 153, 92]],
+    shadowknight: [[226, 152, 101], [226, 149, 100], [226, 156, 103], [226, 153, 102]],
+    berserker: [[192, 152, 83], [191, 149, 82], [193, 156, 86], [191, 153, 82]],
+    paladin: [[197, 155, 96], [196, 154, 96], [196, 156, 96], [196, 154, 96]],
+    warden: [[166, 153, 96], [166, 149, 95], [168, 156, 97], [168, 153, 98]],
+    magician: [[190, 152, 84], [190, 149, 84], [189, 156, 86], [190, 153, 86]],
+    wizard: [[190, 159, 90], [184, 159, 88], [184, 165, 88], [183, 166, 88]],
+    sage: [[204, 153, 92], [203, 149, 91], [202, 156, 92], [203, 153, 93]],
+    magus: [[211, 153, 90], [210, 149, 90], [211, 157, 90], [210, 153, 90]],
+    conjurer: [[172, 152, 88], [172, 152, 88], [172, 156, 88], [172, 157, 88]],
+    cleric: [[203, 153, 90], [201, 149, 88], [200, 156, 88], [200, 153, 88]],
+    seer: [[158, 152, 92], [158, 149, 92], [158, 156, 92], [158, 153, 92]],
+    thief: [[159, 152, 90], [157, 149, 90], [155, 156, 88], [156, 153, 88]],
+    rogue: [[147, 153, 68], [141, 149, 63], [136, 156, 60], [143, 153, 66]],
+    mercenary: [[208, 152, 92], [209, 149, 92], [209, 156, 94], [209, 153, 94]],
+    gambit: [[204, 153, 86], [210, 150, 91], [207, 161, 90], [210, 161, 92]],
+    assassin: [[204, 155, 92], [205, 154, 90], [203, 158, 93], [204, 155, 91]],
+    ranger: [[188, 176, 91], [182, 175, 90], [190, 175, 92], [186, 175, 90]],
+    dragoon: [[203, 152, 80], [203, 149, 80], [203, 156, 80], [204, 153, 81]]
+  },
+  // The small detail a Legendary class adds to any hero: [width, height] of legend_<classId>.png.
+  // legendY: its height above the ground for a class whose own floating things are in the way.
+  legends: { runeblade_of_kuraan: [44, 29], vaultbreaker: [34, 34], heir_of_the_echo: [40, 39] },
+  legendY: { gambit: 97 }
 };
 
 window.Game = Game;

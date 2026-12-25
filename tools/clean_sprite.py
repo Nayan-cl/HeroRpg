@@ -23,7 +23,7 @@ def background(src, key):
     return (r > 150) & (b > 150) & (g < 100) & (np.abs(r - b) < 70)
 
 
-def clean(image, width=None, scale=None, colours=56, key='magenta'):
+def clean(image, width=None, scale=None, colours=56, key='magenta', inner=30):
     src = np.asarray(image.convert('RGB')).astype(np.float32)
     solid = ~background(src, key)
     ys, xs = np.where(solid)
@@ -40,6 +40,8 @@ def clean(image, width=None, scale=None, colours=56, key='magenta'):
     inside = cover > 0.5
     mean = rgb[inside].mean(0)
     rgb = np.clip((rgb - mean) * 1.12 + mean, 0, 255)  # averaging flattens contrast a little; put it back
+    # inner: how much of the background colour marks a pixel inside the figure as left over; raise it for
+    # dark red cloth, which looks like magenta to this check.
     pad = np.pad(inside, 1)
     edge = inside & ~(pad[:-2, 1:-1] & pad[2:, 1:-1] & pad[1:-1, :-2] & pad[1:-1, 2:])
     # What is left of the background colour. Green is also a colour of leaves, so there only the edge counts.
@@ -47,7 +49,7 @@ def clean(image, width=None, scale=None, colours=56, key='magenta'):
         spill = edge & (rgb[..., 1] - np.maximum(rgb[..., 0], rgb[..., 2]) > 40)
     else:
         tint = np.minimum(rgb[..., 0], rgb[..., 2]) - rgb[..., 1]
-        spill = (edge & (tint > 20)) | (inside & (tint > 30))
+        spill = (edge & (tint > 20)) | (inside & (tint > inner))
     rgb[(edge & (rgb.mean(-1) < 120)) | spill] = OUTLINE
     im = Image.fromarray(np.dstack([rgb, inside * 255]).astype(np.uint8), 'RGBA')
     out = im.convert('RGB').quantize(colours, method=0, kmeans=4, dither=0).convert('RGB')

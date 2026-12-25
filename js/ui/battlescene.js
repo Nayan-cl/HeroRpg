@@ -28,9 +28,19 @@ Game.UI.BattleScene = (function () {
 
   // ---------- Pure parts ----------
 
+  var LEGEND_X = -80, LEGEND_Y = 134; // [invented] centre of the Legendary detail, from the hero's middle and the ground
+  var FEET = 90; // [invented] x of the feet in the classless hero pictures; class pictures line up with it
+
+  // The highest class of the Hero Tree that has a picture, else the classless hero.
   function heroFor(data, character) {
     var key = character.race + '_' + character.gender;
-    return data.heroes[has(data.heroes, key) ? key : 'Human_Male'];
+    if (!has(data.heroes, key)) key = 'Human_Male';
+    var tree = character.lineage || {};
+    var id = [tree.tier3, tree.tier2, tree.tier1].filter(function (c) { return c && has(data.heroClasses, c); })[0];
+    if (!id) return data.heroes[key];
+    var m = data.heroClasses[id][data.heroKeys.indexOf(key)];
+    return { file: 'hero_' + key.toLowerCase() + '_' + id + '.png', size: [m[0], m[1]], hit: [m[2] + 9, 80],
+      numUp: 62, waist: m[1] >> 1, cape: m[2] - 18, shift: FEET - m[2], legendY: data.legendY[id] };
   }
 
   function sceneFor(battle, character) {
@@ -40,7 +50,9 @@ Game.UI.BattleScene = (function () {
     var monsterId = battle.monster.id;
     if (!has(data.areas, areaId) || !has(data.monsters, monsterId)) return null;
     var scene = { area: data.areas[areaId], monster: data.monsters[monsterId], hero: heroFor(data, character) };
-    scene.key = scene.area.file + '|' + scene.monster.file + '|' + scene.hero.file;
+    var legend = character.legendaryClass;
+    if (legend && has(data.legends, legend)) scene.legend = { file: 'legend_' + legend + '.png', size: data.legends[legend] };
+    scene.key = scene.area.file + '|' + scene.monster.file + '|' + scene.hero.file + '|' + (scene.legend ? scene.legend.file : '');
     return scene;
   }
 
@@ -221,6 +233,8 @@ Game.UI.BattleScene = (function () {
     if (!data || !character || !canDraw() || !has(data.areas, character.currentLocation)) return;
     load(data.areas[character.currentLocation].file, 'preload');
     load(heroFor(data, character).file, 'preload');
+    var legend = character.legendaryClass;
+    if (legend && has(data.legends, legend)) load('legend_' + legend + '.png', 'preload');
     var area = Game.World && Game.World.getArea(character.currentLocation);
     ((area && area.monsters) || []).forEach(function (id) {
       if (has(data.monsters, id)) load(data.monsters[id].file, 'preload');
@@ -239,7 +253,7 @@ Game.UI.BattleScene = (function () {
 
   function rec(part) { return images[current.scene[part].file]; }
   function ready() {
-    return !!current && ['area', 'monster', 'hero'].every(function (p) { var r = rec(p); return r && r.ok; });
+    return !!current && ['area', 'monster', 'hero', 'legend'].every(function (p) { return !current.scene[p] || rec(p).ok; });
   }
 
   // ---------- The stage node ----------
@@ -281,6 +295,7 @@ Game.UI.BattleScene = (function () {
       load(scene.area.file, scene.key);
       load(scene.monster.file, scene.key);
       load(scene.hero.file, scene.key);
+      if (scene.legend) load(scene.legend.file, scene.key);
       if (failed[scene.key]) return null;
       start();
     }
@@ -468,7 +483,7 @@ Game.UI.BattleScene = (function () {
     // On the painted ground, but lower when that would put a head under the plate.
     floor = Math.round(Math.min(H - 8 * d, Math.max(Math.min(H * 0.86, bg.y + area.ground * s), top + tallest * k)));
     var gap = Math.min(W * 0.94, 460 * k);
-    pose.hero.x0 = Math.round(W / 2 - gap / 2);
+    pose.hero.x0 = Math.round(W / 2 - gap / 2) + (sc.hero.shift || 0) * k;
     pose.monster.x0 = Math.round(W / 2 + gap / 2 - (sc.monster.size[0] - (sc.monster.over || 0)) * k);
   }
 
@@ -520,6 +535,17 @@ Game.UI.BattleScene = (function () {
     if (p.flash > 0 && !still) { g.globalAlpha = a * 0.5; draw(p.tint === 'R' ? r.red : r.white); }
     g.restore();
     return { x: x, y: y };
+  }
+
+  // The Legendary detail floats behind the hero's shoulder, clear of every class figure.
+  function legendMark(at, t) {
+    var hero = current.scene.hero, size = current.scene.legend.size;
+    var bob = still ? 0 : Math.round(Math.sin(t * 1.3) * 3);
+    var x = at.x + (hero.hit[0] + LEGEND_X - (size[0] >> 1)) * k;
+    var y = floor - ((hero.legendY || LEGEND_Y) + (size[1] >> 1) + bob) * k;
+    g.globalAlpha = Math.max(0, 1 - st.heroGone);
+    g.drawImage(rec('legend').img, x, y, size[0] * k, size[1] * k);
+    g.globalAlpha = 1;
   }
 
   function arc(f, u) {
@@ -604,7 +630,8 @@ Game.UI.BattleScene = (function () {
 
     g.imageSmoothingEnabled = false;
     var foe = figure('monster', t);
-    figure('hero', t);
+    var self = figure('hero', t);
+    if (current.scene.legend) legendMark(self, t);
     g.globalCompositeOperation = 'lighter';
     var eye = current.scene.monster.eye;
     var ex = foe.x + eye[0] * k, ey = foe.y + eye[1] * k, pulse = still ? 0.5 : 0.5 + 0.5 * Math.sin(t * 6);
