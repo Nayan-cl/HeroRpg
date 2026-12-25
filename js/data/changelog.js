@@ -21,6 +21,8 @@ Game.Data.changelog = [
         'misses, heals and charged blows you can see.',
       'The first eight hunting grounds are drawn this way, from the Plains of Averast to the Ruins of ' +
         'Kastengard, with every monster in them. The rest of the world follows later.',
+      'Your hero wears the clothes and weapon of their class in these scenes, for all 21 classes. A Legendary ' +
+        'class adds its own mark.',
       'Prefer it calm? Tick Simple graphics on the battle screen.',
       'Every item, technique and Relic has a new, larger picture. Gear shows its level: worn iron at the ' +
         'start, runes, ice and storm light later on.',
