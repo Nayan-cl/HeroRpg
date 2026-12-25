@@ -2,7 +2,8 @@
 
 Single-player browser remake of **herorpg.net** (2004–2008, dead), reconstructed from Wayback
 Machine scrapes. Static HTML/CSS/JS, no build step, no dependencies — open `index.html` via
-`file://`. **Shipped: v1.13.0 (save version 12) — 2026-10-28.**
+`file://`. **Shipped: v1.18.0 (save version 13) — 2026-12-25, on
+GitHub Pages.** The older Strato site has v1.13.0.
 v1.4 gameplay + mobile, v1.4.1/.2 UX info passes, v1.5 (reactive monsters + Tier-3
 branching/24-class roster + the Conjurer summoner), v1.6 (a full balance & progression rebalance
 from playtest feedback), v1.7 (quest-arc redistribution, Arkan racial parity, destinations-UI
@@ -19,8 +20,8 @@ sustain — DESIGN §4). Boss charged attacks (`relentless`, L40–L100):
 merged over them on 2026-07-25) — see "Recently completed" below; item 4 (legacy Conjurer ghosts)
 was fixed by PR #4 (v1.11); items 1–3 and PR #2's open notes are closed in v1.15.0
 (`docs/REVIEW-2026-10-29-V19-QUEUE.md`).
-**On `main` of `Nayan-cl/HeroRpg`, not deployed (2026-12-24):** v1.14.0 "Every Rank Counts", v1.15.0 "The Severed
-Bond" and v1.16.0 "Fair Warning" (that repository's PRs 1–7), all save 12, and v1.17.0 "The Colosseum" (save 13). See "On main, not deployed" below. New work branches off that `main`.
+**Released on GitHub Pages from `main` of `Nayan-cl/HeroRpg`:** v1.14.0 "Every Rank Counts", v1.15.0 "The Severed
+Bond" and v1.16.0 "Fair Warning" (that repository's PRs 1–7), all save 12, v1.17.0 "The Colosseum" and v1.18.0 "A World Redrawn" (both save 13). See the sections below. New work branches off that `main`.
 
 ## Cardinal rules
 
@@ -200,7 +201,13 @@ re-enable it. If the artifact goes stale, check `git config core.hooksPath` firs
 this clone until 2026-10-28, which is why the hook "didn't fire" on the v1.9 merges. Never
 build/ship from a tree with red suites.
 
-## Not deployed (2026-12-24) — v1.17.0 "The Colosseum" (save 13)
+## Released (2026-12-25) — v1.18.0 "A World Redrawn" (save 13)
+
+Pictures and speed only, no rule or number: drawn battle scenes for the first eight hunting areas
+(`docs/SPEC-BATTLE-SCENE.md`), new item, technique and Relic icons (`docs/SPEC-ICONS.md`), faster loading
+(`docs/SPEC-LOAD-SPEED.md`).
+
+## Released (2026-12-24) — v1.17.0 "The Colosseum" (save 13)
 
 The endgame after level 100: `docs/SPEC-ENDGAME-LOOP.md` (§9.1 = rules as built, §8 = sim gate).
 - `js/core/arena.js` (`Game.Arena`): the run lives in `Game.state.arena`, never saved. Between fights the won
@@ -212,7 +219,7 @@ The endgame after level 100: `docs/SPEC-ENDGAME-LOOP.md` (§9.1 = rules as built
   drops, quest progress or death penalty.
 - Migration v12→v13 only adds `honor`, `relicShards`, `relics`, `ascensionHigh`.
 
-## On main, not deployed (2026-12-24) — v1.14.0, v1.15.0 and v1.16.0
+## Released (2026-12-24, GitHub Pages) — v1.14.0, v1.15.0 and v1.16.0
 
 Merged into `main` of `Nayan-cl/HeroRpg`, where development continues. Upstream PR #5 on `ArtifactForge-fz/HeroRpg`
 still holds only v1.14.0 + v1.15.0, from branch `v1.11-hero-tree`: don't push to that branch, or that PR changes.
@@ -247,7 +254,7 @@ cache-buster went to v1.16.0. No save change (stayed 12).
 
 Save
 version stays 12 (no migration; Legendary twins reach old saves via `save.js` `grantAbilityTechs()`).
-**Not deployed.**
+Released together with v1.16.0.
 The boss grid now models the prepared hero's full kit; each spec below was gated by it at 300 trials.
 - **Boss sims:** class techs + the Conjurer companion (`docs/SPEC-BOSS-SIM-TECHS.md`); the full kit —
   Academy chains, a shard-budget shrine package, Defend, whole-fight tool choice that also scores no
