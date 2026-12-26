@@ -136,7 +136,10 @@ Game.Character = (function () {
       // (js/core/companion.js hpMaxFor/armorFor/magicArmorFor), never stored. First bound by a
       // Conjurer "Bind" tech (js/data/techs.js tech_summon_*); dispersed (set back to null) on
       // death (D6) or when its hp reaches 0 mid-battle (js/core/battle.js).
-      companion: null
+      companion: null,
+
+      // Tutorial tips, save v14 (docs/SPEC-TUTORIAL.md section 2).
+      tutorial: { status: 'offered', seen: {} }
     };
 
 
@@ -315,8 +318,13 @@ Game.Character = (function () {
     return 1 + Math.min(BALANCE.WEAPON_SKILL_DAMAGE_PER_LEVEL * skillLevel, BALANCE.WEAPON_SKILL_DAMAGE_CAP);
   }
 
+  // The primary stat behind the equipped weapon's Damage.
+  function damageStat(c) {
+    return DAMAGE_STAT_BY_SKILL[c.equippedWeaponSkill] || 'strength';
+  }
+
   function getDamage(c) {
-    var stat = DAMAGE_STAT_BY_SKILL[c.equippedWeaponSkill] || 'strength';
+    var stat = damageStat(c);
     var base = Math.round(c[stat] / BALANCE.STRENGTH_DAMAGE_RATIO) + (c.weaponDamageBonus || 0);
     // Phase 6a: active-class "damage_pct" passives multiply the final Damage number (DESIGN.md
     // §3; js/core/classes.js classBonus, guarded-hook style matching Game.World.shrineBonus).
@@ -507,6 +515,7 @@ Game.Character = (function () {
   return {
     create: create,
     recalcDerived: recalcDerived,
+    damageStat: damageStat,
     getDamage: getDamage,
     getOffhandDamage: getOffhandDamage,
     getArmor: getArmor,

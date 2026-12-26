@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HeroRPG</title>
-<link rel="stylesheet" href="css/theme.css?v=1.20.0">
+<link rel="stylesheet" href="css/theme.css?v=1.21.0">
 </head>
 <body>
 <div id="app">
@@ -28,7 +28,7 @@
         </div>
       </div>
       <div id="savewrap">
-        <div class="tcat">.: Save</div>
+        <div class="tcat">.: Game</div>
         <div class="panel" id="savepanel"></div>
       </div>
     </div>
@@ -63,39 +63,42 @@
   <nav id="mobiletabs"></nav>
 </div>
 
-<script src="js/balance.js?v=1.20.0"></script>
-<script src="js/data/items.js?v=1.20.0"></script>
-<script src="js/data/monsters.js?v=1.20.0"></script>
-<script src="js/data/techs.js?v=1.20.0"></script>
-<script src="js/data/areas.js?v=1.20.0"></script>
-<script src="js/data/changelog.js?v=1.20.0"></script>
-<script src="js/data/shrine.js?v=1.20.0"></script>
-<script src="js/data/recipes.js?v=1.20.0"></script>
-<script src="js/data/quests.js?v=1.20.0"></script>
-<script src="js/data/story.js?v=1.20.0"></script>
-<script src="js/data/classes.js?v=1.20.0"></script>
-<script src="js/data/statinfo.js?v=1.20.0"></script>
-<script src="js/data/companions.js?v=1.20.0"></script>
-<script src="js/data/relics.js?v=1.20.0"></script>
-<script src="js/data/battlescenes.js?v=1.20.0"></script>
-<script src="js/core/character.js?v=1.20.0"></script>
-<script src="js/core/inventory.js?v=1.20.0"></script>
-<script src="js/core/battle.js?v=1.20.0"></script>
-<script src="js/core/companion.js?v=1.20.0"></script>
-<script src="js/core/world.js?v=1.20.0"></script>
+<script src="js/balance.js?v=1.21.0"></script>
+<script src="js/data/items.js?v=1.21.0"></script>
+<script src="js/data/monsters.js?v=1.21.0"></script>
+<script src="js/data/techs.js?v=1.21.0"></script>
+<script src="js/data/areas.js?v=1.21.0"></script>
+<script src="js/data/changelog.js?v=1.21.0"></script>
+<script src="js/data/shrine.js?v=1.21.0"></script>
+<script src="js/data/recipes.js?v=1.21.0"></script>
+<script src="js/data/quests.js?v=1.21.0"></script>
+<script src="js/data/story.js?v=1.21.0"></script>
+<script src="js/data/classes.js?v=1.21.0"></script>
+<script src="js/data/statinfo.js?v=1.21.0"></script>
+<script src="js/data/companions.js?v=1.21.0"></script>
+<script src="js/data/relics.js?v=1.21.0"></script>
+<script src="js/data/battlescenes.js?v=1.21.0"></script>
+<script src="js/data/tutorial.js?v=1.21.0"></script>
+<script src="js/core/character.js?v=1.21.0"></script>
+<script src="js/core/inventory.js?v=1.21.0"></script>
+<script src="js/core/battle.js?v=1.21.0"></script>
+<script src="js/core/companion.js?v=1.21.0"></script>
+<script src="js/core/world.js?v=1.21.0"></script>
 
-<script src="js/core/quests.js?v=1.20.0"></script>
-<script src="js/core/classes.js?v=1.20.0"></script>
-<script src="js/core/relics.js?v=1.20.0"></script>
-<script src="js/core/arena.js?v=1.20.0"></script>
-<script src="js/core/save.js?v=1.20.0"></script>
-<script src="js/ui/icons.js?v=1.20.0"></script>
-<script src="js/ui/battlescene.js?v=1.20.0"></script>
-<script src="js/ui/screens.js?v=1.20.0"></script>
-<script src="js/ui/dragdrop.js?v=1.20.0"></script>
-<script src="js/ui/infobox.js?v=1.20.0"></script>
-<script src="js/ui/keyboard.js?v=1.20.0"></script>
-<script src="js/debug.js?v=1.20.0"></script>
+<script src="js/core/quests.js?v=1.21.0"></script>
+<script src="js/core/classes.js?v=1.21.0"></script>
+<script src="js/core/relics.js?v=1.21.0"></script>
+<script src="js/core/arena.js?v=1.21.0"></script>
+<script src="js/core/tutorial.js?v=1.21.0"></script>
+<script src="js/core/save.js?v=1.21.0"></script>
+<script src="js/ui/icons.js?v=1.21.0"></script>
+<script src="js/ui/battlescene.js?v=1.21.0"></script>
+<script src="js/ui/screens.js?v=1.21.0"></script>
+<script src="js/ui/tutorial.js?v=1.21.0"></script>
+<script src="js/ui/dragdrop.js?v=1.21.0"></script>
+<script src="js/ui/infobox.js?v=1.21.0"></script>
+<script src="js/ui/keyboard.js?v=1.21.0"></script>
+<script src="js/debug.js?v=1.21.0"></script>
 <script>
 (function () {
   var Game = window.Game;
@@ -189,6 +192,7 @@
       var a = document.createElement('a');
       a.href = '#';
       a.textContent = item.label;
+      a.setAttribute('data-tip', item.key);
       if (item.key === current) a.className = 'active';
       a.addEventListener('click', function (ev) {
         ev.preventDefault();
@@ -201,6 +205,7 @@
         var tabA = document.createElement('a');
         tabA.href = '#';
         tabA.textContent = item.label;
+        tabA.setAttribute('data-tip', item.key);
         if (item.key === current) tabA.className = 'active';
         tabA.addEventListener('click', function (ev) {
           ev.preventDefault();
@@ -223,6 +228,8 @@
   }
 
   Game.renderStatusBars = function () {
+    // Every render ends here, so the tutorial card follows the screen.
+    if (Game.UI && Game.UI.Tutorial) Game.UI.Tutorial.schedule();
     var wrap = document.getElementById('statusbars');
     wrap.innerHTML = '';
     var c = Game.state.character;
@@ -328,12 +335,13 @@
     var list = document.createElement('ul');
     list.className = 'actions-list';
 
-    function addLink(label, onClick, sub) {
+    function addLink(label, onClick, sub, tip) {
       var li = document.createElement('li');
       if (sub) li.className = 'actions-sub';
       var a = document.createElement('a');
       a.href = '#';
       a.textContent = label;
+      if (tip) a.setAttribute('data-tip', tip);
       a.addEventListener('click', function (ev) {
         ev.preventDefault();
         onClick();
@@ -342,11 +350,11 @@
       list.appendChild(li);
     }
 
-    addLink('Explore', function () { Game.Screens.navigate('explore'); });
+    addLink('Explore', function () { Game.Screens.navigate('explore'); }, false, 'explore');
 
     var area = Game.World.currentArea();
     if (area && area.type === 'hunting') {
-      addLink('Hunt', function () { Game.Screens.performHunt(); }, true);
+      addLink('Hunt', function () { Game.Screens.performHunt(); }, true, 'hunt');
       addLink('Camp', function () {
         var res = Game.World.camp();
         notify(res.message);
@@ -361,7 +369,7 @@
         } else {
           Game.refreshCurrentScreen();
         }
-      }, true);
+      }, true, 'camp');
       // v1.4 P4 (G4): Forage — same pattern as Camp above (js/core/world.js forage() shares
       // camp()'s risk profile, so an ambush needs the identical battle-screen redirect).
       addLink('Forage', function () {
@@ -401,7 +409,7 @@
       (area.facilities || []).forEach(function (f) { present[f.type] = true; });
       ACTIONS_FACILITY_ORDER.forEach(function (type) {
         if (!present[type]) return;
-        addLink(ACTIONS_FACILITY_LABELS[type], function () { Game.Screens.openTownFacility(type); }, true);
+        addLink(ACTIONS_FACILITY_LABELS[type], function () { Game.Screens.openTownFacility(type); }, true, type);
       });
     }
 
@@ -651,6 +659,22 @@
     panel.appendChild(importBtn);
     panel.appendChild(document.createElement('br'));
     panel.appendChild(newGameBtn);
+
+    var tutorialBtn = document.createElement('button');
+    tutorialBtn.className = 'button';
+    tutorialBtn.id = 'tutorialbtn';
+    tutorialBtn.addEventListener('click', function () {
+      if (!Game.state.character) return;
+      if (Game.Tutorial.status() === 'on') Game.Tutorial.stop(); else Game.Tutorial.start();
+      Game.persist();
+      Game.UI.Tutorial.syncButton(tutorialBtn);
+      Game.UI.Tutorial.refresh();
+    });
+    if (Game.UI && Game.UI.Tutorial) {
+      Game.UI.Tutorial.syncButton(tutorialBtn);
+      panel.appendChild(document.createElement('br'));
+      panel.appendChild(tutorialBtn);
+    }
 
     if (Game.Save.listKept().length) {
       var keptBtn = document.createElement('button');

@@ -6,7 +6,7 @@ var Game = window.Game || {};
 
 Game.Keyboard = (function () {
 
-  var REGIONS = ['infobox-box', 'maincontent', 'actionspanel', 'savepanel', 'navlist', 'mobiletabs'];
+  var REGIONS = ['infobox-box', 'maincontent', 'actionspanel', 'savepanel', 'navlist', 'mobiletabs', 'tutorial-tip'];
   var FOCUSABLE = 'button, a[href], input, select, textarea, [tabindex]';
   var viaKeyboard = false; // last input came from the keyboard, not a mouse or finger
   var lastActivated = null; // description of the control last used from the keyboard
