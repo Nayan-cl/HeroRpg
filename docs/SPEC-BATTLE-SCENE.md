@@ -33,8 +33,12 @@ window over the picture, all in one look (`.bscene-panel`): dark blue, a double 
 
 - "Upright" is any window less wide than 1.05 times its height, the same limit in `css/theme.css` and `battlescene.js`.
 - A phone held sideways (at most 480 px high) gets slim health windows: about a third narrower, with thinner bars.
-- Everyone stands low on the open ground: the companion behind the hero on nearly the same line, clear of the menu, and
-  a firm dark patch in whole art pixels under the feet, so no one seems to float (Nayan's playtest, 2026-12-26).
+- A sideways phone with its browser bars open leaves a strip of only about 1000 by 255 px. At 340 px high or less
+  (`FLAT`) the menu has two columns, so the messages keep their room, the figures get larger pixels, and a giant's horns
+  or wing tips may leave the picture. Test every layout change at 1003 by 255 (Nayan's phone).
+- Everyone stands low on the open ground, with a firm dark patch in whole art pixels under the feet, so no one seems to
+  float (Nayan's playtest, 2026-12-26). On a wide screen the group has one fixed shape: companion and enemy stand a set
+  number of art pixels from the hero, and the group stands midway between the menu and the hero's window.
 - The charge warning stands under the enemy plate; upright it stands beside the menu, over the hero's window.
 - Letters and windows grow with the shorter side of the window. Menu lines are at least 36 px high, techniques 42 px.
 - The list stays open for the next round. After a technique it is away for about a second, so the blow can be seen.

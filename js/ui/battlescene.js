@@ -27,13 +27,18 @@ Game.UI.BattleScene = (function () {
 
   // ---------- Pure parts ----------
 
-  // Where the figures stand: the middle of the feet, as a share of the screen's width and height. [invented]
+  // Where the middle of the feet stands. [invented]
+  // wide: the hero's height as a share of the screen's; the others in art pixels from the hero, so the group
+  // keeps its shape on every screen. `middle` is the group's middle from the hero; it goes midway between the
+  // menu and the hero's window.
+  // tall: shares of the screen's width and height.
   var PLACES = {
-    wide: { hero: [0.435, 0.9], ally: [0.315, 0.86], monster: [0.665, 0.85], boss: [0.67, 0.92] },
+    wide: { hero: 0.9, middle: 40, ally: [-62, -10], monster: [129, -13], boss: [132, 5] },
     tall: { hero: [0.38, 0.66], ally: [0.14, 0.63], monster: [0.77, 0.61], boss: [0.62, 0.61] }
   };
   // The part of the scene, in art pixels, that has to fit on the screen. [invented]
-  var ROOM = { wide: [400, 250], tall: [262, 330] };
+  var ROOM = { wide: [400, 250], flat: [560, 190], tall: [262, 330] };
+  var FLAT = 340; // CSS pixels: a sideways phone with its browser bars open; the same limit in css/theme.css
   var LEGEND_X = -24, LEGEND_Y = 52; // [invented] centre of the Legendary detail, from the hero's feet
   var CAST_GATHER = 0.3, CAST_FLIGHT = 0.22, CAST_HOLD = 0.75; // [invented] seconds: light gathers, spell flies, pose lasts
 
@@ -196,6 +201,7 @@ Game.UI.BattleScene = (function () {
 
   // k: device pixels per art pixel. e: device pixels per unit of light, spark and shake.
   var cv = null, g = null, made = {}, W = 0, H = 0, dpr = 1, k = 1, e1 = 1, under = 0, wide = true;
+  var partSeen = {}; // window -> its last measured width
   var bg = { x: 0, y: 0, s: 1 }, still = false, clock = 0, sized = '';
   var sched = [], tweens = [], fx = [], nums = [];
   var st = { charge: false, guard: 0, shake: 0, monsterGone: 0, heroGone: 0, allyGone: 0 };
@@ -632,25 +638,34 @@ Game.UI.BattleScene = (function () {
     var plate = current.node.plateHost.firstChild;
     under = plate && plate.offsetHeight ? current.node.plateHost.offsetTop + plate.offsetHeight : 80;
     wide = W > H * 1.05;
-    var place = PLACES[wide ? 'wide' : 'tall'], room = ROOM[wide ? 'wide' : 'tall'];
+    var flat = wide && rect.height <= FLAT;
+    var place = PLACES[wide ? 'wide' : 'tall'], room = ROOM[flat ? 'flat' : wide ? 'wide' : 'tall'];
     // Whole device pixels per art pixel keeps every pixel square and equal. A figure that would not
     // fit under the top of the screen moves the camera back.
     var boss = sc.monster.boss, foot = boss ? place.boss : place.monster;
     var tall = sc.monster.size[1] + (sc.monster.float || 0);
-    k = Math.max(1, Math.min(Math.round(Math.min(W / room[0], H / room[1])), Math.floor((foot[1] * H - under * d * (wide ? 0.5 : 1)) / tall)));
+    // On a flat screen a giant's horns or wing tips may leave the picture, so that no one has to shrink.
+    var space = flat ? H * 1.02 : wide ? H * 0.92 - under * d * 0.5 : foot[1] * H - under * d;
+    k = Math.max(1, Math.min(Math.round(Math.min(W / room[0], H / room[1])), Math.floor(space / tall)));
     e1 = k * 0.42;
     function stand(who, at, feet) {
       pose[who].x0 = Math.round(at[0] * W) - feet * k;
       pose[who].y0 = Math.round(at[1] * H);
     }
-    stand('hero', place.hero, sc.hero.feet);
-    stand('monster', foot, sc.monster.feet);
+    var spot = function (at) { return at; }, start = place.hero;
+    if (wide) {
+      var left = partWidth('.bscene-menu', 14.5) * d, right = W - partWidth('.bscene-hero', 13.5) * d;
+      start = [(left + right) / 2 / W - place.middle * k / W, place.hero];
+      spot = function (at) { return [start[0] + at[0] * k / W, start[1] + at[1] * k / H]; };
+    }
+    stand('hero', start, sc.hero.feet);
+    stand('monster', spot(foot), sc.monster.feet);
     // No part of a monster sticks out past the right edge.
     pose.monster.x0 = Math.min(pose.monster.x0, W - (sc.monster.size[0] + 2) * k);
     if (current.ally) {
-      stand('ally', place.ally, current.ally.feet);
+      stand('ally', spot(place.ally), current.ally.feet);
       // Beside the menu, not behind it (css/theme.css .bscene-menu).
-      if (wide) pose.ally.x0 = Math.max(pose.ally.x0, Math.round(menuWidth() * d) + 4 * k);
+      if (wide) pose.ally.x0 = Math.max(pose.ally.x0, Math.round(left) + 4 * k);
     }
     var back = rec('area').img, s = Math.max(W / back.width, H / back.height);
     bg.s = s;
@@ -674,9 +689,12 @@ Game.UI.BattleScene = (function () {
     made.back.rim = rim;
   }
 
-  function menuWidth() {
-    var em = window.getComputedStyle ? parseFloat(window.getComputedStyle(current.node).fontSize) : 0;
-    return (em || 13) * 14.5;
+  // CSS pixels a window takes from its side of the screen. The menu is gone once the fight is over: then
+  // the last width counts, so nobody moves.
+  function partWidth(name, em) {
+    var box = current.node.parentNode, el = box && box.querySelector ? box.querySelector(name) : null;
+    if (el && el.offsetWidth) partSeen[name] = el.offsetWidth + 12;
+    return partSeen[name] || em * 13;
   }
 
   function stamp(m, x, y, r, a) {
