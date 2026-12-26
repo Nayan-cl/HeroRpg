@@ -12,6 +12,19 @@ Game.Data = Game.Data || {};
 Game.Data.changelog = [
 
   {
+    version: 'v1.19.0',
+    date: '2026-12-26',
+    title: 'Every Road Drawn',
+    saveVersion: 13,
+    highlights: [
+      'Every hunting ground and every monster is now drawn, up to level 100 and Eidas Ascendant.',
+      'All eight towns have their own picture, and the Colosseum has its own arena.',
+      'Summoners see their companion in battle: it stands beside your hero, strikes, takes blows and falls.',
+      'Monster lists show new, larger portraits that match the monsters you fight.'
+    ]
+  },
+
+  {
     version: 'v1.18.0',
     date: '2026-12-25',
     title: 'A World Redrawn',
