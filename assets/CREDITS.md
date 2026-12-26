@@ -426,6 +426,11 @@ this project and released under CC0 as well. All are 32x32 PNGs.
 
 # Battle scenes
 
-The backdrop and figures in `assets/scenes/` were made for HeroRPG on 2026-12-24 to 26 with OpenAI image
-generation (ChatGPT and Codex), starting from the project owner's own ChatGPT pictures, and cleaned
-with `tools/clean_sprite.py`. They are not from the Dungeon Crawl Stone Soup set.
+The backdrops and figures in `assets/scenes/` were made for HeroRPG on 2026-12-24 to 26 with OpenAI image
+generation (ChatGPT and Codex), starting from the project owner's own ChatGPT pictures. The figures of
+v1.22.0 are redrawn from those of v1.20.0. They are not from the Dungeon Crawl Stone Soup set.
+
+# Letters
+
+The battle screen's letters are a subset of Vollkorn SC SemiBold by Friedrich Althausen (The Vollkorn Project Authors,
+https://github.com/FAlthausen/Vollkorn-Typeface), SIL Open Font License 1.1, embedded in `css/theme.css`.

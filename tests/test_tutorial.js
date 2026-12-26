@@ -236,7 +236,7 @@ function directory() {
 c = fight();
 c.hitPoints = Math.floor(c.hitPointsMax * 0.4);
 c.inventory.push(healId);
-tipCase('heal', [view('battle'), function () { button(main, '👜 Item').click(); }]);
+tipCase('heal', [view('battle'), function () { button(main, 'Items').click(); }]);
 assert(!has('escape'), 'no escape tip while a potion is left');
 command('use-heal').click();
 c.hitPoints = c.hitPointsMax;
@@ -252,14 +252,15 @@ c = fight();
 c.equipment.weapon = Game.Data.items.filter(function (i) { return i.skill === 'Rods'; })[0].id;
 c.techs = ['tech_firebolt_1'];
 c.techSets[0][0] = 'tech_firebolt_1';
-tipCase('wand', [view('battle')]);
+var openTechs = function () { button(main, 'Techniques').click(); };
+tipCase('wand', [view('battle'), openTechs]);
 assert(command('tech-attack') === command('tech'), 'a damage spell slot carries both names');
 
 c = fight();
 c.techs = ['tech_firebolt_1'];
 c.techSets[0][0] = 'tech_firebolt_1';
 tipCase('attack', [view('battle')], /for 5 Energy/);
-tipCase('tech', [view('battle')]);
+tipCase('tech', [view('battle'), openTechs]);
 assert(!has('defend'), 'no defend tip before the monster acts');
 Game.state.battle.charge = { mult: 2 };
 tipCase('defend', [view('battle')], /only 2 Energy/);

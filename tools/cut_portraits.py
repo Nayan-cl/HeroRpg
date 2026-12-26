@@ -15,24 +15,23 @@ import pack_png
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SIZE = 48
 # Heads of the companions, whose data has no eye.
-EYES = {'comp_fire': (88, 20), 'comp_water': (62, 14), 'comp_earth': (55, 17), 'comp_wind': (62, 18)}
+EYES = {'comp_fire': (32, 8), 'comp_water': (20, 8), 'comp_earth': (20, 8), 'comp_wind': (20, 8)}
 
 
 def portrait(figure, eye):
+    """A 48x48 cut at the figure's own size, so its pixels stay square."""
     w, h = figure.size
-    side = max(60, min(96, round(h * 0.62)))
-    # The eye sits a little above the middle; the frame stays on the figure where the figure is large enough.
-    x = min(max(round(eye[0] - side * 0.42), -2), max(-2, w + 2 - side)) if w > side else (w - side) // 2
-    y = min(max(round(eye[1] - side * 0.42), -2), max(-2, h + 2 - side)) if h > side else h - side
-    frame = Image.new('RGBA', (side, side))
-    frame.paste(figure.crop((max(0, x), max(0, y), min(w, x + side), min(h, y + side))), (max(0, -x), max(0, -y)))
-    # Averaging with the alpha multiplied in, so that the empty area does not darken the edge.
-    return frame.convert('RGBa').resize((SIZE, SIZE), Image.LANCZOS).convert('RGBA')
+    # The eye sits left of and above the middle; the frame stays on the figure where it is large enough.
+    x = min(max(round(eye[0] - SIZE * 0.42), -1), w + 1 - SIZE) if w > SIZE else (w - SIZE) // 2
+    y = min(max(round(eye[1] - SIZE * 0.42), -1), h + 1 - SIZE) if h > SIZE else h - SIZE
+    frame = Image.new('RGBA', (SIZE, SIZE))
+    frame.paste(figure.crop((max(0, x), max(0, y), min(w, x + SIZE), min(h, y + SIZE))), (max(0, -x), max(0, -y)))
+    return frame
 
 
 if __name__ == '__main__':
     data = open(os.path.join(ROOT, 'js/data/battlescenes.js')).read()
-    eyes = {m[1]: (int(m[2]), int(m[3])) for m in re.finditer(r"(\w+): \{ file: '\w+\.png', size: \[[^]]*\], eye: \[(\d+), (\d+)\]", data)}
+    eyes = {m[1]: (int(m[2]), int(m[3])) for m in re.finditer(r"(\w+): \{ file: '\w+\.png', size: \[[^]]*\], feet: \d+, eye: \[(\d+), (\d+)\]", data)}
     eyes.update(EYES)
     for name in sys.argv[1:] or eyes:
         figure = Image.open(os.path.join(ROOT, 'assets/scenes', name + '.png')).convert('RGBA')
