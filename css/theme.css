@@ -686,7 +686,7 @@ body {
   padding: 10px 0 14px 0;
 }
 
-/* ===== Pixel-art icons (assets/CREDITS.md): 48 for items, techniques and Relics, 32 for the rest ===== */
+/* ===== Pixel-art icons (assets/CREDITS.md): shown at 48 ===== */
 
 .icon32 {
   width: 32px;
@@ -1437,3 +1437,16 @@ button, a { touch-action: manipulation; } /* kill the 300ms tap delay / double-t
   .techset-grid { max-width: 220px; }
   .bscene .techset-grid { max-width: none; }
 }
+
+/* The picture of a town on the town screen. The fixed height keeps the page from jumping while it loads. */
+.town-view {
+  display: block;
+  width: 100%;
+  height: 300px;
+  margin-bottom: 6px;
+  object-fit: cover;
+  background: #0e111c;
+  border: 1px solid #a8834a;
+  box-sizing: border-box;
+}
+@media (max-width: 640px) { .town-view { height: 190px; } }

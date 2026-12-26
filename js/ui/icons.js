@@ -1,6 +1,6 @@
 // HeroRPG remake — shared icon helper (Phase 8: pixel-art icons, layout, Actions panel, Hunt).
-// One picture per id in assets/icons/<gameId>.png: items, techniques and Relics are 48x48 lit
-// pixel art, monsters and companions still 32x32 Dungeon Crawl tiles (assets/CREDITS.md).
+// One picture per id in assets/icons/<gameId>.png: 48x48 lit pixel art
+// (docs/SPEC-ICONS.md, assets/CREDITS.md).
 //
 // Game.UI.icon(id, size) returns an <img> (class icon32 by default, icon48 or icon64 on request) whose
 // onerror hides the element — so a missing/unmapped id degrades gracefully instead of showing a

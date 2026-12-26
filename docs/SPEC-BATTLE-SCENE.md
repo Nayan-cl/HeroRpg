@@ -11,8 +11,8 @@ Custodian, from the user's own pictures.
 
 A battle has a scene when BOTH the current area and the monster have scene art. Today that is every
 hunting area, with all their monsters and bosses (champions
-included, they share the monster id). Every other battle,
-including a camp ambush elsewhere, looks exactly as before.
+included, they share the monster id), and the Colosseum. Any other battle, or one whose picture fails to load,
+shows the old panel.
 
 - **Scene:** full width at the top of the battle screen. Hero on the left, monster on the right, on a
   painted backdrop, with a light glow, drifting dust, ground shadows and a small breathing movement.
@@ -131,6 +131,17 @@ charge announcement; win, loss, escape and monster escape.
 
 Every hunting area and every monster and boss in it is drawn (levels 1 to 100), and a test keeps it so. Towns have no
 fights, so they have no scene.
+
+## Colosseum, companions and towns
+
+Part of "replace all current sprite work" (user-directed 2026-12-24). `[invented]` like the rest of this spec.
+
+- **Colosseum:** every fight with `battle.arena` uses the `arena` backdrop, whatever town the hero stands in.
+- **Companion:** `companions` in the data, 56 to 86 px tall, facing right. It stands behind the hero's feet and a little nearer
+  the viewer, so it never covers the monster. It steps forward for its own attack, is hit by blows aimed at it,
+  and fades when it is destroyed. The fight never waits for its picture; without it nothing is played for those lines.
+- **Towns:** `towns` in the data, a picture above the town's name on the town screen, 190 px high on a phone and 300
+  px on a wide screen. It is left out while a facility is open, because the lists need the room.
 
 ## Class figures
 

@@ -10,6 +10,9 @@
 // hero:    file, size, hit, numUp, waist, cape (columns left of this sway).
 // heroClasses: per class id, for each of heroKeys [width, height, x of the middle between the feet].
 //          Files are hero_<race>_<gender>_<classId>.png; the rest follows from the feet (heroFor).
+// companions: file, size, hit, numUp, waist, float: as for a monster.
+// arena:   the backdrop of every Colosseum fight, as an area.
+// towns:   the picture on the town screen: file, focus (the part to keep in a narrow or flat frame, CSS object-position).
 
 var Game = window.Game || {};
 
@@ -128,6 +131,23 @@ Game.Data.battleScenes = {
     estari_warden_prime: { file: 'estari_warden_prime.png', size: [304, 205], eye: [97, 46], hit: [100, 105], numUp: 80, waist: 102, over: 95, eyeGlow: true },
     society_anima_horror: { file: 'society_anima_horror.png', size: [318, 190], eye: [49, 60], hit: [95, 95], numUp: 80, waist: 95, over: 110, eyeGlow: true },
     eidas_ascendant: { file: 'eidas_ascendant.png', size: [187, 205], eye: [82, 40], hit: [92, 105], numUp: 80, waist: 0, float: 6, eyeGlow: true }
+  },
+  arena: { file: 'colosseum.webp', light: [836, 130], centre: 836, ground: 765 },
+  towns: {
+    eldor: { file: 'eldor.webp', focus: '55% 45%' },
+    jumak_village: { file: 'jumak_village.webp', focus: '55% 50%' },
+    laik: { file: 'laik.webp', focus: '58% 45%' },
+    saratus: { file: 'saratus.webp', focus: '50% 40%' },
+    kastengard_vanguard_camp: { file: 'kastengard_vanguard_camp.webp', focus: '55% 60%' },
+    kuraan_reclamation_camp: { file: 'kuraan_reclamation_camp.webp', focus: '58% 45%' },
+    frosthold_waystation: { file: 'frosthold_waystation.webp', focus: '45% 45%' },
+    skyspire_landing: { file: 'skyspire_landing.webp', focus: '60% 45%' }
+  },
+  companions: {
+    comp_fire: { file: 'comp_fire.png', size: [102, 56], hit: [55, 24], numUp: 34, waist: 28 },
+    comp_water: { file: 'comp_water.png', size: [82, 86], hit: [50, 48], numUp: 42, waist: 0, float: 6 },
+    comp_earth: { file: 'comp_earth.png', size: [75, 80], hit: [38, 42], numUp: 40, waist: 40 },
+    comp_wind: { file: 'comp_wind.png', size: [76, 86], hit: [46, 48], numUp: 42, waist: 0, float: 10 }
   },
   // Keyed Race_Gender; an unknown value falls back to Human_Male.
   heroes: {

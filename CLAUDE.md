@@ -2,7 +2,7 @@
 
 Single-player browser remake of **herorpg.net** (2004–2008, dead), reconstructed from Wayback
 Machine scrapes. Static HTML/CSS/JS, no build step, no dependencies — open `index.html` via
-`file://`. **Shipped: v1.18.0 (save version 13) — 2026-12-25, on
+`file://`. **Shipped: v1.18.0 (save version 13) — 2026-12-25; v1.19.0 is next, on
 GitHub Pages.** The older Strato site has v1.13.0.
 v1.4 gameplay + mobile, v1.4.1/.2 UX info passes, v1.5 (reactive monsters + Tier-3
 branching/24-class roster + the Conjurer summoner), v1.6 (a full balance & progression rebalance
@@ -103,9 +103,9 @@ Bond" and v1.16.0 "Fair Warning" (that repository's PRs 1–7), all save 12, v1.
 - Drop tables roll top-down, **first hit wins**; new entries are APPENDED so existing rates
   never shift (standing comment convention in monsters.js). Exception: a boss's unique goes FIRST,
   so its listed chance is its real chance (`docs/SPEC-OPEN-BALANCE-DECISIONS.md`, B6).
-- Icons: every item/monster/player-tech/Relic id has `assets/icons/<id>.png`. Items, techs and Relics are 48×48
-  art made for the game (`docs/SPEC-ICONS.md`: style, level bands, `tools/cut_icons.py`); monsters and
-  companions are still 32×32 CC0 Dungeon Crawl tiles (`assets/CREDITS.md`), and monster icons must be
+- Icons: every item/monster/player-tech/Relic id has `assets/icons/<id>.png`. All are 48×48
+  art made for the game (`docs/SPEC-ICONS.md`: style, level bands, `tools/cut_icons.py`); monster and
+  companion icons are cut from their battle figures (`tools/cut_portraits.py`), and monster icons must be
   hash-distinct (`test_icons.js` enforces presence, sizes and distinct monsters). Rendered via
   `Game.UI.icon(id, size)` — the ONLY place icon paths are built (the artifact bundler patches
   that one line). Icons load only when near the screen; new PNGs go through `tools/pack_png.py`
@@ -200,6 +200,11 @@ path lives in local `.git/config` (untracked) — re-run that `git config` after
 re-enable it. If the artifact goes stale, check `git config core.hooksPath` first: it was unset in
 this clone until 2026-10-28, which is why the hook "didn't fire" on the v1.9 merges. Never
 build/ship from a tree with red suites.
+
+## Ready to publish (2026-12-26) — v1.19.0 "Every Road Drawn" (save 13)
+
+Pictures only, no rule or number: every hunting area and monster up to level 100, the Colosseum backdrop,
+companions in battle, town pictures (`docs/SPEC-BATTLE-SCENE.md`) and monster portraits (`docs/SPEC-ICONS.md`).
 
 ## Released (2026-12-25) — v1.18.0 "A World Redrawn" (save 13)
 

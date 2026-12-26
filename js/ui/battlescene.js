@@ -29,6 +29,7 @@ Game.UI.BattleScene = (function () {
   // ---------- Pure parts ----------
 
   var LEGEND_X = -80, LEGEND_Y = 134; // [invented] centre of the Legendary detail, from the hero's middle and the ground
+  var ALLY_X = 30; // [invented] middle of the companion, from the left edge of the classless hero: behind the feet, nearer the viewer
   var FEET = 90; // [invented] x of the feet in the classless hero pictures; class pictures line up with it
 
   // The highest class of the Hero Tree that has a picture, else the classless hero.
@@ -48,12 +49,19 @@ Game.UI.BattleScene = (function () {
     if (!data || !battle || !battle.monster || !character) return null;
     var areaId = character.currentLocation;
     var monsterId = battle.monster.id;
-    if (!has(data.areas, areaId) || !has(data.monsters, monsterId)) return null;
-    var scene = { area: data.areas[areaId], monster: data.monsters[monsterId], hero: heroFor(data, character) };
+    var area = battle.arena ? data.arena : has(data.areas, areaId) && data.areas[areaId];
+    if (!area || !has(data.monsters, monsterId)) return null;
+    var scene = { area: area, monster: data.monsters[monsterId], hero: heroFor(data, character) };
     var legend = character.legendaryClass;
     if (legend && has(data.legends, legend)) scene.legend = { file: 'legend_' + legend + '.png', size: data.legends[legend] };
     scene.key = scene.area.file + '|' + scene.monster.file + '|' + scene.hero.file + '|' + (scene.legend ? scene.legend.file : '');
     return scene;
+  }
+
+  // The bound companion's picture data, or null. It can come and go during a battle.
+  function allyFor(kindId) {
+    var kinds = Game.Data.battleScenes.companions;
+    return has(kinds, kindId) ? kinds[kindId] : null;
   }
 
   // One battle log line (texts from js/core/battle.js and companion.js) -> what the scene plays,
@@ -71,8 +79,9 @@ Game.UI.BattleScene = (function () {
     if (/^You escape from the battle\./.test(line)) return ev('fled', 'hero');
     if (/ it escapes from battle! You gain nothing\.$/.test(line)) return ev('monsterFled', 'monster');
 
-    // Lines about the companion's own body: nobody in the picture is hit.
-    if (/ at your .+ for \d+ damage\.$/.test(line)) return null;
+    // The companion's own body.
+    if ((m = / at your .+ for (\d+) damage\.$/.exec(line))) return ev('allyHit', 'monster', m[1]);
+    if (/^Your .+ is destroyed\.$/.test(line)) return ev('allyLost', 'ally');
 
     // Damage that lands without a swing.
     if ((m = /^Poison sears you for (\d+) damage/.exec(line))) return ev('hurt', 'hero', m[1]);
@@ -140,8 +149,9 @@ Game.UI.BattleScene = (function () {
   var cv = null, g = null, made = {}, W = 0, H = 0, dpr = 1, k = 1, floor = 0, under = 0;
   var bg = { x: 0, y: 0, s: 1 }, still = false, clock = 0, sized = '';
   var sched = [], tweens = [], fx = [], nums = [];
-  var st = { charge: false, guard: 0, shake: 0, monsterGone: 0, heroGone: 0 };
-  var pose = { hero: { x: 0, x0: 0, flash: 0, tint: 'W' }, monster: { x: 0, x0: 0, flash: 0, tint: 'W' } };
+  var st = { charge: false, guard: 0, shake: 0, monsterGone: 0, heroGone: 0, allyGone: 0 };
+  var pose = { hero: { x: 0, x0: 0, flash: 0, tint: 'W' }, monster: { x: 0, x0: 0, flash: 0, tint: 'W' },
+    ally: { x: 0, x0: 0, flash: 0, tint: 'R' } };
   var dust = [];
   for (var di = 0; di < 34; di++) dust.push({ a: di * 2.399, r: (di * 37 % 100) / 100, s: 0.4 + (di * 53 % 60) / 100 });
 
@@ -235,6 +245,8 @@ Game.UI.BattleScene = (function () {
     load(heroFor(data, character).file, 'preload');
     var legend = character.legendaryClass;
     if (legend && has(data.legends, legend)) load('legend_' + legend + '.png', 'preload');
+    var ally = character.companion && allyFor(character.companion.kindId);
+    if (ally) load(ally.file, 'preload');
     var area = Game.World && Game.World.getArea(character.currentLocation);
     ((area && area.monsters) || []).forEach(function (id) {
       if (has(data.monsters, id)) load(data.monsters[id].file, 'preload');
@@ -251,7 +263,11 @@ Game.UI.BattleScene = (function () {
     }
   }
 
-  function rec(part) { return images[current.scene[part].file]; }
+  function part(who) { return who === 'ally' ? current.ally : current.scene[who]; }
+  function rec(who) { return images[part(who).file]; }
+  // The fight never waits for the companion's picture: without it the companion is just not shown.
+  function allyShown() { return !!current.ally && !!images[current.ally.file] && images[current.ally.file].ok; }
+  function base(who) { return who === 'ally' ? Math.min(H - k, floor + 9 * k) : floor; }
   function ready() {
     return !!current && ['area', 'monster', 'hero', 'legend'].every(function (p) { return !current.scene[p] || rec(p).ok; });
   }
@@ -284,11 +300,14 @@ Game.UI.BattleScene = (function () {
       stage.plateHost = host;
       current = { battle: battle, scene: scene, node: stage, canvas: canvas, warn: warn, seen: 0 };
       resetPlayback();
-      st.charge = false; st.monsterGone = 0; st.heroGone = 0;
+      st.charge = false; st.monsterGone = 0; st.heroGone = 0; st.allyGone = 0;
       cv = canvas;
       g = cv.getContext ? cv.getContext('2d') : null;
       sized = '';
     }
+    var kind = battle.companion ? allyFor(battle.companion.kindId) : null;
+    if (kind !== current.ally) { current.ally = kind; sized = ''; }
+    if (kind && battle.companion.hp > 0) st.allyGone = 0;
     still = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     if (g && canDraw()) {
       prepareShared();
@@ -296,6 +315,7 @@ Game.UI.BattleScene = (function () {
       load(scene.monster.file, scene.key);
       load(scene.hero.file, scene.key);
       if (scene.legend) load(scene.legend.file, scene.key);
+      if (kind) load(kind.file, 'ally');
       if (failed[scene.key]) return null;
       start();
     }
@@ -306,8 +326,8 @@ Game.UI.BattleScene = (function () {
 
   function resetPlayback() {
     sched = []; tweens = []; fx = []; nums = [];
-    pose.hero.x = pose.monster.x = 0;
-    pose.hero.flash = pose.monster.flash = 0;
+    pose.hero.x = pose.monster.x = pose.ally.x = 0;
+    pose.hero.flash = pose.monster.flash = pose.ally.flash = 0;
     st.shake = 0; st.guard = 0;
   }
 
@@ -318,8 +338,8 @@ Game.UI.BattleScene = (function () {
   }
 
   function mid(who) {
-    var d = current.scene[who];
-    return { x: pose[who].x0 + d.hit[0] * k, y: floor - d.hit[1] * k };
+    var d = part(who);
+    return { x: pose[who].x0 + d.hit[0] * k, y: base(who) - d.hit[1] * k };
   }
   function burst(who, m, count, up) {
     if (still) return;
@@ -334,19 +354,19 @@ Game.UI.BattleScene = (function () {
   }
   function num(who, text, colour, big) {
     var o = mid(who);
-    nums.push({ s: String(text), x: o.x, y: o.y - current.scene[who].numUp * k, c: colour, big: big, t: 0 });
+    nums.push({ s: String(text), x: o.x, y: o.y - part(who).numUp * k, c: colour, big: big, t: 0 });
   }
   function struck(to, amount, big, heavy) {
     if (!still) {
       pose[to].flash = 0.11;
-      pose[to].tint = to === 'hero' ? 'R' : 'W';
+      pose[to].tint = to === 'monster' ? 'W' : 'R';
       st.shake = heavy ? 1.3 : 0.55;
     }
     burst(to, 'spark', heavy ? 30 : 16);
-    num(to, amount, to === 'hero' ? '#ff9a86' : '#ffe7a8', big);
+    num(to, amount, to === 'monster' ? '#ffe7a8' : '#ff9a86', big);
   }
-  function swing(t, from, e, miss) {
-    var to = from === 'hero' ? 'monster' : 'hero', dir = from === 'hero' ? 1 : -1, p = pose[from];
+  function swing(t, from, e, miss, at) {
+    var to = at || (from === 'hero' ? 'monster' : 'hero'), dir = from === 'hero' ? 1 : -1, p = pose[from];
     after(t, function () { if (!still) tween(p, 'x', -dir * 6, 0.1); });
     after(t + 0.1, function () {
       var free = Math.max(26, (pose.monster.x0 - pose.hero.x0) / k - 175);
@@ -374,12 +394,19 @@ Game.UI.BattleScene = (function () {
       case 'block':
         after(t + 0.3, function () { st.guard = 1; });
         return swing(t, 'monster', e);
+      case 'allyHit': return allyShown() ? swing(t, 'monster', e, null, 'ally') : t;
+      case 'allyLost':
+        if (!allyShown()) return t;
+        after(t, function () { burst('ally', 'spark', 22, true); tween(st, 'allyGone', 1, 0.5); });
+        return t + 0.4;
       case 'companion':
-      case 'hurt':
         after(t, function () {
-          var to = e.who === 'companion' ? 'monster' : e.who;
-          struck(to, e.amount, false, false);
+          if (!still) tween(pose.ally, 'x', 22, 0.1, function () { tween(pose.ally, 'x', 0, 0.25); });
         });
+        after(t + 0.1, function () { struck('monster', e.amount, false, false); });
+        return t + 0.4;
+      case 'hurt':
+        after(t, function () { struck(e.who, e.amount, false, false); });
         return t + 0.35;
       case 'heal':
         after(t, function () {
@@ -448,6 +475,8 @@ Game.UI.BattleScene = (function () {
     var phase = battle.phase;
     st.monsterGone = !ends && (phase === 'won' || phase === 'monsterFled') ? 1 : 0;
     st.heroGone = ends ? 0 : (phase === 'lost' ? 0.65 : (phase === 'fled' ? 1 : 0));
+    st.allyGone = battle.companion && battle.companion.hp <= 0 &&
+      !events.some(function (ev) { return ev.kind === 'allyLost'; }) ? 1 : 0;
     var t = 0;
     for (var j = 0; j < events.length; j++) t = queue(events[j], t);
   }
@@ -484,6 +513,9 @@ Game.UI.BattleScene = (function () {
     floor = Math.round(Math.min(H - 8 * d, Math.max(Math.min(H * 0.86, bg.y + area.ground * s), top + tallest * k)));
     var gap = Math.min(W * 0.94, 460 * k);
     pose.hero.x0 = Math.round(W / 2 - gap / 2) + (sc.hero.shift || 0) * k;
+    if (current.ally) {
+      pose.ally.x0 = Math.max(2 * k, Math.round(W / 2 - gap / 2) + (ALLY_X - (current.ally.size[0] >> 1)) * k);
+    }
     pose.monster.x0 = Math.round(W / 2 + gap / 2 - (sc.monster.size[0] - (sc.monster.over || 0)) * k);
   }
 
@@ -496,13 +528,13 @@ Game.UI.BattleScene = (function () {
   // Column slices: one art pixel of breathing for the upper body and a slow wave through the
   // cloak, both in whole art pixels. Feet stay on the ground.
   function figure(who, t) {
-    var d = current.scene[who], r = flashes(rec(who)), im = r.img, p = pose[who];
+    var d = part(who), r = flashes(rec(who)), im = r.img, p = pose[who], ground = base(who);
     var w = im.width, h = im.height, hover = (d.float || 0);
     var breath = still ? 0 : (Math.sin(t * (who === 'hero' ? 2.3 : 1.5)) > 0.15 ? 1 : 0);
     var x = p.x0 + Math.round(p.x) * k;
-    var y = floor - (h + hover) * k + (hover ? breath * k : 0);
+    var y = ground - (h + hover) * k + (hover ? breath * k : 0);
     var waist = hover ? 0 : d.waist, cape = d.cape || 0, mantle = d.mantle || w, hem = h - 28, step = 4;
-    function part(s, c, cw, from, to, shift) {
+    function slice(s, c, cw, from, to, shift) {
       if (to > from) g.drawImage(s, c, from, cw, to - from, x + c * k, y + (from + shift) * k, cw * k, (to - from) * k);
     }
     function draw(s) {
@@ -511,24 +543,24 @@ Game.UI.BattleScene = (function () {
         var sway = Math.max(0, (cape - c) / (cape || 1), (c - mantle) / (w - mantle || 1));
         if (sway > 0 && !still) {
           var wave = Math.round(Math.sin(t * 2.4 + c * 0.07) * sway * 2.6);
-          part(s, c, cw, hem - 3, h, 0);
-          part(s, c, cw, 0, hem, breath + wave);
+          slice(s, c, cw, hem - 3, h, 0);
+          slice(s, c, cw, 0, hem, breath + wave);
         } else {
-          part(s, c, cw, waist, h, 0);
-          part(s, c, cw, 0, waist, breath);
+          slice(s, c, cw, waist, h, 0);
+          slice(s, c, cw, 0, waist, breath);
         }
       }
     }
-    var gone = who === 'hero' ? st.heroGone : st.monsterGone;
+    var gone = who === 'monster' ? st.monsterGone : who === 'hero' ? st.heroGone : Math.max(st.allyGone, st.heroGone);
     g.save();
     g.globalAlpha = Math.max(0, 1 - gone);
     var a = g.globalAlpha;
-    g.drawImage(made.shadow, x + w * k * (who === 'hero' ? 0.12 : 0.08), floor - 13 * k, w * k * 0.8, 24 * k);
+    g.drawImage(made.shadow, x + w * k * (who === 'hero' ? 0.12 : 0.08), ground - 13 * k, w * k * 0.8, 24 * k);
     if (current.scene.area.wet && !hover && !isSimple()) {
       var m = reflection(r);
       for (var row = 0; row < h * REFLECT; row += 3) {
         var ripple = still ? 0 : Math.round(Math.sin(t * 2 + row * 0.5) * (row / 60));
-        g.drawImage(m, 0, row, w, 3, x + ripple * k, floor + row * k, w * k, 3 * k);
+        g.drawImage(m, 0, row, w, 3, x + ripple * k, ground + row * k, w * k, 3 * k);
       }
     }
     draw(im);
@@ -584,6 +616,7 @@ Game.UI.BattleScene = (function () {
     st.guard = Math.max(0, st.guard - dt * 0.9);
     pose.hero.flash = Math.max(0, pose.hero.flash - dt);
     pose.monster.flash = Math.max(0, pose.monster.flash - dt);
+    pose.ally.flash = Math.max(0, pose.ally.flash - dt);
   }
 
   function frame(t, dt) {
@@ -632,6 +665,7 @@ Game.UI.BattleScene = (function () {
     var foe = figure('monster', t);
     var self = figure('hero', t);
     if (current.scene.legend) legendMark(self, t);
+    if (allyShown()) figure('ally', t);
     g.globalCompositeOperation = 'lighter';
     var eye = current.scene.monster.eye;
     var ex = foe.x + eye[0] * k, ey = foe.y + eye[1] * k, pulse = still ? 0.5 : 0.5 + 0.5 * Math.sin(t * 6);

@@ -425,7 +425,7 @@ Game.Wiki = (function () {
         ? r.locations.map(function (l) { return l.kind === 'lair' ? (l.areaName + ' [Lair: ' + l.lairName + ']') : l.areaName; }).join(', ')
         : '—';
       var tr = el('tr', { title: m.desc || '' }, [
-        el('td', {}, [icon(m.id)]),
+        el('td', {}, [icon(m.id, 48)]),
         el('td', {}, [m.name]),
         el('td', { class: 'tinyfont right' }, [String(m.level)]),
         el('td', { class: 'tinyfont right' }, [String(m.hp)]),
