@@ -3258,6 +3258,26 @@ Game.Screens = (function () {
     }
   }
 
+  // A small button that hides the browser's bars, or null where the browser can't (iPhones). Full screen
+  // stays on after the fight; the phone's back gesture or the same button ends it.
+  function fullScreenButton() {
+    var page = document.documentElement;
+    if (!document.fullscreenEnabled || !page || !page.requestFullscreen) return null;
+    var button = el('button', {
+      class: 'bscene-full',
+      onclick: function () {
+        var asked = document.fullscreenElement ? document.exitFullscreen() : page.requestFullscreen({ navigationUI: 'hide' });
+        if (asked && asked.then) asked.then(label, function () { notify('Your browser does not allow full screen here.'); });
+      }
+    }, []);
+    function label() {
+      button.title = document.fullscreenElement ? 'Leave full screen' : 'Full screen';
+      button.setAttribute('aria-label', button.title);
+    }
+    label();
+    return button;
+  }
+
   // In the Colosseum: which round it is, and how much harder the enemy hits by now.
   function arenaRoundLine(battle) {
     if (!battle.arena || !Game.Arena || battle.phase !== 'active') return null;
@@ -3344,6 +3364,8 @@ Game.Screens = (function () {
     var acted = battleShown.battle === battle && battle.log.length > battleShown.to;
     var lists = stage ? el('div', { class: 'bscene-panel bscene-list' + (acted && !Game.UI.BattleScene.isStill() ? ' bscene-wait' : '') }) : vit;
     if (stage) vit.appendChild(el('div', { class: 'bscene-name' }, [el('b', {}, [c.name]), el('span', {}, ['Level ' + c.level])]));
+    var full = stage && fullScreenButton();
+    if (full) vit.appendChild(full);
     vit.appendChild(battleBar('HP', 'hp', c.hitPoints, c.hitPointsMax));
     vit.appendChild(battleBar('Energy', 'energy', c.energy, c.energyMax));
     var xpNeeded = Game.Character.xpNeededForNext(c);

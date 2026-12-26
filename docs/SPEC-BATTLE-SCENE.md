@@ -36,6 +36,8 @@ window over the picture, all in one look (`.bscene-panel`): dark blue, a double 
 - A sideways phone with its browser bars open leaves a strip of only about 1000 by 255 px. At 340 px high or less
   (`FLAT`) the menu has two columns, so the messages keep their room, the figures get larger pixels, and a giant's horns
   or wing tips may leave the picture. Test every layout change at 1003 by 255 (Nayan's phone).
+- Full screen button: on a sideways phone, above the hero's window (beside it on a flat one), only where the browser supports it. It hides the
+  browser's bars; the button or the phone's back gesture ends it, and it stays on between fights.
 - Everyone stands low on the open ground, with a firm dark patch in whole art pixels under the feet, so no one seems to
   float (Nayan's playtest, 2026-12-26). On a wide screen the group has one fixed shape: companion and enemy stand a set
   number of art pixels from the hero, and the group stands midway between the menu and the hero's window.
