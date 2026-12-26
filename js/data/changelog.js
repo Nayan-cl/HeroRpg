@@ -12,6 +12,18 @@ Game.Data = Game.Data || {};
 Game.Data.changelog = [
 
   {
+    version: 'v1.21.0',
+    date: '2026-12-26',
+    title: 'First Steps',
+    saveVersion: 14,
+    highlights: [
+      'New heroes can choose to see short tips while they play, each one beside the command it is about.',
+      'Every tip can be hidden, and all of them can be stopped at any time.',
+      'Existing heroes can start the tips with Start Tutorial, next to Export Save.'
+    ]
+  },
+
+  {
     version: 'v1.20.0',
     date: '2026-12-26',
     title: 'Blow for Blow',

@@ -5,7 +5,7 @@ var Game = window.Game || {};
 Game.Save = (function () {
 
   var STORAGE_KEY = 'herorpg_save';
-  var CURRENT_VERSION = 13;
+  var CURRENT_VERSION = 14;
 
   // Ids removed from js/data — kept here so old saves are cleaned on load
   // (docs/SPEC-LEGACY-CONJURER-CLEANUP.md section 2.1). An explicit table, never a generic
@@ -585,6 +585,14 @@ Game.Save = (function () {
         if (typeof c13.ascensionHigh !== 'number') c13.ascensionHigh = 0;
       }
       version = 13;
+    }
+
+    if (version === 13) {
+      // docs/SPEC-TUTORIAL.md T4: existing heroes get no tips unless they ask.
+      if (state && state.character && (!state.character.tutorial || typeof state.character.tutorial !== 'object')) {
+        state.character.tutorial = { status: 'off', seen: {} };
+      }
+      version = 14;
     }
 
     Array.prototype.push.apply(notes, sanitizeRetired(state).concat(grantAbilityTechs(state)));

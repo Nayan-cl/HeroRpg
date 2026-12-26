@@ -737,6 +737,8 @@ lore (Estari ruins, Anima excavation taboo, Majiku raids, Skyspire mythology).
   log, replacing icons and text only; presentation only. See `docs/SPEC-BATTLE-SCENE.md`.
 - **Item, technique and Relic icons [revised]**, user-directed 2026-12-24: 48×48 lit pixel art in the style of
   the battle scene. See `docs/SPEC-ICONS.md`.
+- **Optional tutorial [invented]**, user-directed 2026-12-26: short tips beside the command they are about, offered to
+  new heroes; no separate zone or scripted fight. See `docs/SPEC-TUTORIAL.md`.
 
 ## 9. Cut from v1 (was multiplayer or never shipped)
 

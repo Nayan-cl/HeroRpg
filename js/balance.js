@@ -853,5 +853,13 @@ var BALANCE = {
   ],
   RELIC_SLOTS: 2, // invented, spec section 6 (D2)
   RELIC_MAX_RANK: 5, // invented, spec section 6
-  RELIC_RANK_COST: function (rank) { return 5 * rank; } // invented, spec section 6: Relic Shards for this rank (75 in all)
+  RELIC_RANK_COST: function (rank) { return 5 * rank; }, // invented, spec section 6: Relic Shards for this rank (75 in all)
+
+  // ==================== Tutorial (docs/SPEC-TUTORIAL.md) ====================
+  // [invented]: when a tip applies. No combat number.
+  TUTORIAL_HEAL_FRACTION: 0.5, // invented, spec section 4: HP share under which "heal" shows
+  TUTORIAL_ESCAPE_FRACTION: 0.25, // invented, spec section 4: HP share under which "escape" shows
+  TUTORIAL_REST_FRACTION: 0.5, // invented, spec section 4: HP or Energy share under which to rest
+  TUTORIAL_TRAVEL_HOME_LEVEL: 5, // invented, spec section 4: from here "travel" names no area
+  TUTORIAL_END_LEVEL: 5 // invented, spec T7: from here the core tips are enough to end
 };

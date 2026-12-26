@@ -1450,3 +1450,47 @@ button, a { touch-action: manipulation; } /* kill the 300ms tap delay / double-t
   box-sizing: border-box;
 }
 @media (max-width: 640px) { .town-view { height: 190px; } }
+
+/* ===== Tutorial card (docs/SPEC-TUTORIAL.md section 3) ===== */
+#tutorial-tip {
+  position: fixed; /* left and top are set by js/ui/tutorial.js */
+  width: 300px;
+  max-width: calc(100% - 16px);
+  box-sizing: border-box;
+  z-index: 900; /* over the page, under the info window and toasts */
+  background: #34404b;
+  color: #e4e8ea;
+  border: 1px solid #c4bb4b;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+  padding: 8px 10px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+#tutorial-tip .tip-title { color: #c4bb4b; font-weight: bold; margin-bottom: 4px; }
+#tutorial-tip .tip-buttons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+#tutorial-tip .button { font-size: 12px; }
+.tip-arrow {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  margin: -5px 0 0 -5px;
+  background: #34404b;
+  border: solid #c4bb4b;
+  border-width: 0 1px 1px 0;
+  transform: rotate(45deg);
+}
+.tip-arrow-none { display: none; }
+.tip-arrow-above { top: 100%; }
+.tip-arrow-below { top: 0; transform: rotate(225deg); }
+.tip-arrow-right { left: 0; transform: rotate(135deg); }
+.tip-arrow-left { left: 100%; transform: rotate(-45deg); }
+.tip-target { outline: 2px solid #c4bb4b; outline-offset: 1px; }
+@media (prefers-reduced-motion: no-preference) {
+  .tip-target { animation: tip-pulse 1.4s ease-in-out infinite; }
+  @keyframes tip-pulse { 50% { outline-color: #fff2a8; outline-offset: 3px; } }
+}
+@media (max-width: 640px) {
+  #tutorial-tip, #tutorial-tip .button { font-size: 14px; }
+  #tutorial-tip .button { min-height: 40px; }
+  #mobiletabs .tip-target { outline-offset: -3px; animation: none; } /* the bar touches the window's edge */
+}

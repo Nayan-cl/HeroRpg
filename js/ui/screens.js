@@ -458,6 +458,7 @@ Game.Screens = (function () {
         statInfoGlyph(key, label),
         c.statPoints > 0 ? el('button', {
           class: 'button',
+          'data-tip': 'stat-plus',
           onclick: function () {
             Game.Character.spendStatPoint(c, key);
             Game.persist();
@@ -1096,7 +1097,7 @@ Game.Screens = (function () {
             if (!result.ok) { notify('Cannot equip: ' + result.failures.join('; ')); return; }
             Game.persist();
             refreshInventoryScreen();
-          }));
+          }, Game.Tutorial && Game.Tutorial.fillsEmptySlot(c, item) ? { 'data-tip': 'equip' } : null));
         }
 
         actions.push(itemButton('Discard', function () {
@@ -1474,6 +1475,7 @@ Game.Screens = (function () {
           class: 'button',
           // archived: reference/forum/t-755.md (95% hunt chance)
           title: '95% chance to find a monster',
+          'data-tip': 'hunt',
           onclick: performHunt
         }, ['Hunt'])
       ]));
@@ -1539,6 +1541,7 @@ Game.Screens = (function () {
           class: 'button',
           // archived: reference/forum/t-756.md (camp robbery / ambush risk)
           title: 'Free, but risky — thieves or an ambush may find you in the night.',
+          'data-tip': 'camp',
           onclick: function () {
             var res = Game.World.camp();
             if (!res.ok) { notify(res.message); return; }
@@ -1626,6 +1629,7 @@ Game.Screens = (function () {
           ? el('span', { class: 'tinyfont req-bad' }, ['Requires Level ' + dest.minLevel])
           : el('button', {
               class: 'button',
+              'data-tip': Game.Tutorial && dest.id === Game.Tutorial.homePlainsId(c) ? 'travel-home' : null,
               onclick: function () {
                 var res = Game.World.travelTo(dest.id);
                 if (!res.ok) { notify(res.message); return; }
@@ -1738,6 +1742,7 @@ Game.Screens = (function () {
         var header = el('div', {
           class: 'stat-row alt' + (rowIdx % 2),
           style: 'cursor:pointer;',
+          'data-tip': type,
           onclick: function () {
             townOpenFacility = type;
             refreshTownScreen();
@@ -1958,6 +1963,7 @@ Game.Screens = (function () {
     body.appendChild(el('div', { class: 'mt4' }, [
       el('button', {
         class: 'button',
+        'data-tip': 'inn-rest',
         onclick: function () {
           var res = Game.World.innRest();
           notify(res.message);
@@ -2463,6 +2469,7 @@ Game.Screens = (function () {
         row.appendChild(el('div', { class: 'mt4' }, [
           el('button', {
             class: 'button',
+            'data-tip': Game.Tutorial && Game.Tutorial.canAccept(c, quest) ? 'quest-accept' : null,
             onclick: function () {
               var res = Game.Quests.accept(quest.id);
               notify(res.message);
@@ -2617,6 +2624,7 @@ Game.Screens = (function () {
           buttons.appendChild(el('button', {
             class: 'button',
             style: 'margin-right:4px;',
+            'data-tip': 'turn-in',
             onclick: function () {
               if (!window.confirm('This choice is permanent. ' + (classDef ? classDef.name : classId) + ' will join your Hero Tree for good.')) return;
               turnInQuest(quest, classId);
@@ -2626,6 +2634,7 @@ Game.Screens = (function () {
       } else if (ready && atGiver) {
         buttons.appendChild(el('button', {
           class: 'button',
+          'data-tip': 'turn-in',
           onclick: function () {
             turnInQuest(quest);
           }
@@ -3379,6 +3388,7 @@ Game.Screens = (function () {
     var actionNodes = [
       el('button', {
         class: 'button battle-action',
+        'data-tip': 'attack',
         title: (!over && !canAct) ? outOfEnergyMsg : 'Attack with your equipped weapon (' + BALANCE.ATTACK_ENERGY_COST + ' Energy)',
         disabled: (over || !canAct) ? 'disabled' : null,
         onclick: function () {
@@ -3390,6 +3400,7 @@ Game.Screens = (function () {
       actionInfoGlyph(function () { openAttackInfo(c); }, 'About Attack'),
       el('button', {
         class: 'button battle-action',
+        'data-tip': 'item',
         title: (!over && !canAct) ? outOfEnergyMsg : 'Use a combat item',
         disabled: (over || !canAct) ? 'disabled' : null,
         onclick: function () {
@@ -3399,6 +3410,7 @@ Game.Screens = (function () {
       }, ['👜 Item']),
       el('button', {
         class: 'button battle-action',
+        'data-tip': 'defend',
         title: 'Halve the next hit (' + BALANCE.DEFEND_ENERGY_COST + ' Energy)',
         disabled: !canDefend ? 'disabled' : null,
         onclick: function () {
@@ -3412,6 +3424,7 @@ Game.Screens = (function () {
         class: 'button battle-action',
         // Feature A (user-directed): Escape can fail — the title shows the live percentage
         // (fleeChance is always attemptable, even at 0 Energy — Energy.md).
+        'data-tip': 'escape',
         title: 'Escape (' + Math.round(Game.Battle.fleeChance(battle) * 100) + '%)' + (run ? ' — ends your Colosseum run' : ''),
         disabled: over ? 'disabled' : null,
         onclick: function () {
@@ -3452,6 +3465,7 @@ Game.Screens = (function () {
             el('button', {
               class: 'button',
               disabled: !canAct ? 'disabled' : null,
+              'data-tip': item.heal ? 'use-heal' : null,
               onclick: function () {
                 Game.Battle.useItem(itemId);
                 battleShowItems = false;
@@ -3512,6 +3526,7 @@ Game.Screens = (function () {
         var slot = el('div', {
           class: 'tech-slot' + (tech ? ' filled' : '') + (castable ? ' castable' : ''),
           title: slotTitle,
+          'data-tip': castable ? (tech.effect === 'damage' ? 'tech tech-attack' : 'tech') : null,
           onclick: function () {
             if (!tech || over || !canAct) return;
             Game.Battle.useTech(tech.id);
@@ -3634,6 +3649,7 @@ Game.Screens = (function () {
           }
           lootRow.appendChild(el('button', {
             class: 'button',
+            'data-tip': 'loot',
             onclick: function () {
               var res = Game.Battle.claimLoot();
               if (!res.ok) notify(res.message);
