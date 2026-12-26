@@ -12,6 +12,18 @@ Game.Data = Game.Data || {};
 Game.Data.changelog = [
 
   {
+    version: 'v1.20.0',
+    date: '2026-12-26',
+    title: 'Blow for Blow',
+    saveVersion: 13,
+    highlights: [
+      'Every hero, monster and companion now has an attack pose, for each class, race and gender.',
+      'Caster classes raise their staff to cast, and spells fly across the battlefield in the colour of their element.',
+      'Monsters throw their own elemental techniques at you, and Rangers shoot arrows from where they stand.'
+    ]
+  },
+
+  {
     version: 'v1.19.0',
     date: '2026-12-26',
     title: 'Every Road Drawn',

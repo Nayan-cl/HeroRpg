@@ -137,6 +137,33 @@ Game.Data.companions.forEach(function (kind) {
   assert(d && pngSize(d.file).join() === d.size.join(), 'companion picture exists with its size: ' + kind.id);
 });
 
+// ---------- Attack and casting poses ----------
+function poseFits(f, standing, x, y, what) {
+  assert(fs.existsSync(path.join(sceneDir, f)), 'pose picture exists: ' + f);
+  var s = pngSize(f);
+  assert(x >= 0 && x < s[0] && y > 0 && y < s[1] + 1, what + ' hand is inside the picture: ' + f);
+  assert(s[1] < standing[1] * 1.45 && s[1] > standing[1] * 0.5, 'the pose has the size of the figure: ' + f);
+}
+assert(Object.keys(data.strikes).concat(Object.keys(data.casts)).sort().join() ===
+  Object.keys(data.heroClasses).concat('none').sort().join(), 'every class has an attack or a casting pose');
+[['strikes', '_hit'], ['casts', '_cast']].forEach(function (set) {
+  Object.keys(data[set[0]]).forEach(function (id) {
+    data.heroKeys.forEach(function (key, i) {
+      var row = data[set[0]][id][i], name = 'hero_' + key.toLowerCase() + (id === 'none' ? '' : '_' + id);
+      poseFits(name + set[1] + '.png', pngSize(name + '.png'), row[1], row[2], 'hero');
+    });
+  });
+});
+[data.monsters, data.companions].forEach(function (set) {
+  Object.keys(set).forEach(function (id) {
+    var d = set[id];
+    assert(d.blow && d.blow.length === 4, 'has an attack pose: ' + id);
+    poseFits(d.file.replace('.png', '_hit.png'), d.size, d.blow[1], d.blow[2], 'monster');
+    assert(d.float ? d.blow[3] > 0 : d.blow[3] === 0, 'only floating figures float in their pose: ' + id);
+  });
+});
+Game.Data.techs.forEach(function (t) { assert(!t.grade || !!data.spells[t.grade], 'every Anima grade has a spell look: ' + t.grade); });
+
 // ---------- sceneFor ----------
 function hero(extra) {
   var c = Game.Character.create({ name: 'Scene', race: 'Human', gender: 'Female', skillPoints: {} });
@@ -161,6 +188,12 @@ tree = { tier1: 'warrior', tier2: 'crusader', tier3: 'paladin' };
 var paladin = Scene.sceneFor(boar, hero({ lineage: tree, race: 'Arkan', gender: 'Male' }));
 assert(paladin.hero.file === 'hero_arkan_male_paladin.png', 'the highest class counts, for each race and gender');
 assert(paladin.hero.shift === 90 - data.heroClasses.paladin[2][2], 'the feet stay on the same spot');
+assert(paladin.hero.strike.file === 'hero_arkan_male_paladin_hit.png' && !paladin.hero.cast, 'a Paladin has an attack pose and no casting pose');
+assert(Scene.sceneFor(boar, hero({ lineage: { tier1: 'magician' } })).hero.cast.file === 'hero_human_female_magician_cast.png', 'a Magician has a casting pose');
+assert(sc.hero.strike.file === 'hero_human_female_hit.png' && sc.monster.strike.file === 'plains_wild_boar_hit.png', 'the classless hero and the monster have attack poses');
+assert(Scene.parseLine('You cast Firebolt I (critical) for 7 damage.').spell === 'Firebolt I', 'a line names its spell');
+assert(Scene.parseLine('The X avoids your Curse I!').spell === 'Curse I' && Scene.parseLine('X uses Static Arc — a glancing blow — for 7 damage.').spell === 'Static Arc',
+  'also on a miss and for a monster');
 assert(!paladin.legend, 'no detail without a Legendary class');
 assert(Scene.sceneFor(boar, hero({ lineage: tree, legendaryClass: 'vaultbreaker' })).legend.file === 'legend_vaultbreaker.png',
   'a Legendary class adds its detail to any class');
@@ -375,7 +408,7 @@ function run(seconds) {
   }
 }
 var live = startOn('plains_windrunner_kestrel', 'plains_of_averast');
-assert(imagesAsked.length === 3 && imagesAsked[0][0] === 'assets/scenes/plains_of_averast.webp', 'pictures load when a scene battle starts');
+assert(imagesAsked.length === 5 && imagesAsked[0][0] === 'assets/scenes/plains_of_averast.webp', 'pictures load when a scene battle starts');
 imagesAsked.forEach(function (a) { a[1].onload(); });
 live.charge = { mult: 2 };
 var realRandom = Math.random;
@@ -400,7 +433,7 @@ Math.random = realRandom;
 Game.state.battle = null;
 imagesAsked.length = 0;
 var allied = startOn('plains_windrunner_kestrel', 'plains_of_averast', 'comp_earth');
-assert(allied.companion && imagesAsked.map(function (a) { return a[0]; }).join() === 'assets/scenes/comp_earth.png', 'only the companion is new');
+assert(allied.companion && imagesAsked.map(function (a) { return a[0]; }).join() === 'assets/scenes/comp_earth.png,assets/scenes/comp_earth_hit.png', 'only the companion is new');
 function play(lines) { lines.forEach(function (l) { allied.log.push(l); }); texts.length = 0; drawn = 0; Scene.sync(allied); run(2); }
 var blow = 'The X attacks at your Granite Golem for 6 damage.';
 play([blow]);
@@ -417,11 +450,13 @@ Game.state.battle = null;
 // The Custodian's hall: same playback, with a reflection and glowing eyes.
 imagesAsked.length = 0;
 var boss = startOn('kastengard_custodian', 'kastengard_ruins');
-assert(imagesAsked.map(function (a) { return a[0]; }).join() === 'assets/scenes/kastengard_ruins.webp,assets/scenes/kastengard_custodian.png',
-  'the hall and the Custodian load, the hero is kept');
+assert(imagesAsked.map(function (a) { return a[0]; }).join() === 'assets/scenes/kastengard_ruins.webp,assets/scenes/kastengard_custodian.png,assets/scenes/kastengard_custodian_hit.png',
+  'the hall and the Custodian with its attack pose load, the hero is kept');
 assert(byClass('bscene-plate')[0].textContent.indexOf('[BOSS]') !== -1, 'the plate marks the boss');
 imagesAsked.forEach(function (a) { a[1].onload(); });
 var bossBefore = JSON.stringify(boss);
+Scene.setSimple(false); // Simple graphics draws no reflections
+run(3); // the Custodian's opening blow is over
 drawn = 0;
 run(1);
 var wetDraws = drawn;
@@ -448,7 +483,8 @@ assert(frames.length === 0, 'the draw loop stops when the canvas is gone');
 Game.state.battle = null;
 imagesAsked.length = 0;
 startOn('plains_field_rat', 'plains_of_averast');
-assert(imagesAsked.length === 1 && imagesAsked[0][0] === 'assets/scenes/plains_field_rat.png', 'only the new picture is fetched');
+assert(imagesAsked.map(function (a) { return a[0]; }).join() === 'assets/scenes/plains_field_rat.png,assets/scenes/plains_field_rat_hit.png',
+  'only the new pictures are fetched');
 imagesAsked[0][1].onerror();
 assert(byClass('bscene').length === 0 && byClass('battlefield').length === 1, 'a failed picture falls back to the old panel');
 
