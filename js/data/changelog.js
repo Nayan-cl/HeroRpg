@@ -19,7 +19,8 @@ Game.Data.changelog = [
     highlights: [
       'New heroes can choose to see short tips while they play, each one beside the command it is about.',
       'Every tip can be hidden, and all of them can be stopped at any time.',
-      'Existing heroes can start the tips with Start Tutorial, next to Export Save.'
+      'Existing heroes can start the tips with Start Tutorial, next to Export Save.',
+      'The defeat screen now says what dying really costs. The cost itself has not changed.'
     ]
   },
 

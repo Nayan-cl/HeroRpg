@@ -399,6 +399,13 @@ c = on('eldor');
 Game.Data.tutorial.forEach(function (t) { c.tutorial.seen[t.id] = true; });
 assert(T.checkEnd() && T.status() === 'off', 'every tip seen ends it');
 
+// ---------- Defeat screen ----------
+fight();
+Game.state.battle.phase = 'lost';
+show('battle');
+assert(main.textContent.indexOf('lose ' + Math.round(BALANCE.DEATH_GOLD_FRACTION * 100) + '% of the gold you carry') !== -1 &&
+  !/don't lose anything/.test(main.textContent), 'the defeat screen names what dying costs');
+
 done = true;
 console.log(failures ? failures + ' FAILURE(S)' : 'All tutorial tests passed.');
 process.exit(failures ? 1 : 0);

@@ -3662,7 +3662,11 @@ Game.Screens = (function () {
         }
       } else if (battle.phase === 'lost') {
         outcome.appendChild(el('div', {}, [el('b', { class: 'req-bad' }, ['Defeat...'])]));
-        outcome.appendChild(el('div', { class: 'smallfont mt4' }, ["You get nothing from the battle (but you don't lose anything either)."]));
+        outcome.appendChild(el('div', { class: 'smallfont mt4' }, [
+          'You get nothing from this battle, lose ' + Math.round(BALANCE.DEATH_GOLD_FRACTION * 100) + '% of the gold you carry, and your Fury resets. ' +
+          'Now and then you also lose an item from your pack, or a Haunting halves your healing until a Spirit Shrine cleanses it. ' +
+          'What is in your Vault is always safe.'
+        ]));
       } else if (battle.phase === 'monsterFled') {
         outcome.appendChild(el('div', {}, [el('b', {}, ['The enemy escaped!'])]));
         outcome.appendChild(el('div', { class: 'smallfont mt4' }, ['Its energy was spent and it fled the battle. You gain nothing.']));
