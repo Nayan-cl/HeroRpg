@@ -2,7 +2,7 @@
 
 Single-player browser remake of **herorpg.net** (2004–2008, dead), reconstructed from Wayback
 Machine scrapes. Static HTML/CSS/JS, no build step, no dependencies — open `index.html` via
-`file://`. **Shipped: v1.18.0 (save version 13) — 2026-12-25; v1.19.0 is next, on
+`file://`. **Shipped: v1.19.0 (save version 13) — 2026-12-26; v1.20.0 is next, on
 GitHub Pages.** The older Strato site has v1.13.0.
 v1.4 gameplay + mobile, v1.4.1/.2 UX info passes, v1.5 (reactive monsters + Tier-3
 branching/24-class roster + the Conjurer summoner), v1.6 (a full balance & progression rebalance
@@ -197,7 +197,12 @@ re-enable it. If the artifact goes stale, check `git config core.hooksPath` firs
 this clone until 2026-10-28, which is why the hook "didn't fire" on the v1.9 merges. Never
 build/ship from a tree with red suites.
 
-## Ready to publish (2026-12-26) — v1.19.0 "Every Road Drawn" (save 13)
+## Ready to publish (2026-12-26) — v1.20.0 "Blow for Blow" (save 13)
+
+Pictures only, no rule or number: attack poses for every hero figure, monster and companion, casting poses for the
+seven caster classes, flying spells and arrows (`docs/SPEC-BATTLE-SCENE.md`, "Attack and casting poses").
+
+## Released (2026-12-26) — v1.19.0 "Every Road Drawn" (save 13)
 
 Pictures only, no rule or number: every hunting area and monster up to level 100, the Colosseum backdrop,
 companions in battle, town pictures (`docs/SPEC-BATTLE-SCENE.md`) and monster portraits (`docs/SPEC-ICONS.md`).

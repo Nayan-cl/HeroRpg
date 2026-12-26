@@ -426,6 +426,6 @@ this project and released under CC0 as well. All are 32x32 PNGs.
 
 # Battle scenes
 
-The backdrop and figures in `assets/scenes/` were made for HeroRPG on 2026-12-24 with OpenAI image
+The backdrop and figures in `assets/scenes/` were made for HeroRPG on 2026-12-24 to 26 with OpenAI image
 generation (ChatGPT and Codex), starting from the project owner's own ChatGPT pictures, and cleaned
 with `tools/clean_sprite.py`. They are not from the Dungeon Crawl Stone Soup set.

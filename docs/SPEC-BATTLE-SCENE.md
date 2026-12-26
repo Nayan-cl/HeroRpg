@@ -156,3 +156,23 @@ and a small detail for the Legendary classes on top of any class.
   runes for the Runeblade, a broken seal for the Vaultbreaker, a crystal for the Heir of the Echo. `[invented]`
 - Made four at a time (one sheet per class) from a sheet of the four classless heroes, so face, hair and stance stay
   the same.
+
+## Attack and casting poses (v1.20.0) [invented]
+
+Asked for by the user on 2026-12-26, casters first as a test, then everyone.
+
+- Files: `<figure>_hit.png` for a blow (hero figures, monsters, companions) and `<hero figure>_cast.png` for the seven
+  caster classes. Drawn at the size of the standing picture: the pose covers about as many pixels as the figure does
+  standing. They load when a fight starts. Until one is there, the standing figure is used.
+- Data in `js/data/battlescenes.js`: `strikes` and `casts` per class, in `heroKeys` order: middle of the feet, front
+  hand x, front hand height. `strikes.none` is the hero without a class. A monster or companion has `blow`: left edge
+  next to the standing picture, hand x, hand height, float.
+- A blow shows the pose for 0.34 s. The lunge brings the front hand to the other's middle (at most 90 art pixels);
+  the widest bosses step back up to 30, so the hero stays in sight. The monster is in front of the hero while it strikes.
+- A spell is any technique with an Anima grade that is not a weapon or body technique (`spellNamed`). The caster stays
+  in place: light gathers in the front hand (0.3 s), the spell flies (0.22 s), then the hit. Shape and colours per
+  grade are in `spells`. A miss flies past. Healing and buffs use the casting pose too.
+- Heroes without a casting pose throw the spell from their standing figure. Monsters cast in their attack pose; their
+  Earth techniques are slams and stay a blow.
+- The Ranger shoots an arrow (`Arrow` in `spells`) and does not lunge.
+- With reduced motion no pose, spell or arrow is shown, only the numbers.
