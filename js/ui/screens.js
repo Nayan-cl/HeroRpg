@@ -3776,7 +3776,9 @@ Game.Screens = (function () {
       root.appendChild(el('div', { class: 'bscene' }, [stage, layout]));
       setSceneMode(true);
       // Upright, the messages start under the enemy's plate, whose name may take two lines.
-      if (layout.style && layout.style.setProperty) layout.style.setProperty('--plate', stage.plateHost.offsetHeight + 'px');
+      [layout, stage].forEach(function (n) {
+        if (n.style && n.style.setProperty) n.style.setProperty('--plate', stage.plateHost.offsetHeight + 'px');
+      });
       try { Game.UI.BattleScene.sync(battle); } catch (e) { /* the scene never breaks the screen */ }
     } else {
       right.appendChild(logPanel);

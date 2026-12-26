@@ -29,8 +29,8 @@ Game.UI.BattleScene = (function () {
 
   // Where the figures stand: the middle of the feet, as a share of the screen's width and height. [invented]
   var PLACES = {
-    wide: { hero: [0.385, 0.8], ally: [0.29, 0.64], monster: [0.63, 0.74], boss: [0.645, 0.86] },
-    tall: { hero: [0.27, 0.62], ally: [0.12, 0.55], monster: [0.72, 0.54], boss: [0.58, 0.58] }
+    wide: { hero: [0.435, 0.9], ally: [0.315, 0.86], monster: [0.665, 0.85], boss: [0.67, 0.92] },
+    tall: { hero: [0.38, 0.66], ally: [0.14, 0.63], monster: [0.77, 0.61], boss: [0.62, 0.61] }
   };
   // The part of the scene, in art pixels, that has to fit on the screen. [invented]
   var ROOM = { wide: [400, 250], tall: [262, 330] };
@@ -719,6 +719,13 @@ Game.UI.BattleScene = (function () {
     g.globalAlpha = Math.max(0, 1 - gone);
     var a = g.globalAlpha;
     g.drawImage(made.shadow, x + w * k * (who === 'hero' ? 0.12 : 0.08), ground - 6 * k, w * k * 0.8, 11 * k);
+    // A firm patch right under the feet, in whole art pixels: without it a figure seems to float.
+    var reach = Math.min(d.feet, w - d.feet) * (hover ? 0.5 : 0.9), deep = Math.max(3, Math.round(w / 14));
+    g.fillStyle = 'rgba(4,5,14,' + (hover ? 0.35 : 0.6) + ')';
+    for (var line = -deep; line < deep; line++) {
+      var half = Math.round(reach * Math.sqrt(1 - Math.pow((line + 0.5) / deep, 2)));
+      g.fillRect(x + (d.feet - half) * k, ground + (line - 1) * k, half * 2 * k, k);
+    }
     if (current.scene.area.wet && !hover && !isSimple()) {
       var m = reflection(r);
       for (var row = 0; row < h * REFLECT; row += 2) {
@@ -899,8 +906,9 @@ Game.UI.BattleScene = (function () {
       g.font = '600 ' + Math.round(px * (0.7 + 0.3 * grow)) + 'px "Vollkorn SC", Georgia, serif';
       g.lineWidth = px * 0.2;
       g.strokeStyle = '#0c0f1b';
-      // Numbers stay below the plate and inside the stage.
-      var ny = Math.max((under + 8) * dpr + px, n.y - (still ? 4 : life * 11) * k);
+      // Numbers stay below the plate and the charge warning under it, and inside the stage.
+      var warn = current.warn, low = st.charge && wide ? Math.max(under, warn.offsetTop + warn.offsetHeight || 0) : under;
+      var ny = Math.max((low + 8) * dpr + px, n.y - (still ? 4 : life * 11) * k);
       var half = g.measureText ? g.measureText(n.s).width / 2 + px * 0.2 : 0;
       var nx = Math.min(W - half, Math.max(half, n.x));
       g.strokeText(n.s, nx, ny);

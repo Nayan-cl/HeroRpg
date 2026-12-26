@@ -32,6 +32,10 @@ window over the picture, all in one look (`.bscene-panel`): dark blue, a double 
 | Outcome: rewards, loot, Continue; the menu is gone | middle | middle |
 
 - "Upright" is any window less wide than 1.05 times its height, the same limit in `css/theme.css` and `battlescene.js`.
+- A phone held sideways (at most 480 px high) gets slim health windows: about a third narrower, with thinner bars.
+- Everyone stands low on the open ground: the companion behind the hero on nearly the same line, clear of the menu, and
+  a firm dark patch in whole art pixels under the feet, so no one seems to float (Nayan's playtest, 2026-12-26).
+- The charge warning stands under the enemy plate; upright it stands beside the menu, over the hero's window.
 - Letters and windows grow with the shorter side of the window. Menu lines are at least 36 px high, techniques 42 px.
 - The list stays open for the next round. After a technique it is away for about a second, so the blow can be seen.
   The menu itself never goes away (S1). Escape on the keyboard closes the list.
