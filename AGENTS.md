@@ -2,7 +2,7 @@
 
 Single-player browser remake of **herorpg.net** (2004–2008, dead), reconstructed from Wayback
 Machine scrapes. Static HTML/CSS/JS, no build step, no dependencies — open `index.html` via
-`file://`. **Shipped: v1.20.0 (save version 13) — 2026-12-26; v1.21.0 (save 14) is next, on
+`file://`. **Shipped: v1.20.0 (save version 13) — 2026-12-26; v1.21.0 and v1.22.0 (save 14) are next, on
 GitHub Pages.** The older Strato site has v1.13.0.
 v1.4 gameplay + mobile, v1.4.1/.2 UX info passes, v1.5 (reactive monsters + Tier-3
 branching/24-class roster + the Conjurer summoner), v1.6 (a full balance & progression rebalance
@@ -197,6 +197,12 @@ path lives in local `.git/config` (untracked) — re-run that `git config` after
 re-enable it. If the artifact goes stale, check `git config core.hooksPath` first: it was unset in
 this clone until 2026-10-28, which is why the hook "didn't fire" on the v1.9 merges. Never
 build/ship from a tree with red suites.
+
+## Next (2026-12-26) — v1.22.0 "Into the Scene" (save 14)
+
+The battle menu, bars and messages lie over the scene, which fills the window, and every figure is redrawn with few, large
+pixels (`docs/SPEC-BATTLE-SCENE.md`, sections 1, 3 and 4). No rule or number changed. The screen is built in
+`renderBattle` (`js/ui/screens.js`): with a scene each part becomes a window in `.bscene-ui`, without one the old layout.
 
 ## Ready to publish (2026-12-26) — v1.21.0 "First Steps" (save 14)
 

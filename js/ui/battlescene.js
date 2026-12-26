@@ -15,7 +15,6 @@ Game.UI.sceneSrc = function (file) {
 Game.UI.BattleScene = (function () {
 
   var SIMPLE_KEY = 'herorpg_simple_graphics';
-  var TALL = 180;       // sprite height from which the phone stage grows (css/theme.css)
   var REFLECT = 0.62;   // share of a figure's height that shows on a wet floor
   var MIN_FRAME_MS = 10; // [invented] docs/SPEC-LOAD-SPEED.md; screens up to 90 Hz draw every frame
   var images = {};      // file -> {img, ok}
@@ -28,36 +27,33 @@ Game.UI.BattleScene = (function () {
 
   // ---------- Pure parts ----------
 
-  var LEGEND_X = -80, LEGEND_Y = 134; // [invented] centre of the Legendary detail, from the hero's middle and the ground
-  var ALLY_X = 30; // [invented] middle of the companion, from the left edge of the classless hero: behind the feet, nearer the viewer
+  // Where the figures stand: the middle of the feet, as a share of the screen's width and height. [invented]
+  var PLACES = {
+    wide: { hero: [0.385, 0.8], ally: [0.29, 0.64], monster: [0.63, 0.74], boss: [0.645, 0.86] },
+    tall: { hero: [0.27, 0.62], ally: [0.12, 0.55], monster: [0.72, 0.54], boss: [0.58, 0.58] }
+  };
+  // The part of the scene, in art pixels, that has to fit on the screen. [invented]
+  var ROOM = { wide: [400, 250], tall: [262, 330] };
+  var LEGEND_X = -24, LEGEND_Y = 52; // [invented] centre of the Legendary detail, from the hero's feet
   var CAST_GATHER = 0.3, CAST_FLIGHT = 0.22, CAST_HOLD = 0.75; // [invented] seconds: light gathers, spell flies, pose lasts
-  var FEET = 90; // [invented] x of the feet in the classless hero pictures; class pictures line up with it
 
-  // The highest class of the Hero Tree that has a picture, else the classless hero.
-  // Figures come with a pose for a blow, and casters with one for a spell. A row in the data is
-  // [middle of the feet, front hand x, front hand height above the ground].
-  function acting(name, act, row, from, more) {
-    if (!row) return undefined;
-    var a = { file: name + '_' + act + '.png', dx: from - row[0], hand: [from - row[0] + row[1], row[2]] };
-    for (var key in more) if (has(more, key)) a[key] = more[key];
-    return a;
-  }
+  // Every figure has a second picture: a blow (_hit), or for the caster classes a spell (_cast).
+  // A row in the data is [width, height, middle of the feet, and for the second picture the middle
+  // of the feet, the front hand's x and its height above the ground].
   function heroFor(data, character) {
     var key = character.race + '_' + character.gender;
-    if (!has(data.heroes, key)) key = 'Human_Male';
+    var nr = Math.max(0, data.heroKeys.indexOf(key));
+    // The highest class of the Hero Tree that has a picture, else the classless hero.
     var tree = character.lineage || {};
-    var id = [tree.tier3, tree.tier2, tree.tier1].filter(function (c) { return c && has(data.heroClasses, c); })[0];
-    var nr = data.heroKeys.indexOf(key), name = 'hero_' + key.toLowerCase() + (id ? '_' + id : '');
-    var blow = data.strikes[id || 'none'];
-    if (!id) {
-      var plain = data.heroes[key], hero = { strike: acting(name, 'hit', blow && blow[nr], FEET) };
-      for (var f in plain) if (has(plain, f)) hero[f] = plain[f];
-      return hero;
-    }
-    var m = data.heroClasses[id][nr], cast = data.casts[id];
-    return { file: name + '.png', size: [m[0], m[1]], hit: [m[2] + 9, 80],
-      numUp: 62, waist: m[1] >> 1, cape: m[2] - 18, shift: FEET - m[2], legendY: data.legendY[id],
-      strike: acting(name, 'hit', blow && blow[nr], m[2], { shoots: id === 'ranger' }), cast: acting(name, 'cast', cast && cast[nr], m[2]) };
+    var id = [tree.tier3, tree.tier2, tree.tier1].filter(function (c) { return c && has(data.heroes, c); })[0] || 'none';
+    var name = 'hero_' + data.heroKeys[nr].toLowerCase() + (id === 'none' ? '' : '_' + id);
+    var m = data.heroes[id][nr], act = data.casters.indexOf(id) !== -1 ? 'cast' : 'hit';
+    var hero = { file: name + '.png', size: [m[0], m[1]], feet: m[2], hit: [m[2] + 2, 28], numUp: 34,
+      waist: m[1] >> 1, cape: Math.max(0, m[2] - 14) };
+    var pose = { file: name + '_' + act + '.png', dx: m[2] - m[3], hand: [m[2] - m[3] + m[4], m[5]] };
+    if (act === 'cast') hero.cast = pose;
+    else { hero.strike = pose; pose.shoots = id === 'ranger'; }
+    return hero;
   }
 
   // A monster or companion with its attack pose; the row is [left edge next to the standing
@@ -86,7 +82,8 @@ Game.UI.BattleScene = (function () {
   // The bound companion's picture data, or null. It can come and go during a battle.
   function allyFor(kindId) {
     var kinds = Game.Data.battleScenes.companions;
-    return has(kinds, kindId) ? striker(kinds[kindId]) : null;
+    if (!has(kinds, kindId)) return null;
+    return striker(kinds[kindId]);
   }
 
   // The spell with this name, or null for weapon and body techniques, which are played as a swing.
@@ -197,12 +194,13 @@ Game.UI.BattleScene = (function () {
 
   // ---------- Drawing state ----------
 
-  var cv = null, g = null, made = {}, W = 0, H = 0, dpr = 1, k = 1, floor = 0, under = 0;
+  // k: device pixels per art pixel. e: device pixels per unit of light, spark and shake.
+  var cv = null, g = null, made = {}, W = 0, H = 0, dpr = 1, k = 1, e1 = 1, under = 0, wide = true;
   var bg = { x: 0, y: 0, s: 1 }, still = false, clock = 0, sized = '';
   var sched = [], tweens = [], fx = [], nums = [];
   var st = { charge: false, guard: 0, shake: 0, monsterGone: 0, heroGone: 0, allyGone: 0 };
-  var pose = { hero: { x: 0, x0: 0, flash: 0, tint: 'W' }, monster: { x: 0, x0: 0, flash: 0, tint: 'W' },
-    ally: { x: 0, x0: 0, flash: 0, tint: 'R' } };
+  var pose = { hero: { x: 0, y: 0, x0: 0, y0: 0, flash: 0, tint: 'W' }, monster: { x: 0, y: 0, x0: 0, y0: 0, flash: 0, tint: 'W' },
+    ally: { x: 0, y: 0, x0: 0, y0: 0, flash: 0, tint: 'R' } };
   var dust = [];
   for (var di = 0; di < 34; di++) dust.push({ a: di * 2.399, r: (di * 37 % 100) / 100, s: 0.4 + (di * 53 % 60) / 100 });
 
@@ -268,20 +266,21 @@ Game.UI.BattleScene = (function () {
   function bolt(grade) {
     var key = 'bolt' + grade;
     if (made[key]) return made[key];
-    var d = Game.Data.battleScenes.spells[grade], n = 20;
+    var d = Game.Data.battleScenes.spells[grade], n = 9, z = 20 / n; // the shapes below are drawn on a 41 by 41 grid
     made['glow' + grade] = glow(64, d.glow);
     made[key] = layer(n * 2 + 1, n * 2 + 1, function (c) {
-      for (var y = -n; y <= n; y++) {
-        for (var x = -n; x <= n; x++) {
+      for (var row = -n; row <= n; row++) {
+        for (var col = -n; col <= n; col++) {
+          var x = col * z, y = row * z;
           var ax = Math.abs(x), ay = Math.abs(y), r = Math.sqrt(x * x + y * y) / 12;
           if (d.shape === 'star') r = Math.pow(Math.sqrt(ax) + Math.sqrt(ay), 2) / 20;
           if (d.shape === 'lance') r = Math.sqrt(x * x / 380 + y * y / 26);
           if (d.shape === 'rock') r = Math.max(ax, ay, (ax + ay) * 0.72) / 11 + (x + y > 4 ? 0.25 : 0);
           if (d.shape === 'crescent') r = Math.sqrt((x + 11) * (x + 11) + y * y) < 17 ? 2 : Math.sqrt(x * x + y * y) / 17;
-          if (d.shape === 'arrow') r = y === 0 || y === 1 ? (x > 13 ? 0.1 : 0.6) : ay === 1 && x > 11 && x < 18 ? 0.1 : ay < 3 && x < ay - 14 ? 0.9 : 2;
+          if (d.shape === 'arrow') r = row === 0 ? (x > 13 ? 0.1 : 0.6) : Math.abs(row) === 1 && x > 11 && x < 17 ? 0.1 : Math.abs(row) === 1 && x < -14 ? 0.9 : 2;
           if (r > 1) continue;
           c.fillStyle = d.tones[r < 0.45 ? 0 : r < 0.78 ? 1 : 2];
-          c.fillRect(x + n, y + n, 1, 1);
+          c.fillRect(col + n, row + n, 1, 1);
         }
       }
     });
@@ -341,7 +340,7 @@ Game.UI.BattleScene = (function () {
   function rec(who) { return images[part(who).file]; }
   // The fight never waits for the companion's picture: without it the companion is just not shown.
   function allyShown() { return !!current.ally && !!images[current.ally.file] && images[current.ally.file].ok; }
-  function base(who) { return who === 'ally' ? Math.min(H - k, floor + 9 * k) : floor; }
+  function base(who) { return pose[who].y0 + Math.round(pose[who].y) * k; }
   function ready() {
     return !!current && ['area', 'monster', 'hero', 'legend'].every(function (p) { return !current.scene[p] || rec(p).ok; });
   }
@@ -358,7 +357,7 @@ Game.UI.BattleScene = (function () {
     if (!scene || failed[scene.key]) return null;
     if (!current || current.battle !== battle || current.scene.key !== scene.key) {
       var stage = document.createElement('div');
-      stage.className = 'bscene-stage' + (scene.monster.size[1] > TALL ? ' bscene-tall' : '');
+      stage.className = 'bscene-stage';
       var canvas = document.createElement('canvas');
       canvas.className = 'bscene-canvas';
       canvas.setAttribute('role', 'img');
@@ -406,6 +405,7 @@ Game.UI.BattleScene = (function () {
   function resetPlayback() {
     sched = []; tweens = []; fx = []; nums = [];
     pose.hero.x = pose.monster.x = pose.ally.x = 0;
+    pose.hero.y = pose.monster.y = pose.ally.y = 0;
     pose.hero.flash = pose.monster.flash = pose.ally.flash = 0;
     pose.hero.hit = pose.monster.hit = pose.ally.hit = 0;
     st.shake = 0; st.guard = 0;
@@ -426,8 +426,8 @@ Game.UI.BattleScene = (function () {
     if (isSimple()) count = Math.floor(count / 3);
     var o = mid(who);
     for (var i = 0; i < count; i++) {
-      var a = i * 2.399, r = 20 + i * 7 % 40;
-      fx.push({ m: m, x: o.x + (up ? Math.cos(a) * r * k : 0), y: o.y + (up ? Math.sin(a) * r * k : 0),
+      var a = i * 2.399, r = 20 + i * 7 % 40; // in units of light
+      fx.push({ m: m, x: o.x + (up ? Math.cos(a) * r * e1 : 0), y: o.y + (up ? Math.sin(a) * r * e1 : 0),
         vx: up ? 0 : Math.cos(a) * r * 1.6, vy: up ? -45 : Math.sin(a) * r * 1.3 - 15, g: up ? 0 : 60,
         s: 3 + i % 4, t: -(up ? i * 0.02 : 0), d: 0.5 + (i % 5) * 0.09 });
     }
@@ -447,28 +447,28 @@ Game.UI.BattleScene = (function () {
   }
   function swing(t, from, e, miss, at) {
     var to = at || (from === 'hero' ? 'monster' : 'hero'), dir = from === 'hero' ? 1 : -1, p = pose[from];
-    after(t, function () { if (!still) tween(p, 'x', -dir * 6, 0.1); });
+    after(t, function () { if (!still) tween(p, 'x', -dir * 3, 0.1); });
     after(t + 0.1, function () {
       if (still) return;
-      var free = Math.max(26, (pose.monster.x0 - pose.hero.x0) / k - 175), way = dir * Math.min(70, free + 28);
+      // The front hand or weapon goes to the other's middle, and the feet to the other's ground.
       p.act = 'strike';
-      // With an attack pose the front hand or weapon goes as far as the other's middle. The widest
-      // figures step back for it, so the one they strike stays in sight.
-      if (part(from).strike) way = Math.max(-90, Math.min(90, (mid(to).x - hand(from).x) / k + p.x));
-      way = dir * Math.max(-30, way * dir);
+      var way = (mid(to).x - hand(from).x) / k + p.x, down = (pose[to].y0 - pose[from].y0) / k;
+      // A giant already reaches: it only leans in, so the one it strikes stays in sight.
+      way = dir * Math.max(-8, way * dir);
+      tween(p, 'y', down, 0.16);
       tween(p, 'x', way, 0.16);
     });
     after(t + 0.2, function () { p.hit = 0.34; p.act = 'strike'; });
     after(t + 0.2, function () {
       var o = mid(to);
-      if (!still) fx.push({ arc: true, x: o.x - dir * 22 * k, y: o.y, r: e.heavy ? 78 : 56, dir: dir, t: 0, d: 0.3 });
+      if (!still) fx.push({ arc: true, x: o.x - dir * 22 * e1, y: o.y, r: e.heavy ? 78 : 56, dir: dir, t: 0, d: 0.3 });
     });
     after(t + 0.3, function () {
       if (miss) { num(to, miss, '#cdd6ea'); return; }
       struck(to, e.amount, e.heavy || e.crit, e.heavy);
-      if (!still) tween(pose[to], 'x', dir * 7, 0.08, function () { tween(pose[to], 'x', 0, 0.22); });
+      if (!still) tween(pose[to], 'x', dir * 3, 0.08, function () { tween(pose[to], 'x', 0, 0.22); });
     });
-    after(t + 0.46, function () { tween(p, 'x', 0, 0.26); });
+    after(t + 0.46, function () { tween(p, 'x', 0, 0.26); tween(p, 'y', 0, 0.26); });
     return t + 0.72;
   }
 
@@ -479,11 +479,6 @@ Game.UI.BattleScene = (function () {
       if (still) return;
       pose[who].act = who === 'hero' ? 'cast' : 'strike';
       pose[who].hit = CAST_HOLD;
-      if (who === 'monster') { // a wide one steps back, so its spell has room to fly
-        var room = Math.max(0, Math.min(45, (mid('hero').x - hand(who).x) / k + 45));
-        tween(pose.monster, 'x', room, 0.12);
-        after(CAST_HOLD, function () { tween(pose.monster, 'x', 0, 0.2); });
-      }
       if (!grade) return;
       bolt(grade);
       var h = hand(who);
@@ -493,8 +488,8 @@ Game.UI.BattleScene = (function () {
   }
   function hand(who) {
     var d = part(who), a = d[pose[who].act], dir = who === 'hero' ? 1 : -1;
-    return a ? { x: pose[who].x0 + (Math.round(pose[who].x) + a.hand[0] + dir * 6) * k, y: base(who) - a.hand[1] * k }
-      : { x: pose[who].x0 + (d.hit[0] + dir * 50) * k, y: base(who) - (d.hit[1] + 10) * k };
+    return a ? { x: pose[who].x0 + (Math.round(pose[who].x) + a.hand[0] + dir * 3) * k, y: base(who) - a.hand[1] * k }
+      : { x: pose[who].x0 + (d.hit[0] + dir * 20) * k, y: base(who) - (d.hit[1] + 4) * k };
   }
   // A spell or arrow flies from `who` to the other side. `miss` is the word shown when it goes past.
   function flight(t, who, what, e, miss) {
@@ -502,14 +497,14 @@ Game.UI.BattleScene = (function () {
     after(t, function () {
       if (still) return;
       var a = hand(who), b = mid(to), far = miss ? 1 : 0;
-      fx.push({ bolt: bolt(what), dir: dir, m: 'glow' + what, x: a.x, y: a.y, tx: b.x + far * dir * 90 * k,
-        ty: b.y - far * 70 * k, fade: far, t: 0, d: CAST_FLIGHT * (1 + far / 2) });
+      fx.push({ bolt: bolt(what), dir: dir, m: 'glow' + what, x: a.x, y: a.y, tx: b.x + far * dir * 40 * k,
+        ty: b.y - far * 28 * k, fade: far, t: 0, d: CAST_FLIGHT * (1 + far / 2) });
     });
     after(t + CAST_FLIGHT, function () {
       if (miss) { num(to, miss, '#cdd6ea'); return; }
       if (e.kind === 'debuff') { burst(to, 'glow' + what, 18, true); return; }
       struck(to, e.amount, e.crit || e.heavy, e.heavy, what === 'Arrow' ? 'spark' : 'glow' + what);
-      if (!still) tween(pose[to], 'x', dir * 7, 0.08, function () { tween(pose[to], 'x', 0, 0.22); });
+      if (!still) tween(pose[to], 'x', dir * 3, 0.08, function () { tween(pose[to], 'x', 0, 0.22); });
     });
     return t + CAST_FLIGHT + 0.4;
   }
@@ -547,7 +542,7 @@ Game.UI.BattleScene = (function () {
         after(t, function () {
           pose.ally.act = 'strike';
           pose.ally.hit = 0.32;
-          if (!still) tween(pose.ally, 'x', 22, 0.1, function () { tween(pose.ally, 'x', 0, 0.25); });
+          if (!still) tween(pose.ally, 'x', 10, 0.1, function () { tween(pose.ally, 'x', 0, 0.25); });
         });
         after(t + 0.1, function () { struck('monster', e.amount, false, false); });
         return t + 0.4;
@@ -578,7 +573,7 @@ Game.UI.BattleScene = (function () {
       case 'monsterFled':
         after(t, function () {
           tween(st, 'monsterGone', 1, 1.2);
-          if (e.kind === 'monsterFled' && !still) tween(pose.monster, 'x', 60, 1.2);
+          if (e.kind === 'monsterFled' && !still) tween(pose.monster, 'x', 30, 1.2);
         });
         if (e.kind === 'win') {
           [0, 0.25, 0.5, 0.75, 1].forEach(function (d) { after(t + d, function () { burst('monster', 'spark', 22, true); }); });
@@ -590,7 +585,7 @@ Game.UI.BattleScene = (function () {
       case 'fled':
         after(t, function () {
           tween(st, 'heroGone', 1, 0.6);
-          if (!still) tween(pose.hero, 'x', -60, 0.6);
+          if (!still) tween(pose.hero, 'x', -30, 0.6);
         });
         return t + 0.6;
     }
@@ -636,33 +631,52 @@ Game.UI.BattleScene = (function () {
     H = cv.height = Math.round(rect.height * d);
     var plate = current.node.plateHost.firstChild;
     under = plate && plate.offsetHeight ? current.node.plateHost.offsetTop + plate.offsetHeight : 80;
-    var tallest = Math.max(sc.hero.size[1], sc.monster.size[1] + (sc.monster.float || 0));
-    // Whole device pixels per art pixel keeps every pixel square and equal.
-    // At most 63% of the stage, or all the room under the plate for a figure as tall as a boss.
-    var room = Math.max(H * 0.63, H - (under + 14) * d);
-    k = Math.max(1, Math.min(Math.round(W / 430), Math.floor(room / tallest)));
-    var area = sc.area, back = rec('area').img;
-    var s = Math.max(W / back.width, H / back.height);
+    wide = W > H * 1.05;
+    var place = PLACES[wide ? 'wide' : 'tall'], room = ROOM[wide ? 'wide' : 'tall'];
+    // Whole device pixels per art pixel keeps every pixel square and equal. A figure that would not
+    // fit under the top of the screen moves the camera back.
+    var boss = sc.monster.boss, foot = boss ? place.boss : place.monster;
+    var tall = sc.monster.size[1] + (sc.monster.float || 0);
+    k = Math.max(1, Math.min(Math.round(Math.min(W / room[0], H / room[1])), Math.floor((foot[1] * H - under * d * (wide ? 0.5 : 1)) / tall)));
+    e1 = k * 0.42;
+    function stand(who, at, feet) {
+      pose[who].x0 = Math.round(at[0] * W) - feet * k;
+      pose[who].y0 = Math.round(at[1] * H);
+    }
+    stand('hero', place.hero, sc.hero.feet);
+    stand('monster', foot, sc.monster.feet);
+    // No part of a monster sticks out past the right edge.
+    pose.monster.x0 = Math.min(pose.monster.x0, W - (sc.monster.size[0] + 2) * k);
+    if (current.ally) {
+      stand('ally', place.ally, current.ally.feet);
+      // Beside the menu, not behind it (css/theme.css .bscene-menu).
+      if (wide) pose.ally.x0 = Math.max(pose.ally.x0, Math.round(menuWidth() * d) + 4 * k);
+    }
+    var back = rec('area').img, s = Math.max(W / back.width, H / back.height);
     bg.s = s;
-    bg.x = Math.min(0, Math.max(W - back.width * s, W / 2 - area.centre * s));
-    bg.y = (H - back.height * s) * 0.8;
-    // The visible part at stage size, drawn once: resizing the big picture was most of a frame's
-    // work. The rim is for shaking (at most 7 by 4 art pixels).
-    var rim = 8 * k;
+    bg.x = Math.min(0, Math.max(W - back.width * s, W / 2 - sc.area.centre * s));
+    bg.y = (H - back.height * s) * 0.6;
+    // The visible part at stage size, drawn once: resizing the big picture was most of a frame's work.
+    // The rim is for shaking.
+    var rim = 4 * k;
     made.back = layer(W + rim * 2, H + rim * 2, function (c) {
       c.imageSmoothingEnabled = true;
       c.drawImage(back, bg.x + rim, bg.y + rim, back.width * s, back.height * s);
+      // Darker towards the edges, so the panels are easy to read.
+      var q = c.createLinearGradient(0, 0, 0, H + rim * 2);
+      q.addColorStop(0, 'rgba(6,8,18,.35)');
+      q.addColorStop(0.25, 'rgba(6,8,18,0)');
+      q.addColorStop(0.7, 'rgba(6,8,18,0)');
+      q.addColorStop(1, 'rgba(6,8,18,.6)');
+      c.fillStyle = q;
+      c.fillRect(0, 0, W + rim * 2, H + rim * 2);
     });
     made.back.rim = rim;
-    var top = (under + 6) * d;
-    // On the painted ground, but lower when that would put a head under the plate.
-    floor = Math.round(Math.min(H - 8 * d, Math.max(Math.min(H * 0.86, bg.y + area.ground * s), top + tallest * k)));
-    var gap = Math.min(W * 0.94, 460 * k);
-    pose.hero.x0 = Math.round(W / 2 - gap / 2) + (sc.hero.shift || 0) * k;
-    if (current.ally) {
-      pose.ally.x0 = Math.max(2 * k, Math.round(W / 2 - gap / 2) + (ALLY_X - (current.ally.size[0] >> 1)) * k);
-    }
-    pose.monster.x0 = Math.round(W / 2 + gap / 2 - (sc.monster.size[0] - (sc.monster.over || 0)) * k);
+  }
+
+  function menuWidth() {
+    var em = window.getComputedStyle ? parseFloat(window.getComputedStyle(current.node).fontSize) : 0;
+    return (em || 13) * 14.5;
   }
 
   function stamp(m, x, y, r, a) {
@@ -679,17 +693,17 @@ Game.UI.BattleScene = (function () {
     var breath = still ? 0 : (Math.sin(t * (who === 'hero' ? 2.3 : 1.5)) > 0.15 ? 1 : 0);
     var x = p.x0 + Math.round(p.x) * k;
     var y = ground - (h + hover) * k + (hover ? breath * k : 0);
-    var waist = hover ? 0 : d.waist, cape = d.cape || 0, mantle = d.mantle || w, hem = h - 28, step = 4;
+    var waist = hover ? 0 : d.waist, cape = d.cape || 0, hem = h - 10, step = 2;
     function slice(s, c, cw, from, to, shift) {
       if (to > from) g.drawImage(s, c, from, cw, to - from, x + c * k, y + (from + shift) * k, cw * k, (to - from) * k);
     }
     function draw(s) {
       for (var c = 0; c < w; c += step) {
         var cw = Math.min(step, w - c);
-        var sway = Math.max(0, (cape - c) / (cape || 1), (c - mantle) / (w - mantle || 1));
+        var sway = Math.max(0, (cape - c) / (cape || 1));
         if (sway > 0 && !still) {
-          var wave = Math.round(Math.sin(t * 2.4 + c * 0.07) * sway * 2.6);
-          slice(s, c, cw, hem - 3, h, 0);
+          var wave = Math.round(Math.sin(t * 2.4 + c * 0.16) * sway * 1.2);
+          slice(s, c, cw, hem - 1, h, 0);
           slice(s, c, cw, 0, hem, breath + wave);
         } else {
           slice(s, c, cw, waist, h, 0);
@@ -704,12 +718,12 @@ Game.UI.BattleScene = (function () {
     g.save();
     g.globalAlpha = Math.max(0, 1 - gone);
     var a = g.globalAlpha;
-    g.drawImage(made.shadow, x + w * k * (who === 'hero' ? 0.12 : 0.08), ground - 13 * k, w * k * 0.8, 24 * k);
+    g.drawImage(made.shadow, x + w * k * (who === 'hero' ? 0.12 : 0.08), ground - 6 * k, w * k * 0.8, 11 * k);
     if (current.scene.area.wet && !hover && !isSimple()) {
       var m = reflection(r);
-      for (var row = 0; row < h * REFLECT; row += 3) {
-        var ripple = still ? 0 : Math.round(Math.sin(t * 2 + row * 0.5) * (row / 60));
-        g.drawImage(m, 0, row, w, 3, x + ripple * k, ground + row * k, w * k, 3 * k);
+      for (var row = 0; row < h * REFLECT; row += 2) {
+        var ripple = still ? 0 : Math.round(Math.sin(t * 2 + row * 0.5) * (row / 30));
+        g.drawImage(m, 0, row, w, 2, x + ripple * k, ground + row * k, w * k, 2 * k);
       }
     }
     if (hit) g.drawImage(hit, x + act.dx * k, ground - (hit.height + (act.up || 0)) * k, hit.width * k, hit.height * k);
@@ -722,16 +736,16 @@ Game.UI.BattleScene = (function () {
   // The Legendary detail floats behind the hero's shoulder, clear of every class figure.
   function legendMark(at, t) {
     var hero = current.scene.hero, size = current.scene.legend.size;
-    var bob = still ? 0 : Math.round(Math.sin(t * 1.3) * 3);
-    var x = at.x + (hero.hit[0] + LEGEND_X - (size[0] >> 1)) * k;
-    var y = floor - ((hero.legendY || LEGEND_Y) + (size[1] >> 1) + bob) * k;
+    var bob = still ? 0 : Math.round(Math.sin(t * 1.3) * 2);
+    var x = at.x + (hero.feet + LEGEND_X - (size[0] >> 1)) * k;
+    var y = base('hero') - (LEGEND_Y + (size[1] >> 1) + bob) * k;
     g.globalAlpha = Math.max(0, 1 - st.heroGone);
     g.drawImage(rec('legend').img, x, y, size[0] * k, size[1] * k);
     g.globalAlpha = 1;
   }
 
   function arc(f, u) {
-    var r = f.r * k;
+    var r = f.r * e1;
     g.save();
     g.translate(f.x, f.y);
     g.scale(f.dir, 1);
@@ -740,7 +754,7 @@ Game.UI.BattleScene = (function () {
     for (var i = 0; i < 26; i++) {
       var a = a1 - i * 0.055, e = (1 - i / 26) * (1 - u * 0.6);
       var px = Math.round(Math.cos(a) * r / k) * k, py = Math.round(Math.sin(a) * r * 0.8 / k) * k;
-      var z = k * Math.max(1, Math.round(5 * e));
+      var z = k * Math.max(1, Math.round(2.4 * e));
       g.fillStyle = i < 7 ? 'rgba(255,248,220,' + e + ')' : 'rgba(255,190,90,' + (e * 0.8) + ')';
       g.fillRect(px, py, z, z * 1.6);
     }
@@ -753,7 +767,7 @@ Game.UI.BattleScene = (function () {
       var v = u - i * 0.07;
       if (v < 0) continue;
       var wob = i ? Math.sin(i * 2.4 + u * 20) * i * 0.8 : 0;
-      stamp(made[f.m], f.x + (f.tx - f.x) * v, f.y + (f.ty - f.y) * v + wob * k, (34 - i * 3.2) * k, a * (i ? 0.55 - i * 0.05 : 1));
+      stamp(made[f.m], f.x + (f.tx - f.x) * v, f.y + (f.ty - f.y) * v + wob * e1, (34 - i * 3.2) * e1, a * (i ? 0.55 - i * 0.05 : 1));
     }
     var s = f.bolt.width * k, x = Math.round((f.x + (f.tx - f.x) * u) / k) * k, y = Math.round((f.y + (f.ty - f.y) * u) / k) * k;
     g.globalCompositeOperation = 'source-over';
@@ -801,15 +815,16 @@ Game.UI.BattleScene = (function () {
     if (key !== sized) { sized = key; size(rect, d); }
     advance(dt);
 
-    var area = current.scene.area, back = rec('area').img, plain = isSimple(), i;
+    var back = rec('area').img, plain = isSimple(), i;
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.imageSmoothingEnabled = true;
     var q = still ? 0 : st.shake;
-    var ox = Math.round(Math.sin(t * 71) * q * 5) * k, oy = Math.round(Math.cos(t * 57) * q * 3) * k;
+    var ox = Math.round(Math.sin(t * 71) * q * 2) * k, oy = Math.round(Math.cos(t * 57) * q * 1.3) * k;
     g.fillStyle = '#0e111c';
     g.fillRect(0, 0, W, H);
     g.translate(ox, oy);
     g.drawImage(made.back, -made.back.rim, -made.back.rim);
+    var area = current.scene.area;
     var lx = bg.x + area.light[0] * bg.s, ly = bg.y + area.light[1] * bg.s, u = back.height * bg.s;
     var flick = still ? 1 : 1 + Math.sin(t * 7.3) * 0.05 + Math.sin(t * 12.7) * 0.035;
     if (!plain) {
@@ -819,7 +834,7 @@ Game.UI.BattleScene = (function () {
         for (i = 0; i < dust.length; i++) {
           var mote = dust[i], yy = (mote.r + t * 0.018 * mote.s) % 1;
           var x = lx + Math.sin(mote.a + t * 0.22 * mote.s) * u * (0.05 + yy * 0.24);
-          var z = Math.max(1, Math.round(k * (mote.s > 0.8 ? 1.5 : 1)));
+          var z = Math.max(1, Math.round(e1 * (mote.s > 0.8 ? 1.5 : 1)));
           g.globalAlpha = Math.sin(yy * Math.PI) * 0.75 * mote.s;
           g.fillStyle = '#ffd890';
           g.fillRect(x, ly + yy * u * 0.55, z, z);
@@ -830,31 +845,33 @@ Game.UI.BattleScene = (function () {
       for (i = 0; i < 3; i++) {
         var fogX = ((i * 0.42 + (still ? 0 : t * 0.008 * (i + 1))) % 1.5 - 0.25) * W;
         g.globalAlpha = 0.2;
-        g.drawImage(made.fog, fogX - W * 0.45, floor - 95 * k, W * 0.9, 105 * k);
+        g.drawImage(made.fog, fogX - W * 0.45, H * (wide ? 0.42 : 0.36), W * 0.9, H * 0.3);
       }
       g.globalAlpha = 1;
     }
 
     g.imageSmoothingEnabled = false;
-    // The one who strikes is in front, so its weapon shows.
-    var foe = pose.monster.hit > 0 ? null : figure('monster', t);
-    var self = figure('hero', t);
-    foe = foe || figure('monster', t);
+    // Who stands lower on the screen is nearer; the one who strikes is in front, so its weapon shows.
+    var at = {}, order = ['monster', 'ally', 'hero'].filter(function (who) { return who !== 'ally' || allyShown(); });
+    order.sort(function (a, b) {
+      return (pose[a].hit > 0) - (pose[b].hit > 0) || (current.scene.monster.boss && (a === 'monster' ? -1 : b === 'monster' ? 1 : 0)) || base(a) - base(b);
+    });
+    order.forEach(function (who) { at[who] = figure(who, t); });
+    var foe = at.monster, self = at.hero;
     if (current.scene.legend) legendMark(self, t);
-    if (allyShown()) figure('ally', t);
     g.globalCompositeOperation = 'lighter';
     var eye = current.scene.monster.eye;
     var ex = foe.x + eye[0] * k, ey = foe.y + eye[1] * k, pulse = still ? 0.5 : 0.5 + 0.5 * Math.sin(t * 6);
     if (st.charge && st.monsterGone < 1) {
-      stamp(made.eye, ex, ey, (34 + pulse * 14) * k, 0.9);
+      stamp(made.eye, ex, ey, (34 + pulse * 14) * e1, 0.9);
       var sparks = still ? 0 : (plain ? 6 : 18);
       for (i = 0; i < sparks; i++) {
         var v = 1 - ((t * 0.9 + i / sparks) % 1), a = i * 2.4;
-        stamp(made.spark, ex + Math.cos(a) * v * 90 * k, ey + Math.sin(a) * v * 70 * k, 4 * k, (1 - v) * 0.9);
+        stamp(made.spark, ex + Math.cos(a) * v * 90 * e1, ey + Math.sin(a) * v * 70 * e1, 4 * e1, (1 - v) * 0.9);
       }
     }
-    if (!st.charge && current.scene.monster.eyeGlow && st.monsterGone === 0) stamp(made.eye, ex, ey, 13 * k, 0.5);
-    if (st.guard > 0) { var h = mid('hero'); stamp(made.guard, h.x, h.y, 95 * k, Math.min(0.8, st.guard)); }
+    if (!st.charge && current.scene.monster.eyeGlow && pose.monster.hit <= 0 && st.monsterGone === 0) stamp(made.eye, ex, ey, 13 * e1, 0.5);
+    if (st.guard > 0) { var h = mid('hero'); stamp(made.guard, h.x, h.y, 95 * e1, Math.min(0.8, st.guard)); }
     for (i = fx.length - 1; i >= 0; i--) {
       var f = fx[i];
       f.t += dt;
@@ -863,8 +880,8 @@ Game.UI.BattleScene = (function () {
       if (p >= 1) { fx.splice(i, 1); continue; }
       if (f.arc) arc(f, p);
       else if (f.bolt) fly(f, p);
-      else if (f.gather) stamp(made[f.m], f.x, f.y, (8 + p * 22) * k, 0.4 + p * 0.6);
-      else stamp(made[f.m], f.x + f.vx * p * k, f.y + (f.vy * p + f.g * p * p) * k, f.s * k * (1 - p * 0.5), 1 - p);
+      else if (f.gather) stamp(made[f.m], f.x, f.y, (8 + p * 22) * e1, 0.4 + p * 0.6);
+      else stamp(made[f.m], f.x + f.vx * p * e1, f.y + (f.vy * p + f.g * p * p) * e1, f.s * e1 * (1 - p * 0.5), 1 - p);
     }
     g.globalCompositeOperation = 'source-over';
     g.imageSmoothingEnabled = true;
@@ -877,14 +894,14 @@ Game.UI.BattleScene = (function () {
       var life = n.t / 1.1;
       if (life >= 1) { nums.splice(i, 1); continue; }
       var grow = life < 0.15 && !still ? life / 0.15 : 1;
-      var px = (n.big ? 27 : 20) * k;
+      var px = Math.max(19 * dpr, H * 0.042) * (n.big ? 1.35 : 1);
       g.globalAlpha = life > 0.7 ? (1 - life) / 0.3 : 1;
-      g.font = 'bold ' + Math.round(px * (0.7 + 0.3 * grow)) + 'px verdana, geneva, sans-serif';
-      g.lineWidth = 4 * k;
+      g.font = '600 ' + Math.round(px * (0.7 + 0.3 * grow)) + 'px "Vollkorn SC", Georgia, serif';
+      g.lineWidth = px * 0.2;
       g.strokeStyle = '#0c0f1b';
       // Numbers stay below the plate and inside the stage.
-      var ny = Math.max((under + 8) * dpr + px, n.y - (still ? 10 : life * 26) * k);
-      var half = g.measureText ? g.measureText(n.s).width / 2 + 4 * k : 0;
+      var ny = Math.max((under + 8) * dpr + px, n.y - (still ? 4 : life * 11) * k);
+      var half = g.measureText ? g.measureText(n.s).width / 2 + px * 0.2 : 0;
       var nx = Math.min(W - half, Math.max(half, n.x));
       g.strokeText(n.s, nx, ny);
       g.fillStyle = n.c;
@@ -921,6 +938,7 @@ Game.UI.BattleScene = (function () {
 
   return {
     sceneFor: sceneFor,
+    isStill: function () { return still; },
     parseLine: parseLine,
     element: element,
     preload: preload,

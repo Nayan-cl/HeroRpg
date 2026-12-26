@@ -2896,7 +2896,7 @@ Game.Screens = (function () {
   function returnToColosseum() {
     battleReturnScreen = 'town';
     townOpenFacility = 'colosseum';
-    battleShowItems = false;
+    battlePanel = null;
   }
 
   function renderRelics(wrap, c) {
@@ -3007,7 +3007,7 @@ Game.Screens = (function () {
         button('Next Fight', function () {
           var res = Game.Arena.nextFight();
           if (!res.ok) notify(res.message);
-          battleShowItems = false;
+          battlePanel = null;
           Game.persist();
           refreshBattleScreen();
           scrollToTop();
@@ -3043,7 +3043,8 @@ Game.Screens = (function () {
 
   var battleReturnScreen = 'explore'; // where 'Continue' goes after the battle ends
   var battleActiveSet = 0; // which tech set tab is shown in battle
-  var battleShowItems = false; // bag icon toggles the combat-usable item list
+  var battlePanel = null; // open list in battle: 'items', or over a scene also 'techs' and 'log'
+  var battleShown = { battle: null, from: 0, to: 0 }; // log lines of the newest round, for the scene's message strip
 
   function refreshBattleScreen() {
     renderBattle(document.getElementById('maincontent'));
@@ -3242,19 +3243,27 @@ Game.Screens = (function () {
       if (!stage) return null;
       var m = battle.monster;
       stage.plateHost.innerHTML = '';
-      stage.plateHost.appendChild(el('div', { class: 'bscene-plate' }, [
+      stage.plateHost.appendChild(el('div', { class: 'bscene-panel bscene-plate' }, [
         el('div', { class: 'bscene-name' }, [
-          el('b', {}, [m.name]),
-          el('span', {}, ['Level ' + m.level + monsterTag(m)]),
+          el('div', {}, [el('b', {}, [m.name]), ' ', el('span', {}, ['Level ' + m.level + monsterTag(m)])]),
           actionInfoGlyph(function () { openMonsterInfo(m); }, 'About ' + m.name)
         ]),
         battleBar('HP', 'hp', m.hp, m.hpMax),
-        battleBar('Energy', 'energy', m.energy, m.energyMax)
+        battleBar('Energy', 'energy', m.energy, m.energyMax),
+        arenaRoundLine(battle)
       ]));
       return stage;
     } catch (e) {
       return null;
     }
+  }
+
+  // In the Colosseum: which round it is, and how much harder the enemy hits by now.
+  function arenaRoundLine(battle) {
+    if (!battle.arena || !Game.Arena || battle.phase !== 'active') return null;
+    var rage = Game.Arena.impatienceAt(battle.round + 1);
+    return el('div', {}, ['Round ' + (battle.round + 1) +
+      (rage > 1 ? '. The crowd has lost patience: +' + Math.round((rage - 1) * 100) + '% damage' : '')]);
   }
 
   // Puts each ⓘ in one cell with the button before it, so the scene's two-column grid lines up.
@@ -3267,22 +3276,36 @@ Game.Screens = (function () {
     return cells;
   }
 
-  // Scrolls to the newest line with a whole line at the top of the panel.
-  function scrollLogToWholeLines(panel) {
-    panel.scrollTop = panel.scrollHeight;
-    var top = panel.scrollTop;
-    if (!top || !panel.children.length) return;
-    var origin = panel.getBoundingClientRect().top + (panel.clientTop || 0);
-    for (var i = 0; i < panel.children.length; i++) {
-      var y = panel.children[i].getBoundingClientRect().top - origin + top;
-      if (y >= top - 0.5) {
-        if (y - top > 0.5) {
-          panel.appendChild(el('div', { style: 'height:' + Math.ceil(y - top) + 'px' }));
-          panel.scrollTop = Math.round(y);
-        }
-        return;
+  // What happened this round, over the scene. A tap opens the whole log.
+  function battleMessages(battle, note) {
+    var count = battle.log.length;
+    if (battleShown.battle !== battle) battleShown = { battle: battle, from: 0, to: count };
+    else if (count > battleShown.to) battleShown = { battle: battle, from: battleShown.to, to: count };
+    // The newest lines matter most; a tap shows the rest.
+    var lines = battle.log.slice(Math.max(battleShown.from, count - 5)).map(function (line) { return el('span', {}, [line]); });
+    if (note) lines.push(el('span', { class: 'req-bad' }, [note]));
+    return el('button', {
+      class: 'bscene-messages',
+      title: 'Show the whole battle log',
+      'aria-live': 'polite',
+      onclick: function () {
+        battlePanel = battlePanel === 'log' ? null : 'log';
+        refreshBattleScreen();
       }
-    }
+    }, lines);
+  }
+
+  function battleLogWindow(logPanel) {
+    var simpleBox = el('input', { type: 'checkbox' });
+    simpleBox.checked = Game.UI.BattleScene.isSimple();
+    simpleBox.addEventListener('change', function () { Game.UI.BattleScene.setSimple(simpleBox.checked); });
+    return el('div', { class: 'bscene-panel bscene-log' }, [
+      logPanel,
+      el('div', { class: 'bscene-log-foot' }, [
+        el('label', { class: 'bscene-simple' }, [simpleBox, 'Simple graphics']),
+        el('button', { class: 'button', onclick: function () { closeBattleItems(); } }, ['Close'])
+      ])
+    ]);
   }
 
   function renderBattle(root) {
@@ -3310,14 +3333,17 @@ Game.Screens = (function () {
     var stage = battleStage(battle, c);
     if (!stage) root.appendChild(el('div', { class: 'tcat' }, [title]));
 
-    var layout = el('div', { class: stage ? 'bscene-layout' : 'battle-layout' });
+    var layout = el('div', { class: stage ? 'bscene-ui' : 'battle-layout' });
 
     // ---- Left: "Your Vitality" (archived layout, New_Player_Guide.md "Battling") ----
-    var left = el('div', { class: stage ? 'bscene-you' : 'battle-left' });
-    left.appendChild(el('div', { class: 'tcat2' }, ['Your Vitality']));
-    var vit = el('div', { class: 'panel' });
-    // Buttons and techniques go in the same panel as the bars, except under a scene.
-    var controls = stage ? el('div', { class: 'panel bscene-controls' }) : vit;
+    var left = stage ? layout : el('div', { class: 'battle-left' });
+    if (!stage) left.appendChild(el('div', { class: 'tcat2' }, ['Your Vitality']));
+    var vit = el('div', { class: stage ? 'bscene-panel bscene-hero' : 'panel' });
+    // Over a scene the commands are a menu and the lists open next to it; otherwise all of it is one panel.
+    var controls = stage ? el('div', { class: 'bscene-panel bscene-menu' }) : vit;
+    var acted = battleShown.battle === battle && battle.log.length > battleShown.to;
+    var lists = stage ? el('div', { class: 'bscene-panel bscene-list' + (acted && !Game.UI.BattleScene.isStill() ? ' bscene-wait' : '') }) : vit;
+    if (stage) vit.appendChild(el('div', { class: 'bscene-name' }, [el('b', {}, [c.name]), el('span', {}, ['Level ' + c.level])]));
     vit.appendChild(battleBar('HP', 'hp', c.hitPoints, c.hitPointsMax));
     vit.appendChild(battleBar('Energy', 'energy', c.energy, c.energyMax));
     var xpNeeded = Game.Character.xpNeededForNext(c);
@@ -3325,8 +3351,7 @@ Game.Screens = (function () {
     // F1 balance-to-100: at BALANCE.LEVEL_CAP both are 0 — battleBar's default text ("0 / 0 XP")
     // would read as nonsense at the cap, so pass an explicit "MAX LEVEL" label instead.
     var xpBar = battleBar('XP', 'xp', xpInto, xpNeeded, c.level >= BALANCE.LEVEL_CAP ? 'MAX LEVEL' : null);
-    if (stage) xpBar.className += ' bscene-xp';
-    vit.appendChild(xpBar);
+    if (!stage) vit.appendChild(xpBar);
     // Yellow Fear bar only when feared (archived: New_Player_Guide.md "There may be a fourth
     // (yellow) bar which tells how much Fear you have").
     var fearLv = Game.Battle.fearLevels(battle);
@@ -3339,7 +3364,7 @@ Game.Screens = (function () {
       // spending a streak sacrifices this same +N% XP bonus on every future win of the streak.
       var lbHint = Game.Battle.getLimitBreak(c);
       var furyLine = 'Fury: ' + c.fury + ' (+' + c.fury + '% XP)';
-      if (lbHint) {
+      if (lbHint && !stage) { // over a scene the menu shows when it is ready
         furyLine += (c.fury >= BALANCE.LB_FURY_MIN) ? ' — ' + lbHint.name + ' ready!' : ' — ' + lbHint.name + ' at Fury ' + BALANCE.LB_FURY_MIN;
       }
       vit.appendChild(el('div', { class: 'smallfont mt4' }, [furyLine]));
@@ -3356,10 +3381,12 @@ Game.Screens = (function () {
     // (and the fakedom test harness, which binds none) renders nothing at all.
     if (battle.companion && battle.companion.def) {
       var comp = battle.companion;
-      vit.appendChild(el('div', { class: 'mt8', style: 'display:flex; align-items:center; gap:6px;' }, [
-        Game.UI.icon(comp.kindId, 48),
-        el('span', { class: 'statbar-label' }, [comp.def.name])
-      ]));
+      if (!stage) {
+        vit.appendChild(el('div', { class: 'mt8', style: 'display:flex; align-items:center; gap:6px;' }, [
+          Game.UI.icon(comp.kindId, 48),
+          el('span', { class: 'statbar-label' }, [comp.def.name])
+        ]));
+      }
       vit.appendChild(battleBar('Ally', 'companion', comp.hp, comp.hpMax));
       var compNote;
       if (comp.hp <= 0) {
@@ -3372,7 +3399,8 @@ Game.Screens = (function () {
         var roleBlurb = { healer: 'mends your wounds', tank: 'shields you', support: 'sharpens your magic', dps: 'sears the enemy' };
         compNote = comp.def.element + ' elemental — ' + (roleBlurb[comp.def.role] || 'fights at your side') + ' each round.';
       }
-      vit.appendChild(el('div', { class: 'tinyfont mt4' }, [compNote]));
+      // Over a scene only what the picture can't show.
+      if (!stage || comp.hp <= 0 || /^(Overwhelmed|Guarding)/.test(compNote)) vit.appendChild(el('div', { class: 'tinyfont mt4' }, [compNote]));
     } else if (run && !over && run.companions > 0) {
       vit.appendChild(el('div', { class: 'tinyfont mt4' }, ['Your companion fell. You can bind a new one' + rebindCostText(run, c) + '.']));
     }
@@ -3396,7 +3424,7 @@ Game.Screens = (function () {
           Game.persist();
           refreshBattleScreen();
         }
-      }, ['🗡 Attack']),
+      }, [stage ? 'Attack' : '🗡 Attack']),
       actionInfoGlyph(function () { openAttackInfo(c); }, 'About Attack'),
       el('button', {
         class: 'button battle-action',
@@ -3404,10 +3432,10 @@ Game.Screens = (function () {
         title: (!over && !canAct) ? outOfEnergyMsg : 'Use a combat item',
         disabled: (over || !canAct) ? 'disabled' : null,
         onclick: function () {
-          battleShowItems = !battleShowItems;
+          battlePanel = battlePanel === 'items' ? null : 'items';
           refreshBattleScreen();
         }
-      }, ['👜 Item']),
+      }, [stage ? 'Items' : '👜 Item']),
       el('button', {
         class: 'button battle-action',
         'data-tip': 'defend',
@@ -3418,7 +3446,7 @@ Game.Screens = (function () {
           Game.persist();
           refreshBattleScreen();
         }
-      }, ['🛡 Defend']),
+      }, [stage ? 'Defend' : '🛡 Defend']),
       actionInfoGlyph(function () { openDefendInfo(); }, 'About Defend'),
       el('button', {
         class: 'button battle-action',
@@ -3432,18 +3460,35 @@ Game.Screens = (function () {
           Game.persist();
           refreshBattleScreen();
         }
-      }, ['🌪 Escape (' + Math.round(Game.Battle.fleeChance(battle) * 100) + '%)' + (run ? ' — ends run' : '')])
+      }, [(stage ? '' : '🌪 ') + 'Escape (' + Math.round(Game.Battle.fleeChance(battle) * 100) + '%)' + (run ? ' — ends run' : '')])
     ];
-    controls.appendChild(el('div', { class: 'battle-actions mt8' }, stage ? pairInfoGlyphs(actionNodes) : actionNodes));
+    if (stage) {
+      var slotted = c.techSets.some(function (s) { return s.some(function (id) { return !!id; }); });
+      actionNodes.splice(2, 0, el('button', {
+        class: 'button battle-action',
+        'data-tip': slotted && canAct ? 'tech-menu' : null,
+        title: slotted ? 'Use one of your techniques' : 'You have no techniques in your sets yet',
+        disabled: (over || !slotted) ? 'disabled' : null,
+        onclick: function () {
+          battlePanel = battlePanel === 'techs' ? null : 'techs';
+          refreshBattleScreen();
+        }
+      }, ['Techniques']));
+      ['techs', 'items'].forEach(function (name, i) {
+        if (battlePanel === name) actionNodes[2 + i].className += ' active';
+      });
+    } else {
+      controls.appendChild(el('div', { class: 'battle-actions mt8' }, actionNodes));
+    }
 
     // Fix #6 (visible half): the tooltip alone is easy to miss, so also render the same
     // explanation as a small note near the action buttons whenever the player is stuck.
-    if (!over && !canAct) {
+    if (!over && !canAct && !stage) {
       controls.appendChild(el('div', { class: 'tinyfont req-bad mt4' }, [outOfEnergyMsg]));
     }
 
     // ---- Combat item list (bag) ----
-    if (battleShowItems && !over) {
+    if (battlePanel === 'items' && !over) {
       var itemList = el('div', { class: 'mt4' });
       var usable = c.inventory.filter(function (id) {
         var item = Game.Inventory.getItem(id);
@@ -3468,7 +3513,7 @@ Game.Screens = (function () {
               'data-tip': item.heal ? 'use-heal' : null,
               onclick: function () {
                 Game.Battle.useItem(itemId);
-                battleShowItems = false;
+                battlePanel = null;
                 Game.persist();
                 refreshBattleScreen();
               }
@@ -3476,7 +3521,7 @@ Game.Screens = (function () {
           ]));
         });
       }
-      controls.appendChild(itemList);
+      lists.appendChild(itemList);
     }
 
     // ---- Equipped tech sets (3 tabs x 8 slots, click icon to cast) ----
@@ -3489,7 +3534,8 @@ Game.Screens = (function () {
         }, ['Set ' + (tabIdx + 1)]));
       })(t);
     }
-    controls.appendChild(techTabs);
+    var showTechs = !stage || (battlePanel === 'techs' && !over);
+    if (showTechs) lists.appendChild(techTabs);
 
     var techGrid = el('div', { class: 'techset-grid' });
     var set = c.techSets[battleActiveSet];
@@ -3512,7 +3558,12 @@ Game.Screens = (function () {
         var slotTitle = tech
           ? ((!over && !canAct) ? (techDisplayName(tech) + ' — ' + outOfEnergyMsg) : (techDisplayName(tech) + ' (' + techCost + ' energy)' + (slotSummary ? ' — ' + slotSummary : '')))
           : 'Empty slot';
+        if (stage && !tech) return; // the list over a scene has names, so it needs no empty places
         var slotChildren = [tech ? techIcon(tech) : el('span', { class: 'tinyfont' }, ['—'])];
+        if (stage) {
+          slotChildren.push(el('span', { class: 'bscene-tech-name' }, [techDisplayName(tech)]));
+          slotChildren.push(el('span', { class: 'bscene-tech-cost', title: 'Energy' }, [String(techCost)]));
+        }
         if (tech) {
           slotChildren.push(el('span', {
             class: 'info-btn tech-slot-info',
@@ -3538,7 +3589,10 @@ Game.Screens = (function () {
         techGrid.appendChild(slot);
       })(s);
     }
-    controls.appendChild(techGrid);
+    if (showTechs) {
+      if (stage && !techGrid.children.length) techGrid.appendChild(el('div', { class: 'smallfont' }, ['This set is empty.']));
+      lists.appendChild(techGrid);
+    }
 
     // ---- Limit Break (v1.4 P4, G3 — docs/SPEC-V1.4-GAMEPLAY.md §5) ----
     // Visible only when the character's class LINE grants one (Game.Battle.getLimitBreak reads
@@ -3549,7 +3603,7 @@ Game.Screens = (function () {
     var lb = Game.Battle.getLimitBreak(c);
     if (lb) {
       var lbCharged = !over && (c.fury || 0) >= BALANCE.LB_FURY_MIN && !battle.limitBreakUsed;
-      controls.appendChild(el('div', { class: 'mt8 bscene-limit' }, [
+      var limitNodes = [
         el('button', {
           class: 'button battle-action',
           title: battle.limitBreakUsed
@@ -3561,23 +3615,31 @@ Game.Screens = (function () {
             Game.persist();
             refreshBattleScreen();
           }
-        }, ['⚔ ' + lb.name + ' (Fury: ' + (c.fury || 0) + ')']),
+        }, [(stage ? '' : '⚔ ') + lb.name + ' (Fury: ' + (c.fury || 0) + ')']),
         actionInfoGlyph(function () { openLimitBreakInfo(c, lb); }, 'About ' + lb.name)
-      ]));
+      ];
+      if (stage) {
+        if (lbCharged) limitNodes[0].className += ' bscene-limit';
+        limitNodes[0].textContent = lb.name;
+        actionNodes.splice(actionNodes.length - 1, 0, limitNodes[0], limitNodes[1]);
+      } else {
+        controls.appendChild(el('div', { class: 'mt8 battle-limit' }, limitNodes));
+      }
     }
+    if (stage) pairInfoGlyphs(actionNodes).forEach(function (cell) { controls.appendChild(cell); });
 
     if (stage) {
-      var simpleBox = el('input', { type: 'checkbox' });
-      simpleBox.checked = Game.UI.BattleScene.isSimple();
-      simpleBox.addEventListener('change', function () { Game.UI.BattleScene.setSimple(simpleBox.checked); });
-      controls.appendChild(el('label', { class: 'bscene-simple' }, [simpleBox, 'Simple graphics']));
+      layout.appendChild(battleMessages(battle, !over && !canAct ? outOfEnergyMsg : null));
+      if (!over) {
+        layout.appendChild(controls);
+        if (battlePanel === 'techs' || battlePanel === 'items') layout.appendChild(lists);
+      }
     }
-
     left.appendChild(vit);
-    layout.appendChild(left);
+    if (!stage) layout.appendChild(left);
 
     // ---- Right: monster panel on the battlefield background ----
-    var right = el('div', { class: stage ? 'bscene-right' : 'battle-right' });
+    var right = stage ? layout : el('div', { class: 'battle-right' });
     var field = el('div', { class: 'battlefield' });
     field.appendChild(el('div', { style: 'display:flex; align-items:center; gap:6px;' }, [
       Game.UI.icon(m.id, 48),
@@ -3606,11 +3668,11 @@ Game.Screens = (function () {
 
     // ---- Outcome panel (win/loss/fled/monsterFled) ----
     if (over && run) {
-      var summary = el('div', { class: 'panel mt8 arena-outcome' });
+      var summary = el('div', { class: (stage ? 'bscene-panel bscene-outcome' : 'panel mt8') + ' arena-outcome' });
       renderArenaOutcome(summary, battle, run);
       right.appendChild(summary);
     } else if (over) {
-      var outcome = el('div', { class: 'panel mt8' });
+      var outcome = el('div', { class: stage ? 'bscene-panel bscene-outcome' : 'panel mt8' });
       var dropList = null;
       if (battle.phase === 'won') {
         outcome.appendChild(el('div', {}, [el('b', {}, ['Victory!'])]));
@@ -3694,7 +3756,7 @@ Game.Screens = (function () {
               if (!window.confirm('You still have unclaimed loot (' + forfeitNames.join(', ') + ') — leaving now forfeits it forever. Continue?')) return;
             }
             Game.Battle.endBattle();
-            battleShowItems = false;
+            battlePanel = null;
             Game.persist();
             navigate(battleReturnScreen);
           }
@@ -3705,19 +3767,20 @@ Game.Screens = (function () {
     }
 
     // ---- Scrolling battle log ----
-    var logPanel = el('div', { class: 'panel battle-log mt8' });
+    var logPanel = el('div', { class: stage ? 'battle-log' : 'panel battle-log mt8' });
     battle.log.forEach(function (line) {
       logPanel.appendChild(el('div', { class: 'tinyfont' }, [line]));
     });
-    right.appendChild(logPanel);
-
-    layout.appendChild(right);
     if (stage) {
-      layout.appendChild(controls);
+      if (battlePanel === 'log') layout.appendChild(battleLogWindow(logPanel));
       root.appendChild(el('div', { class: 'bscene' }, [stage, layout]));
       setSceneMode(true);
+      // Upright, the messages start under the enemy's plate, whose name may take two lines.
+      if (layout.style && layout.style.setProperty) layout.style.setProperty('--plate', stage.plateHost.offsetHeight + 'px');
       try { Game.UI.BattleScene.sync(battle); } catch (e) { /* the scene never breaks the screen */ }
     } else {
+      right.appendChild(logPanel);
+      layout.appendChild(right);
       root.appendChild(layout);
     }
 
@@ -3728,8 +3791,7 @@ Game.Screens = (function () {
     // scrollHeight/scrollTop only exist on a real browser element (fakedom's FakeNode has
     // neither), so this is wrapped defensively rather than asserted on in tests.
     try {
-      if (stage) scrollLogToWholeLines(logPanel);
-      else logPanel.scrollTop = logPanel.scrollHeight;
+      logPanel.scrollTop = logPanel.scrollHeight;
     } catch (e) { /* no-op under fakedom / non-DOM test harness */ }
   }
 
@@ -3821,8 +3883,8 @@ Game.Screens = (function () {
 
   // Escape (js/ui/keyboard.js) closes the battle item list; false when it was not open.
   function closeBattleItems() {
-    if (!battleShowItems || !Game.state.battle) return false;
-    battleShowItems = false;
+    if (!battlePanel || !Game.state.battle) return false;
+    battlePanel = null;
     refreshBattleScreen();
     return true;
   }

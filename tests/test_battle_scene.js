@@ -92,31 +92,31 @@ Object.keys(data.monsters).forEach(function (id) {
   assert(!!Game.Battle.getMonsterDef(id), 'scene monster exists in the game: ' + id);
   var d = data.monsters[id];
   assert(fs.existsSync(path.join(sceneDir, d.file)) && pngSize(d.file).join() === d.size.join(), 'sprite size matches: ' + id);
-  assert(!d.over || d.over < d.size[0] / 2, 'most of the figure stays inside the fight: ' + id);
+  assert(d.feet > 0 && d.feet < d.size[0], 'feet are inside the picture: ' + id);
+  assert(d.eye[0] >= 0 && d.eye[0] < d.size[0] && d.eye[1] >= 0 && d.eye[1] < d.size[1], 'eyes are inside the picture: ' + id);
+  assert(!!d.boss === !!Game.Battle.getMonsterDef(id).boss, 'bosses stand where bosses stand: ' + id);
+  assert(d.size[1] <= 235 && (!d.boss || d.size[1] >= 120), 'a boss towers over the hero and still fits: ' + id);
 });
 Game.Data.areas.filter(function (a) { return data.areas[a.id]; }).forEach(function (a) {
   a.monsters.concat(a.lair ? a.lair.monsterId : []).forEach(function (id) {
     assert(!!data.monsters[id], 'every monster of a scene area has art: ' + id);
   });
 });
-assert(Object.keys(data.heroes).sort().join() === 'Arkan_Female,Arkan_Male,Human_Female,Human_Male', 'four heroes');
-Object.keys(data.heroes).forEach(function (key) {
-  var d = data.heroes[key];
-  assert(fs.existsSync(path.join(sceneDir, d.file)) && pngSize(d.file).join() === d.size.join(), 'hero picture exists with its size: ' + key);
-});
-
-Object.keys(data.heroClasses).forEach(function (id) {
+assert(data.heroKeys.join() === 'Human_Male,Human_Female,Arkan_Male,Arkan_Female', 'four heroes');
+Object.keys(data.heroes).forEach(function (id) {
   var def = Game.Data.classes.filter(function (d) { return d.id === id; })[0];
-  assert(def && !def.legendary, 'class art is for a Hero Tree class: ' + id);
+  assert(id === 'none' || (def && !def.legendary), 'hero art is for a Hero Tree class: ' + id);
   data.heroKeys.forEach(function (key, i) {
-    var m = data.heroClasses[id][i], f = 'hero_' + key.toLowerCase() + '_' + id + '.png';
-    assert(fs.existsSync(path.join(sceneDir, f)) && pngSize(f).join() === m[0] + ',' + m[1], 'class picture exists with its size: ' + f);
-    assert(m[2] > 50 && m[2] < m[0] - 40, 'feet are inside the picture: ' + f);
+    var m = data.heroes[id][i], f = 'hero_' + key.toLowerCase() + (id === 'none' ? '' : '_' + id);
+    assert(fs.existsSync(path.join(sceneDir, f + '.png')) && pngSize(f + '.png').join() === m[0] + ',' + m[1], 'hero picture exists with its size: ' + f);
+    assert(m[2] > 15 && m[2] < m[0] - 15, 'feet are inside the picture: ' + f);
+    poseFits(f + (data.casters.indexOf(id) === -1 ? '_hit' : '_cast') + '.png', m, m[4], m[5], 'hero');
   });
 });
+assert(data.casters.every(function (id) { return !!data.heroes[id]; }), 'every caster class is drawn');
 
 assert(Game.Data.classes.every(function (d) {
-  return d.legendary ? !!data.legends[d.id] : !!data.heroClasses[d.id];
+  return d.legendary ? !!data.legends[d.id] : !!data.heroes[d.id];
 }), 'every class has its picture');
 Object.keys(data.legends).forEach(function (id) {
   assert(pngSize('legend_' + id + '.png').join() === data.legends[id].join(), 'Legendary detail exists with its size: ' + id);
@@ -144,21 +144,11 @@ function poseFits(f, standing, x, y, what) {
   assert(x >= 0 && x < s[0] && y > 0 && y < s[1] + 1, what + ' hand is inside the picture: ' + f);
   assert(s[1] < standing[1] * 1.45 && s[1] > standing[1] * 0.5, 'the pose has the size of the figure: ' + f);
 }
-assert(Object.keys(data.strikes).concat(Object.keys(data.casts)).sort().join() ===
-  Object.keys(data.heroClasses).concat('none').sort().join(), 'every class has an attack or a casting pose');
-[['strikes', '_hit'], ['casts', '_cast']].forEach(function (set) {
-  Object.keys(data[set[0]]).forEach(function (id) {
-    data.heroKeys.forEach(function (key, i) {
-      var row = data[set[0]][id][i], name = 'hero_' + key.toLowerCase() + (id === 'none' ? '' : '_' + id);
-      poseFits(name + set[1] + '.png', pngSize(name + '.png'), row[1], row[2], 'hero');
-    });
-  });
-});
 [data.monsters, data.companions].forEach(function (set) {
   Object.keys(set).forEach(function (id) {
     var d = set[id];
     assert(d.blow && d.blow.length === 4, 'has an attack pose: ' + id);
-    poseFits(d.file.replace('.png', '_hit.png'), d.size, d.blow[1], d.blow[2], 'monster');
+    poseFits(d.file.replace('.png', '_hit.png'), d.size, d.blow[1], d.blow[2] - d.blow[3], 'monster');
     assert(d.float ? d.blow[3] > 0 : d.blow[3] === 0, 'only floating figures float in their pose: ' + id);
   });
 });
@@ -187,7 +177,7 @@ assert(Scene.sceneFor(boar, hero({ lineage: tree })).hero.file === 'hero_human_f
 tree = { tier1: 'warrior', tier2: 'crusader', tier3: 'paladin' };
 var paladin = Scene.sceneFor(boar, hero({ lineage: tree, race: 'Arkan', gender: 'Male' }));
 assert(paladin.hero.file === 'hero_arkan_male_paladin.png', 'the highest class counts, for each race and gender');
-assert(paladin.hero.shift === 90 - data.heroClasses.paladin[2][2], 'the feet stay on the same spot');
+assert(paladin.hero.strike.dx === data.heroes.paladin[2][2] - data.heroes.paladin[2][3], 'the feet stay on the same spot in both pictures');
 assert(paladin.hero.strike.file === 'hero_arkan_male_paladin_hit.png' && !paladin.hero.cast, 'a Paladin has an attack pose and no casting pose');
 assert(Scene.sceneFor(boar, hero({ lineage: { tier1: 'magician' } })).hero.cast.file === 'hero_human_female_magician_cast.png', 'a Magician has a casting pose');
 assert(sc.hero.strike.file === 'hero_human_female_hit.png' && sc.monster.strike.file === 'plains_wild_boar_hit.png', 'the classless hero and the monster have attack poses');
@@ -366,10 +356,34 @@ startOn('plains_wild_boar', 'plains_of_averast');
 assert(byClass('bscene-stage').length === 1 && byClass('battlefield').length === 0, 'a scene battle shows the stage');
 assert(byClass('bscene-plate')[0].textContent.indexOf('Wild Boar') !== -1, 'plate names the monster');
 assert(byClass('tcat').length === 0 && app.className.indexOf('battle-scene') !== -1, 'no title, scene mode on');
-assert(buttonLabels() === oldButtons, 'the same buttons as the old layout');
-assert(byClass('bscene-simple').length === 1 && byClass('battle-log').length === 1, 'checkbox and log present');
+function menu(label) { return maincontent.queryAllByClass('battle-action').filter(function (b) { return b.textContent.indexOf(label) === 0; })[0]; }
+assert(oldButtons.split('|').every(function (label) { return !!menu(label.replace(/^[^A-Za-z]+/, '').replace('Item', 'Items')); }),
+  'the menu over the scene has every command of the old layout');
+assert(byClass('bscene-hero').length === 1 && byClass('bscene-hero')[0].textContent.indexOf('Scene') !== -1, 'the hero has a window with name and bars');
+assert(byClass('bscene-list').length === 0 && byClass('tech-slot').length === 0, 'the lists start closed');
+assert(menu('Techniques').disabled && menu('Techniques').getAttribute('data-tip') === null, 'no list to open without techniques');
+menu('Items').click();
+assert(byClass('bscene-list').length === 1 && menu('Items').className.indexOf('active') !== -1, 'Items opens a list beside the menu');
+Game.state.character.techSets[0][2] = 'tech_firebolt_1';
+Game.state.character.techs.push('tech_firebolt_1');
+Game.Screens.navigate('battle');
+menu('Techniques').click();
+assert(byClass('bscene-list').length === 1 && byClass('tech-slot').length === 1 && byClass('bscene-tech-name')[0].textContent === 'Firebolt I',
+  'Techniques replaces it and names every technique, without empty places');
+byClass('tech-slot')[0].click();
+assert(byClass('bscene-wait').length === 1, 'the list makes way for the picture after a technique');
+Game.Screens.navigate('battle');
+assert(byClass('bscene-wait').length === 0 && byClass('bscene-list').length === 1, 'and is still open for the next one');
+menu('Techniques').click();
+assert(byClass('bscene-list').length === 0, 'a second tap closes it');
+var shown = byClass('bscene-messages')[0];
+assert(shown.children.length > 0 && Game.state.battle.log.indexOf(shown.children[0].textContent) !== -1, 'the messages of this round are on the picture');
+assert(byClass('battle-log').length === 0, 'the whole log is closed');
+shown.click();
+assert(byClass('bscene-simple').length === 1 && byClass('battle-log')[0].children.length === Game.state.battle.log.length, 'a tap on the messages opens the whole log, with the checkbox');
+Game.Battle._rng = fixedRng([], 0.5);
 var stageNode = byClass('bscene-stage')[0];
-maincontent.queryAllByTag('button')[0].click();
+menu('Attack').click();
 assert(byClass('bscene-stage')[0] === stageNode && byClass('bscene-plate').length === 1, 'the stage node is reused after an action');
 var checkbox = byClass('bscene-simple')[0].queryAllByTag('input')[0];
 checkbox.checked = true;
@@ -377,7 +391,7 @@ checkbox.dispatch('change');
 assert(store.herorpg_simple_graphics === '1', 'Simple graphics is remembered');
 Game.Battle._rng = fixedRng([], 0.5);
 Game.state.battle.monster.hp = 1;
-maincontent.queryAllByTag('button')[0].click();
+menu('Attack').click();
 assert(Game.state.battle.phase === 'won' && buttonLabels().indexOf('Continue') !== -1, 'outcome panel under a scene');
 maincontent.queryAllByTag('button').filter(function (b) { return b.textContent === 'Continue'; })[0].click();
 assert((app.className || '').indexOf('battle-scene') === -1, 'leaving the battle clears scene mode');

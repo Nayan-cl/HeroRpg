@@ -107,7 +107,8 @@ Game.UI.Tutorial = (function () {
     return Math.max(low, Math.min(high, value));
   }
 
-  // Above the target when there is room, else below, else beside it.
+  // Above the target when there is room, else below, else beside it. In the battle menu the tip stays
+  // off the whole window, so that it covers no other command: beside it, else above it.
   function place() {
     if (!card || !card.style || !card.getBoundingClientRect) return;
     var v = viewport();
@@ -126,7 +127,11 @@ Game.UI.Tutorial = (function () {
       var r = target.getBoundingClientRect();
       var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
       left = cx - w / 2;
-      if (r.bottom < 0) { top = EDGE; side = 'below'; }
+      var win = target.closest && target.closest('.bscene-panel');
+      if (win) win = win.getBoundingClientRect();
+      if (win && win.right + GAP <= maxLeft) { left = win.right + GAP; top = cy - h / 2; side = 'right'; }
+      else if (win && win.top - GAP - h >= EDGE) { top = win.top - GAP - h; side = 'above'; }
+      else if (r.bottom < 0) { top = EDGE; side = 'below'; }
       else if (r.top > v.height) { top = maxTop; side = 'above'; }
       else if (r.top - GAP - h >= EDGE) { top = Math.min(r.top - GAP - h, maxTop); side = 'above'; }
       else if (r.bottom + GAP <= maxTop) { top = r.bottom + GAP; side = 'below'; }

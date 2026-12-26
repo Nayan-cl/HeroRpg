@@ -55,10 +55,10 @@ First match wins, in this order. "Fight" means an active battle outside the Colo
 |---|---|---|---|
 | `heal` | Fight, HP under 50%, a healing item in the pack | `use-heal`, `item` → `use-heal` | **You are getting hurt.** Open Item and use a healing potion. It takes your turn, so don't wait until the last moment. |
 | `escape` | Fight, HP under 25%, no healing item | `escape` → same | **This may go wrong.** You can try to escape. It can fail, but dying costs some of the gold you carry. |
-| `wand` | Fight, wand equipped | `tech-attack` → same | **Cast your spell.** Your wand is made for spells and hits weakly by itself. Tap a spell to cast it. |
+| `wand` | Fight, wand equipped | `tech-attack`, else `tech-menu` → `tech-attack` | **Cast your spell.** Your wand is made for spells and hits weakly by itself. Tap a spell to cast it. |
 | `attack` | Fight | `attack` → same | **Watch your Energy.** Attack hits with your weapon for {attackCost} Energy. Energy doesn't refill during a fight, and at 0 you can only try to escape. |
 | `defend` | Fight, once the monster has acted or is charging | `defend` → same | **Block a heavy blow.** Defend halves the next hit and costs only {defendCost} Energy. Use it when a monster gathers strength for a big attack. |
-| `tech` | Fight, no wand equipped | `tech` → same | **Use a technique.** It does more than a plain attack, but costs more Energy. The ⓘ shows what it does. |
+| `tech` | Fight, no wand equipped | `tech`, else `tech-menu` → `tech` | **Use a technique.** It does more than a plain attack, but costs more Energy. The ⓘ shows what it does. |
 | `loot` | Fight won, loot unclaimed | `loot` → same | **The monster dropped something.** Take it before you continue, or it is lost. |
 | `turnin` | World, a quest can be handed in | `turn-in`, `journal` → `turn-in` | **Quest done.** Go back to {giver} in {town}, open your Journal and hand it in for the reward. |
 | `levelup` | World, Stat Points to spend | `stat-plus`, `status` → `stat-plus` | **You have Stat Points.** Spend them on the Status screen with +. Vitality gives HP, {damageStat} makes you hit harder. |

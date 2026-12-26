@@ -12,6 +12,21 @@ Game.Data = Game.Data || {};
 Game.Data.changelog = [
 
   {
+    version: 'v1.22.0',
+    date: '2026-12-26',
+    title: 'Into the Scene',
+    saveVersion: 14,
+    highlights: [
+      'The fight now fills the whole screen, and the menu, bars and messages are part of the picture.',
+      'Every hero, monster, boss and companion is redrawn in a chunkier pixel style.',
+      'Sizes differ much more: rats are small, giants are big, and bosses tower over you.',
+      'Techniques open as a list with their names and Energy costs, so you no longer have to know the icons.',
+      'Tap the messages at the top to read the whole battle log. Simple graphics is there too.',
+      'It works upright and sideways on a phone, and on a laptop.'
+    ]
+  },
+
+  {
     version: 'v1.21.0',
     date: '2026-12-26',
     title: 'First Steps',
