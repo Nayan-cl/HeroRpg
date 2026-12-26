@@ -1376,12 +1376,14 @@ button, a { touch-action: manipulation; } /* kill the 300ms tap delay / double-t
   grid-row: 1;
   align-self: start;
   justify-self: start;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end; /* too many lines: the oldest ones fall off */
   max-width: min(34em, 52vw);
   max-height: 100%;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto; /* opens at the newest line: fitBattleMessages() in js/ui/screens.js */
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(199, 154, 75, 0.6) transparent;
   box-sizing: border-box;
   margin: 0;
   padding: 0.35em 2.4em 0.35em 0.6em;
@@ -1394,6 +1396,9 @@ button, a { touch-action: manipulation; } /* kill the 300ms tap delay / double-t
   cursor: pointer;
   pointer-events: auto;
 }
+.bscene-messages span { display: block; }
+.bscene-more { -webkit-mask-image: linear-gradient(rgba(0, 0, 0, 0.3), #000 1.2em); mask-image: linear-gradient(rgba(0, 0, 0, 0.3), #000 1.2em); }
+.bscene-earlier { opacity: 0.72; }
 .bscene-menu { grid-column: 1; grid-row: 2; width: 13.5em; }
 .bscene-list { grid-column: 2; grid-row: 2; max-height: calc(100vh - 6em); max-height: calc(100dvh - 6em); overflow-y: auto; }
 .bscene-hero { grid-column: 4; grid-row: 2; padding: 0.5em 0.8em 0.6em; }
@@ -1530,7 +1535,7 @@ button, a { touch-action: manipulation; } /* kill the 300ms tap delay / double-t
     grid-template-rows: minmax(0, 1fr) auto auto;
   }
   .bscene-plate-host { left: max(0.8em, env(safe-area-inset-left)); width: auto; }
-  .bscene-messages { grid-column: 1 / 3; margin-top: calc(var(--plate, 6em) + 0.7em); max-width: 92vw; }
+  .bscene-messages { grid-column: 1 / 3; margin-top: calc(var(--plate, 6em) + 0.7em); max-width: 92vw; max-height: calc(100% - var(--plate, 6em) - 0.7em); }
   .bscene-list { grid-column: 1 / 3; grid-row: 2; max-height: 45vh; }
   .bscene-menu { grid-row: 3; }
   .bscene-hero { grid-column: 2; grid-row: 3; }

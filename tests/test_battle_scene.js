@@ -377,7 +377,8 @@ assert(byClass('bscene-wait').length === 0 && byClass('bscene-list').length === 
 menu('Techniques').click();
 assert(byClass('bscene-list').length === 0, 'a second tap closes it');
 var shown = byClass('bscene-messages')[0];
-assert(shown.children.length > 0 && Game.state.battle.log.indexOf(shown.children[0].textContent) !== -1, 'the messages of this round are on the picture');
+var shownLines = shown.queryAllByTag('span').map(function (s) { return s.textContent; });
+assert(shownLines.length > 0 && shownLines.join('|') === Game.state.battle.log.join('|'), 'the messages on the picture hold the whole log, so they can be scrolled back');
 assert(byClass('battle-log').length === 0, 'the whole log is closed');
 shown.click();
 assert(byClass('bscene-simple').length === 1 && byClass('battle-log')[0].children.length === Game.state.battle.log.length, 'a tap on the messages opens the whole log, with the checkbox');

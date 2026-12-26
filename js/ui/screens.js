@@ -3044,7 +3044,7 @@ Game.Screens = (function () {
   var battleReturnScreen = 'explore'; // where 'Continue' goes after the battle ends
   var battleActiveSet = 0; // which tech set tab is shown in battle
   var battlePanel = null; // open list in battle: 'items', or over a scene also 'techs' and 'log'
-  var battleShown = { battle: null, from: 0, to: 0 }; // log lines of the newest round, for the scene's message strip
+  var battleShown = { battle: null, from: 0, to: 0, up: 0 }; // log lines of the newest round, and how far the player scrolled up
 
   function refreshBattleScreen() {
     renderBattle(document.getElementById('maincontent'));
@@ -3296,24 +3296,46 @@ Game.Screens = (function () {
     return cells;
   }
 
-  // What happened this round, over the scene. A tap opens the whole log.
+  // The battle log over the scene. It opens at the newest lines and scrolls back to the start of the
+  // fight; a tap opens it in a large window.
   function battleMessages(battle, note) {
     var count = battle.log.length;
-    if (battleShown.battle !== battle) battleShown = { battle: battle, from: 0, to: count };
-    else if (count > battleShown.to) battleShown = { battle: battle, from: battleShown.to, to: count };
-    // The newest lines matter most; a tap shows the rest.
-    var lines = battle.log.slice(Math.max(battleShown.from, count - 5)).map(function (line) { return el('span', {}, [line]); });
-    if (note) lines.push(el('span', { class: 'req-bad' }, [note]));
-    return el('button', {
-      class: 'bscene-messages',
-      title: 'Show the whole battle log',
-      'aria-live': 'polite',
+    if (battleShown.battle !== battle) battleShown = { battle: battle, from: 0, to: count, up: 0 };
+    else if (count > battleShown.to) battleShown = { battle: battle, from: battleShown.to, to: count, up: 0 };
+    function lines(from, to) {
+      return battle.log.slice(from, to).map(function (line) { return el('span', {}, [line]); });
+    }
+    var first = Math.max(battleShown.from, count - 5), newest = lines(first, count);
+    if (note) newest.push(el('span', { class: 'req-bad' }, [note]));
+    var box = el('div', {
+      class: 'bscene-messages' + (first ? ' bscene-more' : ''),
+      title: 'Scroll for earlier messages, or tap for a larger window',
       onclick: function () {
         battlePanel = battlePanel === 'log' ? null : 'log';
         refreshBattleScreen();
       }
-    }, lines);
+    }, [
+      first ? el('div', { class: 'bscene-earlier' }, lines(0, first)) : null,
+      el('div', { 'aria-live': 'polite' }, newest)
+    ]);
+    box.addEventListener('scroll', function () {
+      battleShown.up = box.scrollHeight - box.clientHeight - box.scrollTop;
+    });
+    return box;
   }
+
+  // The box is as high as this round's lines, at least three, plus an edge of the line before them. It keeps
+  // its place while a list opens or closes.
+  function fitBattleMessages() {
+    var box = document.querySelector && document.querySelector('.bscene-messages');
+    if (!box || !box.style || !box.lastChild.offsetHeight || !window.getComputedStyle) return;
+    var up = battleShown.up, css = window.getComputedStyle(box), em = parseFloat(css.fontSize);
+    var pad = parseFloat(css.paddingTop) + parseFloat(css.paddingBottom);
+    box.style.height = box.firstChild === box.lastChild ? 'auto'
+      : Math.ceil(Math.max(box.lastChild.offsetHeight, em * 3.6) + em * 0.9 + pad) + 'px';
+    box.scrollTop = box.scrollHeight - box.clientHeight - up;
+  }
+  if (window.addEventListener) window.addEventListener('resize', fitBattleMessages);
 
   function battleLogWindow(logPanel) {
     var simpleBox = el('input', { type: 'checkbox' });
@@ -3801,6 +3823,8 @@ Game.Screens = (function () {
       [layout, stage].forEach(function (n) {
         if (n.style && n.style.setProperty) n.style.setProperty('--plate', stage.plateHost.offsetHeight + 'px');
       });
+      fitBattleMessages();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitBattleMessages); // the letters decide where lines break
       try { Game.UI.BattleScene.sync(battle); } catch (e) { /* the scene never breaks the screen */ }
     } else {
       right.appendChild(logPanel);

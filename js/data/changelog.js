@@ -21,7 +21,7 @@ Game.Data.changelog = [
       'Every hero, monster, boss and companion is redrawn in a chunkier pixel style.',
       'Sizes differ much more: rats are small, giants are big, and bosses tower over you.',
       'Techniques open as a list with their names and Energy costs, so you no longer have to know the icons.',
-      'Tap the messages at the top to read the whole battle log. Simple graphics is there too.',
+      'Scroll the messages at the top to read back the whole fight, or tap them for a larger window. Simple graphics is there too.',
       'It works upright and sideways on a phone, and on a laptop.',
       'On a sideways phone a small button in battle switches to full screen.'
     ]
