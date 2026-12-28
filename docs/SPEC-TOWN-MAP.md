@@ -13,7 +13,7 @@ the player's hero in town. Presentation only: no rule, number or save change. Al
   Academy = open book, Spirit Shrine = floating blue crystal, Tavern = beer mug.
 - The picture is always shown whole, never cropped: as wide as the panel and never higher than the window. On a phone held
   sideways the town's name and text stand beside it.
-- Every building is a real button with its name on it (keyboard, screen readers) and carries the facility's `data-tip`
+- Every building is a real button with its name on the roof (keyboard, screen readers) and carries the facility's `data-tip`
   name for the tutorial. The facility list and the Actions panel stay.
 - Every tap area is at least 44 px on a 360 px wide phone.
 
@@ -23,11 +23,24 @@ the player's hero in town. Presentation only: no rule, number or save change. Al
 - A press on a building makes them walk there, at most 0.7 s, and then the facility opens. A second press during the walk opens
   at once. With "reduce motion" on, and from the list or the Actions panel, there is no walk.
 - On return the hero stands at the last building. This is not saved.
-- The hero is smaller farther up in the picture (`far` in the data).
+- The hero is smaller farther up in the picture (`far` in the data), and casts a long shadow to the lower right, as the
+  buildings do.
 
 ## 3. Data and code
 
 - `towns.<id>.map` in `js/data/battlescenes.js`; screen code in `js/ui/townmap.js`. All `path` lists of a town start at the same
   point. Two paths that share their first points share that part of the walk (`route`).
 - A town without `map` keeps the plain picture, or the company picture of `docs/SPEC-EIDOLONS.md`.
-- Pictures: 1536 × 1024, WebP quality 82, `assets/scenes/town_<id>.webp`. `tests/test_ui_townmap.js` checks the data.
+- Buildings are listed back to front; where two tap areas overlap a little, the front one wins.
+- Pictures: about 1356 × 904 (3:2), WebP, `assets/scenes/town_<id>.webp`. `tests/test_ui_townmap.js` checks the data.
+
+## 4. Style of the pictures
+
+User-directed 2026-12-28 ("the intended 2d-hd style"): a town is a small three-dimensional scene, not a flat drawing.
+
+- High camera, looking down at about 35 degrees; little or no sky. All houses share one perspective: plain boxes with one
+  gable roof.
+- Coarse pixel textures of one size on every surface, no outlines, muted colours.
+- One strong light from the upper left: long hard shadows, light shafts, lit lanterns. Never evenly lit.
+- Blur in front (roofs, a tree, a railing along the bottom edge) and behind, dark corners.
+- Every door is reached over visible paving; no path starts at a wall. The square is empty and keeps room for the hero.

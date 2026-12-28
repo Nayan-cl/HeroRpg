@@ -53,7 +53,7 @@ withMap.forEach(function (id) {
       var o = map.places[other].box;
       var shared = Math.max(0, Math.min(b[0] + b[2], o[0] + o[2]) - Math.max(b[0], o[0])) *
         Math.max(0, Math.min(b[1] + b[3], o[1] + o[3]) - Math.max(b[1], o[1]));
-      if (other > type) assert(shared < 0.05 * Math.min(b[2] * b[3], o[2] * o[3]), id + ': ' + type + ' and ' + other + ' stay apart');
+      if (other > type) assert(shared < 0.2 * Math.min(b[2] * b[3], o[2] * o[3]), id + ': ' + type + ' and ' + other + ' hardly overlap');
     });
   });
 });

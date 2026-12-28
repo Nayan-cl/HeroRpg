@@ -50,14 +50,13 @@ Game.UI.TownMap = (function () {
 
     function art(n) { return 'calc(var(--s) * ' + n + 'px)'; }
     function figure(file, feet, size, lift, at, cls) {
-      group.appendChild(el('div', {
-        class: 'company-shadow',
-        style: 'left: ' + art(at - 13) + '; width: ' + art(26) + ';'
-      }));
-      var img = el('img', {
-        class: 'company-sprite ' + cls, alt: '',
-        style: 'left: ' + art(at - feet) + '; width: ' + art(size[0]) + '; height: ' + art(size[1]) + '; margin-bottom: ' + art(lift) + ';'
-      });
+      var place = 'left: ' + art(at - feet) + '; width: ' + art(size[0]) + '; height: ' + art(size[1]) + ';';
+      // The light of the town pictures comes from behind on the left: the shadow is the figure itself, laid on the ground.
+      var shadow = el('img', { class: 'company-sprite town-shadow', alt: '', style: place });
+      shadow.onerror = function () { shadow.className = 'bscene-off'; };
+      shadow.src = Game.UI.sceneSrc(file);
+      group.appendChild(shadow);
+      var img = el('img', { class: 'company-sprite ' + cls, alt: '', style: place + ' margin-bottom: ' + art(lift) + ';' });
       img.onerror = function () { img.className = 'bscene-off'; };
       img.src = Game.UI.sceneSrc(file);
       group.appendChild(img);

@@ -13,7 +13,7 @@
 // towns:   the picture on the town screen: file, focus (the part to keep in a narrow or flat frame, CSS object-position).
 //          map makes the picture clickable (docs/SPEC-TOWN-MAP.md), all in picture pixels: size, hero (height of the hero
 //          at start), start (where the hero stands first), far [y, how large the hero is there], places: per facility
-//          type box [left, top, width, height] and path (from the square to the door).
+//          type (back to front, the front one wins where two overlap) box [left, top, width, height] and path (from the square to the door).
 
 var Game = window.Game || {};
 
@@ -141,15 +141,15 @@ Game.Data.battleScenes = {
   arena: { file: 'colosseum.webp', light: [836, 130], centre: 836 },
   towns: {
     eldor: { file: 'town_eldor.webp', focus: '50% 45%', map: {
-      size: [1536, 1024], hero: 150, start: [770, 910], far: [430, 0.68],
+      size: [1356, 904], hero: 115, start: [680, 770], far: [342, 0.66],
       places: {
-        shop: { box: [35, 530, 470, 275], path: [[770, 840], [420, 840], [335, 790]] },
-        synthesis: { box: [18, 215, 316, 300], path: [[770, 840], [770, 455], [545, 462], [350, 495], [240, 512]] },
-        inn: { box: [1238, 180, 280, 345], path: [[770, 840], [770, 455], [1010, 458], [1185, 492], [1330, 520]] },
-        vault: { box: [336, 205, 250, 225], path: [[770, 840], [770, 455], [545, 462], [482, 418]] },
-        academy: { box: [645, 55, 245, 385], path: [[770, 840], [770, 455], [770, 435]] },
-        shrine: { box: [940, 175, 262, 250], path: [[770, 840], [770, 455], [1010, 458], [1090, 418]] },
-        tavern: { box: [1016, 515, 504, 290], path: [[770, 840], [1160, 840], [1232, 785]] }
+        vault: { box: [172, 130, 275, 200], path: [[680, 715], [680, 500], [680, 342], [310, 338]] },
+        academy: { box: [558, 22, 256, 308], path: [[680, 715], [680, 500], [680, 342]] },
+        shrine: { box: [952, 120, 238, 225], path: [[680, 715], [680, 500], [680, 342], [1065, 346]] },
+        synthesis: { box: [300, 378, 246, 222], path: [[680, 715], [500, 650], [438, 602]] },
+        inn: { box: [815, 330, 250, 268], path: [[680, 715], [840, 650], [913, 600]] },
+        shop: { box: [28, 452, 345, 333], path: [[680, 715], [450, 760], [335, 748]] },
+        tavern: { box: [980, 460, 353, 335], path: [[680, 715], [950, 770], [1075, 748]] }
       }
     } },
     jumak_village: { file: 'jumak_village.webp', focus: '55% 50%' },
