@@ -129,7 +129,10 @@ Game.Screens = (function () {
     if (screenName === 'creation' && loadProblem()) screenName = 'saveproblem';
     else if (screenName === 'saveproblem' && !loadProblem()) screenName = 'creation';
     currentScreen = screenName;
-    if (screenName !== 'battle') setSceneMode(false);
+    if (screenName !== 'battle') {
+      setSceneMode(false);
+      S.clearBattlePanel(); // New Game and Import can leave a battle with a list open
+    }
     var root = document.getElementById('maincontent');
     routes[screenName](root);
     Game.renderNav();

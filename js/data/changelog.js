@@ -12,6 +12,16 @@ Game.Data = Game.Data || {};
 Game.Data.changelog = [
 
   {
+    version: 'v1.31.1',
+    date: '2026-12-28',
+    title: 'Clean Slate',
+    saveVersion: 17,
+    highlights: [
+      'New Game pressed during a battle now opens character creation at once. The battle used to stay on the screen until you reloaded the page.'
+    ]
+  },
+
+  {
     version: 'v1.31.0',
     date: '2026-12-28',
     title: 'Swift Return',

@@ -208,6 +208,11 @@ re-enable it. If the artifact goes stale, check `git config core.hooksPath` firs
 this clone until 2026-10-28, which is why the hook "didn't fire" on the v1.9 merges. Never
 build/ship from a tree with red suites.
 
+## Next (not online yet) — v1.31.1 "Clean Slate" (save 17)
+
+New Game during a battle: it now replaces `Game.state`, as Start a New Character does, so no battle or Colosseum run
+survives. Leaving the battle screen always closes its open list. No rule, number or save change.
+
 ## Released (2026-12-28) — v1.31.0 "Swift Return" (save 17)
 
 Load speed, `docs/SPEC-LOAD-SPEED.md` "Second round". No rule, number or save change.
