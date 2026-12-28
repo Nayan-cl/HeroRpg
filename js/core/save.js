@@ -5,7 +5,7 @@ var Game = window.Game || {};
 Game.Save = (function () {
 
   var STORAGE_KEY = 'herorpg_save';
-  var CURRENT_VERSION = 17;
+  var CURRENT_VERSION = 18;
 
   // Ids removed from js/data — kept here so old saves are cleaned on load
   // (docs/SPEC-LEGACY-CONJURER-CLEANUP.md section 2.1). An explicit table, never a generic
@@ -48,7 +48,9 @@ Game.Save = (function () {
     for (var k in c) {
       if (Object.prototype.hasOwnProperty.call(c, k)) copy[k] = c[k];
     }
-    copy.hitPointsMax = c.hitPointsMax - Game.Relics.relicBonus(c, 'hp_max_flat');
+    // recomputed, not subtracted: a curse takes its share after the bonus
+    var flat = (Game.Classes ? Game.Classes.classBonus(c, 'hp_max_flat') : 0) - Game.Relics.relicBonus(c, 'hp_max_flat');
+    copy.hitPointsMax = Game.Character.maxHitPoints(c, flat);
     copy.hitPoints = Math.min(c.hitPoints, copy.hitPointsMax);
     return copy;
   }
@@ -622,6 +624,23 @@ Game.Save = (function () {
         if (typeof c17.weatherTurn !== 'number') c17.weatherTurn = 0;
       }
       version = 17;
+    }
+
+    // v17 -> v18: cursed item quests (docs/SPEC-CURSED-QUESTS.md section 5). A cursed item already worn
+    // starts its quest, and its downside applies at once.
+    if (version === 17) {
+      if (state && state.character) {
+        var c18 = state.character;
+        if (!isPlainObject(c18.curses)) c18.curses = {};
+        if (Game.Curses) {
+          var started = 0;
+          for (var slot in c18.equipment) {
+            if (c18.equipment[slot] && Game.Curses.begin(c18, c18.equipment[slot])) started += 1;
+          }
+          if (started) Game.Character.recalcDerived(c18); // lowers the maximum and clamps current HP
+        }
+      }
+      version = 18;
     }
 
     Array.prototype.push.apply(notes, sanitizeRetired(state).concat(grantAbilityTechs(state)));

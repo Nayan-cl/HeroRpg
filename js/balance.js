@@ -884,6 +884,11 @@ var BALANCE = {
   HOME_EFFECT: 0.10, // [invented] docs/SPEC-OILS-WEATHER.md section 5
   ENV_CAP: 0.15, // [invented] docs/SPEC-OILS-WEATHER.md section 5: weather and home together
 
+  // ==================== Cursed items (docs/SPEC-CURSED-QUESTS.md section 1) ====================
+  CURSE_HP_WEAPON: 0.10, // [invented] SPEC-CURSED-QUESTS: share of maximum HP lost to a worn cursed weapon
+  CURSE_HP_ARMOR: 0.05, // [invented] SPEC-CURSED-QUESTS: the same for every other slot
+  CURSE_FEE_RATE: 0.5, // [invented] SPEC-CURSED-QUESTS: the fee's share of value; the fee itself is [archived] Cursed.md
+
   // ==================== Tutorial (docs/SPEC-TUTORIAL.md) ====================
   // [invented]: when a tip applies. No combat number.
   TUTORIAL_HEAL_FRACTION: 0.5, // invented, spec section 4: HP share under which "heal" shows

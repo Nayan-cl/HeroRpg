@@ -896,27 +896,7 @@ Game.World = (function () {
 
   // archived: Cursed.md "at the cost of a fee depending on the value of the items being removed."
   function uncurse(slot) {
-    var c = Game.state.character;
-    if (!c) return { ok: false, message: 'No character.' };
-    var area = currentArea();
-    if (!getFacility(area, 'shrine')) return { ok: false, message: 'There is no Spirit Shrine here.' };
-    var itemId = c.equipment[slot];
-    if (!itemId) return { ok: false, message: 'Nothing is equipped there.' };
-    var item = Game.Inventory.getItem(itemId);
-    if (!item || !item.tags || item.tags.indexOf('cursed') === -1) {
-      return { ok: false, message: 'That item is not cursed.' };
-    }
-    var fee = item.value;
-    if (Game.Character.goldTotalAsGold(c) < fee) {
-      return { ok: false, message: 'The Shrine requires ' + fee + ' gold to lift this curse.' };
-    }
-    spendGold(c, fee);
-    c.equipment[slot] = null;
-    c.inventory.push(itemId);
-    Game.Inventory.refreshWeaponBonus(c);
-    Game.Character.recalcDerived(c);
-    if (Game.persist) Game.persist();
-    return { ok: true, message: 'The Shrine lifts the curse from ' + item.name + ' for ' + fee + ' gold.' };
+    return Game.Curses.takeOff(slot);
   }
 
   // ---------------- Synthesis (Eldor only; Synthesis_Shop.md) ----------------

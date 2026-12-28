@@ -28,7 +28,7 @@ const slotRow = (game, slot) => game.main.locator('.equip-row').filter({ has: ga
 const dropBox = (game, name) => game.main.locator('.dropbox', { hasText: name });
 
 for (const slot of Object.keys(SLOTS)) {
-  // The cursed one last (no slot has more than one): it stays on, and nothing can replace it.
+  // The cursed ones last: they stay on, so the test clears the slot itself before the next one.
   const items = wearable.filter(i => i.slot === slot).sort((a, b) => cursed(a) - cursed(b));
   test(SLOTS[slot] + ': every item can be put on and taken off', async ({ game }) => {
     await backpack(game, items.map(i => i.id));
@@ -37,7 +37,7 @@ for (const slot of Object.keys(SLOTS)) {
     await game.button('Unequip', slotRow(game, slot)).click();
     await expect(slotRow(game, slot)).toContainText('empty');
 
-    const results = await game.page.evaluate(({ names, label }) => {
+    const results = await game.page.evaluate(({ names, label, slot }) => {
       const find = (selector, part, text) => Array.from(document.querySelectorAll('#maincontent ' + selector))
         .find(n => n.querySelector(part) && n.querySelector(part).textContent === text);
       const press = (within, text) => Array.from(within.querySelectorAll('button')).find(b => b.textContent === text).click();
@@ -47,9 +47,11 @@ for (const slot of Object.keys(SLOTS)) {
         const on = worn();
         document.getElementById('toastbar').textContent = '';
         press(find('.equip-row', '.stat-name', label), 'Unequip');
-        return { on, after: worn(), back: !!find('.item-row', '.item-name', name), said: document.getElementById('toastbar').textContent };
+        const result = { on, after: worn(), back: !!find('.item-row', '.item-name', name), said: document.getElementById('toastbar').textContent };
+        window.Game.state.character.equipment[slot] = null;
+        return result;
       });
-    }, { names: items.map(i => i.name), label: SLOTS[slot] });
+    }, { names: items.map(i => i.name), label: SLOTS[slot], slot });
 
     items.forEach((i, n) => {
       const got = results[n];

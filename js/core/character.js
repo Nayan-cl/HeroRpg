@@ -101,6 +101,7 @@ Game.Character = (function () {
       // questId -> { status: 'active'|'completed', progress: { kills, touched, visited } } —
       // see js/core/quests.js.
       quests: {},
+      curses: {}, // cursed item id -> { done, progress } (js/core/curses.js), save v18
 
       // Phase 6a: class system (DESIGN.md §3; reference/manual/Classes.md). classes maps
       // classId -> per-class progress for every OBTAINED class (obtained != active — a class
@@ -292,10 +293,18 @@ Game.Character = (function () {
   // invented: exact HP-per-Vitality growth curve was never archived.
   var HP_PER_VITALITY = 5; // invented
 
+  // Maximum HP with a given flat class/Relic bonus; the curses' cut is applied last
+  // (docs/SPEC-CURSED-QUESTS.md section 1) [invented].
+  function maxHitPoints(c, flatBonus) {
+    var max = BALANCE.START_HP + (c.vitality - BALANCE.START_STAT) * HP_PER_VITALITY + flatBonus;
+    var penalty = Game.Curses ? Game.Curses.hpPenalty(c) : 0;
+    return Math.max(1, Math.round(max * (1 - penalty)));
+  }
+
   function recalcDerived(c) {
     var classHpBonus = (Game.Classes && Game.Classes.classBonus) ? Game.Classes.classBonus(c, 'hp_max_flat') : 0;
     var classEnergyBonus = (Game.Classes && Game.Classes.classBonus) ? Game.Classes.classBonus(c, 'energy_max_flat') : 0;
-    c.hitPointsMax = BALANCE.START_HP + (c.vitality - BALANCE.START_STAT) * HP_PER_VITALITY + classHpBonus;
+    c.hitPointsMax = maxHitPoints(c, classHpBonus);
     // archived direction: energy is a dynamic pool that grows each level (homepage_2007.md
     // 2007-05-25); see BALANCE.ENERGY_PER_LEVEL for the Phase 7 balance-pass rationale.
     c.energyMax = BALANCE.START_ENERGY + (c.level - 1) * BALANCE.ENERGY_PER_LEVEL + classEnergyBonus;
@@ -527,6 +536,7 @@ Game.Character = (function () {
   return {
     create: create,
     recalcDerived: recalcDerived,
+    maxHitPoints: maxHitPoints,
     damageStat: damageStat,
     getDamage: getDamage,
     getOffhandDamage: getOffhandDamage,

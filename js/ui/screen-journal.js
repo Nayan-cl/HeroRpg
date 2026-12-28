@@ -87,7 +87,8 @@ var Game = window.Game || {};
 
   function renderJournalActive(body, c) {
     var active = questsByStatus(c, 'active');
-    if (!active.length) {
+    var cursed = Game.Curses ? Game.Curses.visible(c) : [];
+    if (!active.length && !cursed.length) {
       body.appendChild(el('div', { class: 'smallfont' }, ['No active quests. Visit a town Tavern to find work.']));
       return;
     }
@@ -198,10 +199,48 @@ var Game = window.Game || {};
       body.appendChild(wrap);
       if (idx < active.length - 1) body.appendChild(el('div', { class: 'tcat2 mt8' }, ['']));
     });
+    renderCursedQuests(body, c, cursed);
+  }
+
+  function shrineTowns() {
+    return Game.Data.areas.filter(function (a) { return Game.World.getFacility(a, 'shrine'); })
+      .map(function (a) { return a.name; }).join(', ');
+  }
+
+  // docs/SPEC-CURSED-QUESTS.md section 5: no Cancel button, and not counted in "Active (n/3)".
+  function renderCursedQuests(body, c, cursed) {
+    if (!cursed.length) return;
+    body.appendChild(el('div', { class: 'tcat2 mt8' }, ['Cursed items']));
+    cursed.forEach(function (def) {
+      var item = Game.Inventory.getItem(def.itemId);
+      var entry = Game.Curses.progress(c, def.itemId);
+      var wrap = el('div', { class: 'mt8' });
+      wrap.appendChild(el('div', {}, [
+        el('b', {}, [def.name]),
+        el('span', { class: 'tinyfont' }, ['  (' + item.name + ')'])
+      ]));
+      wrap.appendChild(el('div', { class: 'smallfont mt4' }, [def.intro]));
+      def.steps.forEach(function (step, i) {
+        var open = Game.Curses.stepOpen(c, def.itemId, i);
+        Game.Quests.stepProgressText(c, entry, step).split('\n').forEach(function (line) {
+          wrap.appendChild(el('div', { class: (open ? 'smallfont' : 'tinyfont') + ' mt4' },
+            [open ? line : line + ' (after the rest)']));
+        });
+      });
+      var worn = c.equipment[item.slot] === def.itemId;
+      var hint = !worn ? 'Put the ' + item.name + ' on to go on with this quest.'
+        : (Game.Curses.ready(c, def.itemId) ? 'Go to a Spirit Shrine to break the curse: ' + shrineTowns() + '.' : null);
+      if (hint) wrap.appendChild(el('div', { class: 'smallfont mt4' }, [el('b', {}, [hint])]));
+      body.appendChild(wrap);
+    });
   }
 
   function renderJournalCompleted(body, c) {
-    var completed = questsByStatus(c, 'completed');
+    var completed = questsByStatus(c, 'completed').map(function (quest) {
+      return { name: quest.name, text: Game.Quests.textFor(quest, c, 'completionText') };
+    }).concat((Game.Curses ? Game.Curses.completed(c) : []).map(function (def) {
+      return { name: def.name, text: def.completionText };
+    }));
     if (!completed.length) {
       body.appendChild(el('div', { class: 'smallfont' }, ['No completed quests yet.']));
       return;
@@ -209,7 +248,7 @@ var Game = window.Game || {};
     completed.forEach(function (quest, idx) {
       var wrap = el('div', { class: 'mt8' });
       wrap.appendChild(el('div', {}, [el('b', {}, [quest.name])]));
-      wrap.appendChild(el('div', { class: 'smallfont mt4' }, [Game.Quests.textFor(quest, c, 'completionText')]));
+      wrap.appendChild(el('div', { class: 'smallfont mt4' }, [quest.text]));
       body.appendChild(wrap);
       if (idx < completed.length - 1) body.appendChild(el('div', { class: 'tcat2 mt8' }, ['']));
     });

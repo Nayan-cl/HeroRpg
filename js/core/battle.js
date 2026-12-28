@@ -2390,6 +2390,7 @@ Game.Battle = (function () {
     // below, so cutoff wins still count — a kill is a kill (phase spec), even when the monster
     // is too far beneath you to yield XP or loot.
     if (Game.Quests) Game.Quests.recordKill(monster.id);
+    if (Game.Curses) Game.Curses.recordKill(monster.id);
 
     unlockBossLegendary(battle);
 

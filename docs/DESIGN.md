@@ -560,8 +560,9 @@ class-levels-buy-abilities idea carry over):
   Shop** (combine items + gold into better items, Eldor; recipes **[invented]**), **Inn** (paid full
   heal), **Vault** (store gold/items safely), **Tavern** (quests), **Academy** (techs, class
   skills), **Spirit Shrine** (temporary buffs for Anima Shards — expanded to ~20 in v1.2 toward the
-  archived "over 20", `Version_2.1_Changes.md`; removes **Cursed** items for a value-based fee and
-  cleanses **Haunting** — `Cursed.md`).
+  archived "over 20", `Version_2.1_Changes.md`; takes **Cursed** items off for a value-based fee and
+  cleanses **Haunting** — `Cursed.md`. **[invented]** (`docs/SPEC-CURSED-QUESTS.md`): the fee is half the item's
+  value, and here a cursed item's finished quest purifies it).
 - Camping in hunting areas: partial HP restore, scaled by tent quality; tents sold in shops.
   - **v1.6 — Economy re-tune (P3, `SPEC-V1.6-REBALANCE.md` §3/§6, playtest triage
     `REVIEW-2026-07-16.md` EI-1..EI-7).** Gold flowed too fast and bought too much too soon; the
@@ -628,6 +629,8 @@ class-levels-buy-abilities idea carry over):
     Fear known-limitation re-check in §4.
 - Items: weight/encumbrance vs Strength-based capacity; skill affinity; level/stat requirements
   (red = unusable); slots incl. foot armor; tags (lore, no-trade); cursed items equip-lock.
+  - **v1.32 — cursed items** **[invented]** (`docs/SPEC-CURSED-QUESTS.md`): seven of them, each with a quest and a purified
+    version. While worn, a cursed weapon lowers maximum HP by 10% and any other cursed item by 5%; they add up.
   Item database: **[invented]** (only one item id, #3273, was ever archived — and it 404s).
 - Alchemy/transmutation recipes existed (v2.1) — fold into Synthesis for v1.
 - **v1.4 — Advantage Points (AP) & the AA Exchange** **[archived]** (partial): a second currency
@@ -685,6 +688,9 @@ lore (Estari ruins, Anima excavation taboo, Majiku raids, Skyspire mythology).
 - **v1.24 — the Arkan storyline [invented]** (`docs/SPEC-ARKAN-STORYLINE.md`): ten Arkan quests from level 15 to 60 beside the shared
   story, one Human quest for the same optional boss. `requiresQuest` may name several quests, `rewards.itemChoice` lets the hero take
   one of several items, `byRace` gives a quest other text for a race, and another race's chained quests are not listed.
+- **v1.32 — cursed item quests [invented]** (`docs/SPEC-CURSED-QUESTS.md`): putting a cursed item on starts its quest. It
+  uses no active-quest place and can't be cancelled; its steps (`kill`, `touch`) count only while the item is worn. When
+  they are done, a Spirit Shrine turns the worn item into its purified version for free.
 - **v1.4 — pacing: active cap + quest chains.** The original documented no limit, but by the
   level-100 arc the Tavern was offering every not-yet-accepted quest in the area simultaneously
   with no prerequisite mechanism (only class/race/level gates) — with 40+ quests this flooded the

@@ -617,7 +617,9 @@ Game.Data.monsters = [
     shardChance: 0.12,
     drops: [
       { itemId: 'potion_greater_healing', chance: 0.1 },
-      { itemId: 'medium_feet_reinforced_boots', chance: 0.05 }
+      { itemId: 'medium_feet_reinforced_boots', chance: 0.05 },
+      // Cursed item, appended last (docs/SPEC-CURSED-QUESTS.md section 3) [invented]
+      { itemId: 'polearm_drowned_raiders_pike', chance: 0.015 }
     ],
     desc: 'A drowned soul bound to the river’s current, said to be a Majiku raider who drank too deep of unrefined Anima runoff.'
   },
@@ -1310,7 +1312,9 @@ Game.Data.monsters = [
       // v1.2 Phase 3 (Content-B): premium Crystal/Sphere (js/data/items.js). Appended last so
       // prior loot rates are unchanged (drops roll top-down, first hit wins).
       { itemId: 'crystal_light', chance: 0.03 },
-      { itemId: 'sphere_dark', chance: 0.03 }
+      { itemId: 'sphere_dark', chance: 0.03 },
+      // Cursed item, appended last (docs/SPEC-CURSED-QUESTS.md section 3) [invented]
+      { itemId: 'medium_legs_runebound_greaves', chance: 0.015 }
     ],
     desc: 'A tangle of failed warding runes given monstrous, malicious shape — the Society\'s own experiments turned against whoever disturbs their rest.'
   },
@@ -1856,7 +1860,9 @@ Game.Data.monsters = [
     drops: [
       { itemId: 'sphere_dclass_1', chance: 0.08 },
       // Band B unique equipment (js/data/items.js). Appended last so prior loot rates are unchanged.
-      { itemId: 'light_body_highland_ashmantle', chance: 0.02 }
+      { itemId: 'light_body_highland_ashmantle', chance: 0.02 },
+      // Cursed item, appended last (docs/SPEC-CURSED-QUESTS.md section 3) [invented]
+      { itemId: 'light_legs_fallen_riders_leggings', chance: 0.015 }
     ],
     desc: 'A border-steppe rider left for dead long enough that stray Anima scarred itself into the corpse — kin to the anima-scarred revenants of Kuraan, but hardened by highland cold instead of fringe rot.'
   },
@@ -2301,7 +2307,9 @@ Game.Data.monsters = [
     drops: [
       { itemId: 'sphere_fclass_1', chance: 0.08 },
       // Band D unique equipment (js/data/items.js). Appended last so prior loot rates are unchanged.
-      { itemId: 'light_body_estari_anima_shroud', chance: 0.02 }
+      { itemId: 'light_body_estari_anima_shroud', chance: 0.02 },
+      // Cursed item, appended last (docs/SPEC-CURSED-QUESTS.md section 3) [invented]
+      { itemId: 'shield_broken_seal', chance: 0.015 }
     ],
     desc: "An excavator who broke the old taboo and mined the Wellspring's seam raw, kin to the anima-scarred revenants of Kuraan, the highlanders of the steppe, and the frostwalkers of the ice — but scarred by the very Anima the Council of Three always warned would kill for the taking."
   },
@@ -2621,7 +2629,9 @@ Game.Data.monsters = [
     drops: [
       { itemId: 'sphere_gclass_2', chance: 0.08 },
       // Band E unique equipment (js/data/items.js). Appended last so prior loot rates are unchanged.
-      { itemId: 'rod_anima_horrors_core', chance: 0.02 }
+      { itemId: 'rod_anima_horrors_core', chance: 0.02 },
+      // Cursed item, appended last (docs/SPEC-CURSED-QUESTS.md section 3) [invented]
+      { itemId: 'hth_ravagers_hunger', chance: 0.015 }
     ],
     desc: "Something the sanctum grew rather than leashed — raw Anima given a ravager's shape and an appetite to match, the last and largest thing standing between the upper spans and whatever the Society is still hiding at the top."
   },

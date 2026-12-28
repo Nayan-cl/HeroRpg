@@ -433,7 +433,8 @@ v1.22.0 are redrawn from those of v1.20.0. The First Circle, its four figures an
 same way on 2026-12-28. They are not from the Dungeon Crawl Stone Soup set.
 
 The twelve icons of the v1.25.0 uniques (`docs/SPEC-ARMOR-STATS.md` §2) were made the same way on 2026-12-28.
-So were the eighteen icons of the oils and essences (`docs/SPEC-OILS-WEATHER.md`).
+So were the eighteen icons of the oils and essences (`docs/SPEC-OILS-WEATHER.md`) and the twelve icons of the cursed
+items and their purified versions (`docs/SPEC-CURSED-QUESTS.md`).
 
 # Letters
 

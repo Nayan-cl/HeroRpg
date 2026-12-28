@@ -487,6 +487,7 @@ var Game = window.Game || {};
   // ---- Spirit Shrine sub-panel: buffs, active buffs w/ battlesLeft, uncurse list ----
   function renderShrinePanel(body, c) {
     if (Game.UI.Eidolons) Game.UI.Eidolons.shrineSection(body, c, refreshTownScreen);
+    renderCursedItems(body, c); // above the long buff list: the Journal sends the player here
     body.appendChild(el('div', { class: 'stat-row' }, [
       el('span', { class: 'stat-name' }, ['Anima Shards']),
       el('span', {}, [String(c.animaShards)])
@@ -554,30 +555,70 @@ var Game = window.Game || {};
         el('span', { class: 'tinyfont' }, ['Removes the Haunting affliction (halved magical/consumable healing).'])
       ]));
     }
+  }
 
-    body.appendChild(el('div', { class: 'tcat2 mt8' }, ['Remove Curses']));
-    var anyCursed = false;
-    Game.Inventory.EQUIP_SLOTS.forEach(function (slot, idx) {
-      var itemId = c.equipment[slot];
-      var item = itemId ? Game.Inventory.getItem(itemId) : null;
-      if (!item || !item.tags || item.tags.indexOf('cursed') === -1) return;
-      anyCursed = true;
-      body.appendChild(el('div', { class: 'stat-row alt' + (idx % 2) }, [
-        el('span', { class: 'stat-name' }, [item.name + ' (' + slot + ')']),
-        el('span', { class: 'tinyfont' }, [item.value + 'g']),
+  // docs/SPEC-CURSED-QUESTS.md section 5: one row per worn cursed item, and per carried copy that can be purified.
+  function renderCursedItems(body, c) {
+    body.appendChild(el('div', { class: 'tcat2 mt8' }, ['Cursed Items']));
+    var rows = 0;
+    function row(item, label, buttonText, cost, act, note) {
+      var gold = Game.Character.goldTotalAsGold(c);
+      body.appendChild(el('div', { class: 'stat-row wrap-row alt' + (rows++ % 2) }, [
+        Game.UI.icon(item.id, 48),
+        el('span', { class: 'stat-name' }, [label]),
+        cost ? el('span', { class: 'tinyfont' }, [cost + ' gold']) : null,
         el('button', {
           class: 'button',
-          onclick: function () {
-            var res = Game.World.uncurse(slot);
-            if (!res.ok) notify(res.message);
-            refreshTownScreen();
-          }
-        }, ['Uncurse'])
+          disabled: gold >= cost ? null : 'disabled',
+          onclick: act
+        }, [buttonText]),
+        gold >= cost ? null : el('span', { class: 'tinyfont why-not' }, ['Need ' + (cost - gold) + 'g more.']),
+        note ? el('span', { class: 'tinyfont' }, [note]) : null
+      ]));
+    }
+    function run(res) {
+      refreshTownScreen();
+      notify(res.message);
+    }
+    Game.Inventory.EQUIP_SLOTS.forEach(function (slot) {
+      var item = c.equipment[slot] ? Game.Inventory.getItem(c.equipment[slot]) : null;
+      if (!Game.Curses.isCursed(item)) return;
+      var label = item.name + ' (' + slot + ')';
+      if (Game.Curses.ready(c, item.id)) {
+        row(item, label, 'Break the curse', 0, function () { breakCurse(slot, item.id); });
+      } else if (Game.Curses.isDone(c, item.id)) {
+        row(item, label, 'Purify', Game.Curses.fee(item), function () { run(Game.Curses.purify(item.id)); });
+      } else {
+        row(item, label, 'Take off', Game.Curses.fee(item), function () { run(Game.World.uncurse(slot)); },
+          'Your quest progress is kept.');
+      }
+    });
+    stackItems(c.inventory).forEach(function (stack) {
+      if (!Game.Curses.isCursed(stack.item) || !Game.Curses.isDone(c, stack.id)) return;
+      row(stack.item, stack.item.name + ' (in your pack)', 'Purify', Game.Curses.fee(stack.item),
+        function () { run(Game.Curses.purify(stack.id)); });
+    });
+    if (!rows) body.appendChild(el('div', { class: 'smallfont mt4' }, ['No cursed items.']));
+  }
+
+  function breakCurse(slot, itemId) {
+    var def = Game.Curses.defFor(itemId);
+    var res = Game.Curses.breakCurse(slot);
+    refreshTownScreen();
+    // No real DOM to put a window in (test harness): the toast carries the same text.
+    if (!res.ok || !(Game.Infobox && document.body && document.body.removeChild)) {
+      notify(res.ok ? def.completionText + '\n' + res.message : res.message);
+      return;
+    }
+    var pure = Game.Inventory.getItem(def.pureId);
+    Game.Infobox.openPanel(def.name, function (body, closePanel) {
+      body.appendChild(el('div', { class: 'smallfont mt4' }, [def.completionText]));
+      body.appendChild(el('div', { class: 'mt8' }, [Game.UI.icon(pure.id, 48), ' ', el('b', {}, [pure.name])]));
+      body.appendChild(el('div', { class: 'smallfont mt8' }, [res.message]));
+      body.appendChild(el('div', { class: 'mt8' }, [
+        el('button', { class: 'button', onclick: closePanel }, ['Continue'])
       ]));
     });
-    if (!anyCursed) {
-      body.appendChild(el('div', { class: 'smallfont mt4' }, ['No cursed items equipped.']));
-    }
   }
 
   // NEW (v1.4 P1, G5 quest chains, docs/SPEC-V1.4-GAMEPLAY.md §2): set right after a successful

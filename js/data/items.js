@@ -609,6 +609,35 @@ Game.Data.items = [
     desc: 'A gnarled branch that glows faintly with residual Anima, plucked from a riverbank tree grown strange.'
   },
   {
+    // docs/SPEC-CURSED-QUESTS.md section 2 [invented]
+    id: 'polearm_drowned_raiders_pike',
+    name: 'Drowned Raider\'s Pike',
+    slot: 'weapon',
+    skill: 'Polearms',
+    damage: 36,
+    weight: 8,
+    levelReq: 11,
+    statReqs: { strength: 18 },
+    value: 340,
+    tags: ['unique', 'cursed'],
+    bonuses: { armorPen: 0.06 },
+    desc: 'A Majiku boarding pike, black with river water that never dries. Hold it still and it leans toward the current.'
+  },
+  {
+    id: 'polearm_riverwake_pike',
+    name: 'Riverwake Pike',
+    slot: 'weapon',
+    skill: 'Polearms',
+    damage: 31,
+    weight: 8,
+    levelReq: 11,
+    statReqs: { strength: 18 },
+    value: 340,
+    tags: ['unique'],
+    bonuses: { armorPen: 0.05 },
+    desc: 'The same pike, dry at last. The blue ribbon on the shaft is the kind a crew ties on for the way home.'
+  },
+  {
     id: 'medium_body_riverguard_brigandine',
     name: 'Riverguard Brigandine',
     slot: 'body',
@@ -794,26 +823,38 @@ Game.Data.items = [
     desc: 'A faintly glowing shard of Anima that restores spent energy.'
   },
 
-  // ---------- Cursed item (classic trap: good stats, tag 'cursed') ----------
-  // v1.8 P2 (T1-b, D-B): renamed/reflavored from "Ring of the Hollow King" — the item equips in
-  // the head slot (no ring slot exists), so the ring framing was a data smell (audit T1-b,
-  // docs/AUDIT-ITEM-REACHABILITY.md). id UNCHANGED (saves reference it); armor 18 at levelReq 1 is
-  // deliberately over-stat trap bait — a Spirit Shrine cleanse exists (world.js) so the curse is
-  // costly, not permanent. [invented] (archived basis: Cursed.md "cannot be removed"; placement
-  // D-B, SPEC-V1.8 §2). Now placed as a rare drop below (js/data/monsters.js) so the cursed-trap
-  // mechanic actually fires.
+  // ---------- Cursed items (more sit by their level bands) ----------
+  // Id kept for old saves although the item is a head piece. The curse is costly, not permanent: a Spirit
+  // Shrine takes it off for a fee, and its quest purifies it (docs/SPEC-CURSED-QUESTS.md) [invented]
+  // (archived basis: Cursed.md "cannot be removed"). Drops in js/data/monsters.js.
   {
     id: 'ring_of_the_hollow_king',
     name: 'Circlet of the Hollow King',
     slot: 'head',
     skill: 'Light Armor',
-    armor: 18,
+    armor: 21,
+    magicArmor: 7,
     weight: 1,
-    levelReq: 1,
-    value: 1,
-    tags: ['cursed'],
-    bonuses: { critChance: 0.01 },
+    levelReq: 15,
+    value: 420,
+    tags: ['unique', 'cursed'],
+    bonuses: { critChance: 0.03 },
     desc: 'A slim circlet of black iron, its inside band etched with a crown that has no house left to claim it. It settles onto the brow far more easily than it should, and offers uncanny protection for so plain a thing — too good, some would say, for anything found lying around.'
+  },
+  {
+    // docs/SPEC-CURSED-QUESTS.md section 2 [invented]
+    id: 'light_head_quiet_king_circlet',
+    name: 'Circlet of the Quiet King',
+    slot: 'head',
+    skill: 'Light Armor',
+    armor: 18,
+    magicArmor: 6,
+    weight: 1,
+    levelReq: 15,
+    value: 420,
+    tags: ['unique'],
+    bonuses: { critChance: 0.02 },
+    desc: 'The iron has lightened to a soft gold and the crown inside the band has worn away. It sits lightly now, like something that has been forgiven.'
   },
 
   // ---------- Lore item (no stats, flavor only) ----------
@@ -1095,6 +1136,33 @@ Game.Data.items = [
     tags: [],
     bonuses: { armorPen: 0.075 },
     desc: 'A massive polearm salvaged from a Kastengard wardframe\'s broken halberd-arm, reforged for a human grip.'
+  },
+  {
+    // docs/SPEC-CURSED-QUESTS.md section 2 [invented]
+    id: 'medium_legs_runebound_greaves',
+    name: 'Runebound Greaves',
+    slot: 'legs',
+    skill: 'Medium Armor',
+    armor: 27,
+    weight: 5,
+    levelReq: 34,
+    value: 1450,
+    tags: ['unique', 'cursed'],
+    bonuses: { critDamage: 0.18, armorPen: 0.05 },
+    desc: 'Leg armor written over with a ward that nobody finished. When you stop paying attention, your feet turn back toward the vault.'
+  },
+  {
+    id: 'medium_legs_runeward_greaves',
+    name: 'Runeward Greaves',
+    slot: 'legs',
+    skill: 'Medium Armor',
+    armor: 23,
+    weight: 5,
+    levelReq: 34,
+    value: 1450,
+    tags: ['unique'],
+    bonuses: { critDamage: 0.15, armorPen: 0.0375 },
+    desc: 'The last rune is in place and the ward glows a steady blue. Your feet go where you tell them.'
   },
   {
     id: 'knife_custodian_needle',
@@ -1579,19 +1647,33 @@ Game.Data.items = [
     name: "Matriarch's Fang-Wraps",
     slot: 'weapon',
     skill: 'Hand to Hand',
-    damage: 48, // +23% over formula (3+2*18=39)
-    magicArmor: 5, // hybrid: an HTH weapon carrying +Magic Armor (Wind-grade, matching the Matriarch's element)
+    damage: 55, // docs/SPEC-CURSED-QUESTS.md section 2 [invented]
+    magicArmor: 6, // hybrid: an HTH weapon carrying +Magic Armor (Wind-grade, matching the Matriarch's element)
     weight: 3,
     levelReq: 18,
     statReqs: { strength: 28 },
-    value: 8, // invented: kept low like the existing cursed ring — the Shrine uncurse fee equals item.value
+    value: 620, // invented: the Shrine fee is BALANCE.CURSE_FEE_RATE of this
     tags: ['unique', 'cursed'],
-    // boss signature: foothills_matriarch (js/data/monsters.js), level 18 band. Cursed per the
-    // "one unique may carry 'cursed' if flavorful" allowance — the pack-mother's fangs bind
-    // ferally to the wearer's knuckles and will not come off without a Spirit Shrine visit
-    // (js/core/inventory.js unequip / js/core/world.js uncurse already handle 'cursed' generically).
-    bonuses: { critDamage: 0.15 },
+    // boss signature: foothills_matriarch (js/data/monsters.js), level 18 band. Cursed: the
+    // pack-mother's fangs bind ferally to the wearer's knuckles (js/core/curses.js).
+    bonuses: { critDamage: 0.18 },
     desc: "Wrapped fangs torn from the Matriarch of the High Camp herself, still hungry. They bite into the wearer's grip and do not want to let go — a Spirit Shrine can lift the curse."
+  },
+  {
+    // docs/SPEC-CURSED-QUESTS.md section 2 [invented]
+    id: 'hth_pack_mothers_wraps',
+    name: 'Pack-Mother\'s Wraps',
+    slot: 'weapon',
+    skill: 'Hand to Hand',
+    damage: 48,
+    magicArmor: 5,
+    weight: 3,
+    levelReq: 18,
+    statReqs: { strength: 28 },
+    value: 620,
+    tags: ['unique'],
+    bonuses: { critDamage: 0.15 },
+    desc: 'The fangs lie flat and the fur has gone pale. Wolves look at your hands first, and then they look away.'
   },
   {
     id: 'heavy_body_leviathanhide_bulwark',
@@ -1701,6 +1783,35 @@ Game.Data.items = [
     // invented: docs/SPEC-ARMOR-STATS.md §2. Dropped by highland_ridgehawk (js/data/monsters.js).
     bonuses: { luck: 6, critChance: 0.02 },
     desc: 'Light boots bound with ridgehawk feathers. Loose stones seem to settle just before you step on them.'
+  },
+  {
+    // docs/SPEC-CURSED-QUESTS.md section 2 [invented]
+    id: 'light_legs_fallen_riders_leggings',
+    name: 'Fallen Rider\'s Leggings',
+    slot: 'legs',
+    skill: 'Light Armor',
+    armor: 32,
+    magicArmor: 11,
+    weight: 2,
+    levelReq: 53,
+    value: 2650,
+    tags: ['unique', 'cursed'],
+    bonuses: { critChance: 0.05, spellPower: 4 },
+    desc: 'Riding leggings from a patrol that never reported back. They stay cold, and they know the road better than you do.'
+  },
+  {
+    id: 'light_legs_homeward_leggings',
+    name: 'Homeward Leggings',
+    slot: 'legs',
+    skill: 'Light Armor',
+    armor: 28,
+    magicArmor: 9,
+    weight: 2,
+    levelReq: 53,
+    value: 2650,
+    tags: ['unique'],
+    bonuses: { critChance: 0.04, spellPower: 3 },
+    desc: 'Mended, brushed and warm. Whoever wore them first has gone off duty.'
   },
   {
     id: 'heavy_body_deep_vanguards_bulwark',
@@ -3409,6 +3520,37 @@ Game.Data.items = [
     bonuses: { block: 0.11 },
     desc: "A broad shield banded with reforged construct plating, warded against both the sublevels' crushing blows and the Wellspring's own stray Anima discharge."
   },
+  {
+    // docs/SPEC-CURSED-QUESTS.md section 2 [invented]
+    id: 'shield_broken_seal',
+    name: 'The Broken Seal',
+    slot: 'offhand',
+    skill: 'Shields',
+    armor: 41,
+    magicArmor: 16,
+    weight: 8,
+    levelReq: 74,
+    statReqs: { strength: 87 },
+    value: 3950,
+    tags: ['unique', 'cursed'],
+    bonuses: { block: 0.15 },
+    desc: 'A slab of a door that the Estari meant to stay shut, with straps bolted on by someone in a hurry. Something breathes through the crack.'
+  },
+  {
+    id: 'shield_mended_seal',
+    name: 'The Mended Seal',
+    slot: 'offhand',
+    skill: 'Shields',
+    armor: 36,
+    magicArmor: 14,
+    weight: 8,
+    levelReq: 74,
+    statReqs: { strength: 87 },
+    value: 3950,
+    tags: ['unique'],
+    bonuses: { block: 0.13 },
+    desc: 'Gold runs through the crack where the dark used to leak out. It is a door again, and it is closed.'
+  },
 
   // ---------- Armor: tier (levelReq 75) — light/medium/heavy ----------
   {
@@ -4023,6 +4165,37 @@ Game.Data.items = [
     // boss-adjacent drop: anima_horror_ravager (js/data/monsters.js).
     bonuses: { spellPower: 11 },
     desc: "A rod grown whole from the ravager's own core, warding its wielder even as it channels the same unleashed Anima the Society of Modern Magic could never fully leash."
+  },
+  {
+    // docs/SPEC-CURSED-QUESTS.md section 2 [invented]
+    id: 'hth_ravagers_hunger',
+    name: 'Ravager\'s Hunger',
+    slot: 'weapon',
+    skill: 'Hand to Hand',
+    damage: 207,
+    armor: 7,
+    weight: 4,
+    levelReq: 88,
+    statReqs: { strength: 97 },
+    value: 4450,
+    tags: ['unique', 'cursed'],
+    bonuses: { critDamage: 0.40 },
+    desc: 'Claws of raw Anima with a mouth in each palm. They are always warm, and never full.'
+  },
+  {
+    id: 'hth_ravagers_rest',
+    name: 'Ravager\'s Rest',
+    slot: 'weapon',
+    skill: 'Hand to Hand',
+    damage: 180,
+    armor: 6,
+    weight: 4,
+    levelReq: 88,
+    statReqs: { strength: 97 },
+    value: 4450,
+    tags: ['unique'],
+    bonuses: { critDamage: 0.35 },
+    desc: 'The mouths have closed and the claws are cool and silver. They look almost peaceful until you use them.'
   },
   {
     id: 'sword_anima_horrors_edge',

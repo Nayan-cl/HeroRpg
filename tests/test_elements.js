@@ -615,11 +615,11 @@ function eidolonWith(effect) {
   var v1 = { race: 'Human', name: 'Old', gender: 'Male', level: 3, hitPoints: 20, hitPointsMax: 30, skills: c.skills };
   store = { herorpg_save: JSON.stringify({ version: 1, state: { character: v1 } }) };
   var chain = Game.Save.load();
-  eq(chain && [chain.character.oils, chain.character.weatherTurn], [{ open: {}, auto: [] }, 0], 'full v1 -> v17 chain');
+  eq(chain && [chain.character.oils, chain.character.weatherTurn], [{ open: {}, auto: [] }, 0], 'full v1 -> v18 chain');
   chain.character.oils = { open: { oil_fire: 2 }, auto: ['oil_fire'] };
   chain.character.weatherTurn = 41;
   Game.Save.save(chain);
-  eq(JSON.parse(store.herorpg_save).version, 17, 'resaves as 17');
+  eq(JSON.parse(store.herorpg_save).version, 18, 'resaves as 18');
   var back = Game.Save.load().character;
   eq([back.oils, back.weatherTurn], [{ open: { oil_fire: 2 }, auto: ['oil_fire'] }, 41], 'round trip');
 })();

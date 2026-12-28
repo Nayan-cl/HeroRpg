@@ -191,12 +191,12 @@ var root = document.createElement('div');
 Game.Wiki.render(root);
 
 var sectionIds = root.children.filter(function (c) { return c.className && c.className.indexOf('wiki-section') !== -1; }).map(function (c) { return c.id; });
-['wiki-items', 'wiki-monsters', 'wiki-areas', 'wiki-techs', 'wiki-recipes', 'wiki-colosseum'].forEach(function (id) {
+['wiki-items', 'wiki-monsters', 'wiki-areas', 'wiki-techs', 'wiki-recipes', 'wiki-curses', 'wiki-colosseum'].forEach(function (id) {
   assert(sectionIds.indexOf(id) !== -1, 'render() should produce a #' + id + ' section, got sections ' + JSON.stringify(sectionIds));
 });
 
 var tables = root.queryAllByTag('table');
-assert(tables.length === 9, 'render() should produce 9 tables (one per section, plus Trials, Bounties and Codex), got ' + tables.length);
+assert(tables.length === 10, 'render() should produce 10 tables (one per section, plus Trials, Bounties and Codex), got ' + tables.length);
 
 // Items table: header row + one row per item.
 var itemsSection = root.children.filter(function (c) { return c.id === 'wiki-items'; })[0];

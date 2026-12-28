@@ -159,7 +159,7 @@ assert(loaded.character.equipment && loaded.character.equipment.weapon === null,
 Game.state = loaded;
 Game.persist();
 var resaved = JSON.parse(localStorageStore['herorpg_save']);
-assert(resaved.version === 17, 'resaved payload is stamped CURRENT_VERSION 17 (v1.9 companion migration), got ' + resaved.version);
+assert(resaved.version === 18, 'resaved payload is stamped CURRENT_VERSION 18 (v1.9 companion migration), got ' + resaved.version);
 
 assert(loaded.character.ap === 0, 'v1 save migration adds ap:0 (v9->v10 step), got ' + loaded.character.ap);
 assert(loaded.character.companion === null, 'v1 save migration adds companion:null (v10->v11 step, full v1->v11 chain), got ' + JSON.stringify(loaded.character.companion));
@@ -190,7 +190,7 @@ assert(loadedV10.character.companion === null, 'v10->v11 migration adds companio
 Game.state = loadedV10;
 Game.persist();
 var resavedV10 = JSON.parse(localStorageStore['herorpg_save']);
-assert(resavedV10.version === 17, 'v10->v11 resave stamps CURRENT_VERSION 17, got ' + resavedV10.version);
+assert(resavedV10.version === 18, 'v10->v11 resave stamps CURRENT_VERSION 18, got ' + resavedV10.version);
 
 // ================= Test 3: level/stat requirement gating =================
 
@@ -207,6 +207,7 @@ assert(!blockedEquip.ok, 'equip() itself refuses the item due to unmet level/sta
 assert(c3.equipment.weapon !== 'sword_arkan_runeblade', 'item did not get equipped');
 
 // Cursed item: equips fine, but cannot be unequipped.
+c3.level = Game.Inventory.getItem('ring_of_the_hollow_king').levelReq;
 Game.Inventory.addItem(c3, 'ring_of_the_hollow_king');
 var cursedEquip = Game.Inventory.equip(c3, 'ring_of_the_hollow_king');
 assert(cursedEquip.ok, 'cursed item equips normally');

@@ -68,6 +68,7 @@ loadScript('data/areas.js');
 loadScript('data/shrine.js');
 loadScript('data/recipes.js');
 loadScript('data/quests.js');
+loadScript('data/curses.js');
 loadScript('data/story.js');
 loadScript('data/classes.js');
 loadScript('data/statinfo.js');
@@ -442,7 +443,7 @@ assert(topTent.tentQuality === 0.45, 'tent_expedition_pavilion carries its v1.6 
 console.log('\n=== Part 2c: unique equipment integrity (one source, never shopped/synthesized, has an icon) ===');
 
 var uniqueItems = Game.Data.items.filter(function (it) { return it.tags && it.tags.indexOf('unique') !== -1; });
-assert(uniqueItems.length === 48, 'sanity: 48 unique items defined in items.js (5 First Circle choice weapons + shield_ringkeepers_oath, then 12 pre-Level-Arc + Band A\'s light_body_kuraan_ashcloak/rod_ashenbrand_conduit/sword_warlords_broken_oath + Band B\'s light_body_highland_ashmantle/rod_stormwraiths_core/polearm_chieftains_warpike + Band C\'s light_body_frostwalkers_shroud/rod_deeplings_core/hth_deep_dwellers_claw + Band D\'s light_body_estari_anima_shroud/rod_wellspring_heartcore/sword_warden_primes_relic + Band E\'s light_body_anima_scoured_wraps/rod_anima_horrors_core/sword_anima_horrors_edge + Band F\'s light_body_voidmoon_wraps/rod_devourers_core/sword_ascendants_judgment -- THE ARC FINALE\'s capstone drop + the 12 armor-stat uniques of docs/SPEC-ARMOR-STATS.md §2), got ' + uniqueItems.length);
+assert(uniqueItems.length === 61, 'sanity: 61 unique items defined in items.js (5 First Circle choice weapons + shield_ringkeepers_oath, then 12 pre-Level-Arc + Band A\'s light_body_kuraan_ashcloak/rod_ashenbrand_conduit/sword_warlords_broken_oath + Band B\'s light_body_highland_ashmantle/rod_stormwraiths_core/polearm_chieftains_warpike + Band C\'s light_body_frostwalkers_shroud/rod_deeplings_core/hth_deep_dwellers_claw + Band D\'s light_body_estari_anima_shroud/rod_wellspring_heartcore/sword_warden_primes_relic + Band E\'s light_body_anima_scoured_wraps/rod_anima_horrors_core/sword_anima_horrors_edge + Band F\'s light_body_voidmoon_wraps/rod_devourers_core/sword_ascendants_judgment -- THE ARC FINALE\'s capstone drop + the 12 armor-stat uniques of docs/SPEC-ARMOR-STATS.md §2 + the 13 of docs/SPEC-CURSED-QUESTS.md §2, the Circlet included), got ' + uniqueItems.length);
 
 // ---- every unique item is dropped by EXACTLY ONE monster, or is a quest's choice reward and dropped by none
 // (docs/SPEC-ARKAN-STORYLINE.md) ----
@@ -453,9 +454,12 @@ assert(uniqueItems.length === 48, 'sanity: 48 unique items defined in items.js (
       return (m.drops || []).some(function (d) { return d.itemId === it.id; });
     });
     var chosen = Game.Data.quests.some(function (q) { return ((q.rewards && q.rewards.itemChoice) || []).indexOf(it.id) !== -1; });
-    if (droppers.length !== (chosen ? 0 : 1)) bad.push(it.id + ' dropped by ' + droppers.length + ' monsters (' + droppers.map(function (m) { return m.id; }).join(', ') + ')');
+    var purified = Game.Data.curses.some(function (d) { return d.pureId === it.id; });
+    // the Circlet was in three drop tables before it became a unique (docs/SPEC-CURSED-QUESTS.md section 3)
+    var expected = (chosen || purified) ? 0 : (it.id === 'ring_of_the_hollow_king' ? 3 : 1);
+    if (droppers.length !== expected) bad.push(it.id + ' dropped by ' + droppers.length + ' monsters (' + droppers.map(function (m) { return m.id; }).join(', ') + ')');
   });
-  assert(bad.length === 0, 'every unique item is dropped by exactly one monster, or is a quest choice reward only' + (bad.length ? (': ' + bad.join('; ')) : ''));
+  assert(bad.length === 0, 'every unique item is dropped by exactly one monster (the Circlet: three), or comes from a quest only' + (bad.length ? (': ' + bad.join('; ')) : ''));
 })();
 
 // ---- a boss's unique is rolled FIRST, so its listed chance is its real chance
@@ -467,10 +471,13 @@ assert(uniqueItems.length === 48, 'sanity: 48 unique items defined in items.js (
     Game.Data.monsters.forEach(function (m) {
       var idx = (m.drops || []).map(function (d) { return d.itemId; }).indexOf(it.id);
       if (idx === -1) return;
-      // only the monster's essence may follow (docs/SPEC-OILS-WEATHER.md section 4)
-      var after = m.drops.slice(idx + 1).map(function (d) { return d.itemId; });
+      // only the monster's essence (docs/SPEC-OILS-WEATHER.md section 4) and later-appended cursed items
+      // (docs/SPEC-CURSED-QUESTS.md) may follow; the Circlet predates its unique tag
       var essence = 'essence_' + String(Game.Data.ownElement(m)).toLowerCase();
-      if (m.boss ? idx !== 0 : !(after.length === 0 || (after.length === 1 && after[0] === essence))) bad.push(it.id + ' is not the ' + (m.boss ? 'FIRST' : 'LAST') + ' drop entry on ' + m.id);
+      var after = m.drops.slice(idx + 1).map(function (d) { return d.itemId; }).filter(function (id) {
+        return id !== essence && !Game.Data.curses.some(function (d) { return d.itemId === id; });
+      });
+      if (m.boss ? idx !== 0 : it.id !== 'ring_of_the_hollow_king' && after.length) bad.push(it.id + ' is not the ' + (m.boss ? 'FIRST' : 'LAST') + ' drop entry on ' + m.id);
     });
   });
   assert(bad.length === 0, 'every unique item is the first drop entry on a boss and the last on a regular monster' + (bad.length ? (': ' + bad.join('; ')) : ''));
@@ -526,10 +533,11 @@ assert(uniqueItems.length === 48, 'sanity: 48 unique items defined in items.js (
   });
 })();
 
-// ---- at most one unique item carries the 'cursed' tag ----
+// ---- a unique is cursed only if a quest can purify it (docs/SPEC-CURSED-QUESTS.md) ----
 (function () {
-  var cursedUniques = uniqueItems.filter(function (it) { return it.tags.indexOf('cursed') !== -1; });
-  assert(cursedUniques.length <= 1, 'at most one unique item is cursed, got ' + cursedUniques.length);
+  var cursedIds = uniqueItems.filter(function (it) { return it.tags.indexOf('cursed') !== -1; }).map(function (it) { return it.id; }).sort();
+  var questIds = Game.Data.curses.map(function (d) { return d.itemId; }).sort();
+  assert(JSON.stringify(cursedIds) === JSON.stringify(questIds), 'the cursed uniques are exactly those with a quest: ' + cursedIds.join(', '));
 })();
 
 // =====================================================================
