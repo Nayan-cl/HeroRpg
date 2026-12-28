@@ -261,7 +261,7 @@ Game.Data.areas = [
     // Shop") and the Majiku venom gland material this far south (js/data/monsters.js
     // gares_majiku_raider), plus one provision.
     forage: ['provision_spice_tea', 'quest_riverweed_bundle', 'quest_majiku_venom_gland'],
-    desc: 'Marshy banks along the Gares river delta. Riverbank predators, Majiku raiding parties, and Anima-touched wildlife haunt the reeds. (Archived as a level-20 zone in the original; repurposed here for the v1 level 9-12 band.)'
+    desc: 'Marshy banks along the Gares river delta. Riverbank predators, Majiku raiding parties, and Anima-touched wildlife haunt the reeds.'
   },
 
   // =====================================================================

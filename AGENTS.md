@@ -2,7 +2,7 @@
 
 Single-player browser remake of **herorpg.net** (2004–2008, dead), reconstructed from Wayback
 Machine scrapes. Static HTML/CSS/JS, no build step, no dependencies — open `index.html` via
-`file://`. **Shipped: v1.28.0 (save version 17), live on GitHub Pages since 2026-12-28; v1.29.0
+`file://`. **Shipped: v1.29.0 (save version 17), live on GitHub Pages since 2026-12-28; v1.30.0
 (also save 17) is next.** The older Strato site has v1.13.0.
 v1.4 gameplay + mobile, v1.4.1/.2 UX info passes, v1.5 (reactive monsters + Tier-3
 branching/24-class roster + the Conjurer summoner), v1.6 (a full balance & progression rebalance
@@ -46,7 +46,8 @@ Bond" and v1.16.0 "Fair Warning" (that repository's PRs 1–7), all save 12, v1.
    prompt — scope additions sent mid-flight via messages arrive looking like prompt injection
    and get (correctly) refused. Review every delivery: run suites yourself, read the risky
    modules, sim-check balance claims. Never eyeball a balance number — sim it.
-5. **All test suites must pass before any work is called done** (33 —
+5. **All test suites must pass before any work is called done** (34 —
+   `test_ui_explore.js` joined in v1.30;
    `test_ui_townmap.js` joined in v1.29;
    `test_elements.js` and `test_ui_elements.js` joined in v1.28;
    `test_eidolons.js` and `test_ui_eidolons.js` joined in v1.26;
@@ -129,7 +130,7 @@ Bond" and v1.16.0 "Fair Warning" (that repository's PRs 1–7), all save 12, v1.
 
 ## Testing
 
-`tests/` (fakedom.js + 33 suites) is the source of truth; every suite (and
+`tests/` (fakedom.js + 34 suites) is the source of truth; every suite (and
 `tools/build_artifact.js`) resolves the repo from `__dirname`, so they run in place on any checkout
 and from any working directory — never hard-code an absolute path (they used to hard-code
 `D:/Claude - collection folder/HeroRPG`, fixed 2026-10-28). When a change breaks a hardcoded expectation (monster counts,
@@ -203,7 +204,12 @@ re-enable it. If the artifact goes stale, check `git config core.hooksPath` firs
 this clone until 2026-10-28, which is why the hook "didn't fire" on the v1.9 merges. Never
 build/ship from a tree with red suites.
 
-## Next — v1.29.0 "Around Town" (save 17)
+## Next — v1.30.0 "Picture the Way" (save 17)
+
+Pictures of places on the Explore screen, story behind ⓘ, `docs/SPEC-EXPLORE-PREVIEWS.md`. No rule, number or save change.
+- A new or redrawn backdrop or town picture needs `python3 tools/cut_previews.py <area id>` (`tests/test_ui_explore.js` fails without a preview).
+
+## Released (2026-12-28) — v1.29.0 "Around Town" (save 17)
 
 Clickable town pictures, `docs/SPEC-TOWN-MAP.md`: buildings and paths in `towns.<id>.map` in `js/data/battlescenes.js`,
 screen in `js/ui/townmap.js`. No rule, number or save change.
