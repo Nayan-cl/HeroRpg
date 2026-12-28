@@ -1,0 +1,33 @@
+# Clickable town pictures
+
+User-directed 2026-12-28: every location of a town clearly recognizable in the town picture, clickable to open it, and
+the player's hero in town. Presentation only: no rule, number or save change. All layout numbers are `[invented]`.
+
+**State:** Eldor is the example. The other seven towns keep their plain picture until it is approved.
+
+## 1. Rules
+
+- One building per facility of the town (`facilities` in `js/data/areas.js`), and no building that opens nothing.
+- The same facility has the same emblem in every town, so it is learned once; the building around it fits the town:
+  Shop = shield with crossed swords, Synthesis = green flask, Inn = moon and bed sign, Vault = round iron door,
+  Academy = open book, Spirit Shrine = floating blue crystal, Tavern = beer mug.
+- The picture is always shown whole, never cropped: as wide as the panel and never higher than the window. On a phone held
+  sideways the town's name and text stand beside it.
+- Every building is a real button with its name on it (keyboard, screen readers) and carries the facility's `data-tip`
+  name for the tutorial. The facility list and the Actions panel stay.
+- Every tap area is at least 44 px on a 360 px wide phone.
+
+## 2. The hero in town
+
+- The hero (`Game.UI.BattleScene.heroPicture`) stands on the square, with the Eidolon that walks along one step behind.
+- A press on a building makes them walk there, at most 0.7 s, and then the facility opens. A second press during the walk opens
+  at once. With "reduce motion" on, and from the list or the Actions panel, there is no walk.
+- On return the hero stands at the last building. This is not saved.
+- The hero is smaller farther up in the picture (`far` in the data).
+
+## 3. Data and code
+
+- `towns.<id>.map` in `js/data/battlescenes.js`; screen code in `js/ui/townmap.js`. All `path` lists of a town start at the same
+  point. Two paths that share their first points share that part of the walk (`route`).
+- A town without `map` keeps the plain picture, or the company picture of `docs/SPEC-EIDOLONS.md`.
+- Pictures: 1536 × 1024, WebP quality 82, `assets/scenes/town_<id>.webp`. `tests/test_ui_townmap.js` checks the data.

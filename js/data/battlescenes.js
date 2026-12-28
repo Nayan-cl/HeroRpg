@@ -11,6 +11,9 @@
 // companions: as a monster, without eye.
 // arena:   the backdrop of every Colosseum fight, as an area.
 // towns:   the picture on the town screen: file, focus (the part to keep in a narrow or flat frame, CSS object-position).
+//          map makes the picture clickable (docs/SPEC-TOWN-MAP.md), all in picture pixels: size, hero (height of the hero
+//          at start), start (where the hero stands first), far [y, how large the hero is there], places: per facility
+//          type box [left, top, width, height] and path (from the square to the door).
 
 var Game = window.Game || {};
 
@@ -137,7 +140,18 @@ Game.Data.battleScenes = {
   },
   arena: { file: 'colosseum.webp', light: [836, 130], centre: 836 },
   towns: {
-    eldor: { file: 'eldor.webp', focus: '55% 45%' },
+    eldor: { file: 'town_eldor.webp', focus: '50% 45%', map: {
+      size: [1536, 1024], hero: 150, start: [770, 910], far: [430, 0.68],
+      places: {
+        shop: { box: [35, 530, 470, 275], path: [[770, 840], [420, 840], [335, 790]] },
+        synthesis: { box: [18, 215, 316, 300], path: [[770, 840], [770, 455], [545, 462], [350, 495], [240, 512]] },
+        inn: { box: [1238, 180, 280, 345], path: [[770, 840], [770, 455], [1010, 458], [1185, 492], [1330, 520]] },
+        vault: { box: [336, 205, 250, 225], path: [[770, 840], [770, 455], [545, 462], [482, 418]] },
+        academy: { box: [645, 55, 245, 385], path: [[770, 840], [770, 455], [770, 435]] },
+        shrine: { box: [940, 175, 262, 250], path: [[770, 840], [770, 455], [1010, 458], [1090, 418]] },
+        tavern: { box: [1016, 515, 504, 290], path: [[770, 840], [1160, 840], [1232, 785]] }
+      }
+    } },
     jumak_village: { file: 'jumak_village.webp', focus: '55% 50%' },
     laik: { file: 'laik.webp', focus: '58% 45%' },
     saratus: { file: 'saratus.webp', focus: '50% 40%' },

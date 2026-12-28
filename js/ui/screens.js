@@ -1752,8 +1752,21 @@ Game.Screens = (function () {
     // The town's picture (docs/SPEC-BATTLE-SCENE.md, Towns), not above an open facility: its list needs the room.
     var view = Game.Data.battleScenes && Game.Data.battleScenes.towns[area.id];
     var open = (area.facilities || []).some(function (f) { return f.type === townOpenFacility; });
-    var company = eido && !open ? eido.companyView(c, area) : null;
-    if (company) {
+    var presentTypes = {}, presentLabels = {};
+    (area.facilities || []).forEach(function (f) {
+      presentTypes[f.type] = f;
+      presentLabels[f.type] = FACILITY_LABELS[f.type];
+    });
+    var openFacility = function (type) {
+      townOpenFacility = type;
+      refreshTownScreen();
+    };
+    var map = !open && Game.UI.TownMap ? Game.UI.TownMap.view(c, area, presentLabels, openFacility) : null;
+    var company = eido && !open && !map ? eido.companyView(c, area) : null;
+    if (map) {
+      here.className = 'panel town-here';
+      here.appendChild(map);
+    } else if (company) {
       here.appendChild(company);
     } else if (view && !open) {
       var picture = el('img', { class: 'town-view', alt: '', style: 'object-position: ' + view.focus + ';' });
@@ -1764,9 +1777,6 @@ Game.Screens = (function () {
     here.appendChild(el('div', {}, [el('b', {}, [area.name])]));
     here.appendChild(el('div', { class: 'smallfont mt4' }, [area.desc]));
     root.appendChild(here);
-
-    var presentTypes = {};
-    (area.facilities || []).forEach(function (f) { presentTypes[f.type] = f; });
 
     root.appendChild(el('div', { class: 'tcat mt8' }, ['Facilities']));
     var facPanel = el('div', { class: 'panel' });
@@ -1790,10 +1800,7 @@ Game.Screens = (function () {
           class: 'stat-row alt' + (rowIdx % 2),
           style: 'cursor:pointer;',
           'data-tip': type,
-          onclick: function () {
-            townOpenFacility = type;
-            refreshTownScreen();
-          }
+          onclick: function () { openFacility(type); }
         }, [
           el('span', { class: 'stat-name facility-name' }, ['▸ ' + FACILITY_LABELS[type]])
         ]);
@@ -1802,6 +1809,7 @@ Game.Screens = (function () {
       });
     } else {
       var type = townOpenFacility;
+      if (Game.UI.TownMap) Game.UI.TownMap.visited(area.id, type);
       var header = el('div', {
         class: 'stat-row alt0',
         style: 'cursor:pointer;',
