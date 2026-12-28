@@ -12,6 +12,18 @@ Game.Data = Game.Data || {};
 Game.Data.changelog = [
 
   {
+    version: 'v1.31.0',
+    date: '2026-12-28',
+    title: 'Swift Return',
+    saveVersion: 17,
+    highlights: [
+      'The game opens faster, above all when you come back to it.',
+      'What you have already seen also works without a connection (online version only).',
+      'Battles take less work from your device and look the same.'
+    ]
+  },
+
+  {
     version: 'v1.30.0',
     date: '2026-12-28',
     title: 'Picture the Way',
