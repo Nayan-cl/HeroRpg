@@ -20,8 +20,8 @@ global.window = {
 
 ['balance.js', 'data/items.js', 'data/monsters.js', 'data/techs.js', 'data/areas.js', 'data/shrine.js',
   'data/recipes.js', 'data/quests.js', 'data/classes.js', 'data/statinfo.js', 'data/companions.js',
-  'data/relics.js', 'core/character.js', 'core/inventory.js', 'core/battle.js', 'core/companion.js',
-  'core/world.js', 'core/quests.js', 'core/classes.js', 'core/relics.js', 'core/arena.js', 'core/save.js'
+  'data/relics.js', 'data/trials.js', 'data/bounties.js', 'data/codex.js', 'core/character.js', 'core/inventory.js', 'core/battle.js', 'core/companion.js',
+  'core/world.js', 'core/quests.js', 'core/classes.js', 'core/relics.js', 'core/bounties.js', 'core/codex.js', 'core/arena.js', 'core/save.js'
 ].forEach(function (f) { vm.runInThisContext(fs.readFileSync(path.join(base, f), 'utf8'), { filename: f }); });
 
 var Game = global.window.Game;
@@ -47,6 +47,8 @@ function hero(opts) {
   c.quests[BALANCE.ARENA_ENTRY_QUEST] = { status: 'completed', progress: {} };
   c.currentLocation = 'skyspire_landing';
   c.gold = 500; c.fury = 3;
+  // Every deed already earned, so a clear's pay here is the run's alone (tests/test_codex.js covers deeds).
+  c.codex = Game.Data.codex.map(function (d) { return d.id; });
   Game.state = { character: c, battle: null };
   rngOf(0.99); // no procs
   return c;
@@ -328,7 +330,7 @@ console.log('=== saving mid-run ===');
   c.hitPoints = c.hitPointsMax;
   Game.persist();
   var saved = JSON.parse(store.herorpg_save);
-  assert(saved.version === 14 && !('arena' in saved.state) && !('battle' in saved.state), 'no arena in the save');
+  assert(saved.version === 15 && !('arena' in saved.state) && !('battle' in saved.state), 'no arena in the save');
   assert(saved.state.character.hitPointsMax === max && saved.state.character.hitPoints === max, 'saved HP without the Heart');
   assert(c.hitPointsMax === max + 70 && c.hitPoints === max + 70, 'live hero untouched');
   assert(saved.state.character.inventory.length === inv.length - 1, 'unused supplies are all there');
@@ -392,11 +394,191 @@ console.log('=== a normal battle is unchanged ===');
   assert(calls === n && B().log.join('|') === log, 'same rolls and log without an arena option');
 })();
 
+console.log('=== Trials ===');
+(function () {
+  function run(trials, tier) {
+    var c = hero();
+    c.ascensionHigh = (tier || 1) - 1;
+    var res = Game.Arena.start(tier || 1, supplies(2), trials);
+    assert(res.ok, 'run starts under ' + trials.join(' + ') + ': ' + res.message);
+    return c;
+  }
+  var c = hero();
+  assert(!Game.Arena.start(1, {}, ['trial_nope']).ok, 'an unknown Trial is refused');
+  assert(!Game.Arena.start(1, {}, ['trial_blood', 'trial_blood']).ok, 'no Trial twice');
+  assert(!Game.Arena.start(1, {}, ['trial_blood', 'trial_wrath', 'trial_wards']).ok, 'at most two Trials');
+  assert(!Game.Arena.start(1, {}, 'trial_blood').ok, 'Trials must be a list');
+  assert(!Game.Arena.run() && !B(), 'a refusal starts nothing');
+
+  // Want: 8 supplies.
+  c.inventory = [];
+  for (var i = 0; i < 12; i++) c.inventory.push(heal);
+  assert(Game.Arena.supplyLimit(['trial_want']) === 8 && Game.Arena.supplyLimit([]) === 12, 'supply limits');
+  assert(!Game.Arena.start(1, supplies(9), ['trial_want']).ok, 'nine supplies are too many under Want');
+  assert(Game.Arena.start(1, supplies(8), ['trial_want']).ok, 'eight are fine');
+
+  // Leech 1.5 and frenzy cap 0.15, on a boss too.
+  run(['trial_blood', 'trial_wrath']);
+  assert(B().monster.trialAffixes.vampiric === 1.5 && B().monster.trialAffixes.frenzied === 0.15, 'affix strengths');
+  for (var f = 0; f < 3; f++) { win(); Game.Arena.nextFight(); }
+  assert(!B().monster.affix && B().monster.trialAffixes.vampiric === 1.5, 'a boss gets the Trial affix');
+  c = Game.state.character;
+  top(c);
+  B().monster.hp = 1; B().monster.hpMax = 1000000;
+  var hpBefore = c.hitPoints;
+  rngOf(0.99);
+  Game.Battle.defend();
+  var taken = hpBefore - c.hitPoints;
+  assert(taken > 0 && B().monster.hp === 1 + Math.round(taken * 1.5), 'the opponent heals 1.5 times the damage, got ' + B().monster.hp + ' for ' + taken);
+
+  function hit(trials, actions) {
+    var h = run(trials);
+    top(h);
+    B().monsterActionsTaken = actions;
+    B().monster.hp = B().monster.hpMax;
+    var before = h.hitPoints;
+    rngOf(0.99);
+    Game.Battle.defend();
+    return before - h.hitPoints;
+  }
+  var plain = hit([], 0);
+  var capped = hit(['trial_wrath'], 100);
+  assert(capped === hit(['trial_wrath'], 3) && capped > plain && capped <= Math.ceil(plain * 1.15) + 1,
+    'Wrath stops at +15%: ' + plain + ' -> ' + capped);
+
+  // Wards: the first hostile technique of a fight does nothing, on a non-champion boss.
+  run(['trial_wards']);
+  for (var g = 0; g < 3; g++) { win(); Game.Arena.nextFight(); }
+  c = Game.state.character;
+  assert(!B().monster.affix, 'the fourth opponent is no champion');
+  var bolt = { id: 'tech_test_bolt', name: 'Test Bolt', chain: 'TestBolt', effect: 'damage', power: 1, physicalRoll: true, energyCost: 1 };
+  Game.Data.techs.push(bolt);
+  c.techs.push(bolt.id); c.techSets[2][7] = bolt.id;
+  top(c); rngOf(0.5);
+  var monsterHp = B().monster.hp;
+  Game.Battle.useTech(bolt.id);
+  assert(B().monster.hp === monsterHp && logged('swallows your technique'), 'the ward swallows it');
+  top(c); rngOf(0.5);
+  Game.Battle.useTech(bolt.id);
+  assert(B().monster.hp < monsterHp, 'only the first one');
+  Game.Data.techs.pop();
+
+  // A champion never rolls an affix a Trial gives. The draw is the last of the remaining list.
+  c = hero();
+  var seq = [0, 0, 0];
+  Game.Battle._rng = function () { return seq.length ? seq.shift() : 0.999; };
+  var last = BALANCE.CHAMPION_AFFIXES.filter(function (a) { return ['vampiric', 'frenzied'].indexOf(a) === -1; });
+  Game.Arena.start(1, {}, ['trial_blood', 'trial_wrath']);
+  assert(B().monster.affix === last[last.length - 1], 'champion affix from the rest, got ' + B().monster.affix);
+  BALANCE.CHAMPION_AFFIXES.forEach(function (affix, idx) {
+    hero();
+    var draws = [0, 0, 0];
+    Game.Battle._rng = function () { return draws.length ? draws.shift() : (idx + 0.5) / BALANCE.CHAMPION_AFFIXES.length; };
+    Game.Arena.start(1, {}, ['trial_blood', 'trial_wards']);
+    assert(B().monster.affix !== 'vampiric' && B().monster.affix !== 'warded', 'never a doubled affix (' + affix + ' slot)');
+  });
+
+  // Thirst: every heal is a third.
+  var third = function (n) { return Math.max(1, Math.round(n / 3)); };
+  c = run(['trial_thirst']);
+  var item = Game.Inventory.getItem(heal);
+  c.hitPoints = 1; rngOf(0.99); B().monster.damage = 0;
+  Game.Battle.useItem(heal);
+  assert(logged('recover ' + third(item.heal) + ' HP'), 'an item heals a third');
+  c.hitPoints = 1;
+  var healTech = { id: 'tech_test_heal', name: 'Test Heal', chain: 'TestHeal', effect: 'heal', power: 300, energyCost: 1 };
+  var drainTech = { id: 'tech_test_drain', name: 'Test Drain', chain: 'TestDrain', effect: 'drain', power: 300, physicalRoll: true, energyCost: 1 };
+  Game.Data.techs.push(healTech, drainTech);
+  c.techs.push(healTech.id, drainTech.id); c.techSets[2][6] = healTech.id; c.techSets[2][7] = drainTech.id;
+  var full = Game.Battle.techEffectivePower(c, healTech);
+  c.energy = c.energyMax;
+  Game.Battle.useTech(healTech.id);
+  assert(logged('cast Test Heal and recover ' + third(full) + ' HP'), 'a healing technique restores a third of ' + full);
+  top(c); c.hitPoints = 1; rngOf(0.5);
+  B().monster.hp = B().monster.hpMax;
+  Game.Battle.useTech(drainTech.id);
+  var dealt = B().monster.hpMax - B().monster.hp;
+  assert(dealt > 0 && logged('You absorb ' + third(Math.round(dealt * 0.5)) + ' HP'), 'a drain returns a third, of ' + dealt);
+
+  // Haunting and Thirst don't stack.
+  c.afflictions = [{ id: 'haunting' }];
+  c.hitPoints = 1; c.energy = c.energyMax; rngOf(0.99); B().monster.damage = 0;
+  Game.Battle.useTech(healTech.id);
+  assert(logged('recover ' + third(full) + ' HP') &&
+    !logged('recover ' + Math.max(1, Math.round(full / 6)) + ' HP'), 'the harsher one counts');
+  Game.Data.techs.length -= 2;
+
+  // Recovery between fights: HP a third, Energy unchanged.
+  c = run(['trial_thirst']);
+  c.hitPoints = 1; c.energy = 1; B().monster.hp = 1; rngOf(0.5);
+  Game.Battle.attack();
+  assert(B().arenaRecovery.hp === Math.round(BALANCE.ARENA_RECOVERY / 3 * c.hitPointsMax), 'a third of the HP recovery');
+  assert(B().arenaRecovery.energy > Math.round(BALANCE.ARENA_RECOVERY / 3 * c.energyMax), 'Energy recovery is not cut');
+
+  // Water companion heal.
+  function waterHeal(trials) {
+    var h = hero();
+    h.companion = { kindId: 'comp_water', hp: 1 };
+    h.companion.hp = Game.Companion.hpMaxFor(h);
+    assert(Game.Arena.start(1, {}, trials).ok, 'run with the Water companion');
+    top(h); h.hitPoints = 1;
+    B().monster.damage = 0; rngOf(0.99);
+    Game.Battle.defend();
+    var line = B().log.filter(function (l) { return / you recover \d+ HP/.test(l) && /^Your /.test(l); })[0];
+    return line ? Number(/you recover (\d+) HP/.exec(line)[1]) : 0;
+  }
+  var wet = waterHeal([]), thirsty = waterHeal(['trial_thirst']);
+  assert(wet > 0 && thirsty === third(wet), 'the companion heals a third: ' + wet + ' -> ' + thirsty);
+
+  // Haste: patience 5.
+  c = run(['trial_haste']);
+  assert(Game.Arena.patienceRounds() === 5 && Game.Arena.impatienceAt(5) === 1 && Game.Arena.impatienceAt(6) > 1, 'patience 5');
+  B().round = 4;
+  round();
+  assert(!logged('crowd loses patience'), 'not yet after round 5');
+  round();
+  assert(logged('crowd loses patience'), 'told when it starts');
+
+  // Honor x1.5 and x2; Shards and tiers unchanged; a lost run pays the same.
+  [[['trial_haste'], 45], [['trial_haste', 'trial_want'], 60]].forEach(function (row) {
+    var h = run(row[0], 3);
+    for (var n = 1; n <= 5; n++) { win(); if (n < 5) Game.Arena.nextFight(); }
+    var result = Game.Arena.run().result;
+    assert(result.honor === row[1] && result.relicShards === 3 && h.ascensionHigh === 3,
+      row[0].length + ' Trials: Honor ' + result.honor + ', Shards ' + result.relicShards);
+    assert(Game.Arena.clearHonor(3, row[0]) === row[1], 'clearHonor agrees');
+    assert(row[0].every(function (id) { return h.arenaRecord.trials[id] === 3; }) && h.arenaRecord.clears === 1 &&
+      h.arenaRecord.double === (row[0].length === 2 ? 3 : 0), 'the clear is recorded');
+    Game.Arena.close();
+    assert(Game.Arena.healingMult() === 1 && Game.Arena.patienceRounds() === BALANCE.ARENA_PATIENCE_ROUNDS, 'no rule left over');
+    Game.Battle.start('society_anima_horror');
+    assert(!B().monster.trialAffixes && !B().arena, 'a normal battle has no Trial affix');
+    Game.Battle.endBattle();
+  });
+  run(['trial_blood', 'trial_wards'], 2);
+  win(); Game.Arena.nextFight(); die();
+  assert(Game.Arena.run().result.honor === 2 && Game.Arena.run().result.relicShards === 0, 'a lost run pays no Trial bonus');
+  assert(Game.state.character.arenaRecord.clears === 0, 'and records no clear');
+})();
+
 console.log('=== migration ===');
 (function () {
   var c = hero();
   var old = JSON.parse(JSON.stringify(c));
   delete old.honor; delete old.relicShards; delete old.relics; delete old.ascensionHigh;
+  var before14 = JSON.parse(JSON.stringify(c));
+  delete before14.bounties; delete before14.arenaRecord; delete before14.codex;
+  store.herorpg_save = JSON.stringify({ version: 14, state: { character: before14 } });
+  var v15 = Game.Save.load().character;
+  assert(JSON.stringify([v15.bounties, v15.arenaRecord, v15.codex]) ===
+    '[{"active":[],"done":0,"canSwap":true},{"clears":0,"trials":{},"double":0},[]]', 'v14 gains the three fields');
+  delete v15.bounties; delete v15.arenaRecord; delete v15.codex;
+  assert(JSON.stringify(v15) === JSON.stringify(before14), 'and nothing else changes from v14');
+  var kept = JSON.parse(JSON.stringify(c));
+  kept.codex = ['codex_tier_1']; kept.bounties = { active: [], done: 4, canSwap: false };
+  store.herorpg_save = JSON.stringify({ version: 14, state: { character: kept } });
+  var held = Game.Save.load().character;
+  assert(held.bounties.done === 4 && held.codex.length === 1, 'the v15 step only adds what is missing');
   store.herorpg_save = JSON.stringify({ version: 12, state: { character: old } });
   var loaded = Game.Save.load().character;
   assert(loaded.honor === 0 && loaded.relicShards === 0 && loaded.ascensionHigh === 0 &&
@@ -409,9 +591,11 @@ console.log('=== migration ===');
   var chain = Game.Save.load();
   assert(chain && chain.character.honor === 0 && chain.character.relics.slots.length === 2 && chain.character.ascensionHigh === 0 &&
     chain.character.lineage && chain.character.companion === null && chain.character.ap === 0, 'full v1 -> v13 chain');
+  assert(JSON.stringify([chain.character.bounties, chain.character.arenaRecord, chain.character.codex]) ===
+    '[{"active":[],"done":0,"canSwap":true},{"clears":0,"trials":{},"double":0},[]]', 'full v1 -> v15 chain has Bounties and Codex');
   Game.persist = function () { Game.Save.save(Game.state); };
   Game.state = chain; Game.persist();
-  assert(JSON.parse(store.herorpg_save).version === 14, 'resaves as 14');
+  assert(JSON.parse(store.herorpg_save).version === 15, 'resaves as 15');
   var fresh = hero();
   assert(fresh.honor === 0 && fresh.relicShards === 0 && fresh.ascensionHigh === 0 && fresh.relics.slots.join() === ',', 'create() has the fields');
 })();

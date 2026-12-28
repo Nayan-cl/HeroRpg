@@ -5,7 +5,7 @@ var Game = window.Game || {};
 Game.Save = (function () {
 
   var STORAGE_KEY = 'herorpg_save';
-  var CURRENT_VERSION = 14;
+  var CURRENT_VERSION = 15;
 
   // Ids removed from js/data — kept here so old saves are cleaned on load
   // (docs/SPEC-LEGACY-CONJURER-CLEANUP.md section 2.1). An explicit table, never a generic
@@ -593,6 +593,17 @@ Game.Save = (function () {
         state.character.tutorial = { status: 'off', seen: {} };
       }
       version = 14;
+    }
+
+    // v14 -> v15: Bounties and the Codex (docs/SPEC-ENDGAME-LOOP.md §9.2). Only adds what is missing.
+    if (version === 14) {
+      if (state && state.character) {
+        var c15 = state.character;
+        if (!c15.bounties) c15.bounties = { active: [], done: 0, canSwap: true };
+        if (!c15.arenaRecord) c15.arenaRecord = { clears: 0, trials: {}, double: 0 };
+        if (!c15.codex) c15.codex = [];
+      }
+      version = 15;
     }
 
     Array.prototype.push.apply(notes, sanitizeRetired(state).concat(grantAbilityTechs(state)));

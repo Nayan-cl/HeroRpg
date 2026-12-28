@@ -654,6 +654,31 @@ Game.Wiki = (function () {
       ]));
     });
     wrap.appendChild(scrollWrap(t));
+
+    function list(heading, columns, rows) {
+      var tbl = table(columns);
+      rows.forEach(function (cells) {
+        tbl.appendChild(el('tr', {}, cells.map(function (text) { return el('td', { class: 'tinyfont' }, [text]); })));
+      });
+      wrap.appendChild(el('div', { class: 'tcat2 mt8' }, [heading]));
+      wrap.appendChild(scrollWrap(tbl));
+    }
+    wrap.appendChild(el('div', { class: 'panel smallfont mt8' }, [
+      'A run can take up to ' + BALANCE.TRIAL_LIMIT + ' Trials. Each one adds ' +
+      Math.round(BALANCE.TRIAL_HONOR_BONUS * 100) + '% Honor to a clear. ' +
+      BALANCE.BOUNTY_SLOTS + ' Bounties are posted at once. A completed Bounty pays ' + BALANCE.HONOR_PER_BOUNTY +
+      ' Honor x its tier x its weight, on top of the run. You can swap one, then must clear a run to swap again. ' +
+      'Each Codex deed pays its Honor once.'
+    ]));
+    list('Trials', ['Trial', 'Rule'], ((Game.Data && Game.Data.trials) || []).map(function (trial) {
+      return [trial.name, trial.desc];
+    }));
+    list('Bounties', ['Bounty', 'Goal', 'Weight'], ((Game.Data && Game.Data.bounties) || []).map(function (b) {
+      return [b.name, 'Clear the given tier or higher ' + b.text + '.', String(b.weight)];
+    }));
+    list('Codex', ['Deed', 'What to do', 'Honor'], ((Game.Data && Game.Data.codex) || []).map(function (d) {
+      return [d.name, d.text, String(d.honor)];
+    }));
     return wrap;
   }
 

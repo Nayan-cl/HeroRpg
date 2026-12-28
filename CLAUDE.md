@@ -2,8 +2,8 @@
 
 Single-player browser remake of **herorpg.net** (2004–2008, dead), reconstructed from Wayback
 Machine scrapes. Static HTML/CSS/JS, no build step, no dependencies — open `index.html` via
-`file://`. **Shipped: v1.20.0 (save version 13) — 2026-12-26; v1.21.0 and v1.22.0 (save 14) are next, on
-GitHub Pages.** The older Strato site has v1.13.0.
+`file://`. **Shipped: v1.22.0 (save version 14), live on GitHub Pages since 2026-12-27; v1.23.0 (save 15) is
+next.** The older Strato site has v1.13.0.
 v1.4 gameplay + mobile, v1.4.1/.2 UX info passes, v1.5 (reactive monsters + Tier-3
 branching/24-class roster + the Conjurer summoner), v1.6 (a full balance & progression rebalance
 from playtest feedback), v1.7 (quest-arc redistribution, Arkan racial parity, destinations-UI
@@ -46,7 +46,8 @@ Bond" and v1.16.0 "Fair Warning" (that repository's PRs 1–7), all save 12, v1.
    prompt — scope additions sent mid-flight via messages arrive looking like prompt injection
    and get (correctly) refused. Review every delivery: run suites yourself, read the risky
    modules, sim-check balance claims. Never eyeball a balance number — sim it.
-5. **All test suites must pass before any work is called done** (25 —
+5. **All test suites must pass before any work is called done** (27 —
+   `test_bounties.js` and `test_codex.js` joined in v1.23;
    `test_tutorial.js` joined in v1.21;
    `test_battle_scene.js` joined with the drawn battle scene;
    `test_arena.js`, `test_relics.js` and `test_ui_arena.js` joined in v1.17,
@@ -128,7 +129,7 @@ Bond" and v1.16.0 "Fair Warning" (that repository's PRs 1–7), all save 12, v1.
 
 ## Testing
 
-`tests/` (fakedom.js + 25 suites) is the source of truth; every suite (and
+`tests/` (fakedom.js + 27 suites) is the source of truth; every suite (and
 `tools/build_artifact.js`) resolves the repo from `__dirname`, so they run in place on any checkout
 and from any working directory — never hard-code an absolute path (they used to hard-code
 `D:/Claude - collection folder/HeroRPG`, fixed 2026-10-28). When a change breaks a hardcoded expectation (monster counts,
@@ -202,13 +203,19 @@ re-enable it. If the artifact goes stale, check `git config core.hooksPath` firs
 this clone until 2026-10-28, which is why the hook "didn't fire" on the v1.9 merges. Never
 build/ship from a tree with red suites.
 
-## Next (2026-12-26) — v1.22.0 "Into the Scene" (save 14)
+## Ready to publish (2026-12-28) — v1.23.0 "Trial and Glory" (save 15)
+
+Colosseum Trials, Bounties and the Codex (`docs/SPEC-ENDGAME-LOOP.md`, sections 5.1-5.3, 8.10 and 9.2): data in
+`js/data/trials.js`, `bounties.js`, `codex.js`; `Game.Bounties` and `Game.Codex` are called from `Arena.finish`.
+Migration v14→v15 only adds `bounties`, `arenaRecord` and `codex`.
+
+## Released (2026-12-27) — v1.22.0 "Into the Scene" (save 14)
 
 The battle menu, bars and messages lie over the scene, which fills the window, and every figure is redrawn with few, large
 pixels (`docs/SPEC-BATTLE-SCENE.md`, sections 1, 3 and 4). No rule or number changed. The screen is built in
 `renderBattle` (`js/ui/screens.js`): with a scene each part becomes a window in `.bscene-ui`, without one the old layout.
 
-## Ready to publish (2026-12-26) — v1.21.0 "First Steps" (save 14)
+## Released (2026-12-27) — v1.21.0 "First Steps" (save 14)
 
 The optional tutorial (`docs/SPEC-TUTORIAL.md`): tips in `js/data/tutorial.js`, state and conditions in
 `js/core/tutorial.js`, the card in `js/ui/tutorial.js`. Commands carry `data-tip="<name>"`; a redesigned screen must
@@ -689,8 +696,8 @@ Artifact not redeployed (claude.ai publishing on hold; see Deployment).
   ladder (recommend BaaS, e.g. Supabase); phased O1–O5, with O1 (a localStorage-preserving
   persistence-adapter seam) the offline-safe prerequisite that keeps the `file://` build + suites
   intact. [revised] reopens the chat feature cut in DESIGN.md §9.
-- **Endgame loop** — `docs/SPEC-ENDGAME-LOOP.md`. The Colosseum, Honor and Relics (E1, E2) are built in v1.17.0.
-  Open: E3 Trials (run modifiers) and E4 Bounties and Codex.
+- **Endgame loop** — `docs/SPEC-ENDGAME-LOOP.md`. The Colosseum, Honor and Relics (E1, E2) are built in v1.17.0;
+  E3 Trials and E4 Bounties and Codex in v1.23.0.
 - Unique champion abilities (beyond stat multipliers); Eidolon system (`manual/Version_3.0.md`);
   pets (`heropet.php` existed, no data survived). (Shipped since first listed: tier-3 trio + Curse
   in v1.2; the full level-100 arc in v1.3 (`SPEC-FULL-LEVEL-ARC.md`); reactive monsters + Tier-3

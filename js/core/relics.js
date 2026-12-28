@@ -49,8 +49,15 @@ Game.Relics = (function () {
     }
     c.relicShards -= cost;
     c.relics.owned[id] = rankOf(c, id) + 1;
+    var deeds = Game.Codex ? Game.Codex.check(c) : [];
     if (Game.persist) Game.persist();
-    return { ok: true, message: 'You forge ' + def.name + ' to rank ' + c.relics.owned[id] + '.' };
+    var message = 'You forge ' + def.name + ' to rank ' + c.relics.owned[id] + '.';
+    if (deeds.length) {
+      message += ' New in your Codex: ' + deeds.map(function (d) {
+        return d.name + ' (+' + d.honor + ' Honor)';
+      }).join(', ') + '.';
+    }
+    return { ok: true, message: message, codex: deeds };
   }
 
   function wear(slotIdx, id) {

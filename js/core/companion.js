@@ -178,6 +178,8 @@ Game.Companion = (function () {
       // (and the Energy cost above) still apply every round.
       if (!basic.healBelow || player.hitPoints < player.hitPointsMax * basic.healBelow) {
         var healAmount = Game.Battle.techEffectivePower(player, { effect: 'heal', power: power });
+        // docs/SPEC-ENDGAME-LOOP.md §5.1: a Trial that weakens healing reaches the companion's too.
+        if (battle.arena) healAmount = Math.max(1, Math.round(healAmount * Game.Arena.healingMult()));
         player.hitPoints = Math.min(player.hitPointsMax, player.hitPoints + healAmount);
         battle.log.push('Your ' + def.name + ' uses ' + basic.name + ' — you recover ' + healAmount + ' HP.');
       } else {

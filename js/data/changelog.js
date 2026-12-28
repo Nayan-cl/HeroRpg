@@ -12,6 +12,20 @@ Game.Data = Game.Data || {};
 Game.Data.changelog = [
 
   {
+    version: 'v1.23.0',
+    date: '2026-12-28',
+    title: 'Trial and Glory',
+    saveVersion: 15,
+    highlights: [
+      'Take up to two Trials into the Colosseum. Each one changes a rule and adds half again to the Honor for a clear.',
+      'Three Bounties are posted at the Colosseum: special goals that pay extra Honor, and you can swap one.',
+      'A new Codex records your deeds and pays Honor for each, including many you have already done.',
+      'During a fight you can see which Trials are in force.',
+      'The reference wiki lists every Trial, Bounty and deed.'
+    ]
+  },
+
+  {
     version: 'v1.22.0',
     date: '2026-12-26',
     title: 'Into the Scene',

@@ -2727,10 +2727,15 @@ Game.Screens = (function () {
   var ROMAN = ['', 'I', 'II', 'III', 'IV', 'V'];
 
   // What the player picked at the gate; reset when the character changes. Never saved.
-  var arenaChoice = { hero: null, tier: null, supplies: null };
+  var arenaChoice = emptyArenaChoice(null);
+
+  // `deeds`: Codex entries earned by opening the panel, named at its top until a run starts.
+  function emptyArenaChoice(c) {
+    return { hero: c, tier: null, supplies: null, trials: [], deeds: [] };
+  }
 
   function arenaChoiceFor(c) {
-    if (arenaChoice.hero !== c) arenaChoice = { hero: c, tier: null, supplies: null };
+    if (arenaChoice.hero !== c) arenaChoice = emptyArenaChoice(c);
     return arenaChoice;
   }
 
@@ -2745,15 +2750,15 @@ Game.Screens = (function () {
     }));
   }
 
-  function defaultSupplies(stacks) {
+  function defaultSupplies(stacks, limit) {
     var chosen = {};
     var total = 0;
     ['heal', 'energyRestore'].forEach(function (field) {
-      var room = ARENA_SUPPLY_PRESELECT;
+      var room = Math.min(ARENA_SUPPLY_PRESELECT, Math.floor(limit / 2));
       stacks.filter(function (s) { return s.item[field]; })
         .sort(function (a, b) { return b.item[field] - a.item[field]; })
         .forEach(function (s) {
-          var n = Math.min(room, s.count - (chosen[s.id] || 0), BALANCE.ARENA_SUPPLY_LIMIT - total);
+          var n = Math.min(room, s.count - (chosen[s.id] || 0), limit - total);
           if (n <= 0) return;
           chosen[s.id] = (chosen[s.id] || 0) + n;
           room -= n;
@@ -2764,11 +2769,11 @@ Game.Screens = (function () {
   }
 
   // The choice, never more than is carried or than a run allows.
-  function clampSupplies(stacks, wanted) {
+  function clampSupplies(stacks, wanted, limit) {
     var chosen = {};
     var total = 0;
     stacks.forEach(function (s) {
-      var n = Math.min(wanted[s.id] || 0, s.count, BALANCE.ARENA_SUPPLY_LIMIT - total);
+      var n = Math.min(wanted[s.id] || 0, s.count, limit - total);
       if (n > 0) { chosen[s.id] = n; total += n; }
     });
     return { chosen: chosen, total: total };
@@ -2796,6 +2801,18 @@ Game.Screens = (function () {
       return;
     }
 
+    // Opening the panel posts Bounties and pays deeds already done (spec sections 5.2, 5.3).
+    var choice = arenaChoiceFor(c);
+    var changed = Game.Bounties ? Game.Bounties.fill(c) : false;
+    var deeds = Game.Codex ? Game.Codex.check(c) : [];
+    choice.deeds = choice.deeds.concat(deeds);
+    if (changed || deeds.length) Game.persist();
+    if (choice.deeds.length) {
+      wrap.appendChild(el('div', { class: 'smallfont mt4 arena-news' }, [
+        'New in your Codex: ' + choice.deeds.map(function (d) { return d.name + ' (+' + d.honor + ' Honor)'; }).join(', ')
+      ]));
+    }
+
     var next = Game.Arena.nextRank(c);
     wrap.appendChild(el('div', { class: 'arena-summary' }, [
       el('b', {}, [Game.Arena.title(c) || 'No title yet']),
@@ -2805,7 +2822,111 @@ Game.Screens = (function () {
     ]));
 
     renderArenaEntry(wrap, c);
+    renderBounties(wrap, c);
     renderRelics(wrap, c);
+    renderCodex(wrap, c);
+  }
+
+  function renderTrials(wrap, choice) {
+    wrap.appendChild(el('div', { class: 'itemlist-group' }, ['Trials']));
+    wrap.appendChild(el('div', { class: 'smallfont mt4' }, [
+      'Each Trial adds ' + Math.round(BALANCE.TRIAL_HONOR_BONUS * 100) + '% Honor to a clear. Choose up to ' +
+      BALANCE.TRIAL_LIMIT + '.'
+    ]));
+    (Game.Data.trials || []).forEach(function (trial, idx) {
+      var on = choice.trials.indexOf(trial.id) !== -1;
+      wrap.appendChild(el('div', { class: 'stat-row item-row arena-trial alt' + (idx % 2) }, [
+        el('span', { class: 'item-name' }, [
+          el('span', {}, [trial.name]),
+          el('span', { class: 'tinyfont arena-effect' }, [trial.desc])
+        ]),
+        el('span', { class: 'item-actions' }, [
+          itemButton(on ? 'Remove' : 'Choose', function () {
+            if (on) choice.trials.splice(choice.trials.indexOf(trial.id), 1);
+            else choice.trials.push(trial.id);
+            refreshTownScreen();
+          }, {
+            'aria-pressed': on ? 'true' : 'false',
+            disabled: !on && choice.trials.length >= BALANCE.TRIAL_LIMIT ? 'disabled' : null
+          })
+        ])
+      ]));
+    });
+  }
+
+  // What a run under these Trials plays by.
+  function arenaRules(c, trials) {
+    var recovery = Game.Arena.recoveryFraction(c);
+    var hp = Math.round(recovery * Game.Arena.trialValue(trials, 'healing', 1) * 100);
+    var energy = Math.round(recovery * 100);
+    return [
+      'Five fights in a row.',
+      hp === energy ? 'You recover ' + hp + '% of your HP and Energy between fights.'
+        : 'You recover ' + hp + '% of your HP and ' + energy + '% of your Energy between fights.',
+      'You can use only the supplies you choose here, at most ' + Game.Arena.supplyLimit(trials) + '.',
+      'No changing equipment or techniques until the run is over.',
+      'If you summon companions: each new one in a run costs ' + BALANCE.ARENA_REBIND_COST_STEP + ' more Energy than the last.',
+      'From round ' + (Game.Arena.trialValue(trials, 'patience', BALANCE.ARENA_PATIENCE_ROUNDS) + 1) +
+        ' of a fight, opponents hit harder every round.',
+      'Losing or escaping costs you only the run.'
+    ];
+  }
+
+  function renderBounties(wrap, c) {
+    if (!Game.Bounties) return;
+    wrap.appendChild(el('div', { class: 'tcat2 mt8' }, ['Bounties']));
+    if (!c.bounties.canSwap) {
+      wrap.appendChild(el('div', { class: 'smallfont mt4' }, ['Clear a run to swap again.']));
+    }
+    c.bounties.active.forEach(function (entry, idx) {
+      var def = Game.Bounties.getBounty(entry.id);
+      wrap.appendChild(el('div', { class: 'stat-row item-row arena-bounty alt' + (idx % 2) }, [
+        el('span', { class: 'item-name' }, [
+          el('span', {}, [def.name]),
+          el('span', { class: 'tinyfont arena-effect' }, ['Clear tier ' + entry.tier + ' or higher ' + def.text + '.'])
+        ]),
+        el('span', { class: 'tinyfont' }, ['+' + Game.Bounties.reward(entry) + ' Honor']),
+        el('span', { class: 'item-actions' }, [
+          itemButton('Swap', function () {
+            if (!window.confirm('Swap the Bounty ' + def.name + ' for a new one? After this you must clear a run to swap again.')) return;
+            var res = Game.Bounties.swap(idx);
+            if (!res.ok) notify(res.message);
+            refreshTownScreen();
+          }, c.bounties.canSwap ? {} : { disabled: 'disabled', title: 'Clear a run to swap again.' })
+        ])
+      ]));
+    });
+  }
+
+  function renderCodex(wrap, c) {
+    if (!Game.Codex) return;
+    var all = Game.Data.codex || [];
+    function earned(list) {
+      return list.filter(function (d) { return Game.Codex.has(c, d.id); }).length;
+    }
+    var groups = [];
+    all.forEach(function (d) { if (groups.indexOf(d.group) === -1) groups.push(d.group); });
+    wrap.appendChild(el('div', { class: 'tcat2 mt8' }, ['Codex']));
+    wrap.appendChild(el('div', { class: 'smallfont mt4' }, [earned(all) + ' of ' + all.length + ' deeds']));
+    groups.forEach(function (group) {
+      var deeds = all.filter(function (d) { return d.group === group; });
+      var box = el('details', { class: 'arena-codex-group' }, [
+        el('summary', {}, [group + ': ' + earned(deeds) + ' of ' + deeds.length])
+      ]);
+      deeds.forEach(function (d, idx) {
+        var done = Game.Codex.has(c, d.id);
+        var progress = done ? null : Game.Codex.progress(c, d);
+        box.appendChild(el('div', { class: 'stat-row item-row arena-codex alt' + (idx % 2) }, [
+          el('span', { class: 'item-name' }, [
+            el('span', {}, [(done ? '✓ ' : '') + d.name]),
+            el('span', { class: 'tinyfont arena-effect' }, [d.text])
+          ]),
+          el('span', { class: 'tinyfont' }, [done ? 'earned' :
+            '+' + d.honor + ' Honor' + (progress ? ', ' + progress.have + ' of ' + progress.need : '')])
+        ]));
+      });
+      wrap.appendChild(box);
+    });
   }
 
   function renderArenaEntry(wrap, c) {
@@ -2825,15 +2946,18 @@ Game.Screens = (function () {
       bonus > 0 ? 'Opponents have +' + bonus + '% health and damage.' : 'Opponents are at their normal strength.'
     ]));
     wrap.appendChild(el('div', { class: 'smallfont mt4' }, [
-      'Win all five fights: ' + (BALANCE.HONOR_PER_CLEAR * tier) + ' Honor and ' +
+      'Win all five fights: ' + Game.Arena.clearHonor(tier, choice.trials) + ' Honor and ' +
       plural(BALANCE.RELIC_SHARDS_PER_CLEAR * tier, 'Relic Shard') + '.'
     ]));
 
+    renderTrials(wrap, choice);
+
+    var limit = Game.Arena.supplyLimit(choice.trials);
     var stacks = supplyStacks(c);
-    var picked = clampSupplies(stacks, choice.supplies || defaultSupplies(stacks));
+    var picked = clampSupplies(stacks, choice.supplies || defaultSupplies(stacks, limit), limit);
     wrap.appendChild(el('div', { class: 'tcat2 mt8' }, ['Supplies']));
     wrap.appendChild(el('div', { class: 'smallfont mt4 arena-chosen' }, [
-      picked.total + ' of ' + BALANCE.ARENA_SUPPLY_LIMIT + ' chosen'
+      picked.total + ' of ' + limit + ' chosen'
     ]));
     if (!stacks.length) {
       wrap.appendChild(el('div', { class: 'smallfont mt4' }, ['You carry nothing that can be used in a fight.']));
@@ -2845,7 +2969,7 @@ Game.Screens = (function () {
       if (item.heal) does.push('+' + item.heal + ' HP');
       if (item.energyRestore) does.push('+' + item.energyRestore + ' Energy');
       wrap.appendChild(itemRow(stack, idx, '', does.join(', '), [
-        stepper(item.name, String(n), n > 0, n < stack.count && picked.total < BALANCE.ARENA_SUPPLY_LIMIT, function (d) {
+        stepper(item.name, String(n), n > 0, n < stack.count && picked.total < limit, function (d) {
           picked.chosen[stack.id] = n + d;
           choice.supplies = picked.chosen;
           refreshTownScreen();
@@ -2853,15 +2977,8 @@ Game.Screens = (function () {
       ]));
     });
 
-    wrap.appendChild(el('ul', { class: 'arena-rules smallfont' }, [
-      'Five fights in a row.',
-      'You recover ' + Math.round(Game.Arena.recoveryFraction(c) * 100) + '% of your HP and Energy between fights.',
-      'You can use only the supplies you choose here.',
-      'No changing equipment or techniques until the run is over.',
-      'If you summon companions: each new one in a run costs ' + BALANCE.ARENA_REBIND_COST_STEP + ' more Energy than the last.',
-      'From round ' + (BALANCE.ARENA_PATIENCE_ROUNDS + 1) + ' of a fight, opponents hit harder every round.',
-      'Losing or escaping costs you only the run.'
-    ].map(function (rule) { return el('li', {}, [rule]); })));
+    wrap.appendChild(el('ul', { class: 'arena-rules smallfont' },
+      arenaRules(c, choice.trials).map(function (rule) { return el('li', {}, [rule]); })));
 
     if (c.hitPoints < c.hitPointsMax || c.energy < c.energyMax) {
       wrap.appendChild(el('div', { class: 'smallfont req-bad arena-warning' }, [
@@ -2871,8 +2988,9 @@ Game.Screens = (function () {
     wrap.appendChild(el('button', {
       class: 'button mt8 arena-enter',
       onclick: function () {
-        var res = Game.Arena.start(tier, picked.chosen);
+        var res = Game.Arena.start(tier, picked.chosen, choice.trials.slice());
         if (!res.ok) { notify(res.message); refreshTownScreen(); return; }
+        choice.deeds = [];
         returnToColosseum();
         Game.persist();
         navigate('battle');
@@ -2906,7 +3024,7 @@ Game.Screens = (function () {
     var slots = c.relics.slots;
 
     function apply(res) {
-      if (!res.ok) notify(res.message);
+      if (!res.ok || (res.codex && res.codex.length)) notify(res.message);
       Game.persist();
       refreshTownScreen();
     }
@@ -3026,6 +3144,12 @@ Game.Screens = (function () {
     if (result) {
       line('Fights won: ' + result.fightsWon + ' of ' + Game.Arena.opponents(run).length);
       line('Honor: +' + result.honor + ', Relic Shards: +' + result.relicShards);
+      (result.bounties || []).forEach(function (b) {
+        line('Bounty complete: ' + b.name + ', +' + b.honor + ' Honor');
+      });
+      (result.codex || []).forEach(function (d) {
+        line('New in your Codex: ' + d.name + ', +' + d.honor + ' Honor');
+      });
       if (result.newBest) line('New personal best!');
       if (result.newTitle) line('New title: ' + result.newTitle);
     }
@@ -3278,11 +3402,17 @@ Game.Screens = (function () {
     return button;
   }
 
+  function trialNames(ids) {
+    return ids.map(function (id) { return Game.Arena.getTrial(id).name; }).join(', ');
+  }
+
   // In the Colosseum: which round it is, and how much harder the enemy hits by now.
   function arenaRoundLine(battle) {
     if (!battle.arena || !Game.Arena || battle.phase !== 'active') return null;
     var rage = Game.Arena.impatienceAt(battle.round + 1);
-    return el('div', {}, ['Round ' + (battle.round + 1) +
+    var run = Game.Arena.run();
+    var trials = run ? trialNames(run.trials) : '';
+    return el('div', {}, ['Round ' + (battle.round + 1) + (trials ? ' · ' + trials : '') +
       (rage > 1 ? '. The crowd has lost patience: +' + Math.round((rage - 1) * 100) + '% damage' : '')]);
   }
 
@@ -3369,6 +3499,7 @@ Game.Screens = (function () {
     if (run) {
       title = 'Colosseum — Tier ' + run.tier + ', fight ' + (run.fightsWon + (battle.phase === 'won' ? 0 : 1)) +
         ' of ' + Game.Arena.opponents(run).length;
+      if (run.trials.length) title += ' · ' + trialNames(run.trials);
     }
     // With a drawn scene the plate names the monster, so there is no title, and the parts are
     // built in the phone's reading order (bars, outcome and log, actions).

@@ -236,6 +236,24 @@ Game.Battle = (function () {
     return withThe(monster.name, midSentence);
   }
 
+  // A champion's own affix, or one a Colosseum Trial gives to every opponent.
+  function hasAffix(monster, affix) {
+    return monster.affix === affix || !!(monster.trialAffixes && monster.trialAffixes[affix]);
+  }
+
+  // How strong that affix is: `normal`, or what the Trial sets (docs/SPEC-ENDGAME-LOOP.md §5.1).
+  function affixPower(monster, affix, normal) {
+    return (monster.trialAffixes && monster.trialAffixes[affix]) || normal;
+  }
+
+  // A heal after Haunting (Feature B) or a Colosseum Trial that weakens healing
+  // (docs/SPEC-ENDGAME-LOOP.md §5.1). The two don't stack; the harsher one counts.
+  function reducedHeal(battle, amount) {
+    var haunted = !!(Game.Character && Game.Character.hasAffliction && Game.Character.hasAffliction(battle.player, 'haunting'));
+    var mult = Math.min(haunted ? BALANCE.HAUNTING_HEAL_MULT : 1, battle.arena ? Game.Arena.healingMult() : 1);
+    return mult === 1 ? amount : Math.max(1, Math.round(amount * mult));
+  }
+
   function log(battle, message) {
     battle.log.push(message);
   }
@@ -248,6 +266,8 @@ Game.Battle = (function () {
     if (!def || !c) return null;
 
     var monsterCopy = deepCopyMonster(def);
+    // docs/SPEC-ENDGAME-LOOP.md §5.1: champion affixes a Trial gives to every opponent of the run.
+    var trialAffixes = (options && options.arena && options.arena.affixes) || {};
 
     // Enemy-variety pass: Champion encounters (invented; flavor-credited to the archived
     // "Champion Bosses" forum-thread title, reference/site/homepage_2006.md — see balance.js
@@ -263,9 +283,11 @@ Game.Battle = (function () {
       monsterCopy.damage = Math.round(monsterCopy.damage * BALANCE.CHAMPION_DAMAGE_MULT);
       // v1.4 P3 (G2): one affix, rolled uniformly through the single rng() stub surface (never a
       // second _rng — CLAUDE.md cardinal rule). docs/SPEC-V1.4-GAMEPLAY.md §4 + P0 RESULTS item 2.
-      var affixes = BALANCE.CHAMPION_AFFIXES;
+      // A Colosseum champion never rolls an affix the run's Trials already give it.
+      var affixes = BALANCE.CHAMPION_AFFIXES.filter(function (a) { return !trialAffixes[a]; });
       monsterCopy.affix = affixes[Math.floor(rng() * affixes.length)];
     }
+    if (options && options.arena) monsterCopy.trialAffixes = trialAffixes;
     // docs/SPEC-ENDGAME-LOOP.md §3: Ascension scales the copy's HP and damage only.
     if (options && options.arena) {
       monsterCopy.hp = Math.round(monsterCopy.hp * options.arena.scale);
@@ -815,8 +837,8 @@ Game.Battle = (function () {
     // sim — docs/SPEC-V1.4-GAMEPLAY.md P0 RESULTS item 2; the uncapped version broke the >=85% win
     // floor at L90/100). Applies to the raw base power, upstream of the same variance/glancing/
     // mitigation pipeline every other action already uses.
-    if (monster.affix === 'frenzied') {
-      var frenzyMult = 1 + Math.min(BALANCE.AFFIX_FRENZIED_RATE * battle.monsterActionsTaken, BALANCE.AFFIX_FRENZIED_CAP);
+    if (hasAffix(monster, 'frenzied')) {
+      var frenzyMult = 1 + Math.min(BALANCE.AFFIX_FRENZIED_RATE * battle.monsterActionsTaken, affixPower(monster, 'frenzied', BALANCE.AFFIX_FRENZIED_CAP));
       actionBase = Math.round(actionBase * frenzyMult);
     }
 
@@ -909,8 +931,8 @@ Game.Battle = (function () {
     // v1.4 P3 (G2) Vampiric champion affix: heals the monster for 25% of the damage it just dealt
     // (post-mitigation), capped at its own hpMax. LOCKED by the P0 sim (docs/SPEC-V1.4-GAMEPLAY.md
     // P0 RESULTS item 2).
-    if (monster.affix === 'vampiric') {
-      var vampiricHeal = Math.round(dmg * BALANCE.AFFIX_VAMPIRIC_LEECH);
+    if (hasAffix(monster, 'vampiric')) {
+      var vampiricHeal = Math.round(dmg * affixPower(monster, 'vampiric', BALANCE.AFFIX_VAMPIRIC_LEECH));
       if (vampiricHeal > 0) {
         monster.hp = Math.min(monster.hpMax, monster.hp + vampiricHeal);
         log(battle, theName(monster) + ' drinks your blood, healing ' + vampiricHeal + ' HP!');
@@ -935,7 +957,7 @@ Game.Battle = (function () {
     // tech that already carries its own poisonChance is unaffected) has a chance to poison the
     // player, but never stacks a second poison instance. LOCKED by the P0 sim
     // (docs/SPEC-V1.4-GAMEPLAY.md P0 RESULTS item 2): 35% on-hit.
-    if (!usedTech && monster.affix === 'venomous' && !playerPoisoned(battle) && rng() < BALANCE.AFFIX_VENOMOUS_CHANCE) {
+    if (!usedTech && hasAffix(monster, 'venomous') && !playerPoisoned(battle) && rng() < BALANCE.AFFIX_VENOMOUS_CHANCE) {
       applyPlayerPoison(battle);
       log(battle, 'The venom takes hold — you are poisoned!');
     }
@@ -1015,7 +1037,7 @@ Game.Battle = (function () {
     if (checkEnd(battle)) return;
     if (battle.arena) {
       battle.round += 1;
-      if (battle.round === BALANCE.ARENA_PATIENCE_ROUNDS + 1) {
+      if (battle.round === Game.Arena.patienceRounds() + 1) {
         log(battle, 'The crowd loses patience! Your opponent now hits harder with every round.');
       }
     }
@@ -1362,9 +1384,7 @@ Game.Battle = (function () {
       var healAmount = techEffectivePower(battle.player, tech);
       // Feature B: Haunting (user-directed mishap) halves magical/consumable healing received —
       // Inn rest is untouched (js/core/world.js innRest) since it's rest, not healing.
-      if (Game.Character && Game.Character.hasAffliction && Game.Character.hasAffliction(battle.player, 'haunting')) {
-        healAmount = Math.max(1, Math.round(healAmount * BALANCE.HAUNTING_HEAL_MULT));
-      }
+      healAmount = reducedHeal(battle, healAmount);
       battle.player.hitPoints = Math.min(battle.player.hitPointsMax, battle.player.hitPoints + healAmount);
       log(battle, 'You cast ' + tech.name + ' and recover ' + healAmount + ' HP.');
       // v1.2 Phase 1 item 8: an Abjuration tech carrying `clearsStatus: true` (js/data/techs.js
@@ -1501,7 +1521,7 @@ Game.Battle = (function () {
       // techs alike (both reach this branch — js/data/techs.js: `effect: 'damage'|'drain'` is the
       // shared shape). LOCKED by the P0 sim (docs/SPEC-V1.4-GAMEPLAY.md P0 RESULTS item 2 — spot-
       // checked against a caster build, not sim-gated on the melee-only fixture).
-      if (battle.monster.affix === 'warded' && !battle.wardedTechUsed) {
+      if (hasAffix(battle.monster, 'warded') && !battle.wardedTechUsed) {
         battle.wardedTechUsed = true;
         log(battle, 'The ward flares and swallows your technique!');
         if (checkEnd(battle)) return battle;
@@ -1515,7 +1535,6 @@ Game.Battle = (function () {
       // (js/data/techs.js `hits: 2`) — invented mechanic, modeled as a simple repeat of the
       // same damage roll/resistance/mitigation pipeline used for a single-hit tech.
       var hitCount = tech.hits || 1;
-      var haunted = !!(Game.Character && Game.Character.hasAffliction && Game.Character.hasAffliction(battle.player, 'haunting'));
 
       // v1.2 Phase 1 item 6: Intelligence spell hit/miss. RULE [archived] Recent_Updates.md
       // 2007-04-21 ("Your intelligence stat now decides whether your spell hits or misses");
@@ -1607,7 +1626,7 @@ Game.Battle = (function () {
         if (tech.effect === 'drain') {
           var drained = Math.round(dmg * 0.5); // invented: Absorption drains return half the damage as HP
           // Feature B: Haunting halves healing received, including Absorption drain returns.
-          if (haunted) drained = Math.max(1, Math.round(drained * BALANCE.HAUNTING_HEAL_MULT));
+          drained = reducedHeal(battle, drained);
           battle.player.hitPoints = Math.min(battle.player.hitPointsMax, battle.player.hitPoints + drained);
           log(battle, 'You absorb ' + drained + ' HP from ' + theName(battle.monster, true) + '.');
         }
@@ -1726,9 +1745,7 @@ Game.Battle = (function () {
       // Healing is unaffected by Fear (same archived rule as healing techs).
       var itemHeal = item.heal;
       // Feature B: Haunting halves consumable healing received (potions etc.), same as tech healing.
-      if (Game.Character && Game.Character.hasAffliction && Game.Character.hasAffliction(battle.player, 'haunting')) {
-        itemHeal = Math.max(1, Math.round(itemHeal * BALANCE.HAUNTING_HEAL_MULT));
-      }
+      itemHeal = reducedHeal(battle, itemHeal);
       battle.player.hitPoints = Math.min(battle.player.hitPointsMax, battle.player.hitPoints + itemHeal);
       log(battle, 'You use ' + item.name + ' and recover ' + itemHeal + ' HP.');
     }
@@ -1741,7 +1758,10 @@ Game.Battle = (function () {
     var idx = battle.player.inventory.indexOf(itemId);
     battle.player.inventory.splice(idx, 1);
     var supplyRun = battle.arena && Game.Arena.activeRun();
-    if (supplyRun) supplyRun.supplies[itemId] -= 1;
+    if (supplyRun) {
+      supplyRun.supplies[itemId] -= 1;
+      supplyRun.facts.suppliesUsed += 1;
+    }
 
     if (checkEnd(battle)) return battle;
     finishRound(battle);
@@ -1883,6 +1903,8 @@ Game.Battle = (function () {
     var streakSpent = c.fury;
     c.fury = 0; // consumes the ENTIRE streak, win or miss, hit or dodged
     battle.limitBreakUsed = true;
+    var arenaRun = battle.arena && Game.Arena.activeRun();
+    if (arenaRun) arenaRun.facts.limitBreaks += 1;
     battle.attackedThisBattle = true; // it's a weapon strike — counts for post-battle weapon-skill XP like attack()
     log(battle, 'You unleash ' + lbDef.name.toUpperCase() + '! (Fury streak of ' + streakSpent + ' spent)');
 

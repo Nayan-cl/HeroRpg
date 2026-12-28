@@ -40,6 +40,9 @@ loadScript('data/areas.js');
 loadScript('data/recipes.js');
 loadScript('data/quests.js');
 loadScript('data/relics.js');
+loadScript('data/trials.js');
+loadScript('data/bounties.js');
+loadScript('data/codex.js');
 loadScript('core/battle.js'); // v1.12 (SPEC-MONSTER-TECH-POWER): Game.Battle.monsterBasicPower for the monster table's Dmg column
 loadScript('ui/wiki.js');
 
@@ -193,7 +196,7 @@ var sectionIds = root.children.filter(function (c) { return c.className && c.cla
 });
 
 var tables = root.queryAllByTag('table');
-assert(tables.length === 6, 'render() should produce 6 tables (one per section), got ' + tables.length);
+assert(tables.length === 9, 'render() should produce 9 tables (one per section, plus Trials, Bounties and Codex), got ' + tables.length);
 
 // Items table: header row + one row per item.
 var itemsSection = root.children.filter(function (c) { return c.id === 'wiki-items'; })[0];
@@ -223,9 +226,15 @@ assert(techTrs.length === Game.Data.techs.length + 1, 'techniques table should h
 
 // ---------- Colosseum & Relics section (docs/SPEC-ENDGAME-LOOP.md) ----------
 var arenaSection = Game.Wiki.renderColosseumSection();
-var arenaRows = arenaSection.queryAllByTag('tr');
+var arenaRows = arenaSection.queryAllByTag('table')[0].queryAllByTag('tr'); // the Relic table
 assert(arenaRows.length === Game.Data.relics.length + 1, 'one row per Relic plus the header, got ' + arenaRows.length);
 assert(Game.Data.relics.every(function (r) { return arenaSection.textContent.indexOf(r.name) !== -1; }), 'every Relic is named');
+assert(Game.Data.trials.every(function (t) { return arenaSection.textContent.indexOf(t.name) !== -1 && arenaSection.textContent.indexOf(t.desc) !== -1; }),
+  'every Trial with its rule');
+assert(Game.Data.bounties.every(function (b) { return arenaSection.textContent.indexOf('Clear the given tier or higher ' + b.text + '.') !== -1; }),
+  'every Bounty sentence');
+assert(arenaSection.textContent.indexOf('5 Honor x its tier x its weight') !== -1, 'the Bounty Honor formula');
+assert(Game.Data.codex.every(function (d) { return arenaSection.textContent.indexOf(d.text) !== -1; }), 'every Codex deed');
 assert(arenaSection.textContent.indexOf('+3% weapon Damage') !== -1 && arenaSection.textContent.indexOf('+15% weapon Damage') !== -1,
   'rank I and rank V effects are shown');
 assert(arenaSection.textContent.indexOf('Victor Eternal (3000)') !== -1, 'Honor titles are listed');
