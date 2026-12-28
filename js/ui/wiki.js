@@ -8,7 +8,7 @@
 // with no DOM, so tests/test_wiki.js can assert on the underlying cross-references (e.g. "does
 // this monster's drop chance come out as a rounded percentage") without scraping rendered HTML.
 // render() then turns those rows into DOM using the same el()-helper pattern as
-// js/ui/screens.js. Lives in js/ui/ rather than js/core/ per CLAUDE.md's "js/core/* are pure
+// the js/ui/screen*.js files. Lives in js/ui/ rather than js/core/ per CLAUDE.md's "js/core/* are pure
 // state machines, no DOM" rule — this module touches the DOM directly (even though wiki.html is
 // a standalone page, not one of the game's screens).
 
@@ -191,7 +191,7 @@ Game.Wiki = (function () {
   }
 
   // Recommended level range for an area, derived from its own monster roster — same approach as
-  // js/ui/screens.js's destLevelRange (Explore's Destinations cards), reimplemented against
+  // js/ui/screen-explore.js's destLevelRange (Explore's Destinations cards), reimplemented against
   // Game.Data.monsters directly since wiki.html never loads js/core/battle.js (no Game.Battle
   // .getMonsterDef available on this standalone page).
   function areaLevelRange(area) {
@@ -556,8 +556,8 @@ Game.Wiki = (function () {
 
   // v1.8 P4 (Task B, SPEC-TECH-POLARITY.md §2.0): plain-English summary of a tech's new v1.8 P1
   // fields (typed statKind buffs, debuffs incl. bleed, equipment gates, goldSteal) — a standalone
-  // copy of js/ui/screens.js's techEffectSummary, kept independent because wiki.html is a
-  // standalone page that never loads screens.js (only js/data/*.js + this file). Purely
+  // copy of js/ui/screen-techs.js's techEffectSummary, kept independent because wiki.html is a
+  // standalone page that never loads the screen files (only js/data/*.js + this file). Purely
   // tech-field-driven so the concurrent P3 agent's 72 new techs render with no changes here.
   var WIKI_STAT_KIND_LABEL = { armor: 'Armor', dodge: 'Dodge', double_attack: 'Double Attack', spellpower: 'Spell Power' };
   var WIKI_DEBUFF_KIND_LABEL = { damage: 'Damage', armor: 'Armor' };

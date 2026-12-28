@@ -2,8 +2,7 @@
 
 Single-player browser remake of **herorpg.net** (2004–2008, dead), reconstructed from Wayback
 Machine scrapes. Static HTML/CSS/JS, no build step, no dependencies — open `index.html` via
-`file://`. **Shipped: v1.30.0 (save version 17), live on GitHub Pages since 2026-12-28; v1.31.0
-(also save 17) is next.** The older Strato site has v1.13.0.
+`file://`. **Shipped: v1.31.0 (save version 17), live on GitHub Pages since 2026-12-28.** The older Strato site has v1.13.0.
 v1.4 gameplay + mobile, v1.4.1/.2 UX info passes, v1.5 (reactive monsters + Tier-3
 branching/24-class roster + the Conjurer summoner), v1.6 (a full balance & progression rebalance
 from playtest feedback), v1.7 (quest-arc redistribution, Arkan racial parity, destinations-UI
@@ -67,6 +66,10 @@ Bond" and v1.16.0 "Fair Warning" (that repository's PRs 1–7), all save 12, v1.
 - `js/core/*` are **pure state machines, no DOM** (battle.js, world.js, quests.js, classes.js,
   inventory.js, character.js, save.js). `js/ui/*` renders from `Game.state` via the `el()`
   helper in screens.js.
+- **One file per screen**: `js/ui/screens.js` holds the router and what every screen uses, each screen is a
+  `js/ui/screen-*.js` loaded after it. They share through `Game.ScreenParts` (`S`): publish only what another file uses,
+  call a later file's function as `S.name()` when it runs, and keep a variable private to its file. A new screen file
+  goes in `index.html`; the suites (`tests/screen_files.js`) and both builds read the list from there.
 - **Single RNG stub surface**: `Game.Battle._rng` (default `Math.random`). world.js's `rng()`
   delegates to it. All randomness routes through it so tests can stub deterministically. Never
   add a second `_rng`.
@@ -205,7 +208,12 @@ re-enable it. If the artifact goes stale, check `git config core.hooksPath` firs
 this clone until 2026-10-28, which is why the hook "didn't fire" on the v1.9 merges. Never
 build/ship from a tree with red suites.
 
-## Next — v1.31.0 "Swift Return" (save 17)
+## Next (not online yet) — v1.31.1 "Clean Slate" (save 17)
+
+New Game during a battle: it now replaces `Game.state`, as Start a New Character does, so no battle or Colosseum run
+survives. Leaving the battle screen always closes its open list. No rule, number or save change.
+
+## Released (2026-12-28) — v1.31.0 "Swift Return" (save 17)
 
 Load speed, `docs/SPEC-LOAD-SPEED.md` "Second round". No rule, number or save change.
 - The published build has one script per page and a service worker from `tools/sw.template.js`; the repository has neither.
@@ -273,7 +281,7 @@ Migration v14→v15 only adds `bounties`, `arenaRecord` and `codex`.
 
 The battle menu, bars and messages lie over the scene, which fills the window, and every figure is redrawn with few, large
 pixels (`docs/SPEC-BATTLE-SCENE.md`, sections 1, 3 and 4). No rule or number changed. The screen is built in
-`renderBattle` (`js/ui/screens.js`): with a scene each part becomes a window in `.bscene-ui`, without one the old layout.
+`renderBattle` (`js/ui/screen-battle.js`): with a scene each part becomes a window in `.bscene-ui`, without one the old layout.
 
 ## Released (2026-12-27) — v1.21.0 "First Steps" (save 14)
 

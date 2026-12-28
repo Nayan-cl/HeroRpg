@@ -330,6 +330,22 @@ var DAMAGED = {
   p.click('New Game', 'savepanel');
   assert(p.screen() === 'creation' && Object.keys(s.data).length === 0, 'New Game with no problem deletes as before');
   assert(p.ctx.confirms.length === 1, 'after confirming');
+
+  // During a battle: the battle (and a Colosseum run) goes with the hero, and no list stays open.
+  s = makeStorage();
+  s.data[KEY] = goodText;
+  p = page(s);
+  p.Game.Battle.start('plains_field_rat');
+  p.Game.state.arena = { active: true };
+  p.Game.Screens.navigate('battle');
+  p.ctx.confirmAnswer = false;
+  p.click('New Game', 'savepanel');
+  assert(p.screen() === 'battle' && p.Game.state.battle && p.Game.state.character && s.data[KEY], 'New Game refused: the battle goes on');
+  p.ctx.confirmAnswer = true;
+  p.click('New Game', 'savepanel');
+  assert(p.screen() === 'creation', 'New Game during a battle opens character creation');
+  assert(!p.Game.state.battle && !p.Game.state.arena && !p.Game.state.character, 'nothing of the old game is left');
+  assert(Object.keys(s.data).length === 0, 'the save is deleted');
 })();
 
 // ---- U11: import ----

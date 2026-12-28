@@ -1,6 +1,6 @@
 // HeroRPG remake — stat info-window data (v1.4 UX transparency pass, user-directed 2026-07-12).
 // Feeds Game.Infobox.openStat() (js/ui/infobox.js) and the Status screen's ⓘ affordances
-// (js/ui/screens.js renderStatus). Each entry describes the REMAKE's actual mechanical effect —
+// (js/ui/screen-status.js renderStatus). Each entry describes the REMAKE's actual mechanical effect —
 // per js/core/character.js and DESIGN.md §3 — grounded in the archived manual stat pages
 // (reference/manual/*.md) where those pages exist; the archived pages are terse one-liners, so
 // several effects below (the exact ratios/what-feeds-what) are [invented]/[revised] per DESIGN.md

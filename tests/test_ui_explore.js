@@ -36,8 +36,10 @@ global.confirm = global.window.confirm = function () { return true; };
   'data/codex', 'data/eidolons', 'data/elements', 'data/battlescenes', 'core/character',
   'core/inventory', 'core/battle', 'core/companion', 'core/world', 'core/quests', 'core/classes',
   'core/relics', 'core/bounties', 'core/codex', 'core/eidolons', 'core/elements', 'core/arena', 'core/save', 'ui/icons',
-  'ui/battlescene', 'ui/screens', 'ui/eidolons', 'ui/dragdrop', 'ui/infobox', 'ui/wiki'
-].forEach(function (name) {
+  'ui/battlescene'
+].concat(require('./screen_files.js').map(function (f) { return f.slice(0, -3); }), [
+  'ui/eidolons', 'ui/dragdrop', 'ui/infobox', 'ui/wiki'
+]).forEach(function (name) {
   vm.runInThisContext(fs.readFileSync(path.join(base, name + '.js'), 'utf8'), { filename: name + '.js' });
 });
 

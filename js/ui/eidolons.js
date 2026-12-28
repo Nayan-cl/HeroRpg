@@ -1,5 +1,5 @@
 // Eidolon screens (docs/SPEC-EIDOLONS.md section 9). Reads Game.Eidolons (section 8) and draws;
-// screens.js only calls in here. Names the player typed only ever reach the page as text nodes.
+// the screen files only call in here. Names the player typed only ever reach the page as text nodes.
 
 var Game = window.Game || {};
 

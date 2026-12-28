@@ -448,7 +448,7 @@ Game.Character = (function () {
 
   // F1 balance-to-100 (docs/SPEC-FULL-LEVEL-ARC.md D1, BALANCE.LEVEL_CAP): at the cap there is no
   // "next level" to show progress toward, so both helpers report 0/0 rather than a meaningless
-  // (or NaN-from-division) number — js/ui/screens.js's two XP-bar renderers special-case a 0
+  // (or NaN-from-division) number — the screens' two XP-bar renderers special-case a 0
   // xpNeededForNext as "MAX" instead of computing a percentage.
   function xpNeededForNext(c) {
     if (c.level >= BALANCE.LEVEL_CAP) return 0;

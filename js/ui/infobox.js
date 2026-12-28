@@ -200,7 +200,7 @@ Game.Infobox = (function () {
     });
 
     // v1.8 P4 (Task A, D2 disambiguation): the Conjuration tech "Curse" must not be confusable
-    // with the player-afflicting Curse STATUS — Game.UI.techDisplayName (js/ui/screens.js,
+    // with the player-afflicting Curse STATUS — Game.UI.techDisplayName (js/ui/screen-techs.js,
     // loaded before this file) appends the owning skill wherever that's ambiguous.
     var displayName = (Game.UI && Game.UI.techDisplayName) ? Game.UI.techDisplayName(tech) : tech.name;
 
@@ -347,7 +347,7 @@ Game.Infobox = (function () {
   // ---------- Stat info window (v1.4 UX transparency pass, user-directed 2026-07-12) ----------
   // Reuses the SAME overlay/box/close plumbing as open()/openTech() above — no second overlay
   // implementation. Backed by Game.Data.statInfo (js/data/statinfo.js). Opened from the Status
-  // screen's per-stat "ⓘ" affordance (js/ui/screens.js renderStatus).
+  // screen's per-stat "ⓘ" affordance (js/ui/screen-status.js renderStatus).
 
   // "Nice to have" live readout (spec: "the stat's current live derived contribution if trivially
   // available") — kept deliberately simple/safe: the character's own current value for that stat
