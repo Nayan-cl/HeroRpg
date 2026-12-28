@@ -58,8 +58,6 @@ async function pressAround([presses, seed]) {
 
 for (const name of Object.keys(HEROES)) {
   test('random presses with ' + name, { tag: '@phone' }, async ({ game }) => {
-    // Known bug, B21 in the open points: the window of a summoning technique. Take this line out with it.
-    game.allow(/Strange text on the page: (undefined|NaN–NaN)/);
     await game.hero(HEROES[name]);
     const seed = 11 + Object.keys(HEROES).indexOf(name);
     const result = await game.page.evaluate(pressAround, [PRESSES, seed]);

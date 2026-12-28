@@ -101,7 +101,12 @@ Game.Inventory = (function () {
     c.equippedWeaponSkill = weapon ? weapon.skill : null;
   }
 
+  function isCursed(item) {
+    return !!(item && item.tags && item.tags.indexOf('cursed') !== -1);
+  }
+
   // equip: moves itemId from inventory to its slot; swaps any currently-equipped item back to inventory.
+  // A cursed item can't be swapped out either (Cursed.md; DESIGN.md §6 "cursed items equip-lock").
   function equip(c, itemId) {
     ensureFields(c);
     var item = getItem(itemId);
@@ -114,6 +119,10 @@ Game.Inventory = (function () {
 
     var slot = item.slot;
     var previous = c.equipment[slot];
+    var worn = previous ? getItem(previous) : null;
+    if (isCursed(worn)) {
+      return { ok: false, failures: [worn.name + ' is cursed and cannot be removed. Visit a Spirit Shrine.'] };
+    }
 
     removeFromInventory(c, itemId);
     c.equipment[slot] = itemId;
@@ -133,7 +142,7 @@ Game.Inventory = (function () {
     var itemId = c.equipment[slot];
     if (!itemId) return { ok: false, message: 'Nothing is equipped there.' };
     var item = getItem(itemId);
-    if (item && item.tags && item.tags.indexOf('cursed') !== -1) {
+    if (isCursed(item)) {
       return { ok: false, message: 'This item is cursed and cannot be removed. Visit a Spirit Shrine.' };
     }
     c.equipment[slot] = null;

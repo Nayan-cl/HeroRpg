@@ -139,6 +139,30 @@ Game.Companion = (function () {
     return dmg;
   }
 
+  // A companion attack before Fear, Curse, variance and the monster's defenses.
+  function attackPower(character, power) {
+    return Game.Battle.techEffectivePower(character, { effect: 'damage', power: power, companion: true }) * BALANCE.COMPANION_DAMAGE_MULT;
+  }
+
+  function burnPower(character, basic) {
+    return Math.max(1, Math.round(attackPower(character, Math.round(basic.dotPowerBase + basic.dotPowerPerLevel * character.level))));
+  }
+
+  // What a kind's automatic action does for this character, for the technique information window:
+  // { damage, heal, burn }, each null when the kind doesn't have it. `damage` is before the variance roll.
+  function basicNumbers(character, kindId) {
+    var basic = getKind(kindId).basic;
+    var L = character.level;
+    var power = Math.round(basic.powerBase + basic.powerPerLevel * L);
+    var heals = basic.effect === 'heal';
+    var hit = heals ? (basic.chipPowerBase ? Math.round(basic.chipPowerBase + basic.chipPowerPerLevel * L) : null) : power;
+    return {
+      damage: hit === null ? null : attackPower(character, hit),
+      heal: heals ? Game.Battle.techEffectivePower(character, { effect: 'heal', power: power }) : null,
+      burn: basic.dotKind ? burnPower(character, basic) : null
+    };
+  }
+
   // ---------------- The automatic basic action (§2.2/§2.6) ----------------
 
   function act(battle) {
@@ -206,9 +230,7 @@ Game.Companion = (function () {
     // player's Intelligence like Ember Lash itself (techEffectivePower, fixed when applied), times
     // COMPANION_DAMAGE_MULT. Fear still applies per tick (tickMonsterStatuses).
     if (basic.dotKind && battle.monster.hp > 0) {
-      var dotRaw = Math.round(basic.dotPowerBase + basic.dotPowerPerLevel * L);
-      var dotPower = Math.max(1, Math.round(Game.Battle.techEffectivePower(player, { effect: 'damage', power: dotRaw, companion: true }) *
-        BALANCE.COMPANION_DAMAGE_MULT));
+      var dotPower = burnPower(player, basic);
       battle.monster.statuses = (battle.monster.statuses || []).filter(function (st) {
         return !(st.type === 'debuff' && st.debuffKind === basic.dotKind);
       });
@@ -232,6 +254,7 @@ Game.Companion = (function () {
     hpMaxFor: hpMaxFor,
     armorFor: armorFor,
     magicArmorFor: magicArmorFor,
+    basicNumbers: basicNumbers,
     summon: summon,
     act: act,
     isSuppressed: isSuppressed,

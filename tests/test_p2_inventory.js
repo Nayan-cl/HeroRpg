@@ -215,6 +215,13 @@ var cursedUnequip = Game.Inventory.unequip(c3, 'head');
 assert(!cursedUnequip.ok, 'cursed item refuses to unequip');
 assert(/cursed/i.test(cursedUnequip.message) && /Spirit Shrine/i.test(cursedUnequip.message), 'cursed message matches Cursed.md phrasing: "' + cursedUnequip.message + '"');
 assert(c3.equipment.head === 'ring_of_the_hollow_king', 'cursed ring remains equipped after failed unequip');
+// It can't be swapped out for another item either.
+c3.inventory.push('light_head_hood_of_wayfaring');
+var packBefore = c3.inventory.slice();
+var cursedSwap = Game.Inventory.equip(c3, 'light_head_hood_of_wayfaring');
+assert(!cursedSwap.ok && /cursed/i.test(cursedSwap.failures[0]), 'equipping over a cursed item is refused: "' + cursedSwap.failures.join('; ') + '"');
+assert(c3.equipment.head === 'ring_of_the_hollow_king', 'cursed item stays on after the refused swap');
+assert(JSON.stringify(c3.inventory) === JSON.stringify(packBefore), 'the refused swap leaves the backpack as it was');
 
 // ================= Test 4: weight/encumbrance =================
 console.log('\n=== Test 4: weight readout + over-capacity add fails ===');

@@ -28,7 +28,8 @@ const slotRow = (game, slot) => game.main.locator('.equip-row').filter({ has: ga
 const dropBox = (game, name) => game.main.locator('.dropbox', { hasText: name });
 
 for (const slot of Object.keys(SLOTS)) {
-  const items = wearable.filter(i => i.slot === slot);
+  // The cursed one last (no slot has more than one): it stays on, and nothing can replace it.
+  const items = wearable.filter(i => i.slot === slot).sort((a, b) => cursed(a) - cursed(b));
   test(SLOTS[slot] + ': every item can be put on and taken off', async ({ game }) => {
     await backpack(game, items.map(i => i.id));
     await game.button('Equip', row(game, items[0].name)).click();
@@ -79,9 +80,7 @@ test('a beginner is told why an item cannot be worn', async ({ game }) => {
   expect((await game.stats()).inventory, 'everything still in the pack').toHaveLength(tooGood.length);
 });
 
-// Known bug, B20 in the open points: equipping another item in the same slot takes a cursed one off.
-// test.fail turns red once the game is right; then make it a normal test.
-test.fail('a cursed item cannot be swapped out for another', async ({ game }) => {
+test('a cursed item cannot be swapped out for another', async ({ game }) => {
   for (const bad of wearable.filter(cursed)) {
     const other = wearable.find(i => i.slot === bad.slot && !cursed(i));
     await backpack(game, [other.id], { wear: [bad.id] });
@@ -89,6 +88,7 @@ test.fail('a cursed item cannot be swapped out for another', async ({ game }) =>
     await game.button('Equip', row(game, bad.name)).click();
     await game.button('Equip', row(game, other.name)).click();
     await expect(slotRow(game, bad.slot), bad.name + ' stays on').toContainText(bad.name);
+    await expect(game.page.locator('body'), 'the reason is shown').toContainText('Cannot equip: ' + bad.name + ' is cursed');
   }
 });
 
@@ -297,13 +297,9 @@ async function checkWindows(game, list) {
 }
 
 test('every technique has an information window', async ({ game }) => {
-  await checkWindows(game, techs.filter(tech => tech.effect !== 'summon'));
+  await checkWindows(game, techs);
 });
 
-// Known bug, B21 in the open points: these windows show "Power undefined" and "Effective Damage NaN".
-test.fail('the information window of a summoning technique has real numbers', async ({ game }) => {
-  await checkWindows(game, techs.filter(tech => tech.effect === 'summon'));
-});
 
 // ---------- Status ----------
 

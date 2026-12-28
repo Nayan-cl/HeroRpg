@@ -12,6 +12,17 @@ Game.Data = Game.Data || {};
 Game.Data.changelog = [
 
   {
+    version: 'v1.31.2',
+    date: '2026-12-28',
+    title: 'Firm Grip',
+    saveVersion: 17,
+    highlights: [
+      'A cursed item stays on until a Spirit Shrine removes it. Equipping another item in the same slot no longer takes it off.',
+      'The information window of the Conjurer\'s Bind techniques shows the companion you summon: its health, its armor and what it does each round. Those numbers were missing before.'
+    ]
+  },
+
+  {
     version: 'v1.31.0',
     date: '2026-12-28',
     title: 'Swift Return',

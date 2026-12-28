@@ -188,6 +188,34 @@ Game.Infobox = (function () {
   // Version_2.1_Changes.md: "Tech dialog boxes show 'effective damage' which figures in
   // intelligence") ----------
 
+  function summonRows(body, tech, character) {
+    var e = getEl();
+    var kind = Game.Companion.getKind(tech.summonKind);
+    var basic = kind.basic;
+    function row(name, text) {
+      body.appendChild(e('div', { class: 'stat-row' }, [e('span', { class: 'stat-name' }, [name]), e('span', {}, [text])]));
+    }
+    row('Companion', kind.name);
+    if (character) {
+      row('Health', String(Game.Companion.hpMaxFor(character, kind.id)));
+      row('Armor / Magic Armor', Game.Companion.armorFor(character, kind.id) + ' / ' + Game.Companion.magicArmorFor(character, kind.id));
+    }
+    row('Each round', basic.name + ' (uses ' + basic.energyCost + ' of your Energy)');
+    if (character) {
+      var numbers = Game.Companion.basicNumbers(character, kind.id);
+      if (numbers.heal !== null) {
+        row('Effective Healing', numbers.heal + (basic.healBelow ? ' (below ' + Math.round(basic.healBelow * 100) + '% health)' : ''));
+      }
+      if (numbers.damage !== null) {
+        row('Effective Damage', Math.max(1, Math.round(numbers.damage * (1 - BALANCE.DAMAGE_VARIANCE))) + '–' +
+          Math.max(1, Math.round(numbers.damage * (1 + BALANCE.DAMAGE_VARIANCE))) + ' (before enemy defenses)');
+      }
+      if (numbers.burn !== null) row('Burn', numbers.burn + ' damage/turn for ' + basic.dotTurns + ' turns (before enemy resistance)');
+    }
+    if (basic.tauntTurns) row('Protection', 'takes ' + Math.round(BALANCE.COMPANION_TAUNT_SHARE * 100) + '% of basic attacks on you');
+    row('Scales with', 'your Level and Intelligence');
+  }
+
   function openTech(tech, character) {
     var e = getEl();
     close();
@@ -283,6 +311,9 @@ Game.Infobox = (function () {
         ? ('+' + Math.round(tech.power * 100) + '% ' + statLabel)
         : ('+' + tech.power + ' ' + statLabel);
       body.appendChild(e('div', { class: 'stat-row' }, [e('span', { class: 'stat-name' }, ['Effect']), e('span', {}, [statText])]));
+    } else if (tech.effect === 'summon') {
+      // A Bind has no power of its own: show the companion it brings and what that does each round.
+      summonRows(body, tech, character);
     } else {
       // docs/SPEC-FEAR-OVERWHELM.md §2: a `healStat` heal uses the higher of that stat and Intelligence.
       var scalesWith = tech.healStat
