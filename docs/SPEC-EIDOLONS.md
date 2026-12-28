@@ -63,25 +63,26 @@ when unbound.
   and gives the rank. The fight can't be started with fewer; nothing is spent on a loss.
   Losing or fleeing costs what it always costs; the rival keeps waiting.
 
-Anima Shards per rank (`shards`, [invented]): rank II is what about 60 hunts in its home drop (0.16 a hunt at level 10,
-0.9 at level 86), rank III twice that. The four that raise income (Scout Swift, Horn Kite, Ember Hart, Gale Falcon) cost
-double.
+Anima Shards per rank (`shards`, [invented]; the user approved this level of costs on 2026-12-28): both ranks together cost
+about what 60 hunts in its home drop (0.16 a hunt at level 10, 0.9 at level 86), a third of it for rank II. The four
+that raise income (Scout Swift, Horn Kite, Ember Hart, Gale Falcon) cost double. A hero earns about 500 shards from
+level 1 to 100 (section 12), so all twelve take about all of that.
 
 | Eidolon | II | III |
 |---|---|---|
-| Dryad | 10 | 20 |
-| Pearl Newt | 10 | 20 |
-| Lantern Fox | 10 | 20 |
-| Aquess | 15 | 30 |
-| Barrow Badger | 15 | 30 |
-| Cinder Moth | 20 | 40 |
-| Scout Swift | 50 | 100 |
-| Pack Tortoise | 35 | 70 |
-| Horn Kite | 80 | 160 |
-| Rill Otter | 45 | 90 |
-| Ember Hart | 110 | 220 |
-| Gale Falcon | 110 | 220 |
-| All twelve | 510 | 1020 |
+| Dryad | 3 | 7 |
+| Pearl Newt | 3 | 7 |
+| Lantern Fox | 3 | 7 |
+| Aquess | 5 | 10 |
+| Barrow Badger | 5 | 10 |
+| Cinder Moth | 5 | 15 |
+| Scout Swift | 15 | 35 |
+| Pack Tortoise | 10 | 25 |
+| Horn Kite | 25 | 55 |
+| Rill Otter | 15 | 30 |
+| Ember Hart | 35 | 75 |
+| Gale Falcon | 35 | 75 |
+| All twelve | 159 | 351 |
 
 ## 6. Deed kinds
 
@@ -189,8 +190,10 @@ picks the monster with the most gold.
   designed; the limits of section 11 hold.
 - Pearl Newt: what a forage finds sells for 28% more. No recipe made from shop goods sells at a profit with `sellMore`.
 
-- Anima Shards: at level 90 a hunt gives 0.90; the four income Eidolons add 0.054 and cost 1,050 to bring to rank III,
-  so their extra shards pay that back only after about 19,000 hunts. The extra gold stays: the cost is paid once.
+- Anima Shards: at level 90 a hunt gives 0.90; the four income Eidolons add 0.054 and cost 350 to bring to rank III, so
+  their extra shards pay that back only after about 6,500 hunts. The extra gold stays: the cost is paid once.
+- Anima Shards earned while levelling, in all (every fight won, newest area, experience from hunts only): 9 at level 10,
+  24 at 20, 45 at 30, 74 at 40, 110 at 50, 166 at 60, 238 at 70, 324 at 80, 412 at 90, 499 at 100 (956 hunts).
 
 **Three deeds changed.** 100 fights per class line showed that "dodge twice in one fight" (level 20) succeeds in about 1
 fight of 100 for most of the eleven lines measured, "three critical hits in one fight" (level 88) in none, and "five drops in a row" at about
