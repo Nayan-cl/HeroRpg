@@ -749,7 +749,9 @@ Game.Data.monsters = [
     shardChance: 0.1,
     drops: [
       { itemId: 'knife_juneros_tidefang', chance: 0.03 },
-      { itemId: 'potion_greater_healing', chance: 0.1 }
+      { itemId: 'potion_greater_healing', chance: 0.1 },
+      // Unique [invented] (docs/SPEC-ARMOR-STATS.md §2). Appended last so prior loot rates are unchanged.
+      { itemId: 'medium_body_barrier_wolf_harness', chance: 0.01 }
     ],
     desc: 'A lean, pale-furred wolf that runs the foothills in tireless packs, said to howl at the mountain wind for hours.'
   },
@@ -1190,7 +1192,9 @@ Game.Data.monsters = [
       // v1.8 P2 (T1-b, D-B, docs/AUDIT-ITEM-REACHABILITY.md): places the cursed Circlet of the
       // Hollow King (ring_of_the_hollow_king, id unchanged) as a rare mid-band drop. Appended last
       // so prior loot rates are unchanged.
-      { itemId: 'ring_of_the_hollow_king', chance: 0.04 }
+      { itemId: 'ring_of_the_hollow_king', chance: 0.04 },
+      // Unique [invented] (docs/SPEC-ARMOR-STATS.md §2). Appended last so prior loot rates are unchanged.
+      { itemId: 'knife_remnants_whisper', chance: 0.01 }
     ],
     // archived: Chapter_I.md — "the runologist research group dispersed" when the Council
     // condemned the Society; a remnant left behind, still following orders three centuries stale.
@@ -1228,6 +1232,9 @@ Game.Data.monsters = [
     goldMax: 140,
     shardChance: 0.6,
     drops: [
+      // Boss signature unique, rolled FIRST so its listed chance is its real chance [invented]
+      // (docs/SPEC-ARMOR-STATS.md §2; docs/SPEC-OPEN-BALANCE-DECISIONS.md, B6).
+      { itemId: 'heavy_head_custodians_oculus', chance: 0.05 },
       { itemId: 'sword_kastengard_relic_blade', chance: 0.1 },
       { itemId: 'heavy_body_vault_bulwark', chance: 0.08 },
       { itemId: 'quest_custodian_core_shard', chance: 0.6 },
@@ -1595,7 +1602,9 @@ Game.Data.monsters = [
     shardChance: 0.48,
     drops: [
       { itemId: 'stone_energy_kuraan', chance: 0.08 },
-      { itemId: 'quest_majiku_warband_sigil', chance: 0.5 }
+      { itemId: 'quest_majiku_warband_sigil', chance: 0.5 },
+      // Unique [invented] (docs/SPEC-ARMOR-STATS.md §2). Appended last so prior loot rates are unchanged.
+      { itemId: 'medium_head_ironclad_visor', chance: 0.02 }
     ],
     desc: 'One of the Majiku Warlord\'s own ironclad vanguard, held in reserve at the deep camp to answer for anything the fringe scouts and shamans fail to turn back.'
   },
@@ -1813,7 +1822,9 @@ Game.Data.monsters = [
     shardChance: 0.54,
     drops: [
       { itemId: 'knife_steppewind_edge', chance: 0.03 },
-      { itemId: 'sphere_dclass_1', chance: 0.08 }
+      { itemId: 'sphere_dclass_1', chance: 0.08 },
+      // Unique [invented] (docs/SPEC-ARMOR-STATS.md §2). Appended last so prior loot rates are unchanged.
+      { itemId: 'light_feet_ridgehawk_striders', chance: 0.02 }
     ],
     desc: 'A ridge-nesting raptor grown huge and vicious on the high steppe wind, diving on the border patrols before they ever see it coming.'
   },
@@ -2144,7 +2155,9 @@ Game.Data.monsters = [
     shardChance: 0.88,
     drops: [
       { itemId: 'stone_energy_frosthold', chance: 0.08 },
-      { itemId: 'quest_ukai_deep_rune', chance: 0.5 }
+      { itemId: 'quest_ukai_deep_rune', chance: 0.5 },
+      // Unique [invented] (docs/SPEC-ARMOR-STATS.md §2). Appended last so prior loot rates are unchanged.
+      { itemId: 'heavy_body_deep_vanguards_bulwark', chance: 0.02 }
     ],
     desc: 'One of the Ukai Deep-Dweller\'s own vanguard, held at the undercaverns\' heart to answer for anything the cave wardens and hollow deeplings fail to turn back.'
   },
@@ -2257,7 +2270,9 @@ Game.Data.monsters = [
     shardChance: 0.94,
     drops: [
       { itemId: 'knife_estari_shard_fang', chance: 0.03 },
-      { itemId: 'sphere_fclass_1', chance: 0.08 }
+      { itemId: 'sphere_fclass_1', chance: 0.08 },
+      // Unique [invented] (docs/SPEC-ARMOR-STATS.md §2). Appended last so prior loot rates are unchanged.
+      { itemId: 'light_head_conduit_circlet', chance: 0.02 }
     ],
     desc: 'A sublevel ward-stone still channeling raw, stray Anima the way it has for millennia, arcing wild current at anything that crosses its old sentry line.'
   },
@@ -2485,7 +2500,9 @@ Game.Data.monsters = [
     shardChance: 0.95,
     drops: [
       { itemId: 'knife_society_renegade_dirk', chance: 0.03 },
-      { itemId: 'sphere_gclass_1', chance: 0.08 }
+      { itemId: 'sphere_gclass_1', chance: 0.08 },
+      // Unique [invented] (docs/SPEC-ARMOR-STATS.md §2). Appended last so prior loot rates are unchanged.
+      { itemId: 'knife_renegades_last_word', chance: 0.02 }
     ],
     desc: "A battlemage who never followed Eidas to the red moon, left behind to hold the Skyspire's lower wards with whatever Dark-grade Anima the Society ever managed to master."
   },
@@ -2569,7 +2586,9 @@ Game.Data.monsters = [
     shardChance: 0.95,
     drops: [
       { itemId: 'rod_anima_channeling_rod', chance: 0.03 },
-      { itemId: 'sphere_gclass_2', chance: 0.08 }
+      { itemId: 'sphere_gclass_2', chance: 0.08 },
+      // Unique [invented] (docs/SPEC-ARMOR-STATS.md §2). Appended last so prior loot rates are unchanged.
+      { itemId: 'light_feet_arcanists_slippers', chance: 0.02 }
     ],
     desc: "The senior-most of the Society's last remnant still willing to speak Eidas's name, arcing raw Star-grade Anima at anything that reaches the upper spans uninvited."
   },
@@ -2704,7 +2723,9 @@ Game.Data.monsters = [
     drops: [
       { itemId: 'sword_redmoon_blade', chance: 0.03 },
       { itemId: 'crystal_hclass_1', chance: 0.08 },
-      { itemId: 'quest_eidas_sigil_shard', chance: 0.5 }
+      { itemId: 'quest_eidas_sigil_shard', chance: 0.5 },
+      // Unique [invented] (docs/SPEC-ARMOR-STATS.md §2). Appended last so prior loot rates are unchanged.
+      { itemId: 'heavy_feet_bridgewarden_sabatons', chance: 0.02 }
     ],
     desc: "A ward-construct set to guard the Moon-Bridge crossing since before Eidas ever sailed for the red moon, still hammering intruders with the same crushing purpose it was built for."
   },
@@ -2787,7 +2808,9 @@ Game.Data.monsters = [
     shardChance: 0.95,
     drops: [
       { itemId: 'stone_energy_moonbridge', chance: 0.08 },
-      { itemId: 'quest_eidas_sigil_shard', chance: 0.5 }
+      { itemId: 'quest_eidas_sigil_shard', chance: 0.5 },
+      // Unique [invented] (docs/SPEC-ARMOR-STATS.md §2). Appended last so prior loot rates are unchanged.
+      { itemId: 'medium_head_colossus_crown', chance: 0.02 }
     ],
     desc: "One of the sanctum's own ward-colossi, held at the threshold to answer for anything the bridge's own wardens and stalking horrors fail to turn back."
   },
@@ -2815,7 +2838,9 @@ Game.Data.monsters = [
     shardChance: 0.95,
     drops: [
       { itemId: 'rod_lunar_conduit', chance: 0.03 },
-      { itemId: 'sphere_hclass_2', chance: 0.08 }
+      { itemId: 'sphere_hclass_2', chance: 0.08 },
+      // Unique [invented] (docs/SPEC-ARMOR-STATS.md §2). Appended last so prior loot rates are unchanged.
+      { itemId: 'knife_exemplars_mercy', chance: 0.02 }
     ],
     desc: "A fuller-formed exemplar of Eidas's divine race, closer to whatever he truly intended it to become before the red moon changed the plan."
   },
@@ -2885,7 +2910,7 @@ Game.Data.monsters = [
     ],
     hp: Math.round(1.25 * (BALANCE.MONSTER_HP_BASE + BALANCE.MONSTER_HP_PER_LEVEL * 100 + Math.round(12 * 100 * 1.4))), // invented: x1.25 boss cost retune (docs/SPEC-BOSS-COST-RETUNE.md §2.2) = 3625. Base premium: 1220 + 1680 = 2900
     energy: BALANCE.MONSTER_ENERGY_BASE + BALANCE.MONSTER_ENERGY_PER_LEVEL * 100,
-    damage: Math.round(1.1 * (BALANCE.MONSTER_DAMAGE_BASE + BALANCE.MONSTER_DAMAGE_PER_LEVEL * 100 + Math.round(1.5 * 100 + 10))), // invented: x1.1 boss cost retune (docs/SPEC-BOSS-COST-RETUNE.md §2.2) = 399. Base premium: 203 + 160 = 363
+    damage: Math.round(1.155 * (BALANCE.MONSTER_DAMAGE_BASE + BALANCE.MONSTER_DAMAGE_PER_LEVEL * 100 + Math.round(1.5 * 100 + 10))), // [revised]: x1.155 (docs/SPEC-ARMOR-STATS.md §3; was x1.1 from docs/SPEC-BOSS-COST-RETUNE.md §2.2) = 419. Base premium: 203 + 160 = 363
     armor: 64,
     magicArmor: 62,
     element: 'Star',

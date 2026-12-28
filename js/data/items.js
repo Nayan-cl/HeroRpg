@@ -17,6 +17,8 @@
 // +15-25%-over-curve rule), an `ap_`-id item uses band as-is (never above non-unique gear) even if
 // also tagged 'unique'. Every item adds its values while equipped in ANY slot (offhand weapons
 // count too — twin knives stack crit).
+// docs/SPEC-ARMOR-STATS.md §1 [invented]: every Light/Medium/Heavy Armor piece also carries one stat in
+// `bonuses`, chosen by slot and weight (band = min(4, floor(levelReq/20))); uniques give double.
 
 var Game = window.Game || {};
 
@@ -393,6 +395,7 @@ Game.Data.items = [
     levelReq: 1,
     value: 14,
     tags: [],
+    bonuses: { spellPower: 1 },
     desc: 'A padded cloth tunic favored by scouts and mages alike.'
   },
   {
@@ -405,6 +408,7 @@ Game.Data.items = [
     levelReq: 1,
     value: 12,
     tags: [],
+    bonuses: { critChance: 0.01 },
     desc: 'A soft hood that keeps the sun and rain off a traveler.'
   },
   {
@@ -417,6 +421,7 @@ Game.Data.items = [
     levelReq: 5,
     value: 70,
     tags: [],
+    bonuses: { critChance: 0.01 },
     desc: 'Leggings of treated leather, light enough to run in.'
   },
   {
@@ -429,6 +434,7 @@ Game.Data.items = [
     levelReq: 5,
     value: 65,
     tags: [],
+    bonuses: { luck: 1 },
     desc: 'Quiet boots stitched from soft hide.'
   },
 
@@ -443,6 +449,7 @@ Game.Data.items = [
     levelReq: 3,
     value: 40,
     tags: [],
+    bonuses: { armorPen: 0.025 },
     desc: 'A leather jerkin reinforced with rows of iron studs.'
   },
   {
@@ -455,6 +462,7 @@ Game.Data.items = [
     levelReq: 3,
     value: 38,
     tags: [],
+    bonuses: { accuracy: 0.01 },
     desc: 'A simple riveted steel cap worn by town militia.'
   },
   {
@@ -467,6 +475,7 @@ Game.Data.items = [
     levelReq: 8,
     value: 190,
     tags: [],
+    bonuses: { critDamage: 0.05 },
     desc: 'Greaves of overlapping metal bands over boiled leather.'
   },
   {
@@ -479,6 +488,7 @@ Game.Data.items = [
     levelReq: 8,
     value: 175,
     tags: [],
+    bonuses: { luck: 1 },
     desc: 'Sturdy boots with a reinforced steel toe.'
   },
 
@@ -494,6 +504,7 @@ Game.Data.items = [
     statReqs: { strength: 12 },
     value: 60,
     tags: [],
+    bonuses: { block: 0.025 },
     desc: 'A heavy steel cuirass hammered from a single plate.'
   },
   {
@@ -507,6 +518,7 @@ Game.Data.items = [
     statReqs: { strength: 12 },
     value: 58,
     tags: [],
+    bonuses: { accuracy: 0.01 },
     desc: 'A heavy enclosed helm that trades sight for safety.'
   },
   {
@@ -520,6 +532,7 @@ Game.Data.items = [
     statReqs: { strength: 20 },
     value: 300,
     tags: [],
+    bonuses: { critDamage: 0.05 },
     desc: 'Massive plate legguards worn by Eldor heavy infantry.'
   },
   {
@@ -533,6 +546,7 @@ Game.Data.items = [
     statReqs: { strength: 20 },
     value: 290,
     tags: [],
+    bonuses: { luck: 1 },
     desc: 'Solid steel sabatons that ring with every step.'
   },
   {
@@ -546,6 +560,7 @@ Game.Data.items = [
     statReqs: { strength: 24 },
     value: 340,
     tags: [],
+    bonuses: { accuracy: 0.01 },
     desc: 'A reinforced greathelm issued to the river-patrol militia captains guarding the Gares delta.'
   },
 
@@ -603,6 +618,7 @@ Game.Data.items = [
     levelReq: 12,
     value: 260,
     tags: [],
+    bonuses: { armorPen: 0.025 },
     desc: 'Boiled leather studded with iron rivets, favored by the river-patrol militia against wetland ambushes.'
   },
   {
@@ -616,6 +632,7 @@ Game.Data.items = [
     levelReq: 11,
     value: 210,
     tags: [],
+    bonuses: { critChance: 0.01 },
     desc: 'A water-resistant cowl woven with faint warding stitching against the delta\'s stray Anima.'
   },
 
@@ -795,6 +812,7 @@ Game.Data.items = [
     levelReq: 1,
     value: 1,
     tags: ['cursed'],
+    bonuses: { critChance: 0.01 },
     desc: 'A slim circlet of black iron, its inside band etched with a crown that has no house left to claim it. It settles onto the brow far more easily than it should, and offers uncanny protection for so plain a thing — too good, some would say, for anything found lying around.'
   },
 
@@ -1150,6 +1168,7 @@ Game.Data.items = [
     levelReq: 15,
     value: 360,
     tags: [],
+    bonuses: { spellPower: 1 },
     desc: 'A finely woven Saratus robe, light enough for spellwork but stitched with warding thread.'
   },
   {
@@ -1163,6 +1182,7 @@ Game.Data.items = [
     levelReq: 15,
     value: 350,
     tags: [],
+    bonuses: { critChance: 0.01 },
     desc: 'A matching hood to the Silkweave Robe, favored by Saratus battlemages between engagements.'
   },
   {
@@ -1175,6 +1195,7 @@ Game.Data.items = [
     levelReq: 15,
     value: 370,
     tags: [],
+    bonuses: { armorPen: 0.025 },
     desc: 'A riveted leather hauberk worn by hunters who range the barrier foothills for weeks at a time.'
   },
   {
@@ -1187,6 +1208,7 @@ Game.Data.items = [
     levelReq: 15,
     value: 365,
     tags: [],
+    bonuses: { critDamage: 0.05 },
     desc: 'Reinforced greaves suited to steep, rocky ground near the mountain wall.'
   },
   {
@@ -1200,6 +1222,7 @@ Game.Data.items = [
     statReqs: { strength: 26 },
     value: 380,
     tags: [],
+    bonuses: { block: 0.025 },
     desc: 'Plate armor scaled like a reef predator\'s hide, favored by Juneros militia against the isle\'s tidewalkers.'
   },
   {
@@ -1213,6 +1236,7 @@ Game.Data.items = [
     statReqs: { strength: 26 },
     value: 375,
     tags: [],
+    bonuses: { accuracy: 0.01 },
     desc: 'A helm plated to match the Juneros Scaleplate, salt-stained from long patrols on the isle\'s shore.'
   },
 
@@ -1228,6 +1252,7 @@ Game.Data.items = [
     levelReq: 30,
     value: 900,
     tags: [],
+    bonuses: { spellPower: 2 },
     desc: 'Cloth woven with thread reclaimed from a wardframe\'s inner lining, still faintly resistant to hostile Anima.'
   },
   {
@@ -1240,6 +1265,7 @@ Game.Data.items = [
     levelReq: 32,
     value: 950,
     tags: [],
+    bonuses: { armorPen: 0.0375 },
     desc: 'Segmented plate salvaged from the Custodian construct\'s outer shell, refitted to a hero\'s frame.'
   },
   {
@@ -1253,6 +1279,7 @@ Game.Data.items = [
     statReqs: { strength: 40 },
     value: 1350,
     tags: [],
+    bonuses: { block: 0.035 },
     desc: 'Heavy plate forged in the deepest Kastengard vault, dense enough to have outlasted three centuries of silence.'
   },
 
@@ -1432,6 +1459,7 @@ Game.Data.items = [
     levelReq: 6,
     value: 130,
     tags: ['unique'],
+    bonuses: { spellPower: 1 },
     desc: "A Majiku scout's cloak, its lining threaded with barbed ashwood strips from the Forests of Kuraan — soft as cloth until something grabs hold of the wearer."
   },
 
@@ -1477,6 +1505,7 @@ Game.Data.items = [
     statReqs: { strength: 28 },
     value: 420,
     tags: ['unique'],
+    bonuses: { block: 0.05 },
     desc: "Lichen-crusted plate hammered from a foothills giant's own shed hide-stone, heavier than it has any right to be and warm with old Earth-grade Anima."
   },
 
@@ -1577,6 +1606,7 @@ Game.Data.items = [
     value: 1150,
     tags: ['unique'],
     // boss signature: juneros_leviathan (js/data/monsters.js), level 25 band
+    bonuses: { block: 0.07 },
     desc: "Scaled plate cut from the Juneros Leviathan's own flank, cured by the deep shoal's cold currents until it turned harder than any forge-tempered steel."
   },
   {
@@ -1595,6 +1625,187 @@ Game.Data.items = [
     // capstone of the roster, closing out the story alongside lore_eidas_final_journal above.
     bonuses: { accuracy: 0.04 },
     desc: "A blade that fell burning from the Skyspire's old ground anchor when Eidas' Echo was finally laid to rest, its edge still warm with red-moon ember-light."
+  },
+
+  // ---------- Armor-stat uniques (invented: docs/SPEC-ARMOR-STATS.md §2; monster-drop only, tag 'unique') ----------
+  {
+    id: 'medium_body_barrier_wolf_harness',
+    name: 'Barrier-Wolf Harness',
+    slot: 'body',
+    skill: 'Medium Armor',
+    armor: 17,
+    magicArmor: 5,
+    weight: 5,
+    levelReq: 14,
+    value: 400,
+    tags: ['unique'],
+    // invented: docs/SPEC-ARMOR-STATS.md §2. Dropped by foothills_barrier_wolf (js/data/monsters.js).
+    bonuses: { armorPen: 0.05, critDamage: 0.05 },
+    desc: 'Hide from a wolf that grew up beside the barrier. A faint shimmer still runs along the seams when it is struck.'
+  },
+  {
+    id: 'knife_remnants_whisper',
+    name: "Remnant's Whisper",
+    slot: 'weapon',
+    skill: 'Knives',
+    damage: 68,
+    weight: 3,
+    levelReq: 28,
+    statReqs: { dexterity: 36 },
+    value: 1100,
+    tags: ['unique'],
+    // invented: docs/SPEC-ARMOR-STATS.md §2. Dropped by kastengard_society_remnant (js/data/monsters.js).
+    bonuses: { critChance: 0.04, critDamage: 0.075 },
+    desc: "The Society's last members spoke softly and carried this. The blade makes even less noise than they did."
+  },
+  {
+    id: 'heavy_head_custodians_oculus',
+    name: "The Custodian's Oculus",
+    slot: 'head',
+    skill: 'Heavy Armor',
+    armor: 22,
+    weight: 10,
+    levelReq: 32,
+    statReqs: { strength: 40 },
+    value: 1350,
+    tags: ['unique'],
+    // invented: docs/SPEC-ARMOR-STATS.md §2. Dropped by kastengard_custodian (js/data/monsters.js).
+    bonuses: { accuracy: 0.03, critChance: 0.015 },
+    desc: "The Custodian watched Kastengard's halls through this visor for centuries. It still picks out every weak point in a room."
+  },
+  {
+    id: 'medium_head_ironclad_visor',
+    name: 'Ironclad Visor',
+    slot: 'head',
+    skill: 'Medium Armor',
+    armor: 24,
+    weight: 5,
+    levelReq: 48,
+    value: 2500,
+    tags: ['unique'],
+    // invented: docs/SPEC-ARMOR-STATS.md §2. Dropped by majiku_ironclad_vanguard (js/data/monsters.js).
+    bonuses: { accuracy: 0.04, armorPen: 0.05 },
+    desc: "A Majiku vanguard's visor, narrow enough to hide the eyes and wide enough to find yours."
+  },
+  {
+    id: 'light_feet_ridgehawk_striders',
+    name: 'Ridgehawk Striders',
+    slot: 'feet',
+    skill: 'Light Armor',
+    armor: 24,
+    magicArmor: 5,
+    weight: 2,
+    levelReq: 52,
+    value: 2600,
+    tags: ['unique'],
+    // invented: docs/SPEC-ARMOR-STATS.md §2. Dropped by highland_ridgehawk (js/data/monsters.js).
+    bonuses: { luck: 6, critChance: 0.02 },
+    desc: 'Light boots bound with ridgehawk feathers. Loose stones seem to settle just before you step on them.'
+  },
+  {
+    id: 'heavy_body_deep_vanguards_bulwark',
+    name: "Deep Vanguard's Bulwark",
+    slot: 'body',
+    skill: 'Heavy Armor',
+    armor: 42,
+    magicArmor: 8,
+    weight: 11,
+    levelReq: 68,
+    statReqs: { strength: 71 },
+    value: 3800,
+    tags: ['unique'],
+    // invented: docs/SPEC-ARMOR-STATS.md §2. Dropped by ukai_deep_vanguard (js/data/monsters.js).
+    bonuses: { block: 0.11, critDamage: 0.125 },
+    desc: 'Plate hammered out in the Ukai undercaverns, shaped so that a blow slides toward the shield arm.'
+  },
+  {
+    id: 'light_head_conduit_circlet',
+    name: 'Conduit Circlet',
+    slot: 'head',
+    skill: 'Light Armor',
+    armor: 34,
+    magicArmor: 12,
+    weight: 2,
+    levelReq: 72,
+    value: 3700,
+    tags: ['unique'],
+    // invented: docs/SPEC-ARMOR-STATS.md §2. Dropped by estari_anima_conduit (js/data/monsters.js).
+    bonuses: { critChance: 0.05, spellPower: 4 },
+    desc: "A ring of Estari stone that once steadied a conduit's current. Now it steadies the wearer's thoughts."
+  },
+  {
+    id: 'knife_renegades_last_word',
+    name: "Renegade's Last Word",
+    slot: 'weapon',
+    skill: 'Knives',
+    damage: 170,
+    weight: 3,
+    levelReq: 85,
+    statReqs: { dexterity: 94 },
+    value: 4800,
+    tags: ['unique'],
+    // invented: docs/SPEC-ARMOR-STATS.md §2. Dropped by society_remnant_battlemage (js/data/monsters.js).
+    bonuses: { critChance: 0.07, critDamage: 0.15 },
+    desc: 'A battlemage of the broken Society ended every argument with this knife. You had the final say.'
+  },
+  {
+    id: 'light_feet_arcanists_slippers',
+    name: "Arcanist's Slippers",
+    slot: 'feet',
+    skill: 'Light Armor',
+    armor: 37,
+    magicArmor: 8,
+    weight: 2,
+    levelReq: 86,
+    value: 4300,
+    tags: ['unique'],
+    // invented: docs/SPEC-ARMOR-STATS.md §2. Dropped by society_arcanist_prime (js/data/monsters.js).
+    bonuses: { luck: 10, spellPower: 5 },
+    desc: 'Soft slippers sewn with silver thread. The Arcanist Prime never once hurried in them.'
+  },
+  {
+    id: 'heavy_feet_bridgewarden_sabatons',
+    name: 'Bridgewarden Sabatons',
+    slot: 'feet',
+    skill: 'Heavy Armor',
+    armor: 41,
+    weight: 10,
+    levelReq: 90,
+    statReqs: { strength: 93 },
+    value: 4900,
+    tags: ['unique'],
+    // invented: docs/SPEC-ARMOR-STATS.md §2. Dropped by moonbridge_ward_sentinel (js/data/monsters.js).
+    bonuses: { luck: 10, block: 0.065 },
+    desc: 'Boots of the sentinels that guard the Moon-Bridge. They have never taken a step back.'
+  },
+  {
+    id: 'medium_head_colossus_crown',
+    name: 'Colossus Crown',
+    slot: 'head',
+    skill: 'Medium Armor',
+    armor: 42,
+    weight: 5,
+    levelReq: 95,
+    value: 5000,
+    tags: ['unique'],
+    // invented: docs/SPEC-ARMOR-STATS.md §2. Dropped by sanctum_ward_colossus (js/data/monsters.js).
+    bonuses: { accuracy: 0.06, armorPen: 0.075 },
+    desc: 'Cut from the brow of a ward colossus. It is heavy, and it makes everyone else look smaller.'
+  },
+  {
+    id: 'knife_exemplars_mercy',
+    name: "Exemplar's Mercy",
+    slot: 'weapon',
+    skill: 'Knives',
+    damage: 188,
+    weight: 3,
+    levelReq: 96,
+    statReqs: { dexterity: 105 },
+    value: 5100,
+    tags: ['unique'],
+    // invented: docs/SPEC-ARMOR-STATS.md §2. Dropped by divine_race_exemplar (js/data/monsters.js).
+    bonuses: { critChance: 0.07, critDamage: 0.15 },
+    desc: 'The divine race calls a quick end a kindness. This is how they offered it.'
   },
 
   // =====================================================================
@@ -1979,6 +2190,7 @@ Game.Data.items = [
     levelReq: 45,
     value: 2775,
     tags: [],
+    bonuses: { spellPower: 3 },
     desc: 'A silk-and-ward weave cut for scouts moving quietly through the reclaimed fringe woods.'
   },
   {
@@ -1992,6 +2204,7 @@ Game.Data.items = [
     levelReq: 45,
     value: 2730,
     tags: [],
+    bonuses: { critChance: 0.02 },
     desc: "A matching hood to the Windweave Robe, its warding thread tuned against the Majiku's own war-shaman curses."
   },
   {
@@ -2006,6 +2219,7 @@ Game.Data.items = [
     levelReq: 45,
     value: 2775,
     tags: [],
+    bonuses: { armorPen: 0.05 },
     desc: 'Boiled leather and iron rivets, standard issue to every hero mustered at the Kuraan Reclamation Camp.'
   },
   {
@@ -2018,6 +2232,7 @@ Game.Data.items = [
     levelReq: 45,
     value: 2745,
     tags: [],
+    bonuses: { critDamage: 0.1 },
     desc: "Greaves fitted for long marches through Kuraan's reclaimed undergrowth."
   },
   {
@@ -2033,6 +2248,7 @@ Game.Data.items = [
     statReqs: { strength: 48 },
     value: 2850,
     tags: [],
+    bonuses: { block: 0.045 },
     desc: "Heavy plate hammered at the reclamation camp's own forge, thick enough to stand a Majiku Warlord's charge."
   },
   {
@@ -2046,6 +2262,7 @@ Game.Data.items = [
     statReqs: { strength: 48 },
     value: 2820,
     tags: [],
+    bonuses: { accuracy: 0.02 },
     desc: 'A war-helm forged for the officers leading the push back into the fringe woods.'
   },
 
@@ -2061,6 +2278,7 @@ Game.Data.items = [
     levelReq: 48,
     value: 2925,
     tags: [],
+    bonuses: { critChance: 0.02 },
     desc: 'Warded leggings woven for the deeper reaches of Kuraan, where the fringe gives way to older, stranger wood.'
   },
   {
@@ -2073,6 +2291,7 @@ Game.Data.items = [
     levelReq: 48,
     value: 2895,
     tags: [],
+    bonuses: { luck: 3 },
     desc: 'Sturdy boots re-soled at the reclamation camp for heroes ranging into the deep woods.'
   },
   {
@@ -2086,6 +2305,7 @@ Game.Data.items = [
     statReqs: { strength: 50 },
     value: 3000,
     tags: [],
+    bonuses: { critDamage: 0.1 },
     desc: "Massive plate legguards salvaged and reforged from a fallen Majiku vanguard's own armor."
   },
 
@@ -2190,6 +2410,7 @@ Game.Data.items = [
     levelReq: 45,
     value: 2200,
     tags: ['unique'],
+    bonuses: { spellPower: 5 },
     desc: "A cloak burned grey by whatever anima-scarred the Revenant that wore it, its ash-dark weave sharp enough to cut on contact."
   },
   {
@@ -2347,6 +2568,7 @@ Game.Data.items = [
     levelReq: 55,
     value: 3465,
     tags: [],
+    bonuses: { spellPower: 3 },
     desc: 'A wind-cut, ward-threaded mantle for scouts ranging the open border steppe ahead of the column.'
   },
   {
@@ -2360,6 +2582,7 @@ Game.Data.items = [
     levelReq: 55,
     value: 3420,
     tags: [],
+    bonuses: { critChance: 0.02 },
     desc: "A matching cowl to the Steppewind Mantle, its warding thread tuned against the host's own hostcaller curses."
   },
   {
@@ -2374,6 +2597,7 @@ Game.Data.items = [
     levelReq: 55,
     value: 3465,
     tags: [],
+    bonuses: { armorPen: 0.05 },
     desc: 'Riveted brigandine standard-issue to every hero mustered against the Majiku host, patterned on captured hostguard plate.'
   },
   {
@@ -2386,6 +2610,7 @@ Game.Data.items = [
     levelReq: 55,
     value: 3435,
     tags: [],
+    bonuses: { critDamage: 0.1 },
     desc: 'Greaves fitted for long marches across the open steppe and the colder ridgelines beyond it.'
   },
   {
@@ -2401,6 +2626,7 @@ Game.Data.items = [
     statReqs: { strength: 58 },
     value: 3570,
     tags: [],
+    bonuses: { block: 0.045 },
     desc: "Heavy plate hammered at the reclamation camp's forge from Majiku ridgeline steel, thick enough to stand a Ridge-Chieftain's charge."
   },
   {
@@ -2414,6 +2640,7 @@ Game.Data.items = [
     statReqs: { strength: 58 },
     value: 3525,
     tags: [],
+    bonuses: { accuracy: 0.02 },
     desc: 'A war-helm forged for the officers leading the push into the Majiku Highlands proper.'
   },
 
@@ -2429,6 +2656,7 @@ Game.Data.items = [
     levelReq: 58,
     value: 3660,
     tags: [],
+    bonuses: { critChance: 0.02 },
     desc: 'Warded leggings woven for the higher ridgelines, where the border steppe gives way to the Majiku host\'s own war-camps.'
   },
   {
@@ -2441,6 +2669,7 @@ Game.Data.items = [
     levelReq: 58,
     value: 3615,
     tags: [],
+    bonuses: { luck: 3 },
     desc: 'Sturdy boots re-soled at the reclamation camp for heroes ranging deep into the war-camps.'
   },
   {
@@ -2454,6 +2683,7 @@ Game.Data.items = [
     statReqs: { strength: 60 },
     value: 3750,
     tags: [],
+    bonuses: { critDamage: 0.1 },
     desc: "Massive plate legguards salvaged and reforged from a fallen hostguard vanguard's own armor."
   },
 
@@ -2674,6 +2904,7 @@ Game.Data.items = [
     levelReq: 55,
     value: 2750,
     tags: ['unique'],
+    bonuses: { spellPower: 5 },
     desc: "A mantle burned grey by whatever anima-scarred the Highlander that wore it, its ash-dark weave sharp enough to cut on contact."
   },
   {
@@ -2827,6 +3058,7 @@ Game.Data.items = [
     levelReq: 65,
     value: 4155,
     tags: [],
+    bonuses: { spellPower: 4 },
     desc: 'A wind-and-ward weave cut for scouts moving quietly across the open ice ahead of the waystation garrison.'
   },
   {
@@ -2840,6 +3072,7 @@ Game.Data.items = [
     levelReq: 65,
     value: 4110,
     tags: [],
+    bonuses: { critChance: 0.025 },
     desc: "A matching hood to the Veilcloak, its warding thread tuned against the frostwalkers' own anima-scarred curse."
   },
   {
@@ -2854,6 +3087,7 @@ Game.Data.items = [
     levelReq: 65,
     value: 4155,
     tags: [],
+    bonuses: { armorPen: 0.0625 },
     desc: 'Boiled leather and iron rivets, standard issue to every hero mustered at Frosthold Waystation.'
   },
   {
@@ -2866,6 +3100,7 @@ Game.Data.items = [
     levelReq: 65,
     value: 4125,
     tags: [],
+    bonuses: { critDamage: 0.125 },
     desc: "Greaves fitted for long marches across the open ice-fields toward the Ukai's own cave-mouths."
   },
   {
@@ -2881,6 +3116,7 @@ Game.Data.items = [
     statReqs: { strength: 68 },
     value: 4290,
     tags: [],
+    bonuses: { block: 0.055 },
     desc: "Heavy plate hammered at Frosthold's own forge, thick enough to stand a Deep-Dweller's own vanguard."
   },
   {
@@ -2894,6 +3130,7 @@ Game.Data.items = [
     statReqs: { strength: 68 },
     value: 4230,
     tags: [],
+    bonuses: { accuracy: 0.025 },
     desc: 'A war-helm forged for the officers leading the push across the ice toward the Ukai Undercaverns.'
   },
 
@@ -2909,6 +3146,7 @@ Game.Data.items = [
     levelReq: 68,
     value: 4395,
     tags: [],
+    bonuses: { critChance: 0.025 },
     desc: 'Warded leggings woven for the deeper approach, where the open ice gives way to the Ukai\'s own cave-mouths.'
   },
   {
@@ -2921,6 +3159,7 @@ Game.Data.items = [
     levelReq: 68,
     value: 4335,
     tags: [],
+    bonuses: { luck: 4 },
     desc: 'Sturdy boots re-soled at Frosthold for heroes ranging into the undercaverns proper.'
   },
   {
@@ -2934,6 +3173,7 @@ Game.Data.items = [
     statReqs: { strength: 70 },
     value: 4500,
     tags: [],
+    bonuses: { critDamage: 0.125 },
     desc: "Massive plate legguards salvaged and reforged from a fallen Ukai deep vanguard's own armor."
   },
 
@@ -3031,6 +3271,7 @@ Game.Data.items = [
     levelReq: 65,
     value: 3300,
     tags: ['unique'],
+    bonuses: { spellPower: 7 },
     desc: "A shroud burned grey by whatever anima-scarred the Frostwalker that wore it, its ash-dark weave sharp enough to cut on contact even through the cold."
   },
   {
@@ -3186,6 +3427,7 @@ Game.Data.items = [
     levelReq: 75,
     value: 4845,
     tags: [],
+    bonuses: { spellPower: 4 },
     desc: 'A ward-weave cut for scouts moving quietly through the Estari sublevels ahead of the waystation column.'
   },
   {
@@ -3199,6 +3441,7 @@ Game.Data.items = [
     levelReq: 75,
     value: 4800,
     tags: [],
+    bonuses: { critChance: 0.025 },
     desc: "A matching hood to the Wellspring Veil, its warding thread tuned against the excavators' own anima-scarred curse."
   },
   {
@@ -3211,6 +3454,7 @@ Game.Data.items = [
     levelReq: 75,
     value: 4845,
     tags: [],
+    bonuses: { armorPen: 0.0625 },
     desc: 'Boiled leather and salvaged construct-plate rivets, standard issue to every hero pushing into the Estari sublevels.'
   },
   {
@@ -3223,6 +3467,7 @@ Game.Data.items = [
     levelReq: 75,
     value: 4815,
     tags: [],
+    bonuses: { critDamage: 0.125 },
     desc: 'Greaves fitted for the long, careful descent through sealed sublevels toward the Anima Wellspring itself.'
   },
   {
@@ -3238,6 +3483,7 @@ Game.Data.items = [
     statReqs: { strength: 78 },
     value: 5010,
     tags: [],
+    bonuses: { block: 0.055 },
     desc: "Heavy plate hammered at Frosthold's own forge from salvaged warden-plating, thick enough to stand a ruin vanguard's own charge."
   },
   {
@@ -3251,6 +3497,7 @@ Game.Data.items = [
     statReqs: { strength: 78 },
     value: 4935,
     tags: [],
+    bonuses: { accuracy: 0.025 },
     desc: 'A war-helm forged for the officers leading the push down through the Estari sublevels toward the Wellspring.'
   },
 
@@ -3266,6 +3513,7 @@ Game.Data.items = [
     levelReq: 78,
     value: 5130,
     tags: [],
+    bonuses: { critChance: 0.025 },
     desc: 'Warded leggings woven for the deepest approach, where the sublevels finally open onto the Anima Wellspring itself.'
   },
   {
@@ -3278,6 +3526,7 @@ Game.Data.items = [
     levelReq: 78,
     value: 5055,
     tags: [],
+    bonuses: { luck: 4 },
     desc: 'Sturdy boots re-soled at Frosthold for heroes ranging into the Wellspring proper.'
   },
   {
@@ -3291,6 +3540,7 @@ Game.Data.items = [
     statReqs: { strength: 80 },
     value: 5250,
     tags: [],
+    bonuses: { critDamage: 0.125 },
     desc: "Massive plate legguards salvaged and reforged from a fallen Estari ruin vanguard's own armor."
   },
 
@@ -3388,6 +3638,7 @@ Game.Data.items = [
     levelReq: 75,
     value: 3900,
     tags: ['unique'],
+    bonuses: { spellPower: 7 },
     desc: "A shroud burned grey by the same raw Anima that scarred the excavator who wore it, its ash-dark weave sharp enough to cut on contact even this deep below the sublevels."
   },
   {
@@ -3542,6 +3793,7 @@ Game.Data.items = [
     levelReq: 85,
     value: 5565,
     tags: [],
+    bonuses: { spellPower: 5 },
     desc: 'A ward-weave cut for scouts moving quietly through the Skyspire\'s lower spans ahead of the waystation column.'
   },
   {
@@ -3555,6 +3807,7 @@ Game.Data.items = [
     levelReq: 85,
     value: 5520,
     tags: [],
+    bonuses: { critChance: 0.03 },
     desc: "A matching hood to the Skysilk Shroud, its warding thread tuned against the Society remnant's own hexwork."
   },
   {
@@ -3567,6 +3820,7 @@ Game.Data.items = [
     levelReq: 85,
     value: 5565,
     tags: [],
+    bonuses: { armorPen: 0.075 },
     desc: 'Boiled leather and salvaged construct-plate rivets, standard issue to every hero pushing onto the Skyspire\'s lower spans.'
   },
   {
@@ -3579,6 +3833,7 @@ Game.Data.items = [
     levelReq: 85,
     value: 5535,
     tags: [],
+    bonuses: { critDamage: 0.15 },
     desc: 'Greaves fitted for the long climb up the Skyspire\'s lower spans toward the Society\'s last sanctum.'
   },
   {
@@ -3594,6 +3849,7 @@ Game.Data.items = [
     statReqs: { strength: 88 },
     value: 5730,
     tags: [],
+    bonuses: { block: 0.065 },
     desc: "Heavy plate hammered at Frosthold's own forge from salvaged ward-plating, thick enough to stand a sentinel's own charge."
   },
   {
@@ -3607,6 +3863,7 @@ Game.Data.items = [
     statReqs: { strength: 88 },
     value: 5655,
     tags: [],
+    bonuses: { accuracy: 0.03 },
     desc: 'A war-helm forged for the officers leading the climb up the Skyspire toward the Society\'s last sanctum.'
   },
 
@@ -3622,6 +3879,7 @@ Game.Data.items = [
     levelReq: 88,
     value: 5850,
     tags: [],
+    bonuses: { critChance: 0.03 },
     desc: 'Warded leggings woven for the highest approach, where the spans finally open onto the Society\'s own upper sanctum.'
   },
   {
@@ -3634,6 +3892,7 @@ Game.Data.items = [
     levelReq: 88,
     value: 5775,
     tags: [],
+    bonuses: { luck: 5 },
     desc: 'Sturdy boots re-soled at Frosthold for heroes ranging into the Skyspire\'s upper spans.'
   },
   {
@@ -3647,6 +3906,7 @@ Game.Data.items = [
     statReqs: { strength: 90 },
     value: 5970,
     tags: [],
+    bonuses: { critDamage: 0.15 },
     desc: "Massive plate legguards salvaged and reforged from a fallen Skyspire sentinel's own armor."
   },
 
@@ -3745,6 +4005,7 @@ Game.Data.items = [
     value: 4260,
     tags: ['unique'],
     // boss-adjacent drop: anima_horror_stalker (js/data/monsters.js).
+    bonuses: { spellPower: 9 },
     desc: "Wraps scoured raw by the same unleashed Anima that gave the stalker wearing them its shape, its ash-dark weave sharp enough to cut on contact this high above the lower spans."
   },
   {
@@ -3901,6 +4162,7 @@ Game.Data.items = [
     levelReq: 95,
     value: 6315,
     tags: [],
+    bonuses: { spellPower: 5 },
     desc: 'A ward-weave cut for scouts crossing the Moon-Bridge ahead of the waystation column.'
   },
   {
@@ -3914,6 +4176,7 @@ Game.Data.items = [
     levelReq: 95,
     value: 6240,
     tags: [],
+    bonuses: { critChance: 0.03 },
     desc: "A matching hood to the Moonveil Shroud, its warding thread tuned against a divine-race initiate's own hexwork."
   },
   {
@@ -3926,6 +4189,7 @@ Game.Data.items = [
     levelReq: 95,
     value: 6315,
     tags: [],
+    bonuses: { armorPen: 0.075 },
     desc: 'Boiled leather and salvaged construct-plate rivets, standard issue to every hero pushing onto the Moon-Bridge.'
   },
   {
@@ -3938,6 +4202,7 @@ Game.Data.items = [
     levelReq: 95,
     value: 6255,
     tags: [],
+    bonuses: { critDamage: 0.15 },
     desc: "Greaves fitted for the long crossing toward Eidas's own sanctum."
   },
   {
@@ -3951,6 +4216,7 @@ Game.Data.items = [
     statReqs: { strength: 98 },
     value: 6450,
     tags: [],
+    bonuses: { block: 0.065 },
     desc: "Heavy plate hammered at Frosthold's own forge from salvaged ward-plating, thick enough to stand a colossus's own charge."
   },
   {
@@ -3964,6 +4230,7 @@ Game.Data.items = [
     statReqs: { strength: 98 },
     value: 6375,
     tags: [],
+    bonuses: { accuracy: 0.03 },
     desc: 'A war-helm forged for the officers leading the crossing toward the red moon.'
   },
 
@@ -3979,6 +4246,7 @@ Game.Data.items = [
     levelReq: 98,
     value: 6570,
     tags: [],
+    bonuses: { critChance: 0.03 },
     desc: "Warded leggings woven for the last approach, where the bridge finally gives way to Eidas's own sanctum."
   },
   {
@@ -3991,6 +4259,7 @@ Game.Data.items = [
     levelReq: 98,
     value: 6495,
     tags: [],
+    bonuses: { luck: 5 },
     desc: 'Sturdy boots re-soled at Frosthold for heroes ranging into the sanctum itself.'
   },
   {
@@ -4004,6 +4273,7 @@ Game.Data.items = [
     statReqs: { strength: 100 },
     value: 6690,
     tags: [],
+    bonuses: { critDamage: 0.15 },
     desc: "Massive plate legguards salvaged and reforged from a fallen ward-colossus's own armor."
   },
 
@@ -4102,6 +4372,7 @@ Game.Data.items = [
     value: 4620,
     tags: ['unique'],
     // boss-adjacent drop: moon_anima_stalker (js/data/monsters.js).
+    bonuses: { spellPower: 9 },
     desc: "Wraps scoured raw by the same red-moon-warped Anima that gave the stalker wearing them its shape, its void-dark weave sharp enough to cut on contact this close to the bridge's far end."
   },
   {
@@ -4159,6 +4430,7 @@ Game.Data.items = [
     levelReq: 10,
     value: 20,
     tags: [],
+    bonuses: { luck: 1 },
     desc: 'Sturdy boots reinforced with overlapping steel plates — plain work, honestly priced in kills rather than coin.'
   },
   {
@@ -4175,6 +4447,7 @@ Game.Data.items = [
     levelReq: 50,
     value: 35,
     tags: [],
+    bonuses: { luck: 3 },
     desc: "A gilded upgrade on the steel-plated pattern — the gold leaf is cosmetic; the steel underneath does the actual work."
   },
   {
@@ -4189,6 +4462,7 @@ Game.Data.items = [
     levelReq: 85,
     value: 45,
     tags: [],
+    bonuses: { accuracy: 0.03 },
     desc: "A heavy helm crowned with a gilded crest, awarded (in spirit) for a kill count few ever reach — it turns a blade exactly as well as its plainer cousins."
   },
   {
@@ -4215,6 +4489,7 @@ Game.Data.items = [
     levelReq: 100,
     value: 50,
     tags: [],
+    bonuses: { spellPower: 5 },
     desc: "Ceremonial plate worn by champions of the arena rather than the battlefield — every rivet as fine as a soldier's kit, and priced for someone who has earned it a kill at a time."
   },
   {

@@ -424,7 +424,7 @@ console.log('\n=== Test 9: Game.Character.getSecondaryStat clamps every capped k
 // =================== Test 10: item bonus counts per weapon family ===================
 console.log('\n=== Test 10: item `bonuses` counts per weapon family match docs/SPEC-SECONDARY-STATS.md §2.8 ===');
 (function () {
-  var FAMILY_EXPECTED = { 'Swords': 21, 'Knives': 19, 'Polearms': 15, 'Hand to Hand': 19, 'Rods': 21, 'Shields': 11 };
+  var FAMILY_EXPECTED = { 'Swords': 21, 'Knives': 22, 'Polearms': 15, 'Hand to Hand': 19, 'Rods': 21, 'Shields': 11 };
   var counts = {};
   Game.Data.items.forEach(function (it) {
     if (!it.bonuses) return;
@@ -517,6 +517,110 @@ console.log('\n=== Test 13: Luck grants a small, separate XP multiplier in onWin
   var expectedRatio = 1 + luckVal * BALANCE.LUCK_XP_PER_POINT;
   var actualRatio = xpWithLuck / xpNoLuck;
   assert(Math.abs(actualRatio - expectedRatio) < 0.05, 'the XP ratio matches 1+luck*LUCK_XP_PER_POINT (~' + expectedRatio.toFixed(3) + '), got ' + actualRatio.toFixed(3));
+})();
+
+// =================== Test 14: armor stats (docs/SPEC-ARMOR-STATS.md) ===================
+console.log('\n=== Test 14: every armor piece carries its slot/weight stat; 12 new uniques; final boss damage ===');
+(function () {
+  var WEIGHTS = ['Light Armor', 'Medium Armor', 'Heavy Armor'];
+  var SLOT_KEYS = {
+    body: ['spellPower', 'armorPen', 'block'],
+    head: ['critChance', 'accuracy', 'accuracy'],
+    legs: ['critChance', 'critDamage', 'critDamage'],
+    feet: ['luck', 'luck', 'luck']
+  };
+  var REGULAR = {
+    spellPower: [1, 2, 3, 4, 5],
+    critChance: [0.01, 0.015, 0.02, 0.025, 0.03],
+    accuracy: [0.01, 0.015, 0.02, 0.025, 0.03],
+    critDamage: [0.05, 0.075, 0.10, 0.125, 0.15],
+    armorPen: [0.025, 0.0375, 0.05, 0.0625, 0.075],
+    block: [0.025, 0.035, 0.045, 0.055, 0.065],
+    luck: [1, 2, 3, 4, 5]
+  };
+  var UNIQUE_SPELL_POWER = [1, 3, 5, 7, 9];
+  // New uniques (spec §2): id -> [monster, chance, bonuses]
+  var NEW = {
+    medium_body_barrier_wolf_harness: ['foothills_barrier_wolf', 0.01, { armorPen: 0.05, critDamage: 0.05 }],
+    knife_remnants_whisper: ['kastengard_society_remnant', 0.01, { critChance: 0.04, critDamage: 0.075 }],
+    heavy_head_custodians_oculus: ['kastengard_custodian', 0.05, { accuracy: 0.03, critChance: 0.015 }],
+    medium_head_ironclad_visor: ['majiku_ironclad_vanguard', 0.02, { accuracy: 0.04, armorPen: 0.05 }],
+    light_feet_ridgehawk_striders: ['highland_ridgehawk', 0.02, { luck: 6, critChance: 0.02 }],
+    heavy_body_deep_vanguards_bulwark: ['ukai_deep_vanguard', 0.02, { block: 0.11, critDamage: 0.125 }],
+    light_head_conduit_circlet: ['estari_anima_conduit', 0.02, { critChance: 0.05, spellPower: 4 }],
+    knife_renegades_last_word: ['society_remnant_battlemage', 0.02, { critChance: 0.07, critDamage: 0.15 }],
+    light_feet_arcanists_slippers: ['society_arcanist_prime', 0.02, { luck: 10, spellPower: 5 }],
+    heavy_feet_bridgewarden_sabatons: ['moonbridge_ward_sentinel', 0.02, { luck: 10, block: 0.065 }],
+    medium_head_colossus_crown: ['sanctum_ward_colossus', 0.02, { accuracy: 0.06, armorPen: 0.075 }],
+    knife_exemplars_mercy: ['divine_race_exemplar', 0.02, { critChance: 0.07, critDamage: 0.15 }]
+  };
+  function close(a, b) { return Math.abs(a - b) < 1e-9; }
+  var items = Game.Data.items;
+  var armor = items.filter(function (it) { return WEIGHTS.indexOf(it.skill) !== -1; });
+  assert(armor.length === 101, '101 armor pieces (92 earlier + 9 new uniques), got ' + armor.length);
+
+  var bad = [];
+  armor.forEach(function (it) {
+    var keys = Object.keys(it.bonuses || {});
+    var slotKey = SLOT_KEYS[it.slot] && SLOT_KEYS[it.slot][WEIGHTS.indexOf(it.skill)];
+    var band = Math.min(4, Math.floor(it.levelReq / 20));
+    var unique = !!it.tags && it.tags.indexOf('unique') !== -1;
+    var expected = !unique ? REGULAR[slotKey][band]
+      : (slotKey === 'spellPower' ? UNIQUE_SPELL_POWER[band] : 2 * REGULAR[slotKey][band]);
+    var isNew = Object.prototype.hasOwnProperty.call(NEW, it.id);
+    if (isNew) {
+      // a new unique's first stat is the slot's own at the unique value, the second is the extra
+      if (keys.length !== 2 || keys[0] !== slotKey) bad.push(it.id + ' keys ' + keys.join('+'));
+    } else if (keys.length !== 1 || keys[0] !== slotKey) {
+      bad.push(it.id + ' keys ' + keys.join('+') + ', expected ' + slotKey);
+    }
+    if (!close((it.bonuses || {})[slotKey], expected)) bad.push(it.id + ' ' + slotKey + ' ' + (it.bonuses || {})[slotKey] + ', expected ' + expected);
+  });
+  assert(bad.length === 0, 'every armor piece has its slot/weight stat at the spec value' + (bad.length ? (': ' + bad.join('; ')) : ''));
+
+  var allowed = ['critChance', 'critDamage', 'accuracy', 'armorPen', 'block', 'spellPower', 'luck'];
+  var badKeys = [];
+  items.forEach(function (it) {
+    Object.keys(it.bonuses || {}).forEach(function (k) { if (allowed.indexOf(k) === -1) badKeys.push(it.id + ':' + k); });
+  });
+  assert(badKeys.length === 0, 'no bonus key outside the aggregator\'s seven' + (badKeys.length ? (': ' + badKeys.join(', ')) : ''));
+
+  Object.keys(NEW).forEach(function (id) {
+    var def = items.filter(function (it) { return it.id === id; })[0];
+    var want = NEW[id][2];
+    var got = (def && def.bonuses) || {};
+    assert(!!def && def.tags.indexOf('unique') !== -1 && Object.keys(got).length === 2 &&
+      Object.keys(want).every(function (k) { return close(got[k], want[k]); }), id + ' is a unique with exactly the two tabled stats');
+    var drops = Game.Data.monsters.filter(function (m) { return m.id === NEW[id][0]; })[0].drops;
+    var entry = id === 'heavy_head_custodians_oculus' ? drops[0] : drops[drops.length - 1];
+    assert(entry.itemId === id && entry.chance === NEW[id][1],
+      NEW[id][0] + (id === 'heavy_head_custodians_oculus' ? ' drops it FIRST' : ' drops it LAST') + ' at ' + NEW[id][1]);
+  });
+
+  var c = makeCharacter({ name: 'ArmorStats' });
+  c.equipment.body = 'heavy_body_vault_bulwark';
+  assert(!c.equipment.offhand && Game.Character.getSecondaryStat(c, 'block') > 0 && Game.Character.getBlockChance(c) === 0,
+    'a Heavy body without a shield grants no Block Chance');
+  c.equipment.body = null;
+
+  ['heavy_body_vault_bulwark', 'heavy_head_custodians_oculus', 'light_feet_arcanists_slippers'].forEach(function (id) {
+    var def = items.filter(function (it) { return it.id === id; })[0];
+    var before = {};
+    Object.keys(def.bonuses).forEach(function (k) { before[k] = Game.Character.getSecondaryStat(c, k); });
+    c.level = 100;
+    c.strength = c.dexterity = c.intelligence = 500;
+    equip(c, id);
+    Object.keys(def.bonuses).forEach(function (k) {
+      assert(close(Game.Character.getSecondaryStat(c, k) - before[k], def.bonuses[k]), 'equipping ' + id + ' raises ' + k + ' by ' + def.bonuses[k]);
+    });
+    Game.Inventory.unequip(c, def.slot);
+    Object.keys(def.bonuses).forEach(function (k) {
+      assert(close(Game.Character.getSecondaryStat(c, k), before[k]), 'unequipping ' + id + ' restores ' + k);
+    });
+  });
+
+  var eidas = Game.Data.monsters.filter(function (m) { return m.id === 'eidas_ascendant'; })[0];
+  assert(eidas.damage === 419, 'eidas_ascendant.damage is 419, got ' + eidas.damage);
 })();
 
 console.log('\n' + (failures === 0 ? 'ALL TESTS PASSED' : failures + ' TEST(S) FAILED'));

@@ -12,6 +12,21 @@ Game.Data = Game.Data || {};
 Game.Data.changelog = [
 
   {
+    version: 'v1.25.0',
+    date: '2026-12-28',
+    title: 'Hidden Edges',
+    saveVersion: 15,
+    highlights: [
+      'Every piece of armor now carries a secondary stat. Light armor helps spells and critical strikes, Medium armor helps you hit and pierce armor, Heavy armor helps you block.',
+      'Boots bring Luck: a little more experience from battles and better finds when you forage.',
+      'Armor you already own has its new stat right away. Unique armor gives twice as much.',
+      'Twelve new unique items drop from monsters between level 14 and 97: three knives and nine pieces of armor, each with two secondary stats and its own picture.',
+      'The Kastengard Custodian now has a unique of its own.',
+      'Eidas Ascendant hits 5% harder, so the final battle stays as demanding as before.'
+    ]
+  },
+
+  {
     version: 'v1.24.0',
     date: '2026-12-28',
     title: 'The Road Home',

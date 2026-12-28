@@ -234,13 +234,15 @@ console.log('\n=== Test 2: spellpower buff raises hero techEffectivePower pre-mu
   var plainTech = Game.Battle.getTech('tech_test_plain_damage');
   var b = freshBattle();
   var before = Game.Battle.techEffectivePower(c, plainTech);
-  var expectedBefore = Math.round(plainTech.power * (1 + c.intelligence * 0.02));
+  // docs/SPEC-ARMOR-STATS.md §1: starter light body armor gives Spell Power, in the same slot as the buff.
+  var gearSp = Game.Character.getSecondaryStat(c, 'spellPower');
+  var expectedBefore = Math.round((plainTech.power + gearSp) * (1 + c.intelligence * 0.02));
   assert(before === expectedBefore, 'baseline techEffectivePower (no buff) = ' + expectedBefore + ', got ' + before);
 
   setRng(fixedRng(0.99));
   Game.Battle.useTech('tech_test_spellpower');
   var after = Game.Battle.techEffectivePower(c, plainTech);
-  var expectedAfter = Math.round((plainTech.power + 20) * (1 + c.intelligence * 0.02));
+  var expectedAfter = Math.round((plainTech.power + gearSp + 20) * (1 + c.intelligence * 0.02));
   assert(after === expectedAfter, 'techEffectivePower WITH +20 spellpower buff = ' + expectedAfter + ' (power+buff, then Int factor), got ' + after);
   assert(after > before, 'spellpower buff strictly raised the offensive tech\'s effective power');
 

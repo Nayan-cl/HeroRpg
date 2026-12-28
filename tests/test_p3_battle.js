@@ -229,7 +229,8 @@ assert(actualDmg === expectedFearDmg, 'feared attack dealt ' + actualDmg + ', ex
 // healing unaffected by fear: expected = round(power * (1 + int*0.01)) regardless of fear
 c3.hitPoints = 10;
 var healTech = Game.Battle.getTech('tech_mend_wounds_1');
-var expectedHeal = Math.round(healTech.power * (1 + c3.intelligence * 0.01));
+// docs/SPEC-ARMOR-STATS.md §1: the starter light body armor gives Spell Power, added to the tech's power before multipliers.
+var expectedHeal = Math.round((healTech.power + Game.Character.getSecondaryStat(c3, 'spellPower')) * (1 + c3.intelligence * 0.01));
 var hpBeforeHeal = c3.hitPoints;
 Game.Battle.useTech('tech_mend_wounds_1');
 // monster counter also hits us after the heal — count only the heal delta via log inspection:
@@ -1439,6 +1440,7 @@ Game.Battle.endBattle();
 
 // Halves outgoing TECH damage too (not just Attack).
 var c26t = makeCharacter({ skills: { 'Evocation': 3 }, name: 'CurseTechTest' });
+c26t.equipment.body = null; // docs/SPEC-ARMOR-STATS.md §1: the starter tunic now gives Spell Power
 setRng(fixedRng(0.5));
 var b26t = Game.Battle.start('plains_field_rat');
 var tech26t = Game.Battle.getTech('tech_firebolt_1');
@@ -2159,7 +2161,7 @@ var eaStandardHpPremium = 12 * 100; // the F1 CONVENTION NOTES starting ballpark
 var eaAmplifiedHpPremium = Math.round(12 * 100 * 1.4); // Band F's deliberate FINALE amplification
 assert(eidasAscendant.hp === Math.round(1.25 * (eaBaseHp + eaAmplifiedHpPremium)), 'eidas_ascendant hp = x1.25 (docs/SPEC-BOSS-COST-RETUNE.md) on the amplified 1.4x hp premium: round(1.25 x (' + eaBaseHp + ' + ' + eaAmplifiedHpPremium + ')) = ' + Math.round(1.25 * (eaBaseHp + eaAmplifiedHpPremium)) + ', got ' + eidasAscendant.hp);
 assert(eidasAscendant.hp > Math.round(1.25 * (eaBaseHp + eaStandardHpPremium)), 'eidas_ascendant hp (' + eidasAscendant.hp + ') exceeds what the standard +12*level premium would give under the same x1.25 retune (' + Math.round(1.25 * (eaBaseHp + eaStandardHpPremium)) + ') -- the FINALE is deliberately tougher');
-assert(eidasAscendant.damage === Math.round(1.1 * (eaBaseDmg + Math.round(1.5 * 100 + 10))), 'eidas_ascendant damage = x1.1 (docs/SPEC-BOSS-COST-RETUNE.md) on the F1 round(1.5*level+10) boss premium: round(1.1 x (' + eaBaseDmg + ' + 160)) = ' + Math.round(1.1 * (eaBaseDmg + Math.round(1.5 * 100 + 10))) + ', got ' + eidasAscendant.damage);
+assert(eidasAscendant.damage === Math.round(1.155 * (eaBaseDmg + Math.round(1.5 * 100 + 10))), 'eidas_ascendant damage = x1.155 (docs/SPEC-ARMOR-STATS.md §3) on the F1 round(1.5*level+10) boss premium: round(1.155 x (' + eaBaseDmg + ' + 160)) = ' + Math.round(1.155 * (eaBaseDmg + Math.round(1.5 * 100 + 10))) + ', got ' + eidasAscendant.damage);
 assert(eidasAscendant.xp === BALANCE.MONSTER_XP(100) * 3, 'eidas_ascendant xp carries the x3 boss premium');
 assert(eidasAscendant.curseChance === BALANCE.CURSE_APPLY_CHANCE, 'eidas_ascendant carries curseChance BALANCE.CURSE_APPLY_CHANCE, matching his moon-anima-horror creations');
 // The signature tech (mon_red_moons_judgment) is unique to this boss: no other monster in the
@@ -3450,24 +3452,26 @@ var techFirebolt81 = Game.Battle.getTech('tech_firebolt_1'); // Evocation, effec
 var c81 = makeCharacter({ skills: { 'Evocation': 0 }, name: 'MagicSkillTest' });
 c81.intelligence = 20;
 var basePower81 = Game.Battle.techEffectivePower(c81, techFirebolt81); // skill level 0 -> magicSkillMult = 1
-var expectedBase81 = Math.round(techFirebolt81.power * (1 + c81.intelligence * 0.02));
+// docs/SPEC-ARMOR-STATS.md §1: the starter light body armor gives Spell Power, added to the tech's power before multipliers.
+var sp81 = Game.Character.getSecondaryStat(c81, 'spellPower');
+var expectedBase81 = Math.round((techFirebolt81.power + sp81) * (1 + c81.intelligence * 0.02));
 assert(basePower81 === expectedBase81, 'sanity: skill level 0 gives the unmodified Int-scaled power, got ' + basePower81 + ' expected ' + expectedBase81);
 c81.skills['Evocation'].level = 10;
 var raisedPower81 = Game.Battle.techEffectivePower(c81, techFirebolt81);
 var expectedMagicMult81 = 1 + Math.min(BALANCE.MAGIC_SKILL_DAMAGE_PER_LEVEL * 10, BALANCE.MAGIC_SKILL_DAMAGE_CAP);
-var expectedRaised81 = Math.round(techFirebolt81.power * (1 + c81.intelligence * 0.02) * expectedMagicMult81);
+var expectedRaised81 = Math.round((techFirebolt81.power + sp81) * (1 + c81.intelligence * 0.02) * expectedMagicMult81);
 assert(raisedPower81 === expectedRaised81, 'Evocation skill level 10 raises Firebolt I effective power to ' + expectedRaised81 + ', got ' + raisedPower81);
 assert(raisedPower81 > basePower81, 'magic-school skill investment raises offensive-tech damage');
 // the cap holds: an absurd skill level cannot exceed MAGIC_SKILL_DAMAGE_CAP's multiplier
 c81.skills['Evocation'].level = 999;
 var cappedPower81 = Game.Battle.techEffectivePower(c81, techFirebolt81);
-var expectedCapped81 = Math.round(techFirebolt81.power * (1 + c81.intelligence * 0.02) * (1 + BALANCE.MAGIC_SKILL_DAMAGE_CAP));
+var expectedCapped81 = Math.round((techFirebolt81.power + sp81) * (1 + c81.intelligence * 0.02) * (1 + BALANCE.MAGIC_SKILL_DAMAGE_CAP));
 assert(cappedPower81 === expectedCapped81, 'magic-school damage mult caps at MAGIC_SKILL_DAMAGE_CAP, got ' + cappedPower81 + ' expected ' + expectedCapped81);
 // heal techs are UNAFFECTED by the magic-school-skill mult (only the damage/drain branch reads it)
 var healTech81 = Game.Battle.getTech('tech_mend_wounds_1');
 c81.skills['Abjuration'].level = 15;
 var healPower81 = Game.Battle.techEffectivePower(c81, healTech81);
-var expectedHeal81 = Math.round(healTech81.power * (1 + c81.intelligence * 0.01));
+var expectedHeal81 = Math.round((healTech81.power + sp81) * (1 + c81.intelligence * 0.01));
 assert(healPower81 === expectedHeal81, 'heal techs are NOT scaled by the magic-school-skill mult, got ' + healPower81 + ' expected ' + expectedHeal81);
 
 // =================== Test 82: v1.6 P1 (CB-4) — Rod equipped boosts tech damage, cuts tech energy cost ===================
@@ -3924,14 +3928,14 @@ console.log('\n=== Test 102: monster tech power + boss basic cut + half Armor/Br
 
   // --- Red Moon's Judgment (signature) at L100
   var asc = monDef('eidas_ascendant');
-  assert(asc.boss && asc.damage === 399, 'fixture: eidas_ascendant boss, damage 399 (boss cost retune)');
+  assert(asc.boss && asc.damage === 419, 'fixture: eidas_ascendant boss, damage 419 (docs/SPEC-ARMOR-STATS.md §3)');
   assert(Game.Battle.getTech('mon_red_moons_judgment').signature === true, 'mon_red_moons_judgment carries signature: true');
   var sigCount = Game.Data.techs.filter(function (t) { return t.signature; }).length;
   assert(sigCount === 1, 'exactly one signature tech exists, got ' + sigCount);
   var rj = reply('eidas_ascendant', { techId: 'mon_red_moons_judgment' });
-  assert(rj.lost === Math.round(1.3 * 0.7 * 399) && rj.lost === 363, 'Red Moon\'s Judgment at L100 lands for round(1.3 x 0.7 x 399) = 363, got ' + rj.lost);
+  assert(rj.lost === Math.round(1.3 * 0.7 * 419) && rj.lost === 381, 'Red Moon\'s Judgment at L100 lands for round(1.3 x 0.7 x 419) = 381, got ' + rj.lost);
   var ro = reply('eidas_ascendant', { techId: 'mon_radiant_smite' });
-  assert(ro.lost === 279, 'Ascendant\'s other techs land for round(0.7 x 399) = 279, got ' + ro.lost);
+  assert(ro.lost === 293, 'Ascendant\'s other techs land for round(0.7 x 419) = 293, got ' + ro.lost);
 
   // --- a tech whose own power is above the scaled value keeps it
   var weak = reply('vault_forsaken_archivist', { techId: 'mon_anima_lance', mutate: function (m) { m.damage = 5; } });
@@ -4297,6 +4301,7 @@ console.log('\n=== Test 112: SPEC-FEAR-OVERWHELM §2 — Radiant Smite scales wi
   var mend = Game.Battle.getTech('tech_mend_wounds_1');
   assert(smite.healStat === 'strength' && smite.power === 48 && smite.energyCost === 24, 'Radiant Smite: healStat strength, power 48, energy 24');
   var c = makeCharacter({ name: 'SmiteTest' });
+  c.equipment.body = null; // docs/SPEC-ARMOR-STATS.md §1: the starter tunic now gives Spell Power
   function heal(tech, str, int) {
     c.strength = str; c.intelligence = int;
     return Game.Battle.techEffectivePower(c, tech);

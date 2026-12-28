@@ -2,8 +2,8 @@
 
 Single-player browser remake of **herorpg.net** (2004–2008, dead), reconstructed from Wayback
 Machine scrapes. Static HTML/CSS/JS, no build step, no dependencies — open `index.html` via
-`file://`. **Shipped: v1.22.0 (save version 14), live on GitHub Pages since 2026-12-27; v1.23.0 and v1.24.0
-(both save 15) are next.** The older Strato site has v1.13.0.
+`file://`. **Shipped: v1.22.0 (save version 14), live on GitHub Pages since 2026-12-27; v1.23.0, v1.24.0
+and v1.25.0 (all save 15) are next.** The older Strato site has v1.13.0.
 v1.4 gameplay + mobile, v1.4.1/.2 UX info passes, v1.5 (reactive monsters + Tier-3
 branching/24-class roster + the Conjurer summoner), v1.6 (a full balance & progression rebalance
 from playtest feedback), v1.7 (quest-arc redistribution, Arkan racial parity, destinations-UI
@@ -204,7 +204,15 @@ re-enable it. If the artifact goes stale, check `git config core.hooksPath` firs
 this clone until 2026-10-28, which is why the hook "didn't fire" on the v1.9 merges. Never
 build/ship from a tree with red suites.
 
-## Next (2026-12-28) — v1.24.0 "The Road Home" (save 15)
+## Next (2026-12-28) — v1.25.0 "Hidden Edges" (save 15)
+
+Secondary stats on armor and twelve uniques, `docs/SPEC-ARMOR-STATS.md`. No save change.
+- Every new armor piece needs `bonuses` by that spec's table (weight and slot pick the stat, `levelReq` the amount, uniques
+  double); `tests/test_secondary_stats.js` Test 14 checks it.
+- Conjurer (45.2%) and Assassin (46.1%) sit just above the 45% finale cost floor: more hero power at level 100 needs a
+  final boss check on 2,000 fights per build.
+
+## Ready to publish (2026-12-28) — v1.24.0 "The Road Home" (save 15)
 
 The Arkan storyline, `docs/SPEC-ARKAN-STORYLINE.md`: ten Arkan quests (L15–L60), one Human quest, the First Circle (L51) with three
 monsters and the optional boss Ringkeeper (L55), a choice of five runic weapons, a Journal chapter. No save change.
