@@ -3424,10 +3424,22 @@ Game.Screens = (function () {
     app.className = names.join(' ');
   }
 
+  // Element, weaknesses and resistances as [label, value] rows, from the monster's own values.
+  function monsterElementRows(m) {
+    var traits = Game.Battle.elementTraits(m);
+    if (!m.element && !traits.weak.length && !traits.resists.length) return [['Element', 'None']];
+    return [
+      ['Element', m.element || 'None'],
+      ['Weak to', traits.weak.join(', ') || 'Nothing'],
+      ['Resists', traits.resists.join(', ') || 'Nothing']
+    ];
+  }
+
   function openMonsterInfo(m) {
-    var lines = [m.desc];
-    if (m.element) lines.push(['Element', m.element]);
-    openActionInfo(m.name, lines);
+    var rows = monsterElementRows(m);
+    openActionInfo(m.name, [m.desc].concat(rows, rows.length > 1
+      ? "A technique's Grade is its element. Attacks without a Grade are not affected."
+      : 'No element does more or less damage to it.'));
   }
 
   // The stage with its plate filled in, or null for the old layout (also if anything goes wrong).
@@ -3897,9 +3909,9 @@ Game.Screens = (function () {
     field.appendChild(el('div', { class: 'smallfont mt4' }, [m.desc]));
     field.appendChild(el('div', { class: 'mt8' }, [battleBar('HP', 'hp', m.hp, m.hpMax)]));
     field.appendChild(battleBar('Energy', 'energy', m.energy, m.energyMax));
-    if (m.element) {
-      field.appendChild(el('div', { class: 'tinyfont mt4' }, ['Element: ' + m.element]));
-    }
+    monsterElementRows(m).forEach(function (row, i) {
+      field.appendChild(el('div', { class: 'tinyfont' + (i ? '' : ' mt4') }, [row[0] + ': ' + row[1]]));
+    });
     if (run && !over) {
       // battle.round counts finished rounds; show the one being played.
       field.appendChild(el('div', { class: 'smallfont mt4' }, ['Round ' + (battle.round + 1)]));

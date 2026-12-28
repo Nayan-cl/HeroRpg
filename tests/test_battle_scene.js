@@ -350,11 +350,37 @@ assert(byClass('battle-layout').length === 1 && byClass('battlefield').length ==
 assert(byClass('tcat')[0].textContent === 'Battle — Wild Boar (Lv ' + Game.state.battle.monster.level + ')', 'old title');
 assert((app.className || '').indexOf('battle-scene') === -1, 'no scene class without a scene');
 var oldButtons = buttonLabels();
+Game.state.battle.monster.element = 'Dark';
+Game.state.battle.monster.resistances = { Dark: 0.5, Light: -0.3 };
+Game.Screens.navigate('battle');
+assert(['Element: Dark', 'Weak to: Light (+30% damage)', 'Resists: Dark (−50% damage)'].every(function (t) { return byClass('battlefield')[0].textContent.indexOf(t) !== -1; }),
+  'the old panel shows element, weakness and resistance');
 assert(byClass('bscene-cell').length === 0 && byClass('bscene-simple').length === 0, 'old layout gains nothing');
 
 startOn('plains_wild_boar', 'plains_of_averast');
 assert(byClass('bscene-stage').length === 1 && byClass('battlefield').length === 0, 'a scene battle shows the stage');
 assert(byClass('bscene-plate')[0].textContent.indexOf('Wild Boar') !== -1, 'plate names the monster');
+// The monster's information: element, weaknesses, resistances, in the scene's window and in the old panel.
+function monsterInfoText() {
+  var texts = [], open = Game.Infobox.openPanel;
+  Game.Infobox.openPanel = function (title, build) { var body = document.createElement('div'); build(body); texts.push(title + ' ' + body.textContent); };
+  byClass('bscene-plate')[0].queryAllByTag('button').concat(byClass('bscene-plate')[0].queryAllByTag('span')).forEach(function (n) {
+    if (n.getAttribute('aria-label') === 'About ' + Game.state.battle.monster.name || n.title === 'About ' + Game.state.battle.monster.name) n.click();
+  });
+  Game.Infobox.openPanel = open;
+  return texts[0] || '';
+}
+var foe = Game.state.battle.monster, foeWas = { element: foe.element, resistances: foe.resistances };
+foe.element = 'Star'; foe.resistances = { Star: 0.5, Dark: 0.25, Earth: -0.5 };
+var foeInfo = monsterInfoText();
+assert(['Star', 'Earth (+50% damage)', 'Star (−50% damage), Dark (−25% damage)'].every(function (t) { return foeInfo.indexOf(t) !== -1; }),
+  'the information names element, weakness and resistances, got ' + foeInfo);
+foe.resistances = { Star: 0.5 };
+assert(/Weak to\s*Nothing/.test(monsterInfoText()), 'an element without a weakness says so');
+foe.element = null; foe.resistances = {};
+foeInfo = monsterInfoText();
+assert(/Element\s*None/.test(foeInfo) && foeInfo.indexOf('Weak to') === -1, 'a monster without an element, got ' + foeInfo);
+foe.element = foeWas.element; foe.resistances = foeWas.resistances;
 assert(byClass('tcat').length === 0 && app.className.indexOf('battle-scene') !== -1, 'no title, scene mode on');
 function menu(label) { return maincontent.queryAllByClass('battle-action').filter(function (b) { return b.textContent.indexOf(label) === 0; })[0]; }
 assert(oldButtons.split('|').every(function (label) { return !!menu(label.replace(/^[^A-Za-z]+/, '').replace('Item', 'Items')); }),
