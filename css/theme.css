@@ -1226,72 +1226,81 @@ button, a { touch-action: manipulation; } /* kill the 300ms tap delay / double-t
   }
 }
 
-/* ===== Phase U (v1.7 SPEC-V1.7-CONTENT-UX.md §1): Explore's Destinations card grid, replacing
-   the old plain stat-row table. Reuses existing tokens only — .panel's light bg/dark text
-   (#bec7cc / #1b2129), the .tcat/.button gold-on-slate accent (#c4bb4b on #34404b) for the
-   Town/Wilds badge, and #3c4a56 (already used for .button/.thead) for the level-range line so it
-   reads as a distinct sub-label without inventing a new color. Wraps via flexbox so a narrow
-   viewport stacks cards to full width instead of causing horizontal page scroll. ===== */
-.dest-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+/* ===== Explore: pictures of places (docs/SPEC-EXPLORE-PREVIEWS.md) ===== */
+.place-frame {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #0e111c;
+  border: 1px solid #a8834a;
+  box-sizing: border-box;
+}
+.place-picture { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.place-press { position: absolute; inset: 0; cursor: pointer; }
+.place-name {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  z-index: 1;
+  padding: 18px 6px 4px;
+  background: linear-gradient(rgba(8, 9, 16, 0), rgba(8, 9, 16, 0.86) 60%);
+  color: #ffe9b8;
+  font-weight: bold;
+  line-height: 1.2;
+  text-shadow: 0 1px 2px #000;
+  pointer-events: none;
+}
+.place-frame .dest-badge { position: absolute; left: 4px; top: 4px; pointer-events: none; }
+/* The tap area is larger than the sign in the corner. */
+.place-info {
+  position: absolute; right: 0; top: 0;
+  z-index: 2;
+  width: 44px; height: 44px;
+  padding: 4px;
+  display: flex; align-items: flex-start; justify-content: flex-end;
+  background: none; border: 0; cursor: pointer;
+}
+.place-info .info-btn { width: 20px; height: 20px; font-size: 13px; }
+.place-info:hover .info-btn { background: #4a5a68; color: #ffffff; }
+
+.infobox .place-frame { width: 100%; max-height: 45vh; } /* the text stays in sight on a phone held sideways */
+
+/* The current place: the picture beside its weather, or above it on a phone. */
+.place-here { display: flex; gap: 10px; align-items: flex-start; }
+.place-here .place-frame { flex: 0 0 300px; }
+.place-here .place-name { font-size: 15px; }
+.place-facts { flex: 1 1 auto; min-width: 0; }
+/* With an Eidolon the company picture fills the frame. */
+.place-company .town-view.company { --s: 2; position: absolute; inset: 0; height: 100%; margin: 0; border: 0; }
+@media (max-width: 640px) {
+  .place-here { display: block; }
+  .place-here .place-frame { aspect-ratio: 5 / 2; }
+  .place-here .place-company { aspect-ratio: auto; height: 144px; } /* the hero is 110 px high */
+  .place-facts .button { width: 100%; margin-top: 6px; }
 }
 
+.dest-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(180px, 46%), 1fr)); gap: 8px; }
 .dest-card {
   background: #bec7cc;
   color: #1b2129;
   border: 1px solid #313131;
-  padding: 6px;
-  flex: 1 1 220px;
-  min-width: 180px;
-  max-width: 320px;
+  padding: 4px;
   display: flex;
   flex-direction: column;
   gap: 3px;
   box-sizing: border-box;
+  min-width: 0;
 }
-
-.dest-card-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-}
-
-.dest-card-name {
-  font-weight: bold;
-}
-
+.dest-locked .place-picture { filter: grayscale(0.7) brightness(0.8); }
 .dest-badge {
   background: #34404b;
   color: #c4bb4b;
-  font-weight: bold;
-  font: 9px verdana, geneva, lucida, 'lucida grande', arial, helvetica, sans-serif;
-  padding: 1px 5px;
+  font: bold 10px verdana, geneva, lucida, 'lucida grande', arial, helvetica, sans-serif;
+  padding: 2px 5px;
   border: 1px solid #313131;
   white-space: nowrap;
 }
-
-.dest-levels {
-  color: #3c4a56;
-  font-weight: bold;
-}
-
-.dest-card-desc {
-  flex: 1 1 auto;
-}
-
-.dest-card-action {
-  margin-top: 2px;
-}
-
-@media (max-width: 640px) {
-  .dest-card {
-    flex: 1 1 100%;
-    max-width: 100%;
-  }
-}
+.dest-levels { color: #3c4a56; font-weight: bold; }
+.dest-card-action { margin-top: auto; padding-top: 2px; }
+.dest-card-action .button { width: 100%; }
 
 /* ===== Colosseum (docs/SPEC-ENDGAME-LOOP.md) ===== */
 .arena-summary { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 2px 0; }

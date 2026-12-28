@@ -1444,6 +1444,53 @@ Game.Screens = (function () {
     if (waiting && waiting.scrollIntoView) waiting.scrollIntoView({ block: 'nearest' });
   }
 
+  // ---- Pictures of places (docs/SPEC-EXPLORE-PREVIEWS.md) ----
+
+  var seenPreviews = {}; // file -> true: a loaded picture is requested normally, or it blinks on a redraw
+
+  // The picture of a place, or null for a place without art: the small one, fetched when it comes near the screen,
+  // or the backdrop itself where only one place is shown.
+  function placePicture(area, big) {
+    var data = Game.Data.battleScenes;
+    var art = data && (data.areas[area.id] || data.towns[area.id]);
+    if (!art || !Game.UI.sceneSrc) return null;
+    var file = big ? art.file : 'preview_' + area.id + '.webp';
+    var img = el('img', {
+      class: 'place-picture', alt: '', style: big && art.focus ? 'object-position: ' + art.focus + ';' : null
+    });
+    if (!big && !seenPreviews[file]) img.loading = 'lazy'; // must be set before src
+    img.onload = function () { seenPreviews[file] = true; };
+    img.onerror = function () { img.className = 'bscene-off'; }; // the frame keeps its dark ground and the name
+    img.src = Game.UI.sceneSrc(file);
+    return img;
+  }
+
+  // The picture of a place with its name, a label and the information button over it. onPress makes the picture a
+  // second way to go there; the button under it does the same for keyboard and screen readers.
+  function placeFrame(c, area, picture, label, onPress) {
+    return el('div', { class: 'place-frame' }, [
+      el('div', { class: 'place-name' }, [area.name]),
+      picture,
+      onPress ? el('div', { class: 'place-press', onclick: onPress }) : null,
+      label ? el('span', { class: 'dest-badge' }, [label]) : null,
+      el('button', {
+        class: 'place-info', type: 'button', title: 'About ' + area.name, 'aria-label': 'About ' + area.name,
+        onclick: function () { openPlaceInfo(c, area); }
+      }, [el('span', { class: 'info-btn', 'aria-hidden': 'true' }, ['ⓘ'])])
+    ]);
+  }
+
+  function openPlaceInfo(c, area) {
+    Game.Infobox.openPanel(area.name, function (body) {
+      var picture = placePicture(area, true);
+      if (picture) body.appendChild(el('div', { class: 'place-frame' }, [picture]));
+      var levels = destLevelRange(area);
+      if (levels) body.appendChild(el('div', { class: 'tinyfont dest-levels mt4' }, [levels]));
+      body.appendChild(el('div', { class: 'smallfont mt4' }, [area.desc]));
+      appendWeather(body, c, area);
+    });
+  }
+
   function renderExplore(root) {
     root.innerHTML = '';
     var c = Game.state.character;
@@ -1456,10 +1503,20 @@ Game.Screens = (function () {
     // ---- Current location panel ----
     var here = el('div', { class: 'panel' });
     var company = eido && area && area.type === 'hunting' ? eido.companyView(c, area) : null;
-    if (company) here.appendChild(company);
-    here.appendChild(el('div', {}, [el('b', {}, [area ? area.name : 'Unknown']), area && area.boss ? ' [BOSS]' : '']));
-    here.appendChild(el('div', { class: 'smallfont mt4' }, [area ? area.desc : '']));
-    appendWeather(here, c, area);
+    if (area) {
+      var isTown = area.type === 'town';
+      var enter = function () { navigate('town'); };
+      var frame = placeFrame(c, area, company || placePicture(area, true), isTown ? 'Town' : destLevelRange(area), isTown ? enter : null);
+      if (company) frame.className += ' place-company';
+      here.className += ' place-here';
+      here.appendChild(frame);
+      var facts = el('div', { class: 'place-facts' });
+      appendWeather(facts, c, area);
+      if (isTown) facts.appendChild(el('button', { class: 'button', onclick: enter }, ['Go into town']));
+      here.appendChild(facts);
+    } else {
+      here.appendChild(el('b', {}, ['Unknown']));
+    }
     root.appendChild(here);
 
     // ---- Hunting-area section: Hunt (random encounter) + Lair(s) + quest tokens + Camp ----
@@ -1643,9 +1700,8 @@ Game.Screens = (function () {
     }
 
     // ---- Destinations ----
-    // Phase U (v1.7 SPEC-V1.7-CONTENT-UX.md §1): card grid instead of a plain stat-row table, each
-    // card showing a Town/Wilds badge and a recommended level range derived from the area's own
-    // monster roster (see destLevelRange below).
+    // One card per place (docs/SPEC-EXPLORE-PREVIEWS.md): its picture with the name and the level range of its
+    // monsters (destLevelRange below) or "Town", then weather, then the way in. The story is behind ⓘ.
     root.appendChild(el('div', { class: 'tcat mt8' }, ['Destinations']));
     var destGrid = el('div', { class: 'dest-grid' });
     (Game.Data.areas || []).forEach(function (dest, idx) {
@@ -1657,16 +1713,16 @@ Game.Screens = (function () {
       var isHome = Game.Character && Game.Character.homeTownId && Game.Character.homeTownId(c) === dest.id;
       var locked = !isHome && c.level < dest.minLevel;
 
-      var card = el('div', { class: 'dest-card' });
-      card.appendChild(el('div', { class: 'dest-card-head' }, [
-        el('span', { class: 'dest-card-name' }, [dest.name]),
-        el('span', { class: 'dest-badge' }, [dest.type === 'town' ? 'Town' : 'Wilds'])
-      ]));
-      var rangeText = destLevelRange(dest);
-      if (rangeText) {
-        card.appendChild(el('div', { class: 'tinyfont dest-levels' }, [rangeText]));
-      }
-      card.appendChild(el('div', { class: 'smallfont dest-card-desc' }, [dest.desc]));
+      var travel = function () {
+        var res = Game.World.travelTo(dest.id);
+        if (!res.ok) { notify(res.message); return; }
+        refreshExploreScreen();
+        // The place itself and its commands are at the top of a long page.
+        scrollToTop();
+      };
+      var card = el('div', { class: 'dest-card' + (locked ? ' dest-locked' : '') }, [
+        placeFrame(c, dest, placePicture(dest), dest.type === 'town' ? 'Town' : destLevelRange(dest), locked ? null : travel)
+      ]);
       var home = Game.Elements && Game.Elements.areaElements(dest.id);
       if (home) {
         card.appendChild(el('div', { class: 'tinyfont dest-weather' }, [
@@ -1680,11 +1736,7 @@ Game.Screens = (function () {
           : el('button', {
               class: 'button',
               'data-tip': Game.Tutorial && dest.id === Game.Tutorial.homePlainsId(c) ? 'travel-home' : null,
-              onclick: function () {
-                var res = Game.World.travelTo(dest.id);
-                if (!res.ok) { notify(res.message); return; }
-                refreshExploreScreen();
-              }
+              onclick: travel
             }, ['Explore'])
       ]));
       destGrid.appendChild(card);

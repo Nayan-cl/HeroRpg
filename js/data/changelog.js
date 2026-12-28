@@ -12,6 +12,19 @@ Game.Data = Game.Data || {};
 Game.Data.changelog = [
 
   {
+    version: 'v1.30.0',
+    date: '2026-12-28',
+    title: 'Picture the Way',
+    saveVersion: 17,
+    highlights: [
+      'The Explore screen shows a picture of every place, with its name and the levels of its monsters. Places you cannot enter yet are grey.',
+      'Press ⓘ on a picture to read about the place, its weather and its home element.',
+      'Press the picture or Explore to travel. The page then jumps to the top, where the commands of the new place are.',
+      'In a town, the Explore screen has a button that takes you straight into it.'
+    ]
+  },
+
+  {
     version: 'v1.29.0',
     date: '2026-12-28',
     title: 'Around Town',
