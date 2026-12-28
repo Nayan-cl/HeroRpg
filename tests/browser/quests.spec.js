@@ -1,14 +1,10 @@
 // Every quest from the Tavern to the reward, and the Journal.
 const { test, expect } = require('./game.js');
 const Data = require('./content.js');
+const { item, exact, block, tab, goTo, doStep, progress } = require('./journeys.js');
 
-const REAL_FIGHTS = 3; // kills of one step that are really fought; the rest are only written down
 const quest = id => Data.quests.find(q => q.id === id);
-const area = id => Data.areas.find(a => a.id === id);
-const item = id => Data.items.find(i => i.id === id) || { name: 'missing item ' + id };
-const monster = id => Data.monsters.find(m => m.id === id) || { name: 'missing monster ' + id };
 const cls = id => Data.classes.find(c => c.id === id) || { name: 'missing class ' + id };
-const exact = text => new RegExp('^' + text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$');
 const before = q => [].concat(q.requiresQuest || []);
 const allBefore = q => before(q).flatMap(id => allBefore(quest(id)).concat(id));
 
@@ -23,81 +19,9 @@ function heroFor(q) {
   };
 }
 
-// The block of one quest in the Tavern or the Journal.
-const block = (game, q) => game.main.locator('div.mt8')
-  .filter({ has: game.page.locator(':scope > div > b', { hasText: exact(q.name) }) });
-const tab = (game, name) => game.main.locator('.infobox-tab', { hasText: new RegExp('^' + name) });
-
 async function openTavern(game) {
   await game.action('Tavern');
   await expect(game.main).toContainText('back to all facilities');
-}
-
-// Travels like a player, after growing the hero to the level the place asks for.
-async function goTo(game, areaId) {
-  const place = area(areaId);
-  const hero = await game.stats();
-  if (hero.currentLocation === areaId) return;
-  if (hero.level < place.minLevel) {
-    await game.page.evaluate(level => {
-      const c = window.Game.state.character;
-      c.level = level;
-      c.xp = window.BALANCE.XP_TO_LEVEL(level);
-    }, place.minLevel);
-  }
-  await game.go('Explore');
-  const card = game.main.locator('.dest-card')
-    .filter({ has: game.page.locator('.place-name', { hasText: exact(place.name) }) });
-  await game.button('Explore', card).click();
-  await expect(game.main.locator('.place-here .place-name')).toHaveText(place.name);
-}
-
-// A real battle, fought in the place where the monster lives.
-async function fight(game, monsterId) {
-  const home = Data.areas.find(a => (a.monsters || []).includes(monsterId) || (a.lair && a.lair.monsterId === monsterId));
-  expect(home, 'a place where ' + monster(monsterId).name + ' lives').toBeTruthy();
-  await game.page.evaluate(({ id, at }) => {
-    window.Game.state.character.currentLocation = at;
-    window.Game.Battle.start(id);
-    window.Game.Screens.navigate('battle');
-  }, { id: monsterId, at: home.id });
-  expect(await game.attackToTheEnd(), 'fight against ' + monster(monsterId).name).toContain('Victory');
-  await game.leaveBattle();
-}
-
-async function doStep(game, step) {
-  if (step.kind === 'kill') {
-    const real = Math.min(step.count, REAL_FIGHTS);
-    for (let n = 0; n < real; n++) await fight(game, step.monsterId);
-    await game.page.evaluate(({ id, n }) => {
-      for (let i = 0; i < n; i++) window.Game.Quests.recordKill(id);
-    }, { id: step.monsterId, n: step.count - real });
-  } else if (step.kind === 'collect') {
-    await game.page.evaluate(({ id, count }) => {
-      const pack = window.Game.state.character.inventory;
-      while (pack.filter(i => i === id).length < count) pack.push(id);
-      window.Game.persist();
-    }, { id: step.itemId, count: step.count });
-  } else if (step.kind === 'visit') {
-    await goTo(game, step.areaId);
-  } else if (step.kind === 'touch') {
-    for (const token of step.tokens) {
-      await goTo(game, token.areaId);
-      const line = game.main.locator('div.mt8').filter({ has: game.page.locator(':scope > b', { hasText: exact(token.label) }) });
-      await game.button('Touch', line).click();
-      await expect(line, token.label + ' touched').toHaveCount(0);
-    }
-  } else {
-    throw new Error('a kind of quest step this test does not know: ' + step.kind);
-  }
-}
-
-// What the Journal says about a step, before (done = false) or after it.
-function progress(step, done) {
-  if (step.kind === 'kill') return [monster(step.monsterId).name + (step.count > 1 ? 's' : '') + ' slain: ' + (done ? step.count : 0) + '/' + step.count];
-  if (step.kind === 'collect') return done ? [item(step.itemId).name + ' carried: ' + step.count + '/' + step.count] : [item(step.itemId).name + ' carried: '];
-  if (step.kind === 'visit') return ['Visit ' + area(step.areaId).name + ': ' + (done ? 'done' : '')];
-  return step.tokens.map(t => (done ? '[x] ' : '[ ] ') + t.label);
 }
 
 // The classes a quest offers to the hero of heroFor().

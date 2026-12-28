@@ -12,6 +12,20 @@ Game.Data = Game.Data || {};
 Game.Data.changelog = [
 
   {
+    version: 'v1.32.0',
+    date: '2026-12-28',
+    title: 'Broken Curses',
+    saveVersion: 18,
+    highlights: [
+      'Putting on a cursed item now starts its own quest. Finish it while wearing the item, and a Spirit Shrine turns the item into a purified version: slightly weaker, still strong for its level, and free of the curse.',
+      'Five new cursed items can be found as rare drops, between levels 11 and 100. The Circlet of the Hollow King and Matriarch\'s Fang-Wraps have a quest too.',
+      'A cursed item is stronger than before, but lowers your maximum HP while you wear it: 10% for a weapon, 5% for anything else.',
+      'A cursed item you wear keeps its place until the quest is done. A Spirit Shrine takes it off earlier for half its value, and your quest progress is kept.',
+      'The quests stand in your Journal and take no place among your other quests. The Reference Wiki has a new section about cursed items.'
+    ]
+  },
+
+  {
     version: 'v1.31.2',
     date: '2026-12-28',
     title: 'Firm Grip',

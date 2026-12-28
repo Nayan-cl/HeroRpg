@@ -26,6 +26,23 @@ var Game = window.Game || {};
     if (Game.renderActions) Game.renderActions();
   }
 
+  // The one way an item goes on from this screen. A cursed item asks first (docs/SPEC-CURSED-QUESTS.md section 1),
+  // but only when it can really be put on; otherwise the normal refusal is shown.
+  function equipItem(c, itemId) {
+    var item = Game.Inventory.getItem(itemId);
+    var cursed = Game.Curses && Game.Curses.isCursed(item) && c.inventory.indexOf(itemId) !== -1 &&
+      Game.Inventory.canUse(c, item).ok && !Game.Curses.isCursed(Game.Inventory.getItem(c.equipment[item.slot]));
+    if (cursed && !window.confirm(item.name + ' is cursed. Once it is on, it stays on until you break its curse ' +
+      'or pay a Spirit Shrine ' + Game.Curses.fee(item) + ' gold to take it off. While you wear it, your maximum HP is ' +
+      Math.round(Game.Curses.hpCost(item) * 100) + '% lower. Put it on?')) return;
+    var starts = cursed && Game.Curses.defFor(itemId) && !Game.Curses.progress(c, itemId);
+    var result = Game.Inventory.equip(c, itemId);
+    if (!result.ok) { notify('Cannot equip: ' + result.failures.join('; ')); return; }
+    Game.persist();
+    refreshInventoryScreen();
+    if (starts) notify('Quest started: ' + Game.Curses.defFor(itemId).name + '. See your Journal.');
+  }
+
   function renderInventory(root) {
     root.innerHTML = '';
     var c = Game.state.character;
@@ -78,10 +95,7 @@ var Game = window.Game || {};
         // Fix #8: dropping an item on the wrong equipment slot used to fail silently. Give the
         // same kind of feedback the Auto-Equip box already gives on a failed drop.
         if (!dropped || dropped.slot !== slot) { notify("That item doesn't fit that slot."); return; }
-        var result = Game.Inventory.equip(c, droppedId);
-        if (!result.ok) { notify('Cannot equip: ' + result.failures.join('; ')); return; }
-        Game.persist();
-        refreshInventoryScreen();
+        equipItem(c, droppedId);
       });
 
       if (item) {
@@ -100,10 +114,7 @@ var Game = window.Game || {};
     Game.DragDrop.makeDropTarget(autoEquipBox, function (droppedId) {
       var item = Game.Inventory.getItem(droppedId);
       if (!item || item.slot === 'none') { notify('This item cannot be equipped.'); return; }
-      var result = Game.Inventory.equip(c, droppedId);
-      if (!result.ok) { notify('Cannot equip: ' + result.failures.join('; ')); return; }
-      Game.persist();
-      refreshInventoryScreen();
+      equipItem(c, droppedId);
     });
 
     var unequipBox = el('div', { class: 'dropbox' }, [el('b', {}, ['Unequip'])]);
@@ -146,10 +157,7 @@ var Game = window.Game || {};
 
         if (item.slot !== 'none') {
           actions.push(itemButton('Equip', function () {
-            var result = Game.Inventory.equip(c, itemId);
-            if (!result.ok) { notify('Cannot equip: ' + result.failures.join('; ')); return; }
-            Game.persist();
-            refreshInventoryScreen();
+            equipItem(c, itemId);
           }, Game.Tutorial && Game.Tutorial.fillsEmptySlot(c, item) ? { 'data-tip': 'equip' } : null));
         }
 

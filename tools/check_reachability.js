@@ -8,7 +8,8 @@
 //                 ids), AA-Exchange stock (facilities[].stock {itemId, costAp} objects — a common
 //                 scan trap: missing this falsely flags all AP-shop stock unobtainable, audit §1),
 //                 forage (areas[].forage), a quest reward (quests[].rewards.items / itemChoice), a quest
-//                 hand-out (quests[].acceptItems), or a recipe output (recipes[].output).
+//                 hand-out (quests[].acceptItems), a recipe output (recipes[].output), or a cursed item's
+//                 purified version (Game.Data.curses[].pureId).
 //   has a sink  — equippable (a real equip slot, i.e. slot !== 'none'), consumable
 //                 (combatUsable, OR energyRestore, OR the HP-restore field — items.js calls it
 //                 `heal`, not `hpRestore`; the audit's prose used the conceptual name, this script
@@ -48,6 +49,7 @@ loadScript('data/items.js');
 loadScript('data/monsters.js');
 loadScript('data/areas.js');
 loadScript('data/quests.js');
+loadScript('data/curses.js');
 loadScript('data/recipes.js');
 loadScript('data/story.js');
 loadScript('data/classes.js');
@@ -114,6 +116,9 @@ quests.forEach(function (q) {
 recipes.forEach(function (r) {
   if (r.output) obtainableIds[r.output] = true;
 });
+
+// docs/SPEC-CURSED-QUESTS.md: breaking a curse turns the item into its purified version.
+(Game.Data.curses || []).forEach(function (d) { obtainableIds[d.pureId] = true; });
 
 // ---------------- Sinks ----------------
 

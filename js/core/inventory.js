@@ -129,6 +129,7 @@ Game.Inventory = (function () {
     if (previous) {
       c.inventory.push(previous);
     }
+    if (Game.Curses) Game.Curses.begin(c, itemId);
 
     refreshWeaponBonus(c);
     Game.Character.recalcDerived(c);

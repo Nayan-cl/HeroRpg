@@ -220,6 +220,23 @@ var Game = window.Game || {};
         });
       }
 
+      // Touch steps of a worn cursed item (docs/SPEC-CURSED-QUESTS.md).
+      (Game.Curses ? Game.Curses.openTouches(c, area.id) : []).forEach(function (open) {
+        actions.appendChild(el('div', { class: 'mt8' }, [
+          el('b', {}, [open.token.label]), ' ',
+          el('button', {
+            class: 'button',
+            title: 'Touch the ' + open.token.label + ' (' + open.def.name + ')',
+            onclick: function () {
+              var res = Game.Curses.touch(open.def.itemId, open.index);
+              notify(res.message);
+              refreshExploreScreen();
+            }
+          }, ['Touch']),
+          el('span', { class: 'tinyfont' }, [' Quest: ' + open.def.name])
+        ]));
+      });
+
       actions.appendChild(el('div', { class: 'mt8' }, [
         el('b', {}, ['Camp']), ' ',
         el('button', {

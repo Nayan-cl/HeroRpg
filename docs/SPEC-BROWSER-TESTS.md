@@ -39,6 +39,7 @@ Run workflow. The run's page has a summary that says what failed, in words.
 | `towns`, `shops` | Every facility of every town, opened in three ways; every stock item, recipe, technique and blessing |
 | `inventory` | Every wearable item, every information window, sorting, discarding, dragging, technique sets, attributes |
 | `quests` | Every quest from the Tavern to the reward |
+| `curses` | Every cursed item from putting it on to the purified one; taking one off; saying no |
 | `battles`, `elements`, `companions`, `motion` | Every command, class, technique, monster and Champion kind; oils, weather, companions; animations on |
 | `eidolons`, `colosseum` | Finding, binding, walking, naming, the hunting choices, a rival; runs, Trials, Relics, Bounties, Codex |
 | `saves`, `offline` | Export, Import, damaged and newer saves, a save of every version since 8; no connection, a new version |

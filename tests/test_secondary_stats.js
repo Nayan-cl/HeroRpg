@@ -424,7 +424,7 @@ console.log('\n=== Test 9: Game.Character.getSecondaryStat clamps every capped k
 // =================== Test 10: item bonus counts per weapon family ===================
 console.log('\n=== Test 10: item `bonuses` counts per weapon family match docs/SPEC-SECONDARY-STATS.md §2.8 ===');
 (function () {
-  var FAMILY_EXPECTED = { 'Swords': 21, 'Knives': 22, 'Polearms': 15, 'Hand to Hand': 19, 'Rods': 21, 'Shields': 11 };
+  var FAMILY_EXPECTED = { 'Swords': 21, 'Knives': 22, 'Polearms': 17, 'Hand to Hand': 22, 'Rods': 21, 'Shields': 13 };
   var counts = {};
   Game.Data.items.forEach(function (it) {
     if (!it.bonuses) return;
@@ -556,8 +556,12 @@ console.log('\n=== Test 14: every armor piece carries its slot/weight stat; 12 n
   };
   function close(a, b) { return Math.abs(a - b) < 1e-9; }
   var items = Game.Data.items;
-  var armor = items.filter(function (it) { return WEIGHTS.indexOf(it.skill) !== -1; });
-  assert(armor.length === 101, '101 armor pieces (92 earlier + 9 new uniques), got ' + armor.length);
+  // docs/SPEC-CURSED-QUESTS.md: cursed armor is outside the table; its purified versions follow it, two with an extra stat
+  var CURSE_EXTRA = { medium_legs_runeward_greaves: { armorPen: 0.0375 }, light_legs_homeward_leggings: { spellPower: 3 } };
+  var armor = items.filter(function (it) {
+    return WEIGHTS.indexOf(it.skill) !== -1 && (it.tags || []).indexOf('cursed') === -1;
+  });
+  assert(armor.length === 103, '103 uncursed armor pieces (91 earlier + 9 new uniques + 3 purified), got ' + armor.length);
 
   var bad = [];
   armor.forEach(function (it) {
@@ -571,6 +575,9 @@ console.log('\n=== Test 14: every armor piece carries its slot/weight stat; 12 n
     if (isNew) {
       // a new unique's first stat is the slot's own at the unique value, the second is the extra
       if (keys.length !== 2 || keys[0] !== slotKey) bad.push(it.id + ' keys ' + keys.join('+'));
+    } else if (CURSE_EXTRA[it.id]) {
+      var extra = Object.keys(CURSE_EXTRA[it.id])[0];
+      if (keys.length !== 2 || keys[0] !== slotKey || !close(it.bonuses[extra], CURSE_EXTRA[it.id][extra])) bad.push(it.id + ' keys ' + keys.join('+'));
     } else if (keys.length !== 1 || keys[0] !== slotKey) {
       bad.push(it.id + ' keys ' + keys.join('+') + ', expected ' + slotKey);
     }

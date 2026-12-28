@@ -87,6 +87,12 @@ Game.Wiki = (function () {
     return out;
   }
 
+  // Cursed item quests (js/data/curses.js) that turn something into itemId.
+  function itemCurseSources(itemId) {
+    return (Game.Data.curses || []).filter(function (d) { return d.pureId === itemId; })
+      .map(function (d) { return d.name; });
+  }
+
   // Every quest whose acceptItems[] (js/data/quests.js) hands itemId to the player on accept —
   // distinct from a turn-in reward (e.g. quest_sealed_supply_crate, handed over then carried
   // back for its own collect step).
@@ -222,6 +228,7 @@ Game.Wiki = (function () {
         weatherForage: itemWeatherForageSources(item.id),
         questRewards: itemQuestRewardSources(item.id),
         questHandouts: itemQuestHandoutSources(item.id),
+        curseQuests: itemCurseSources(item.id),
         recipeOutputs: itemRecipeOutputSources(item.id),
         exchanges: itemExchangeSources(item.id),
         // ---- Used for ----
@@ -393,6 +400,9 @@ Game.Wiki = (function () {
       if (item.oil) {
         stats.push(item.oil.element + ' oil, ' + (item.oil.share >= 1 ? 'full' : 'half') + ' strength, ' + BALANCE.OIL_COATINGS + ' coatings');
       }
+      if (Game.Curses && Game.Curses.isCursed(item)) {
+        stats.push('Cursed: stays on, maximum HP -' + Math.round(Game.Curses.hpCost(item) * 100) + '% while worn');
+      }
       var reqText = statReqText(item.statReqs);
       if (reqText) stats.push('Req: ' + reqText);
 
@@ -407,6 +417,7 @@ Game.Wiki = (function () {
       if (r.forage.length) sourceParts.push('Forage: ' + r.forage.join(', '));
       if (r.weatherForage.length) sourceParts.push('Forage in weather: ' + r.weatherForage.join(', '));
       if (r.questRewards.length) sourceParts.push('Quest reward: ' + r.questRewards.join(', '));
+      if (r.curseQuests.length) sourceParts.push('Quest: ' + r.curseQuests.join(', '));
       if (r.questHandouts.length) sourceParts.push('Quest hand-out: ' + r.questHandouts.join(', '));
       if (r.recipeOutputs.length) sourceParts.push('Synthesized');
       if (r.exchanges.length) {
@@ -757,6 +768,32 @@ Game.Wiki = (function () {
     return wrap;
   }
 
+  // docs/SPEC-CURSED-QUESTS.md.
+  function renderCursesSection() {
+    var wrap = section('wiki-curses', 'Cursed items');
+    var items = itemIndex();
+    var rules = [
+      'A cursed item stays on until a Spirit Shrine takes it off for ' + Math.round(BALANCE.CURSE_FEE_RATE * 100) + '% of its value.',
+      'While worn it lowers maximum HP: ' + Math.round(BALANCE.CURSE_HP_WEAPON * 100) + '% for a weapon, ' +
+        Math.round(BALANCE.CURSE_HP_ARMOR * 100) + '% for anything else.',
+      'Putting one on starts its quest. It takes no place among your ' + BALANCE.MAX_ACTIVE_QUESTS + ' quests.',
+      'Its steps count only while you wear it. Fights in the Colosseum do not count.',
+      'When the quest is done, a Spirit Shrine turns the item into its purified version for free.'
+    ];
+    wrap.appendChild(el('ul', { class: 'panel arena-rules' }, rules.map(function (t) { return el('li', {}, [t]); })));
+    var t = table(['Icon', 'Cursed item', 'Quest', 'Purified']);
+    (Game.Data.curses || []).forEach(function (d) {
+      t.appendChild(el('tr', {}, [
+        el('td', {}, [icon(d.itemId, 48)]),
+        el('td', {}, [itemName(d.itemId, items)]),
+        el('td', { class: 'tinyfont' }, [d.name]),
+        el('td', { class: 'tinyfont' }, [itemName(d.pureId, items)])
+      ]));
+    });
+    wrap.appendChild(scrollWrap(t));
+    return wrap;
+  }
+
   // docs/SPEC-EIDOLONS.md: the twelve, with every gift and deed.
   function renderEidolonsSection() {
     var wrap = section('wiki-eidolons', 'Eidolons');
@@ -807,6 +844,8 @@ Game.Wiki = (function () {
       ' · ',
       el('a', { href: '#wiki-recipes' }, ['Recipes']),
       ' · ',
+      el('a', { href: '#wiki-curses' }, ['Cursed items']),
+      ' · ',
       el('a', { href: '#wiki-colosseum' }, ['Colosseum & Relics'])
     ]);
     if (Game.Data.eidolons) {
@@ -825,6 +864,7 @@ Game.Wiki = (function () {
     if (Game.Data.elements) rootEl.appendChild(renderWeatherSection());
     rootEl.appendChild(renderTechsSection());
     rootEl.appendChild(renderRecipesSection());
+    rootEl.appendChild(renderCursesSection());
     rootEl.appendChild(renderColosseumSection());
     if (Game.Data.eidolons) rootEl.appendChild(renderEidolonsSection());
   }

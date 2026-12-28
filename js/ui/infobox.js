@@ -170,6 +170,17 @@ Game.Infobox = (function () {
         body.appendChild(e('div', { class: 'stat-row' }, [e('span', { class: 'stat-name' }, ['Weight']), e('span', {}, [String(item.weight)])]));
         body.appendChild(e('div', { class: 'stat-row' }, [e('span', { class: 'stat-name' }, ['Value']), e('span', {}, [String(item.value) + 'g'])]));
         statLines(item).forEach(function (row) { body.appendChild(row); });
+        if (Game.Curses && Game.Curses.isCursed(item)) {
+          body.appendChild(e('div', { class: 'smallfont req-bad mt4' },
+            ['Cursed: stays on, maximum HP -' + Math.round(Game.Curses.hpCost(item) * 100) + '% while worn']));
+          var curse = Game.Curses.defFor(item.id);
+          if (curse) {
+            body.appendChild(e('div', { class: 'stat-row' }, [
+              e('span', { class: 'stat-name' }, ['Purified']),
+              e('span', {}, [Game.Inventory.getItem(curse.pureId).name])
+            ]));
+          }
+        }
         if (item.tags && item.tags.length) {
           body.appendChild(e('div', { class: 'stat-row' }, [e('span', { class: 'stat-name' }, ['Tags']), e('span', {}, [item.tags.join(', ')])]));
         }

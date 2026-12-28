@@ -838,7 +838,7 @@ function trace(prepare) {
   var chain = Game.Save.load();
   assert(chain && JSON.stringify(chain.character.eidolons) === empty && chain.character.codex.length === 0, 'full v1 -> v16 chain');
   Game.Save.save(chain);
-  assert(JSON.parse(store.herorpg_save).version === 17, 'resaves as 17');
+  assert(JSON.parse(store.herorpg_save).version === 18, 'resaves as 18');
   chain.character.eidolons.owned.eidolon_dryad = { rank: 2, name: 'Moss', deed: 1, seen: [], memories: [] };
   Game.Save.save(chain);
   assert(Game.Save.load().character.eidolons.owned.eidolon_dryad.name === 'Moss', 'round trip');

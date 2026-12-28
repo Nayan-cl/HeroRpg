@@ -305,9 +305,9 @@ for (const town of having('shrine')) {
     for (const i of cursed) {
       await enter(game, town, 'shrine', { wear: [i.id] });
       const gold = await goldShown(game);
-      await game.button('Uncurse').click();
-      await expect(game.main, i.name + ' removed').toContainText('No cursed items equipped.');
-      expect(gold - await goldShown(game), 'fee to uncurse ' + i.name).toBe(i.value);
+      await game.button('Take off').click();
+      await expect(game.main, i.name + ' removed').toContainText('No cursed items.');
+      expect(gold - await goldShown(game), 'fee to take off ' + i.name).toBe(Math.ceil(i.value / 2));
       expect((await game.stats()).inventory, i.name + ' back in the pack').toContain(i.id);
     }
 

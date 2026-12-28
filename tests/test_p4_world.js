@@ -59,11 +59,13 @@ loadScript('data/areas.js');
 loadScript('data/shrine.js');
 loadScript('data/recipes.js');
 loadScript('data/classes.js');
+loadScript('data/curses.js');
 loadScript('data/statinfo.js');
 loadScript('core/character.js');
 loadScript('core/inventory.js');
 loadScript('core/battle.js');
 loadScript('core/world.js');
+loadScript('core/curses.js');
 loadScript('core/save.js');
 loadScript('core/classes.js');
 loadScript('ui/icons.js');
@@ -1350,22 +1352,23 @@ assert(c8d.shrineBuffs.length === 1 && c8d.shrineBuffs[0].battlesLeft === 4, 'v1
 Game.Battle.endBattle();
 
 // =================== Test 9: uncurse ===================
-console.log('\n=== Test 9: uncurse removes cursed ring for its value in gold ===');
+console.log('\n=== Test 9: uncurse removes cursed ring for its fee in gold ===');
 var c9 = makeCharacter({ name: 'CurseTest' });
+c9.level = Game.Inventory.getItem('ring_of_the_hollow_king').levelReq;
 Game.Inventory.addItem(c9, 'ring_of_the_hollow_king');
 var equipRes9 = Game.Inventory.equip(c9, 'ring_of_the_hollow_king');
 assert(equipRes9.ok === true, 'cursed ring equips: ' + JSON.stringify(equipRes9.failures));
 var unequipTry = Game.Inventory.unequip(c9, 'head');
 assert(unequipTry.ok === false, 'cursed ring cannot be unequipped conventionally');
 
-var ringValue = Game.Inventory.getItem('ring_of_the_hollow_king').value;
+var ringValue = Game.Curses.fee(Game.Inventory.getItem('ring_of_the_hollow_king'));
 Game.Character.addGold(c9, ringValue + 10);
 var goldBefore9 = Game.Character.goldTotalAsGold(c9);
 var res9 = Game.World.uncurse('head');
 assert(res9.ok === true, 'uncurse succeeds at the Shrine: ' + res9.message);
 assert(c9.equipment.head === null, 'ring unequipped after uncurse');
 assert(c9.inventory.indexOf('ring_of_the_hollow_king') !== -1, 'ring returned to inventory');
-assert(Game.Character.goldTotalAsGold(c9) === goldBefore9 - ringValue, 'uncurse fee = item value');
+assert(Game.Character.goldTotalAsGold(c9) === goldBefore9 - ringValue, 'uncurse fee = half the item value');
 
 // =================== Test 10: Synthesis ===================
 console.log('\n=== Test 10: synthesis consumes inputs + gold, grants output, fails cleanly when missing ===');
@@ -1421,7 +1424,7 @@ assert(Array.isArray(loaded11.character.afflictions) && loaded11.character.affli
 Game.state = loaded11;
 Game.persist();
 var resaved11 = JSON.parse(localStorageStore['herorpg_save']);
-assert(resaved11.version === 17, 'resave stamps version 17 (v1.9 companion migration on top), got ' + resaved11.version);
+assert(resaved11.version === 18, 'resave stamps version 18 (v1.9 companion migration on top), got ' + resaved11.version);
 
 
 // v1 -> v4 chain (continues on through v8; the historical "v4" name in the label below refers to
@@ -1455,7 +1458,7 @@ assert(Array.isArray(loaded11b.character.afflictions) && loaded11b.character.aff
 assert(loaded11b.character.name === 'V3Timer', 'v7->v8 migration: identity intact');
 Game.state = loaded11b;
 Game.persist();
-assert(JSON.parse(localStorageStore['herorpg_save']).version === 17, 'v7->v11 resave stamps version 17');
+assert(JSON.parse(localStorageStore['herorpg_save']).version === 18, 'v7->v11 resave stamps version 18');
 
 
 // A v7 save that (hypothetically) already carried an afflictions array is left untouched (no
