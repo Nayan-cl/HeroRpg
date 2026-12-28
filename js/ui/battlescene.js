@@ -17,6 +17,8 @@ Game.UI.BattleScene = (function () {
   var SIMPLE_KEY = 'herorpg_simple_graphics';
   var REFLECT = 0.62;   // share of a figure's height that shows on a wet floor
   var MIN_FRAME_MS = 10; // [invented] docs/SPEC-LOAD-SPEED.md; screens up to 90 Hz draw every frame
+  var MIX_MS = 66;        // [invented] docs/SPEC-LOAD-SPEED.md; backdrop, glow and fog are composed this often
+  var IDLE_FRAME_MS = 30; // [invented] docs/SPEC-LOAD-SPEED.md; frame spacing while nothing plays
   var images = {};      // file -> {img, ok}
   var failed = {};      // file set key -> true
   var current = null;   // the battle being shown
@@ -868,6 +870,8 @@ Game.UI.BattleScene = (function () {
       if (current.wx) tintBackdrop(c, W + rim * 2, H + rim * 2, current.wx);
     });
     made.back.rim = rim;
+    made.mix = layer(made.back.width, made.back.height, function () {});
+    made.mixAt = null;
     weatherSprites(current.wx);
   }
 
@@ -877,6 +881,31 @@ Game.UI.BattleScene = (function () {
     var box = current.node.parentNode, el = box && box.querySelector ? box.querySelector(name) : null;
     if (el && el.offsetWidth) partSeen[name] = el.offsetWidth + 12;
     return partSeen[name] || em * 13;
+  }
+
+  // Where the lamp of the area hangs, in stage pixels.
+  function lamp() {
+    var area = current.scene.area;
+    return { x: bg.x + area.light[0] * bg.s, y: bg.y + area.light[1] * bg.s, u: rec('area').img.height * bg.s };
+  }
+
+  // Backdrop, lamp glow and fog on one canvas. The glow and fog move so slowly that composing them
+  // now and then looks the same as doing it on every frame.
+  function compose(t, flick) {
+    var c = made.mix.getContext('2d'), rim = made.back.rim, l = lamp(), r = l.u * 0.3 * flick;
+    c.save();
+    c.drawImage(made.back, 0, 0);
+    c.globalCompositeOperation = 'lighter';
+    c.globalAlpha = (current.wx ? WEATHER[current.wx.kind].lamp : 0.42) * flick;
+    c.drawImage(made.lamp, rim + l.x - r, rim + l.y - r, r * 2, r * 2);
+    c.globalCompositeOperation = 'source-over';
+    c.globalAlpha = 0.2;
+    for (var i = 0; i < 3; i++) {
+      var fogX = ((i * 0.42 + (still ? 0 : t * 0.008 * (i + 1))) % 1.5 - 0.25) * W;
+      c.drawImage(made.fog, rim + fogX - W * 0.45, rim + H * (wide ? 0.42 : 0.36), W * 0.9, H * 0.3);
+    }
+    c.restore();
+    made.mixAt = t;
   }
 
   function stamp(m, x, y, r, a) {
@@ -1022,7 +1051,7 @@ Game.UI.BattleScene = (function () {
     if (key !== sized) { sized = key; size(rect, d); }
     advance(dt);
 
-    var back = rec('area').img, plain = isSimple(), i;
+    var plain = isSimple(), i;
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.imageSmoothingEnabled = true;
     var q = still ? 0 : st.shake;
@@ -1030,31 +1059,24 @@ Game.UI.BattleScene = (function () {
     g.fillStyle = '#0e111c';
     g.fillRect(0, 0, W, H);
     g.translate(ox, oy);
-    g.drawImage(made.back, -made.back.rim, -made.back.rim);
-    var area = current.scene.area;
-    var lx = bg.x + area.light[0] * bg.s, ly = bg.y + area.light[1] * bg.s, u = back.height * bg.s;
-    var flick = still ? 1 : 1 + Math.sin(t * 7.3) * 0.05 + Math.sin(t * 12.7) * 0.035;
-    if (!plain) {
+    if (!plain && (made.mixAt === null || t < made.mixAt || (t - made.mixAt) * 1000 >= MIX_MS)) {
+      compose(t, still ? 1 : 1 + Math.sin(t * 7.3) * 0.05 + Math.sin(t * 12.7) * 0.035);
+    }
+    g.drawImage(plain ? made.back : made.mix, -made.back.rim, -made.back.rim);
+    // The dust moves fast enough to be drawn on every frame.
+    if (!plain && !still && !current.wx) {
+      var l = lamp();
       g.globalCompositeOperation = 'lighter';
-      stamp(made.lamp, lx, ly, u * 0.3 * flick, (current.wx ? WEATHER[current.wx.kind].lamp : 0.42) * flick);
-      if (!still && !current.wx) {
-        for (i = 0; i < dust.length; i++) {
-          var mote = dust[i], yy = (mote.r + t * 0.018 * mote.s) % 1;
-          var x = lx + Math.sin(mote.a + t * 0.22 * mote.s) * u * (0.05 + yy * 0.24);
-          var z = Math.max(1, Math.round(e1 * (mote.s > 0.8 ? 1.5 : 1)));
-          g.globalAlpha = Math.sin(yy * Math.PI) * 0.75 * mote.s;
-          g.fillStyle = '#ffd890';
-          g.fillRect(x, ly + yy * u * 0.55, z, z);
-        }
+      for (i = 0; i < dust.length; i++) {
+        var mote = dust[i], yy = (mote.r + t * 0.018 * mote.s) % 1;
+        var x = l.x + Math.sin(mote.a + t * 0.22 * mote.s) * l.u * (0.05 + yy * 0.24);
+        var z = Math.max(1, Math.round(e1 * (mote.s > 0.8 ? 1.5 : 1)));
+        g.globalAlpha = Math.sin(yy * Math.PI) * 0.75 * mote.s;
+        g.fillStyle = '#ffd890';
+        g.fillRect(x, l.y + yy * l.u * 0.55, z, z);
       }
       g.globalAlpha = 1;
       g.globalCompositeOperation = 'source-over';
-      for (i = 0; i < 3; i++) {
-        var fogX = ((i * 0.42 + (still ? 0 : t * 0.008 * (i + 1))) % 1.5 - 0.25) * W;
-        g.globalAlpha = 0.2;
-        g.drawImage(made.fog, fogX - W * 0.45, H * (wide ? 0.42 : 0.36), W * 0.9, H * 0.3);
-      }
-      g.globalAlpha = 1;
     }
 
     g.imageSmoothingEnabled = false;
@@ -1119,11 +1141,22 @@ Game.UI.BattleScene = (function () {
     g.globalAlpha = 1;
   }
 
+  // Whether the picture needs the full frame rate. Everything else on an idle scene moves in whole
+  // art pixels, slower than the idle rate.
+  function busy() {
+    if (!ready()) return true;
+    var wx = current.wx;
+    return !!(sched.length || tweens.length || fx.length || nums.length || st.shake || st.guard || st.charge ||
+      pose.hero.flash || pose.hero.hit || pose.monster.flash || pose.monster.hit || pose.ally.flash || pose.ally.hit ||
+      (wx && !wx.under && (wx.kind === 'rain' || wx.kind === 'storm')));
+  }
+
   function loop(ms) {
     // Stops once the canvas has left the page; element() starts it again.
     if (!cv || cv.isConnected === false) { running = false; lastMs = null; return; }
-    // 120 Hz screens: every other frame is enough for this art and halves the work.
-    if (lastMs !== null && ms - lastMs < MIN_FRAME_MS) { window.requestAnimationFrame(loop); return; }
+    // 120 Hz screens: every other frame is enough for this art and halves the work. An idle scene
+    // needs fewer still.
+    if (lastMs !== null && ms - lastMs < (busy() ? MIN_FRAME_MS : IDLE_FRAME_MS)) { window.requestAnimationFrame(loop); return; }
     var dt = lastMs === null ? 0 : Math.min(0.05, Math.max(0, (ms - lastMs) / 1000));
     lastMs = ms;
     try {

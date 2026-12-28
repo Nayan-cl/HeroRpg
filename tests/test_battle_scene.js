@@ -24,12 +24,12 @@ function assert(cond, msg) {
 // ---------- A fake page that can also "draw" ----------
 var document = new FakeDom.FakeDocument();
 var rawCreate = document.createElement;
-var drawn = 0, texts = [];
+var drawn = 0, texts = [], sources = null;
 var ctx = new Proxy({}, {
   get: function (o, k) {
     if (k === 'createRadialGradient' || k === 'createLinearGradient') return function () { return { addColorStop: function () {} }; };
     if (k === 'measureText') return function () { return { width: 20 }; };
-    if (k === 'drawImage') return function () { drawn++; };
+    if (k === 'drawImage') return function (im) { drawn++; if (sources) sources.push(im); };
     if (k === 'fillText') return function (s) { texts.push(s); };
     if (k in o) return o[k];
     return function () {};
@@ -507,14 +507,70 @@ run(1);
 Game.Data.battleScenes.areas.kastengard_ruins.wet = true;
 assert(wetDraws > drawn && drawn > 0, 'a wet floor adds a reflection');
 assert(JSON.stringify(boss) === bossBefore, 'drawing the hall does not change the battle');
-// A 120 Hz screen: every other frame is skipped.
-drawn = 0;
-clockMs += 8;
-frames.splice(0).forEach(function (fn) { fn(clockMs); });
-assert(drawn === 0 && frames.length === 1, 'a frame 8 ms after the last is skipped and the loop goes on');
-clockMs += 8;
-frames.splice(0).forEach(function (fn) { fn(clockMs); });
-assert(drawn > 0, 'the next one is drawn');
+// Frame rates. `step` is one screen refresh `ms` later and returns how much it drew.
+function step(ms) {
+  drawn = 0;
+  clockMs += ms;
+  frames.splice(0).forEach(function (fn) { fn(clockMs); });
+  return drawn;
+}
+run(3);
+step(40);
+assert(step(16) === 0 && frames.length === 1, 'while nothing plays, a frame 16 ms after the last is skipped and the loop goes on');
+assert(step(16) > 0, 'the one after it is drawn');
+// A 120 Hz screen while something plays: every other frame is skipped.
+boss.log.push('You strike the X for 7 damage.');
+Scene.sync(boss);
+step(40);
+assert(step(8) === 0 && frames.length === 1, 'a frame 8 ms after the last is skipped and the loop goes on');
+assert(step(8) > 0, 'the next one is drawn');
+assert(step(16) > 0, 'while something plays every 16 ms frame is drawn');
+run(3);
+// Falling rain and storms keep the full rate; snow and weather under a roof do not.
+function rateIn(env, location) {
+  boss.env = env;
+  Game.state.character.currentLocation = location || 'kastengard_ruins';
+  Scene.element(boss, Game.state.character);
+  step(40);
+  return step(16) > 0;
+}
+var hallArea = Game.Data.elements.areas.kastengard_ruins, underWas = hallArea.under;
+hallArea.under = false;
+assert(rateIn({ weather: 'rain', name: 'Rain' }), 'falling rain is drawn at the full rate');
+assert(rateIn({ weather: 'storm', name: 'Storm' }), 'so is a storm');
+assert(!rateIn({ weather: 'rain', name: 'Snow' }), 'snow is not');
+hallArea.under = true;
+assert(!rateIn({ weather: 'rain', name: 'Rain' }), 'rain over a roof is not');
+hallArea.under = underWas;
+assert(!rateIn(null), 'calm weather is not');
+// Backdrop, glow and fog are composed on a canvas of their own, at most every MIX_MS.
+sources = [];
+function composed(ms) {
+  sources.length = 0;
+  step(ms);
+  // Three fog banks and the lamp are only ever drawn while composing: 256 px radius glows.
+  return sources.filter(function (im) { return im.width === 512 && im.height === 512; }).length;
+}
+step(100);
+assert(composed(100) === 4, 'a composition draws the lamp and three fog banks');
+assert(composed(33) === 0 && sources.length > 0, 'a frame 33 ms later uses the composed picture');
+assert(composed(33) === 4, 'after 66 ms it is composed again');
+// A loop that starts again may begin with an earlier time than the last composition.
+byClass('bscene-canvas')[0].isConnected = false;
+step(40);
+byClass('bscene-canvas')[0].isConnected = true;
+Scene.element(boss, Game.state.character);
+assert(composed(-500) === 4, 'and also when the clock went back');
+Scene.setSimple(true);
+assert(composed(100) === 0 && sources.length > 0, 'Simple graphics draws no glow or fog');
+var plainBack = sources[0];
+Scene.setSimple(false);
+step(100);
+sources.length = 0;
+step(33);
+assert(sources[0] !== plainBack && sources[0].width === plainBack.width && sources[0].height === plainBack.height,
+  'Simple graphics draws the backdrop itself, not the composed one, and switching works in a fight');
+sources = null;
 
 // Leaving the page stops the loop.
 byClass('bscene-canvas')[0].isConnected = false;
