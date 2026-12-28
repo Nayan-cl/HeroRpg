@@ -493,6 +493,12 @@ class-levels-buy-abilities idea carry over):
     Dragoon/Warden/Wizard/Magus/Gambit — `js/data/classes.js`), and 7 new weapon families' items
     carry a signature secondary stat (Swords→Accuracy, Knives→Crit Chance, Polearms→Armor Pen,
     Hand to Hand→Crit Damage, Rods→Spell Power, Shields→Block). See the spec for the full table.
+  - **Armor carries stats too [invented]** (`docs/SPEC-ARMOR-STATS.md`): every Light, Medium and
+    Heavy Armor piece has one stat, chosen by slot and weight (body: Spell Power / Armor Pen / Block;
+    head: Crit Chance / Accuracy / Accuracy; legs: Crit Chance / Crit Damage / Crit Damage; feet:
+    Luck), at half the weapon value of its level band; unique armor gives double. Twelve new
+    monster-drop uniques carry two stats each. Block still needs a shield. To make room for this,
+    the final boss's damage multiplier rose from ×1.1 to ×1.155 (399 → 419) **[revised]**.
 
 - **Monster techs scale with the monster [invented]** (`docs/SPEC-MONSTER-TECH-POWER.md` §2.1,
   sim-locked §3.1; direction only from `reference/site/homepage_2006.md`): a tech's power is

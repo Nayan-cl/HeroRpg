@@ -257,7 +257,7 @@ AP items: band as-is               // the AP rule: never above non-unique gear
 
 - The item counts are a snapshot of `js/data/items.js` (v1.9.0). The implementer applies the
   formula to **every** item of each family, so new items picked up later follow the same rule.
-- Armor pieces get no `bonuses` in this batch.
+- Armor pieces get no `bonuses` in this batch (done in docs/SPEC-ARMOR-STATS.md).
 - `desc` fields are unchanged. The item info box shows the bonuses as their own lines
   (e.g. "+4% Critical Strike Chance").
 - No new ids, so no new icons are needed.
@@ -481,8 +481,7 @@ band is not in the contract and was not simmed.
 - Further stats from the suggestion list: HP/Energy regen, lifesteal, healing received,
   Initiative, flee chance, status duration, Item Find, Thorns.
 - Toughness / crit resistance (U4), player grade resistances (U5), Fear Resistance (U6).
-- New items, uniques or armor pieces with `bonuses`. A follow-up content spec can add them,
-  with icons.
+- New items, uniques or armor pieces with `bonuses` (done in docs/SPEC-ARMOR-STATS.md).
 - Monster-side changes of any kind.
 - The tier-1 Magician's `damage_pct` (also weapon-only). It's left alone because base-tier
   casters are expected to use weapons early on. Worth a separate look.

@@ -431,6 +431,8 @@ generation (ChatGPT and Codex), starting from the project owner's own ChatGPT pi
 v1.22.0 are redrawn from those of v1.20.0. The First Circle, its four figures and its eight item icons were made the
 same way on 2026-12-28. They are not from the Dungeon Crawl Stone Soup set.
 
+The twelve icons of the v1.25.0 uniques (`docs/SPEC-ARMOR-STATS.md` §2) were made the same way on 2026-12-28.
+
 # Letters
 
 The battle screen's letters are a subset of Vollkorn SC SemiBold by Friedrich Althausen (The Vollkorn Project Authors,
