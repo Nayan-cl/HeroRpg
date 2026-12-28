@@ -698,7 +698,7 @@ Game.Wiki = (function () {
       'Animal spirits that walk beside you. None of their gifts works inside a fight or in the Colosseum.'
     ]));
     var t = table(['Icon', 'Name', 'Element', 'Home', 'Its sign', 'Rank I', 'Rank II', 'Rank III', 'Second gift',
-      'Offering', 'Trust deed', 'Remembers', 'Rival']);
+      'Offering', 'Trust deed', 'Remembers', 'Rival', 'Anima Shards (rank II, III)']);
     (Game.Data.eidolons || []).forEach(function (d) {
       function cell(text) { return el('td', { class: 'tinyfont' }, [text]); }
       function atRank(n) { return cell(d.gift.text.split('{n}').join(d.gift.show[n])); }
@@ -714,7 +714,8 @@ Game.Wiki = (function () {
         cell(d.offering.count + ' x ' + itemName(d.offering.itemId, items)),
         cell(d.trust.text),
         cell(d.memories.map(function (m) { return areaName(m.area); }).join(', ')),
-        cell(monsterName(d.rival.monsterId, monsters) + ' in ' + areaName(d.rival.area))
+        cell(monsterName(d.rival.monsterId, monsters) + ' in ' + areaName(d.rival.area)),
+        cell(d.shards.join(', '))
       ]));
     });
     wrap.appendChild(scrollWrap(t));

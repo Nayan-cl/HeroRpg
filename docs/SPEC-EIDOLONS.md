@@ -8,7 +8,8 @@ Approved by the user on 2026-12-28 ("build all 12"). One system covers pets and 
 - [revised], user-directed 2026-12-28: the original gave them techniques, armor, dodge and an elemental alignment.
   "We should get rid of the combat effects." No Eidolon changes anything inside a fight.
 - [revised], user-directed 2026-12-28: "Not more ranks but a more involved method to upgrade", "Just shards is
-  boring". Three ranks, earned with deeds; Anima Shards play no part.
+  boring". Three ranks, earned with deeds. Later that day: "Can we maybe add some anima costs back in to compensate
+  for the extra potential income". So ranks II and III also cost Anima Shards, on top of the deeds.
 - [invented] the other ten Eidolons and every gift, deed, number and text (`js/data/eidolons.js`).
 
 ## 1. Hard rules
@@ -54,12 +55,33 @@ when unbound.
 
 - **I**: found. Gift at 50% (`gift.values[0]`).
 - **II "Trust"** (75%): (a) carry the offering, (b) complete `trust` anywhere while bound, (c) then camp in its home
-  with both done: the offering is handed over and the rank rises. The offering's material keeps dropping while the
+  with both done and `shards[0]` Anima Shards in hand: offering and shards are handed over and the rank rises. The offering's material keeps dropping while the
   Eidolon is owned at rank I.
 - **III "Memories"** (100% + `second` + a glow around the figure): (a) at rank II travel with it bound to both
   `memories` areas; it tells its story there; (b) then the rival waits in `rival.area`: a Champion of an existing
-  monster, by the normal Champion rules, fought from the Explore screen; (c) winning with it bound gives the rank.
+  monster, by the normal Champion rules, fought from the Explore screen; (c) winning with it bound costs `shards[1]` Anima Shards
+  and gives the rank. The fight can't be started with fewer; nothing is spent on a loss.
   Losing or fleeing costs what it always costs; the rival keeps waiting.
+
+Anima Shards per rank (`shards`, [invented]): rank II is what about 60 hunts in its home drop (0.16 a hunt at level 10,
+0.9 at level 86), rank III twice that. The four that raise income (Scout Swift, Horn Kite, Ember Hart, Gale Falcon) cost
+double.
+
+| Eidolon | II | III |
+|---|---|---|
+| Dryad | 10 | 20 |
+| Pearl Newt | 10 | 20 |
+| Lantern Fox | 10 | 20 |
+| Aquess | 15 | 30 |
+| Barrow Badger | 15 | 30 |
+| Cinder Moth | 20 | 40 |
+| Scout Swift | 50 | 100 |
+| Pack Tortoise | 35 | 70 |
+| Horn Kite | 80 | 160 |
+| Rill Otter | 45 | 90 |
+| Ember Hart | 110 | 220 |
+| Gale Falcon | 110 | 220 |
+| All twelve | 510 | 1020 |
 
 ## 6. Deed kinds
 
@@ -113,7 +135,8 @@ when unbound.
 - `gift(c, effect)`: the value the bound Eidolons give (first or second gift), 0 without, 0 in an Arena run
 - `giftText(def, rank)`: the gift's sentence at that rank
 - `signs(c, def)` -> `[{ text, have, need, done }]` for the three signs
-- `trustSteps(c, def)` -> the same for offering, deed, camp; `memorySteps(c, def)` -> the two areas and the rival
+- `trustSteps(c, def)` -> the same for offering, deed, shards, camp; `memorySteps(c, def)` -> the two areas, shards
+  and the rival; `shardCost(def, toRank)`
 - `bind(id)`, `unbind(id)`, `walk(id)`, `rename(id, name)` -> `{ ok, message }`
 - `rivalHere(c)` -> `{ def, monsterId }` when a bound Eidolon's rival waits in this area; `faceRival(id)` -> battle
 - `needsMaterial(c, itemId)`: read by `Game.Quests.materialStillUseful`
@@ -165,6 +188,9 @@ picks the monster with the most gold.
 - Gold and sold loot together: +41% at level 90 and +37% at 98, with all four slots spent on income. All gifts stay as
   designed; the limits of section 11 hold.
 - Pearl Newt: what a forage finds sells for 28% more. No recipe made from shop goods sells at a profit with `sellMore`.
+
+- Anima Shards: at level 90 a hunt gives 0.90; the four income Eidolons add 0.054 and cost 1,050 to bring to rank III,
+  so their extra shards pay that back only after about 19,000 hunts. The extra gold stays: the cost is paid once.
 
 **Three deeds changed.** 100 fights per class line showed that "dodge twice in one fight" (level 20) succeeds in about 1
 fight of 100 for most of the eleven lines measured, "three critical hits in one fight" (level 88) in none, and "five drops in a row" at about

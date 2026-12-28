@@ -361,15 +361,19 @@ Game.UI.Eidolons = (function () {
     var waiting = api() && api().rivalHere ? api().rivalHere(c) : null;
     if (!waiting) return null;
     var m = monster(waiting.monsterId);
+    var cost = api().shardCost(waiting.def, 3);
+    var short = cost - c.animaShards;
     return el('div', { class: 'stat-row eido-rival mt8' }, [
       Game.UI.icon(waiting.monsterId, 48),
       el('div', { class: 'eido-shrine-text' }, [
         el('b', {}, ['Champion ' + m.name]),
         ', Lv ' + m.level,
-        el('div', { class: 'smallfont' }, ['This is ' + api().nameOf(c, waiting.def.id) + '’s old rival.'])
+        el('div', { class: 'smallfont' }, ['This is ' + api().nameOf(c, waiting.def.id) + '’s old rival. Winning costs ' + cost + ' Anima Shards.']),
+        short > 0 ? el('div', { class: 'tinyfont why-not' }, ['You need ' + short + ' more Anima Shard' + (short === 1 ? '' : 's') + '.']) : null
       ]),
       el('button', {
         class: 'button',
+        disabled: short > 0 ? 'disabled' : null,
         onclick: function () {
           var battle = api().faceRival(waiting.def.id);
           if (Game.state.battle) onBattle();
