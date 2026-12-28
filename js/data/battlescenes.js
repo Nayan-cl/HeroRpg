@@ -153,12 +153,42 @@ Game.Data.battleScenes = {
       }
     } },
     jumak_village: { file: 'jumak_village.webp', focus: '55% 50%' },
-    laik: { file: 'laik.webp', focus: '58% 45%' },
-    saratus: { file: 'saratus.webp', focus: '50% 40%' },
+    laik: { file: 'town_laik.webp', focus: '50% 45%', map: {
+      size: [1440, 960], hero: 115, start: [686, 770], far: [360, 0.66],
+      places: {
+        exchange: { box: [168, 136, 280, 245], path: [[686, 710], [466, 570], [366, 420], [338, 385]] },
+        vault: { box: [582, 150, 276, 202], path: [[686, 710], [716, 540], [713, 360]] },
+        inn: { box: [988, 85, 258, 302], path: [[686, 710], [976, 550], [1086, 415], [1098, 387]] },
+        shop: { box: [64, 445, 370, 340], path: [[686, 710], [506, 770], [326, 768]] },
+        tavern: { box: [931, 470, 435, 338], path: [[686, 710], [876, 760], [1061, 752]] }
+      }
+    } },
+    saratus: { file: 'town_saratus.webp', focus: '50% 45%', map: {
+      size: [1440, 960], hero: 115, start: [717, 795], far: [356, 0.66],
+      places: {
+        academy: { box: [424, 10, 254, 340], path: [[717, 735], [717, 560], [692, 435], [564, 356]] },
+        shrine: { box: [816, 98, 280, 262], path: [[717, 735], [717, 560], [752, 435], [956, 364]] },
+        vault: { box: [107, 358, 388, 240], path: [[717, 735], [472, 650], [347, 594]] },
+        inn: { box: [992, 335, 250, 272], path: [[717, 735], [962, 665], [1115, 608]] },
+        shop: { box: [55, 595, 343, 268], path: [[717, 735], [482, 830], [292, 862]] },
+        tavern: { box: [988, 598, 418, 298], path: [[717, 735], [932, 810], [1184, 850]] }
+      }
+    } },
     kastengard_vanguard_camp: { file: 'kastengard_vanguard_camp.webp', focus: '55% 60%' },
     kuraan_reclamation_camp: { file: 'kuraan_reclamation_camp.webp', focus: '58% 45%' },
     frosthold_waystation: { file: 'frosthold_waystation.webp', focus: '45% 45%' },
-    skyspire_landing: { file: 'skyspire_landing.webp', focus: '60% 45%' }
+    skyspire_landing: { file: 'town_skyspire_landing.webp', focus: '50% 45%', map: {
+      size: [1440, 960], hero: 105, start: [719, 790], far: [342, 0.66],
+      places: {
+        academy: { box: [208, 37, 240, 300], path: [[719, 730], [719, 515], [719, 352], [332, 342]] },
+        colosseum: { box: [464, 26, 516, 306], path: [[719, 730], [719, 515], [719, 352]] },
+        shrine: { box: [1040, 95, 256, 250], path: [[719, 730], [719, 515], [719, 352], [1032, 330], [1166, 348]] },
+        vault: { box: [214, 363, 263, 197], path: [[719, 730], [512, 660], [358, 568]] },
+        inn: { box: [876, 296, 220, 290], path: [[719, 730], [882, 640], [969, 588]] },
+        shop: { box: [52, 510, 360, 307], path: [[719, 730], [512, 770], [317, 788]] },
+        tavern: { box: [992, 482, 395, 342], path: [[719, 730], [932, 770], [1124, 770]] }
+      }
+    } }
   },
   companions: {
     comp_fire: { file: 'comp_fire.png', size: [41, 26], feet: 23, hit: [23, 13], numUp: 16, waist: 13, blow: [9, 40, 15, 0] },

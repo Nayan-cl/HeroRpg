@@ -91,6 +91,7 @@ byClass('town-map-back')[0].onerror();
 assert(byClass('town-map').length === 0 && byClass('facility-name').length === 7, 'without the picture the list still works');
 
 c.currentLocation = 'laik';
+delete towns.laik.map;
 Game.Screens.navigate('town');
 assert(byClass('town-map').length === 0 && byClass('town-view').length === 1, 'a town without a map keeps its plain picture');
 

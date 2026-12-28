@@ -3,14 +3,16 @@
 User-directed 2026-12-28: every location of a town clearly recognizable in the town picture, clickable to open it, and
 the player's hero in town. Presentation only: no rule, number or save change. All layout numbers are `[invented]`.
 
-**State:** Eldor is the example. The other seven towns keep their plain picture until it is approved.
+**State:** Eldor, Laik, Saratus and Skyspire Landing have a map (approved 2026-12-28). The other four towns keep their plain
+picture until theirs is approved.
 
 ## 1. Rules
 
 - One building per facility of the town (`facilities` in `js/data/areas.js`), and no building that opens nothing.
 - The same facility has the same emblem in every town, so it is learned once; the building around it fits the town:
   Shop = shield with crossed swords, Synthesis = green flask, Inn = moon and bed sign, Vault = round iron door,
-  Academy = open book, Spirit Shrine = floating blue crystal, Tavern = beer mug.
+  Academy = open book, Spirit Shrine = floating blue crystal, Tavern = beer mug, AA Exchange = golden star medal,
+  Colosseum = arena gate.
 - The picture is always shown whole, never cropped: as wide as the panel and never higher than the window. On a phone held
   sideways the town's name and text stand beside it.
 - Every building is a real button with its name on the roof (keyboard, screen readers) and carries the facility's `data-tip`
@@ -32,7 +34,7 @@ the player's hero in town. Presentation only: no rule, number or save change. Al
   point. Two paths that share their first points share that part of the walk (`route`).
 - A town without `map` keeps the plain picture, or the company picture of `docs/SPEC-EIDOLONS.md`.
 - Buildings are listed back to front; where two tap areas overlap a little, the front one wins.
-- Pictures: about 1356 × 904 (3:2), WebP, `assets/scenes/town_<id>.webp`. `tests/test_ui_townmap.js` checks the data.
+- Pictures: 1356 × 904 (Eldor) or 1440 × 960, WebP, `assets/scenes/town_<id>.webp`. `tests/test_ui_townmap.js` checks the data.
 
 ## 4. Style of the pictures
 

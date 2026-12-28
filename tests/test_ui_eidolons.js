@@ -178,6 +178,7 @@ assert(sprites(company()[0])[0].src.indexOf('eidolon_dryad.png') !== -1 && sprit
 var group = rows('company-group')[0];
 sprites(company()[0])[0].onerror();
 assert(group.className === 'bscene-off', 'a missing picture hides the whole group');
+delete Game.Data.battleScenes.towns.frosthold_waystation.map; // a map shows the company itself
 c.currentLocation = 'frosthold_waystation';
 go('town');
 assert(company().length === 1 && rows('company-back')[0].src.indexOf('frosthold_waystation.webp') !== -1, 'town picture with company');
