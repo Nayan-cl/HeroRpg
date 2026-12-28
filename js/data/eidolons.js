@@ -12,6 +12,7 @@
 // gift      { effect, values: one per rank, show: the same as text, text: '{n}' is replaced by show }
 // second    { effect, value, text }: from rank III
 // offering  { itemId, count } and trust (a deed like `find`, done anywhere): rank II
+// shards    Anima Shards spent on reaching rank II and rank III (spec section 5: fitted to what a hero earns while levelling)
 // memories  two areas with the story it tells there; rival: the Champion that waits afterwards: rank III
 
 var Game = window.Game || {};
@@ -29,6 +30,7 @@ Game.Data.eidolons = [
     gift: { effect: 'forageHeal', values: [0.025, 0.0375, 0.05], show: ['2.5', '3.75', '5'], text: 'Foraging also restores {n}% of your health.' },
     second: { effect: 'forageEnergy', value: 0.05, text: 'Foraging also restores 5% of your Energy.' },
     offering: { itemId: 'quest_majiku_venom_gland', count: 5 },
+    shards: [3, 7],
     trust: { kind: 'forageAreas', need: 3, text: 'Forage in three different areas.' },
     memories: [
       { area: 'estari_ruins', text: 'It noses at a crack in the old stone. Seeds slept under this floor for longer than the Estari have been gone, it tells you. It was one of them, and the first light it ever saw came in through this crack.' },
@@ -48,6 +50,7 @@ Game.Data.eidolons = [
     gift: { effect: 'forageSecond', values: [0.15, 0.225, 0.30], show: ['45', '52.5', '60'], text: 'A successful forage gives a second item {n}% of the time, not 30%.' },
     second: { effect: 'forageThird', value: 0.10, text: 'One in ten successful forages gives a third item.' },
     offering: { itemId: 'quest_riverweed_bundle', count: 5 },
+    shards: [3, 7],
     trust: { kind: 'forageStreak', need: 3, text: 'Find something in three forages in a row.' },
     memories: [
       { area: 'kuraan_border_woods', text: 'It dives into a puddle and comes up with a rusted button. Raiders came through here with a cart of stolen things, it says, and everything that fell off was the best day of its life.' },
@@ -67,6 +70,7 @@ Game.Data.eidolons = [
     gift: { effect: 'riskLess', values: [0.25, 0.375, 0.50], show: ['25', '37.5', '50'], text: 'Thieves and ambushes come {n}% less often when you camp or forage.' },
     second: { effect: 'robberyLess', value: 0.5, text: 'Thieves who do find you take only half as much gold.' },
     offering: { itemId: 'quest_frostram_hide', count: 5 },
+    shards: [3, 7],
     trust: { kind: 'campAreas', need: 3, text: 'Camp in three different areas.' },
     memories: [
       { area: 'estari_ruins', text: 'The diggers from Eldor hung lamps along this shaft, it says. One was left burning when the roof came down. It burned for them for nine days, and then it got up and went to look for help.' },
@@ -86,6 +90,7 @@ Game.Data.eidolons = [
     gift: { effect: 'hauntingFades', values: [7, 5, 3], show: ['7', '5', '3'], text: 'A Haunting washes away after you win {n} fights.' },
     second: { effect: 'freeInn', value: 1, text: 'Inns are free.' },
     offering: { itemId: 'quest_settler_locket', count: 5 },
+    shards: [5, 10],
     trust: { kind: 'winNoHealing', need: 3, text: 'Win three fights without using a healing item.' },
     memories: [
       { area: 'gares_riverbanks', text: 'All of this was the sea once, it says, and flows once around you to show how high it stood. It has been a tide and a river and a well. It liked the river best. People sang there.' },
@@ -105,6 +110,7 @@ Game.Data.eidolons = [
     gift: { effect: 'deathSoftens', values: [0.25, 0.375, 0.50], show: ['25', '37.5', '50'], text: 'When you die, you lose {n}% less gold, and a Haunting or a lost item is {n}% less likely.' },
     second: { effect: 'keepItems', value: 1, text: 'You never lose an item when you die.' },
     offering: { itemId: 'quest_society_ledger_page', count: 5 },
+    shards: [5, 10],
     trust: { kind: 'winAbove', need: 1, at: 2, text: 'Beat a monster at least two levels above you, or a boss of your own level or higher.' },
     memories: [
       { area: 'estari_ruins', text: 'It scratches at a slab until you can see the writing. The Estari gave every one of their dead a keeper, it says. When the last of them was gone, the keepers dug themselves in and waited for orders.' },
@@ -124,6 +130,7 @@ Game.Data.eidolons = [
     gift: { effect: 'campMore', values: [0.25, 0.375, 0.50], show: ['25', '37.5', '50'], text: 'Camping restores {n}% more health and Energy.' },
     second: { effect: 'campEnergy', value: 1, text: 'Camping restores all your Energy.' },
     offering: { itemId: 'quest_archivist_key', count: 5 },
+    shards: [5, 15],
     trust: { kind: 'campWounded', need: 1, at: 0.25, text: 'Camp with less than a quarter of your health left.' },
     memories: [
       { area: 'plains_of_averast', text: 'Every shepherd here used to light a fire at dusk, it says, one on each hill, as far as you could see. It flew from one to the next all night. That was the whole of its work, and it was enough.' },
@@ -143,6 +150,7 @@ Game.Data.eidolons = [
     gift: { effect: 'huntChoice', values: [2, 3, 99], show: ['two monsters', 'three monsters', 'all monsters in the area'], text: 'When you hunt, you choose your prey from {n}.' },
     second: { effect: 'huntSure', value: 1, text: 'A hunt never comes up empty.' },
     offering: { itemId: 'quest_majiku_warband_sigil', count: 5 },
+    shards: [15, 35],
     trust: { kind: 'winAreas', need: 5, text: 'Win a fight in five different areas.' },
     memories: [
       { area: 'plains_of_averast', text: 'It learned to fly here, it says, along the post road out of Eldor. A rider lost her letters in a storm, and it brought them back one by one. She laughed and sewed it the satchel.' },
@@ -162,6 +170,7 @@ Game.Data.eidolons = [
     gift: { effect: 'carryMore', values: [30, 45, 60], show: ['30', '45', '60'], text: 'You can carry {n} more weight.' },
     second: { effect: 'overflowVault', value: 1, text: 'What you cannot carry while foraging goes to your Vault.' },
     offering: { itemId: 'quest_majiku_host_standard', count: 5 },
+    shards: [10, 25],
     trust: { kind: 'townHeavy', need: 1, at: 0.8, text: 'Reach a town while you carry at least 80% of what you can.' },
     memories: [
       { area: 'kastengard_ruins', text: 'It walked here in a line of forty, it says, with the stones for the first tower. The builders were in a hurry. They wanted to be nearer the sky. None of them ever said what for.' },
@@ -181,6 +190,7 @@ Game.Data.eidolons = [
     gift: { effect: 'championMore', values: [0.04, 0.06, 0.08], show: ['12', '14', '16'], text: 'Champions appear in {n}% of your hunts, not 8%.' },
     second: { effect: 'championSeen', value: 1, text: 'You see a Champion and its special trait before the fight, and may let it pass.' },
     offering: { itemId: 'stone_energy_majiku', count: 3 },
+    shards: [25, 55],
     trust: { kind: 'winChampion', need: 2, text: 'Defeat two Champions.' },
     memories: [
       { area: 'kuraan_border_woods', text: 'It used to carry challenges, it says. A warrior would tie a ribbon to its leg here, and it flew until it found somebody worth it. Nobody was killed. They ate together afterwards.' },
@@ -200,6 +210,7 @@ Game.Data.eidolons = [
     gift: { effect: 'winHeal', values: [0.015, 0.0225, 0.03], show: ['1.5', '2.25', '3'], text: 'You recover {n}% of your health after every fight you win.' },
     second: { effect: 'championHeal', value: 0.15, text: 'After a Champion you recover 15% instead.' },
     offering: { itemId: 'quest_ukai_deep_rune', count: 5 },
+    shards: [15, 30],
     trust: { kind: 'winStreak', need: 8, text: 'Win eight fights in a row without resting.' },
     memories: [
       { area: 'gares_riverbanks', text: 'It is in the river before you can stop it. It was born in the spring under the ice, it says when it comes up, and raced its own water all the way down to here. The water won. It wants another go.' },
@@ -219,6 +230,7 @@ Game.Data.eidolons = [
     gift: { effect: 'goldMore', values: [0.075, 0.1125, 0.15], show: ['7.5', '11.25', '15'], text: 'You find {n}% more gold when you win a fight.' },
     second: { effect: 'sellMore', value: 0.10, text: 'Shops pay 10% more for what you sell.' },
     offering: { itemId: 'quest_anima_taint_sample', count: 5 },
+    shards: [35, 75],
     trust: { kind: 'winFastStreak', need: 3, at: 4, text: 'Win three fights in a row within four rounds each.' },
     memories: [
       { area: 'kastengard_deep', text: 'Its likeness is stamped on the old Society coins, it shows you, worn almost smooth. They asked it for luck and it gave them some. They asked again. They built a vault for what it gave them.' },
@@ -238,6 +250,7 @@ Game.Data.eidolons = [
     gift: { effect: 'lootMore', values: [0.125, 0.1875, 0.25], show: ['12.5', '18.75', '25'], text: 'Monsters drop loot {n}% more often. Bosses do not.' },
     second: { effect: 'lootSeen', value: 1, text: 'You see what the monsters of an area can drop before you hunt.' },
     offering: { itemId: 'quest_society_cipher_page', count: 5 },
+    shards: [35, 75],
     trust: { kind: 'winLoot', need: 5, text: 'Have five monsters drop something.' },
     memories: [
       { area: 'highland_war_camps', text: 'There was an eyrie on that ridge, it says, and does not look at it. Seven of them. The wind over the highlands was theirs, and in the evening they came down on it all together.' },

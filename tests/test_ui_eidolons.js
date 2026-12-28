@@ -239,6 +239,9 @@ Game.Eidolons.rivalHere = function () { return { def: def('eidolon_dryad'), mons
 Game.Eidolons.faceRival = function (id) { faced = id; return null; };
 go('explore');
 assert(rows('eido-rival').length === 1 && has('Dryad’s old rival'), 'the rival is named');
+assert(has('You need 7 more Anima Shards.') && button('Face').getAttribute('disabled'), 'without the shards Face is off');
+c.animaShards = 7; go('explore');
+assert(has('Winning costs 7 Anima Shards.') && !has('more Anima Shard'), 'the price is shown');
 button('Face').click();
 assert(faced === 'eidolon_dryad', 'Face calls faceRival');
 Game.Eidolons.rivalHere = realRival; Game.Eidolons.faceRival = realFace;

@@ -127,6 +127,7 @@ function areaOfKind(n) {
     assert(d.gift.values.length === 3 && d.gift.values.every(function (v, i, a) {
       return i === 0 || (d.gift.effect === 'hauntingFades' ? v < a[i - 1] : v > a[i - 1]);
     }), d.id + ': gift values get better with rank');
+    assert(d.shards.length === 2 && d.shards[0] > 0 && d.shards[1] > d.shards[0], d.id + ': shards for both ranks');
     assert(E.giftText(d, 2).indexOf('{n}') === -1, d.id + ': gift text filled');
     assert(fs.existsSync(path.join(root, 'assets', 'icons', d.id + '.png')), d.id + ': icon');
     var png = path.join(root, 'assets', 'scenes', d.id + '.png');
@@ -453,8 +454,15 @@ function doFind(d) {
     assert(E.rank(c, d.id) === 1, d.id + ': only at home');
     o.deed = 99;
     var before = c.inventory.length;
+    c.animaShards = d.shards[0] - 1;
+    E.onCamp(c, area(d.home), { share: 1, noTent: false });
+    assert(E.rank(c, d.id) === 1 && c.inventory.length === before && c.animaShards === d.shards[0] - 1,
+      d.id + ': one shard short, nothing is taken');
+    assert(!E.trustSteps(c, d)[2].done, d.id + ': the shard step is open');
+    c.animaShards = d.shards[0] + 3;
     E.onCamp(c, area(d.home), { share: 1, noTent: false });
     assert(E.rank(c, d.id) === 2 && c.inventory.length === before - d.offering.count, d.id + ': rank II, exactly the offering taken');
+    assert(c.animaShards === 3, d.id + ': exactly the shards of rank II taken');
     assert(!E.needsMaterial(c, d.offering.itemId), d.id + ': material no longer needed by the Eidolon');
     assert(E.trustSteps(c, d).every(function (s) { return s.done; }), d.id + ': trust steps done');
 
@@ -468,7 +476,10 @@ function doFind(d) {
     assert(o.memories.length === 2 && E.news().length === 3 && E.news()[2].text === d.rival.waits, d.id + ': second story, then the rival');
     var here = E.rivalHere(c);
     assert(here && here.def.id === d.id && here.monsterId === d.rival.monsterId, d.id + ': the rival waits');
-    assert(E.memorySteps(c, d).map(function (s) { return s.done; }).join() === 'true,true,false', d.id + ': memory steps');
+    assert(E.memorySteps(c, d).map(function (s) { return s.done; }).join() === 'true,true,false,false', d.id + ': memory steps');
+    c.animaShards = d.shards[1] - 1;
+    assert(E.faceRival(d.id) === null && !Game.state.battle, d.id + ': no rival fight without the shards');
+    c.animaShards = d.shards[1];
 
     rng(0.5);
     var b = E.faceRival(d.id);
@@ -478,11 +489,13 @@ function doFind(d) {
     rng(0.99);
     Game.Battle.defend();
     assert(b.phase === 'lost' && E.rank(c, d.id) === 2, d.id + ': losing keeps it waiting');
+    assert(c.animaShards === d.shards[1], d.id + ': losing costs no shards');
     Game.Battle.endBattle();
     c.hitPoints = c.hitPointsMax;
 
     var win = winFight(d.rival.monsterId, null, { champion: true, eidolonRival: d.id });
     assert(win.phase === 'won' && E.rank(c, d.id) === 3 && E.rivalHere(c) === null, d.id + ': rank III');
+    assert(c.animaShards === win.rewards.shards, d.id + ': exactly the shards of rank III taken');
     assert(E.memorySteps(c, d).every(function (s) { return s.done; }), d.id + ': all done');
     assert(E.gift(c, d.second.effect) === d.second.value, d.id + ': second gift');
     assert(E.gift(c, d.gift.effect) === d.gift.values[2], d.id + ': full gift');

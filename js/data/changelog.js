@@ -21,7 +21,7 @@ Game.Data.changelog = [
       'A bound Eidolon gives a gift outside of fights, such as better foraging, calmer nights at camp, more gold or a choice of what you hunt. No Eidolon changes anything in a fight or in the Colosseum.',
       'You can bind one Eidolon at level 10, and up to four by level 70. Change them for free at any Spirit Shrine.',
       'One of them walks beside you in the towns and in the wild, and you can give it a name.',
-      'Earn its trust with an offering, a deed and a camp in its home. Then visit the places it remembers, hear its story and settle the score with its old rival. Each step makes its gift stronger.',
+      'Earn its trust with an offering, a deed and a camp in its home. Then visit the places it remembers, hear its story and settle the score with its old rival. Each step makes its gift stronger and costs Anima Shards.',
       'The new Eidolons screen shows who is with you, what comes next and where the others may be found.'
     ]
   },

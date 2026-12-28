@@ -99,6 +99,11 @@ Game.Eidolons = (function () {
     return (c.inventory || []).filter(function (id) { return id === itemId; }).length;
   }
 
+  // Anima Shards that reaching this rank costs.
+  function shardCost(def, toRank) {
+    return def.shards[toRank - 2];
+  }
+
   // The area's normal monsters (no bosses), for winEachKind.
   function kindsOf(areaId) {
     var a = areaDef(areaId);
@@ -239,7 +244,7 @@ Game.Eidolons = (function () {
     return happen(c, { type: 'forage', areaId: area.id, found: info.found, heavy: info.heavy });
   }
 
-  // The offering is handed over at a camp in the home area, once the trust deed is done.
+  // Offering and shards are handed over at a camp in the home area, once the trust deed is done.
   function onCamp(c, area, info) {
     var added = happen(c, { type: 'camp', areaId: area.id, share: info.share, noTent: info.noTent });
     if (!c || !c.eidolons || inArena()) return added;
@@ -247,10 +252,12 @@ Game.Eidolons = (function () {
       var def = get(id);
       var o = ownedEntry(c, id);
       if (!def || !o || o.rank !== 1 || area.id !== def.home) return;
-      if (o.deed < needOf(def, def.trust) || itemCount(c, def.offering.itemId) < def.offering.count) return;
+      if (o.deed < needOf(def, def.trust) || itemCount(c, def.offering.itemId) < def.offering.count ||
+          c.animaShards < shardCost(def, 2)) return;
       for (var i = 0; i < def.offering.count; i++) Game.Inventory.removeFromInventory(c, def.offering.itemId);
+      c.animaShards -= shardCost(def, 2);
       o.rank = 2;
-      added.push(push(c, id, nameOf(c, id) + ' trusts you', 'Your gift is taken. ' + giftText(def, 2)));
+      added.push(push(c, id, nameOf(c, id) + ' trusts you', 'Your gift and ' + shardCost(def, 2) + ' Anima Shards are taken. ' + giftText(def, 2)));
     });
     return added;
   }
@@ -337,8 +344,12 @@ Game.Eidolons = (function () {
     var o = def && ownedEntry(c, id);
     if (o && o.rank === 2 && isBound(c, id) && o.memories.length === def.memories.length &&
         def.rival.monsterId === monster.id) {
+      // Checked when the fight began; a technique cast in the fight may have spent a few since.
+      var paid = Math.min(c.animaShards, shardCost(def, 3));
+      c.animaShards -= paid;
       o.rank = 3;
-      added.push(push(c, id, nameOf(c, id) + ' is whole again', def.rival.ending + ' ' + def.second.text));
+      added.push(push(c, id, nameOf(c, id) + ' is whole again',
+        def.rival.ending + ' It takes ' + paid + ' Anima Shards. ' + def.second.text));
     }
     return lines.concat(added.map(function (n) { return n.title + '!'; }));
   }
@@ -361,6 +372,11 @@ Game.Eidolons = (function () {
     ];
   }
 
+  function shardStep(c, def, toRank, past) {
+    var cost = shardCost(def, toRank);
+    return step('Carry ' + cost + ' Anima Shards', past ? cost : c.animaShards, cost);
+  }
+
   function trustSteps(c, def) {
     var o = ownedEntry(c, def.id);
     var past = !!o && o.rank >= 2;
@@ -371,6 +387,7 @@ Game.Eidolons = (function () {
     return [
       step('Carry ' + count + ' ' + itemName, past ? count : itemCount(c, def.offering.itemId), count),
       step(def.trust.text, past ? need : (o ? o.deed : 0), need),
+      shardStep(c, def, 2, past),
       step('Then camp in ' + areaName(def.home) + ' with everything ready', past ? 1 : 0, 1)
     ];
   }
@@ -382,6 +399,7 @@ Game.Eidolons = (function () {
       var told = past || (!!o && o.memories.indexOf(m.area) !== -1);
       return step('Take it to ' + areaName(m.area), told ? 1 : 0, 1);
     });
+    out.push(shardStep(c, def, 3, past));
     var rival = monsterDef(def.rival.monsterId);
     out.push(step('Defeat Champion ' + (rival ? rival.name : def.rival.monsterId) + ' in ' + areaName(def.rival.area),
       past ? 1 : 0, 1));
@@ -473,6 +491,7 @@ Game.Eidolons = (function () {
   function faceRival(id) {
     var c = Game.state.character;
     if (!c || !c.eidolons || Game.state.battle || inArena() || !rivalReady(c, id)) return null;
+    if (c.animaShards < shardCost(get(id), 3)) return null;
     return Game.Battle.start(get(id).rival.monsterId, { champion: true, eidolonRival: id });
   }
 
@@ -485,7 +504,7 @@ Game.Eidolons = (function () {
 
   return {
     get: get, isOwned: isOwned, isBound: isBound, rank: rank, nameOf: nameOf, slots: slots,
-    gift: gift, giftText: giftText,
+    gift: gift, giftText: giftText, shardCost: shardCost,
     signs: signs, trustSteps: trustSteps, memorySteps: memorySteps,
     bind: bind, unbind: unbind, walk: walk, rename: rename,
     rivalHere: rivalHere, faceRival: faceRival, needsMaterial: needsMaterial,
