@@ -67,6 +67,19 @@ test('New Game asks first and then starts over', async ({ game }) => {
   expect(game.dialogs).toHaveLength(2);
 });
 
+test('New Game during a battle ends the battle', async ({ game }) => {
+  await game.hero({ level: 50, at: 'plains_of_averast' });
+  await game.page.evaluate(() => {
+    window.Game.Battle.start('plains_field_rat');
+    window.Game.Screens.navigate('battle');
+  });
+  await expect(game.main).toContainText('Field Rat');
+  // The scene lies over the Game panel here; the keyboard still reaches it.
+  await game.button('New Game', panel(game)).press('Enter');
+  await expect(game.main).toContainText('Choose your race.');
+  await expect(game.main).not.toContainText('Field Rat');
+});
+
 for (const file of OLD) {
   test('a save of version ' + file.slice(1, -5) + ' opens and plays on', async ({ game }) => {
     const text = fs.readFileSync(path.join(__dirname, 'saves', file), 'utf8').trim();

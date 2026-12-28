@@ -869,7 +869,7 @@ Game.World = (function () {
 
   // Feature B (user-directed): Spirit Shrine service that cures the Haunting affliction (see
   // balance.js HAUNTING_* comment / js/core/character.js addAffliction/removeAffliction). Fee
-  // mirrors innFee's base+per-level shape. Only meaningful while haunted — the UI (js/ui/screens.js
+  // mirrors innFee's base+per-level shape. Only meaningful while haunted — the UI (js/ui/screen-town.js
   // renderShrinePanel) only offers this panel while Game.Character.hasAffliction(c,'haunting').
   function cleanseHauntingFee(c) {
     return BALANCE.HAUNTING_CLEANSE_FEE_BASE + BALANCE.HAUNTING_CLEANSE_FEE_PER_LEVEL * c.level; // invented (user-directed)

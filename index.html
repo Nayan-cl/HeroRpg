@@ -38,7 +38,8 @@
            action results (Hunt/Camp/Forage/touch-tokens), replacing alert() for those flows.
            Placed as a SIBLING immediately before #maincontent, not inside it, so navigating
            screens (which wipes #maincontent's innerHTML) never wipes an in-flight toast — see
-           js/ui/screens.js's Game.UI.toast and the Camp/Forage ambush ordering note there. On
+           js/ui/screens.js's Game.UI.toast and the Camp/Forage ambush ordering note in
+           js/ui/screen-explore.js. On
            mobile (<=640px) #maincol renders right after the Actions chip row per the M1 layout,
            so this same element also satisfies "directly under the actions row" there. Hidden by
            default via the base .toastbar rule in css/theme.css; toast() toggles a class, never
@@ -103,6 +104,17 @@
 <script src="js/ui/icons.js?v=1.31.2"></script>
 <script src="js/ui/battlescene.js?v=1.31.2"></script>
 <script src="js/ui/screens.js?v=1.31.2"></script>
+<script src="js/ui/screen-lists.js?v=1.31.2"></script>
+<script src="js/ui/screen-creation.js?v=1.31.2"></script>
+<script src="js/ui/screen-status.js?v=1.31.2"></script>
+<script src="js/ui/screen-inventory.js?v=1.31.2"></script>
+<script src="js/ui/screen-techs.js?v=1.31.2"></script>
+<script src="js/ui/screen-explore.js?v=1.31.2"></script>
+<script src="js/ui/screen-town.js?v=1.31.2"></script>
+<script src="js/ui/screen-academy.js?v=1.31.2"></script>
+<script src="js/ui/screen-colosseum.js?v=1.31.2"></script>
+<script src="js/ui/screen-journal.js?v=1.31.2"></script>
+<script src="js/ui/screen-battle.js?v=1.31.2"></script>
 <script src="js/ui/eidolons.js?v=1.31.2"></script>
 <script src="js/ui/townmap.js?v=1.31.2"></script>
 <script src="js/ui/tutorial.js?v=1.31.2"></script>
@@ -154,7 +166,7 @@
   // js/ui/screens.js's `notify()` (duplicated rather than shared — this inline script and
   // screens.js are separate scopes with no module system, per CLAUDE.md architecture: "No
   // modules, no fetch"). Used by the Actions-panel Camp/Forage/touch-token handlers below, which
-  // are patterned on renderExplore's copies in screens.js.
+  // are patterned on renderExplore's copies in screen-explore.js.
   function notify(message) {
     if (Game.UI && Game.UI.toast) { Game.UI.toast(message); } else { alert(message); }
   }
@@ -297,7 +309,7 @@
 
     // v1.8 P4 (user-directed QoL, SPEC-V1.8-TECHS-AND-REACHABILITY.md §3 P4 "Persistent gold
     // readout"): a gold line beside the weight readout, formatted EXACTLY like the Status screen
-    // (js/ui/screens.js renderStatus, c.platinum + 'p ' + c.gold + 'g') so the two never disagree.
+    // (js/ui/screen-status.js renderStatus, c.platinum + 'p ' + c.gold + 'g') so the two never disagree.
     // The load-bearing part is refresh, not rendering — see the gold-mutation-site audit in this
     // phase's delivery report; every flow that changes c.gold/c.platinum already runs through a
     // path that calls Game.renderStatusBars() (shared post-action re-renders, battle end, or
@@ -305,7 +317,7 @@
     // screens that touch gold).
     var goldRow = document.createElement('div');
     goldRow.className = 'weight-readout smallfont gold-readout';
-    // v1.8.1 (feedback #3): shared money formatter (js/ui/screens.js Game.UI.formatMoney) —
+    // v1.8.1 (feedback #3): shared money formatter (js/ui/screen-lists.js Game.UI.formatMoney) —
     // plain gold until Platinum exists, then p/g with the gold-equivalent alongside, so the
     // readout always compares directly against shop prices.
     goldRow.textContent = 'Gold: ' + (Game.UI && Game.UI.formatMoney
@@ -374,7 +386,7 @@
         // Fix #1: camp() can return an ambush that already started a battle
         // (Game.state.battle set — js/core/world.js camp()). A plain refresh would hit the
         // battle-lock in Game.Screens.navigate and render nothing. Mirror the Explore screen's
-        // Camp handler (js/ui/screens.js renderExplore) and route straight to the battle screen.
+        // Camp handler (js/ui/screen-explore.js renderExplore) and route straight to the battle screen.
         // (v1.4 Mobile M3: the toast survives this navigate() — see #toastbar's placement note.)
         if (res.event === 'ambush' && res.battle) {
           Game.Screens.navigate('battle');
@@ -661,7 +673,8 @@
       if (Game.Save.getLoadProblem()) { startNewCharacter(); return; }
       if (!window.confirm('This will permanently delete your current character. Continue?')) return;
       Game.Save.wipe();
-      Game.state.character = null;
+      // A new state, not just no character: a running battle would keep every other screen locked.
+      Game.state = { character: null };
       Game.Screens.resetWizard();
       Game.Screens.navigate('creation');
     });

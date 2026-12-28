@@ -1,4 +1,4 @@
-// Minimal fake DOM sufficient to exercise js/ui/screens.js render + click logic in Node,
+// Minimal fake DOM sufficient to exercise the js/ui/screen*.js render + click logic in Node,
 // without installing jsdom. Not a full DOM — just enough surface area.
 
 class FakeNode {

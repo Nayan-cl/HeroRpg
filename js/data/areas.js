@@ -513,7 +513,7 @@ Game.Data.areas = [
   // city of Saratus") from the Majiku who displaced them (DESIGN.md §2). Two overlapping hunting
   // bands (Kuraan Fringe Woods 41-44, Deep Kuraan 46-49; no gap wider than the archived ±5 XP/loot
   // cutoff, BALANCE.XP_LOOT_CUTOFF_LEVELS) plus a new settlement, Kuraan Reclamation Camp.
-  // Destinations are travel-reachable from anywhere once minLevel is met (js/ui/screens.js
+  // Destinations are travel-reachable from anywhere once minLevel is met (js/ui/screen-explore.js
   // renderExplore lists ALL of Game.Data.areas as destinations, gated only by
   // Game.World.travelTo's level check) — a fresh level-41 character can reach Kuraan Fringe Woods
   // immediately, no separate adjacency graph to satisfy.
@@ -617,7 +617,7 @@ Game.Data.areas = [
   // that existing camp instead. Two overlapping hunting bands (Majiku Border Steppe 51-54,
   // Highland War-Camps 56-59; gap of 2 levels, under the archived ±5 XP/loot cutoff,
   // BALANCE.XP_LOOT_CUTOFF_LEVELS) plus the band's lair boss. Same travel-reachability note as
-  // Band A: js/ui/screens.js renderExplore lists ALL of Game.Data.areas as destinations, gated
+  // Band A: js/ui/screen-explore.js renderExplore lists ALL of Game.Data.areas as destinations, gated
   // only by Game.World.travelTo's level check — no separate adjacency graph to satisfy.
   // =====================================================================
 
@@ -678,7 +678,7 @@ Game.Data.areas = [
   // Approach 61-64, Ukai Undercaverns 66-69; gap of 2 levels, under the archived ±5 XP/loot
   // cutoff, BALANCE.XP_LOOT_CUTOFF_LEVELS) plus the band's lair boss, and a new settlement,
   // Frosthold Waystation (the 2nd and last new settlement per SPEC-ARC-BANDS.md, serving the whole
-  // 61-90 range). Same travel-reachability note as Bands A/B: js/ui/screens.js renderExplore
+  // 61-90 range). Same travel-reachability note as Bands A/B: js/ui/screen-explore.js renderExplore
   // lists ALL of Game.Data.areas as destinations, gated only by Game.World.travelTo's level check
   // — no separate adjacency graph to satisfy.
   // =====================================================================
@@ -811,7 +811,7 @@ Game.Data.areas = [
   // (Estari Sublevels 71-74, The Anima Wellspring 76-79; gap of 2 levels, under the archived ±5
   // XP/loot cutoff, BALANCE.XP_LOOT_CUTOFF_LEVELS) plus the band's lair boss. NO new settlement —
   // Frosthold Waystation (Band C) already serves the whole 61-90 range. Same travel-reachability
-  // note as Bands A/B/C: js/ui/screens.js renderExplore lists ALL of Game.Data.areas as
+  // note as Bands A/B/C: js/ui/screen-explore.js renderExplore lists ALL of Game.Data.areas as
   // destinations, gated only by Game.World.travelTo's level check — no separate adjacency graph.
   // =====================================================================
 
@@ -866,7 +866,7 @@ Game.Data.areas = [
   // shop gear with no town at all for the final 35 levels. Skyspire Landing (minLevel 85, opening
   // partway through Skyspire Lower Spans, before Skyspire Upper Spans — same gating shape as
   // Frosthold itself) now carries Band E/F's shop stock; Frosthold keeps Bands C/D. Same
-  // travel-reachability note as Bands A/B/C/D: js/ui/screens.js renderExplore lists ALL of
+  // travel-reachability note as Bands A/B/C/D: js/ui/screen-explore.js renderExplore lists ALL of
   // Game.Data.areas as destinations, gated only by Game.World.travelTo's level check — no
   // separate adjacency graph.
   // =====================================================================
@@ -990,7 +990,7 @@ Game.Data.areas = [
   // BALANCE.XP_LOOT_CUTOFF_LEVELS) plus the arc's FINAL lair boss. NO new settlement of its own —
   // Skyspire Landing (Band E, v1.6 P4 CF-1) is the last hub before the final push (players stock
   // up there one last time; Frosthold Waystation remains the questline's command post — see
-  // Skyspire Landing's own comment). Same travel-reachability note as Bands A-E: js/ui/screens.js
+  // Skyspire Landing's own comment). Same travel-reachability note as Bands A-E: js/ui/screen-explore.js
   // renderExplore lists ALL of Game.Data.areas as destinations, gated only by
   // Game.World.travelTo's level check — no separate adjacency graph.
   // =====================================================================

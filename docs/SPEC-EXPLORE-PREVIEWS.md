@@ -24,5 +24,5 @@ cards of `docs/SPEC-V1.7-CONTENT-UX.md` section 1; the lock rule there stays.
 - Cards use the previews, and each is fetched when it comes near the screen (`docs/SPEC-LOAD-SPEED.md`). The current place and
   the information window use the full picture, one at a time; a hunting area has already fetched its own.
 - A place without art, or whose picture fails, keeps a dark frame with its name.
-- Code: `placePicture`, `placeFrame`, `openPlaceInfo` and `renderExplore` in `js/ui/screens.js`. Checked by
+- Code: `placePicture`, `placeFrame`, `openPlaceInfo` and `renderExplore` in `js/ui/screen-explore.js`. Checked by
   `tests/test_ui_explore.js`.

@@ -59,7 +59,7 @@ loadScript('core/inventory.js');
 loadScript('core/save.js');
 loadScript('core/classes.js');
 loadScript('ui/icons.js');
-loadScript('ui/screens.js');
+require('./screen_files.js').forEach(loadScript);
 loadScript('ui/dragdrop.js');
 loadScript('ui/infobox.js');
 loadScript('debug.js');
