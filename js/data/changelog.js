@@ -12,15 +12,30 @@ Game.Data = Game.Data || {};
 Game.Data.changelog = [
 
   {
-    version: 'v1.27.0',
+    version: 'v1.29.0',
     date: '2026-12-28',
     title: 'Around Town',
-    saveVersion: 16,
+    saveVersion: 17,
     highlights: [
       'Every town has a new picture in which each location is its own building: the Shop, the Inn, the Vault and all the others.',
       'Press a building to go there. The list of locations and the Actions panel still work as before.',
       'Your hero stands in the town and walks to the building you choose, together with the Eidolon that walks beside you. Press again to skip the walk.',
       'The same sign marks the same kind of place in every town, such as the open book for the Academy and the beer mug for the Tavern.'
+    ]
+  },
+
+  {
+    version: 'v1.28.0',
+    date: '2026-12-28',
+    title: 'Oil and Storm',
+    saveVersion: 17,
+    highlights: [
+      'Weapon oils: coat your weapon with an element during a fight. It is free, takes no turn and lasts until the fight ends. Monsters weak to that element take more damage from your attacks, weapon techniques and Limit Break, and monsters that resist it take less.',
+      'Every town shop sells weak oils from level 5. Brew full oils from essences at a Synthesis Shop. An oil can also be set to coat your weapon automatically when a monster is weak to it.',
+      'Monsters now sometimes drop the essence of their own element. Two essences can be turned into one of the opposite element.',
+      'Most hunting areas now have weather: rain, storm, dry heat, a red moon or golden light. It makes some elements stronger and others weaker for you and for the monsters, draws out monsters of its own element, and lets you forage its essence.',
+      'Those areas also have a home element that is always a little stronger and one that is a little weaker. The Explore screen shows the weather now and what comes next.',
+      'Oils, weather and home elements do nothing against bosses and in the Colosseum.'
     ]
   },
 

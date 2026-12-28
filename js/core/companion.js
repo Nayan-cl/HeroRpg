@@ -130,6 +130,7 @@ Game.Companion = (function () {
     var glancing = rng() < BALANCE.GLANCING_CHANCE;
     if (glancing) raw *= BALANCE.GLANCING_MULT;
     raw = Game.Battle.applyResistance(battle.monster, grade, raw);
+    if (Game.Elements) raw *= Game.Elements.envMult(battle, grade, true); // docs/SPEC-OILS-WEATHER.md §5
     // docs/SPEC-COMPANION-SPELLPOWER.md §2.2 (D2) [invented]: a graded companion attack pays Magic Armor +
     // TECH_PHYSICAL_DEFENSE_SHARE x Armor, like a graded hero spell. Ungraded keeps Magic Armor only.
     var mitigation = battle.monster.magicArmor + (grade ? BALANCE.TECH_PHYSICAL_DEFENSE_SHARE * battle.monster.armor : 0);
