@@ -1,6 +1,6 @@
 # SPEC: Secondary stats on armor, and twelve new uniques
 
-**Status:** approved by Nayan on 2026-12-28 ("Everything"). Built as v1.25.0. No save change (stays 15).
+**Status:** approved by the user on 2026-12-28. Built as v1.25.0. No save change (stays 15).
 Extends `docs/SPEC-SECONDARY-STATS.md` (its §6 left armor and new uniques for later). Everything here is `[invented]`,
 except the final boss's damage, which is `[revised]` (§3). No Armor or Magic Armor value of an existing item changes.
 
