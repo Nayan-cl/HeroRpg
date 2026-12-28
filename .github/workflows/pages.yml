@@ -16,13 +16,19 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  publish:
+  play:
     if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/browser-tests.yml
+
+  publish:
+    needs: play
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      build: ${{ steps.site.outputs.build }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -37,7 +43,10 @@ jobs:
 
       # The game's files with comments and spacing removed from the scripts and styles.
       - name: Collect and compact the game files
-        run: node tools/build_site.js _site
+        id: site
+        run: |
+          node tools/build_site.js _site
+          echo "build=$(grep -o 'name="build" content="[^"]*' _site/index.html | cut -d'"' -f4)" >> "$GITHUB_OUTPUT"
 
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
@@ -45,3 +54,11 @@ jobs:
           path: _site
       - uses: actions/deploy-pages@v5
         id: deployment
+
+  # Waits until the live address shows the new build, then plays a short round there.
+  check-live:
+    needs: publish
+    uses: ./.github/workflows/browser-tests.yml
+    with:
+      target: the live game, short check
+      build: ${{ needs.publish.outputs.build }}

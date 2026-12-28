@@ -2,7 +2,8 @@
 
 Single-player browser remake of **herorpg.net** (2004–2008, dead), reconstructed from Wayback
 Machine scrapes. Static HTML/CSS/JS, no build step, no dependencies — open `index.html` via
-`file://`. **Shipped: v1.31.0 (save version 17), live on GitHub Pages since 2026-12-28.** The older Strato site has v1.13.0.
+`file://`. **Shipped: v1.31.1 (save version 17), live on GitHub Pages since 2026-12-28; v1.31.2 (save 17) is
+next.** The older Strato site has v1.13.0.
 v1.4 gameplay + mobile, v1.4.1/.2 UX info passes, v1.5 (reactive monsters + Tier-3
 branching/24-class roster + the Conjurer summoner), v1.6 (a full balance & progression rebalance
 from playtest feedback), v1.7 (quest-arc redistribution, Arkan racial parity, destinations-UI
@@ -143,6 +144,11 @@ need stubbed-RNG tests. fakedom quirk: dynamically created elements lack `.style
 harness wraps createElement (see tools/build_artifact.js smoke-test pattern). Node's
 `console.assert` never fails a process, so a suite that uses it must `require('./strict_assert.js')`.
 
+**Browser tests** (`docs/SPEC-BROWSER-TESTS.md`): `node tests/browser/run.js` plays the published build in Chromium,
+about 4 minutes; `--live` checks the published game. Run them before a pull request that touches `js/ui/`, `css/`,
+`index.html`, art or saves; a file name as argument runs only that part. A new save version needs an example in
+`tests/browser/saves/`. `.github/workflows/browser-tests.yml` runs them on pull requests, on `main` and around a publish.
+
 `.github/workflows/tests.yml` runs every `tests/test_*.js` plus the single-file build on each pull
 request and on pushes to `main` and `v*` branches. It does not replace running the suites before a
 commit.
@@ -208,7 +214,13 @@ re-enable it. If the artifact goes stale, check `git config core.hooksPath` firs
 this clone until 2026-10-28, which is why the hook "didn't fire" on the v1.9 merges. Never
 build/ship from a tree with red suites.
 
-## Next (not online yet) — v1.31.1 "Clean Slate" (save 17)
+## Next (2026-12-28) — v1.31.2 "Firm Grip" (save 17)
+
+Two bug fixes, no number or save change.
+- `Game.Inventory.equip` refuses to replace a cursed item (DESIGN §6), as `unequip` already did.
+- The information window of the four Bind techniques reads `Game.Companion.basicNumbers`, the same formulas a fight uses.
+
+## Released (2026-12-28) — v1.31.1 "Clean Slate" (save 17)
 
 New Game during a battle: it now replaces `Game.state`, as Start a New Character does, so no battle or Colosseum run
 survives. Leaving the battle screen always closes its open list. No rule, number or save change.

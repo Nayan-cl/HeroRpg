@@ -1,0 +1,57 @@
+name: Browser tests
+
+# Plays the game in Chromium (docs/SPEC-BROWSER-TESTS.md). The run's page says in words what failed.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: What to test
+        type: choice
+        default: this version, everything
+        options: ['this version, everything', 'the live game, short check']
+  # .github/workflows/pages.yml: everything before a publish, the live game after it.
+  workflow_call:
+    inputs:
+      target:
+        type: string
+        default: this version, everything
+      build:
+        description: The build number that the live game must show
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  play:
+    name: ${{ startsWith(inputs.target, 'the live') && 'Check the live game' || 'Play through this version' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Install the browser
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.63.0
+          npx playwright install --with-deps --only-shell chromium
+
+      - name: Play
+        env:
+          EXPECT_BUILD: ${{ inputs.build }}
+        run: node tests/browser/run.js ${{ startsWith(inputs.target, 'the live') && '--live' || '' }}
+
+      - name: Keep the screenshots of failures
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots-${{ startsWith(inputs.target, 'the live') && 'live' || 'version' }}
+          path: tests/browser/results
+          if-no-files-found: ignore
+          retention-days: 14

@@ -36,3 +36,6 @@ __pycache__/
 
 # Published version, built by tools/build_site.js
 /_site/
+
+# Screenshots of failed browser tests
+/tests/browser/results/

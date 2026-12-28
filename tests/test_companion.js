@@ -772,6 +772,43 @@ console.log('\n=== Test 18: companion-only specials are pooled only with a live 
   })();
 })();
 
+console.log('\n=== Every Bind technique\'s information window shows its companion, with the numbers a fight uses ===');
+(function () {
+  var c = makeCharacter({ name: 'BindWindowTest' });
+  setLevel(c, 60);
+  function windowRows(tech) {
+    var before = document.body.children.length;
+    Game.Infobox.openTech(tech, c);
+    var overlay = document.body.children[before], rows = {};
+    overlay.queryAllByClass('stat-row').forEach(function (row) {
+      rows[row.children[0].textContent] = row.children[row.children.length - 1].textContent;
+    });
+    Game.Infobox.close();
+    return rows;
+  }
+  Game.Data.companions.forEach(function (kind) {
+    var rows = windowRows(Game.Data.techs.filter(function (t) { return t.summonKind === kind.id; })[0]);
+    var all = JSON.stringify(rows);
+    assert(rows.Companion === kind.name && !/undefined|NaN|null/.test(all), kind.name + ' window: ' + all);
+    assert(rows.Health === String(Game.Companion.hpMaxFor(c, kind.id)), kind.name + ' window shows its health');
+
+    Game.Companion.summon(c, kind.id);
+    setRng(fixedRng(0.5)); // the middle of the damage roll, no glancing blow
+    var b = Game.Battle.start('plains_field_rat');
+    b.monster.hp = b.monster.hpMax = 999999;
+    b.monster.armor = b.monster.magicArmor = 0;
+    b.monster.resistances = {};
+    b.env = null;
+    b.player.hitPoints = 1;
+    Game.Companion.act(b);
+    var hit = 999999 - b.monster.hp, range = rows['Effective Damage'].match(/^(\d+)–(\d+)/);
+    assert(hit >= +range[1] && hit <= +range[2] && Math.abs(hit - (+range[1] + +range[2]) / 2) <= 1, kind.name + ' hits for ' + hit + ', the middle of ' + range[0]);
+    if (kind.basic.effect === 'heal') assert(rows['Effective Healing'].indexOf((b.player.hitPoints - 1) + ' ') === 0, kind.name + ' heals the shown amount');
+    if (kind.basic.dotKind) assert(rows.Burn.indexOf(b.monster.statuses[0].power + ' damage/turn') === 0, kind.name + ' burns for the shown amount');
+    Game.Battle.flee(); Game.Battle.endBattle();
+  });
+})();
+
 console.log('\n===================================');
 if (failures === 0) {
   console.log('ALL TESTS PASSED');
