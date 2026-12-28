@@ -211,6 +211,18 @@ Game.Battle = (function () {
     return amount * (1 - res);
   }
 
+  // The elements a monster is weak to and resists, strongest first, for the screens and the wiki:
+  // { weak: ['Light (+25% damage)'], resists: ['Dark (−50% damage)'] }.
+  function elementTraits(monster) {
+    var res = monster.resistances || {};
+    function list(sign) {
+      return Object.keys(res).filter(function (g) { return res[g] * sign > 0; })
+        .sort(function (a, b) { return (res[b] - res[a]) * sign; })
+        .map(function (g) { return g + ' (' + (sign < 0 ? '+' : '−') + Math.round(Math.abs(res[g]) * 100) + '% damage)'; });
+    }
+    return { weak: list(-1), resists: list(1) };
+  }
+
   // Articles for names in messages. Never write 'the ' + name or 'a ' + name by hand: some monster
   // and item names already carry "The", which is not repeated, and names that start with the person
   // Eidas ("Eidas' Echo") take no article. The default is sentence-start; midSentence lower-cases it.
@@ -2539,6 +2551,7 @@ Game.Battle = (function () {
     withA: withA,
     rollVariance: rollVariance, // v1.9 (SPEC-COMPANION-SYSTEM.md): exported so js/core/companion.js's own damage pipeline reuses the exact same variance roll, never a second one
     applyResistance: applyResistance, // v1.9: exported for the same reason (companion damage vs. the monster's grade resistances)
+    elementTraits: elementTraits,
     _rng: Math.random // overridable for deterministic tests
   };
 })();

@@ -12,6 +12,17 @@ Game.Data = Game.Data || {};
 Game.Data.changelog = [
 
   {
+    version: 'v1.25.1',
+    date: '2026-12-28',
+    title: 'Know Your Enemy',
+    saveVersion: 15,
+    highlights: [
+      'The information window of a monster now shows which elements it is weak to and which it resists, with how much more or less damage they do. Open it in battle with the ⓘ beside its name.',
+      'The Reference Wiki lists the element, weaknesses and resistances of every monster.'
+    ]
+  },
+
+  {
     version: 'v1.25.0',
     date: '2026-12-28',
     title: 'Hidden Edges',

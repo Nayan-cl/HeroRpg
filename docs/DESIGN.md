@@ -525,7 +525,8 @@ class-levels-buy-abilities idea carry over):
   **[invented]** (`docs/SPEC-FEAR-OVERWHELM.md` §2): a heal tech with a `healStat` (Radiant Smite:
   Strength) scales with the higher of that stat and Intelligence, same 1% per point.
 - **Anima grades**: elemental system — Fire, Water, Wind, Earth + **Star** (lightning) + **Light**
-  (healing) + **Dark** (`Recent_Updates.md` 2007-04-20). Monsters have per-grade resistances.
+  (healing) + **Dark** (`Recent_Updates.md` 2007-04-20). Monsters have per-grade resistances,
+  shown in the monster information and the wiki (`Game.Battle.elementTraits`) [invented].
 - **Crystals & Spheres (implemented v1.2):** graded **B-class Crystals** (restore Energy) and
   **Spheres** (restore HP) across the 20–40 bands, plus premium **Light & Dark** variants, as
   append-only drops (`Recent_Updates.md` Apr–May 2007; names **[archived]**, values **[invented]**).
