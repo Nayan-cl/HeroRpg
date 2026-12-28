@@ -859,6 +859,16 @@ var BALANCE = {
   RELIC_MAX_RANK: 5, // invented, spec section 6
   RELIC_RANK_COST: function (rank) { return 5 * rank; }, // invented, spec section 6: Relic Shards for this rank (75 in all)
 
+  // ==================== Eidolons (docs/SPEC-EIDOLONS.md) ====================
+  EIDOLON_MIN_LEVEL: 10, // [invented] docs/SPEC-EIDOLONS.md section 3: signs count from this level
+  // [invented] docs/SPEC-EIDOLONS.md section 4: one more slot at each level; the maximum of four
+  // active Eidolons is [archived: reference/manual/Version_3.0.md]
+  EIDOLON_SLOT_LEVELS: [10, 30, 50, 70],
+  EIDOLON_SIGN_FORAGES: 5, // [invented] docs/SPEC-EIDOLONS.md section 3
+  EIDOLON_SIGN_WINS: 10, // [invented] docs/SPEC-EIDOLONS.md section 3
+  EIDOLON_NAME_MAX: 16, // [invented] docs/SPEC-EIDOLONS.md section 4
+  EIDOLON_DROP_CAP: 0.95, // [invented] docs/SPEC-EIDOLONS.md section 7: highest chance lootMore raises a drop to
+
   // ==================== Tutorial (docs/SPEC-TUTORIAL.md) ====================
   // [invented]: when a tip applies. No combat number.
   TUTORIAL_HEAL_FRACTION: 0.5, // invented, spec section 4: HP share under which "heal" shows

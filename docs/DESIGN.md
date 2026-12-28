@@ -756,7 +756,13 @@ lore (Estari ruins, Anima excavation taboo, Majiku raids, Skyspire mythology).
 ## 9. Cut from v1 (was multiplayer or never shipped)
 
 Mail, trading, auction house, player top list, chat, PvP, factions, premium membership, sailing,
-Eidolons/v3.0 systems, arcade. Pets (`heropet.php` existed) — deferred, no design info survived.
+the v3.0 skill trees and elemental alignment, arcade.
+
+**Eidolons and pets are back since v1.26.0** ([revised], user-directed 2026-12-28): twelve animal spirits in one system.
+Collecting them, four active, free changes, no experience, and the names and elements of Dryad and Aquess are
+[archived: `reference/manual/Version_3.0.md`]; their gifts work outside of fights only, ranks cost
+deeds and Anima Shards, and the rest is [invented].
+Of the original's pets only a login page (`heropet.php`) survived. See `docs/SPEC-EIDOLONS.md`.
 
 ## 10. Open design decisions (resolved)
 

@@ -3,6 +3,7 @@
 **Since 2026-12-24 every item, technique and Relic icon was made for HeroRPG** with OpenAI image generation
 (Codex) and cut with `tools/cut_icons.py` (`docs/SPEC-ICONS.md`). They are not from the Dungeon Crawl Stone Soup
 set. Monster and companion icons are cut from the battle figures with `tools/cut_portraits.py`.
+The twelve Eidolons (`eidolon_*`, v1.26.0) were made the same way; their icon is the whole figure.
 The rest of this file's icon sections record the older tiles, which are no longer in the game.
 
 The pixel-art icons in `assets/icons/` are drawn from **Dungeon Crawl Stone Soup's 32x32 tile

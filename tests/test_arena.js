@@ -330,7 +330,7 @@ console.log('=== saving mid-run ===');
   c.hitPoints = c.hitPointsMax;
   Game.persist();
   var saved = JSON.parse(store.herorpg_save);
-  assert(saved.version === 15 && !('arena' in saved.state) && !('battle' in saved.state), 'no arena in the save');
+  assert(saved.version === 16 && !('arena' in saved.state) && !('battle' in saved.state), 'no arena in the save');
   assert(saved.state.character.hitPointsMax === max && saved.state.character.hitPoints === max, 'saved HP without the Heart');
   assert(c.hitPointsMax === max + 70 && c.hitPoints === max + 70, 'live hero untouched');
   assert(saved.state.character.inventory.length === inv.length - 1, 'unused supplies are all there');
@@ -593,9 +593,11 @@ console.log('=== migration ===');
     chain.character.lineage && chain.character.companion === null && chain.character.ap === 0, 'full v1 -> v13 chain');
   assert(JSON.stringify([chain.character.bounties, chain.character.arenaRecord, chain.character.codex]) ===
     '[{"active":[],"done":0,"canSwap":true},{"clears":0,"trials":{},"double":0},[]]', 'full v1 -> v15 chain has Bounties and Codex');
+  assert(JSON.stringify(chain.character.eidolons) === '{"signs":{},"owned":{},"bound":[],"walking":null,"hauntWins":0}',
+    'full v1 -> v16 chain has Eidolons');
   Game.persist = function () { Game.Save.save(Game.state); };
   Game.state = chain; Game.persist();
-  assert(JSON.parse(store.herorpg_save).version === 15, 'resaves as 15');
+  assert(JSON.parse(store.herorpg_save).version === 16, 'resaves as 16');
   var fresh = hero();
   assert(fresh.honor === 0 && fresh.relicShards === 0 && fresh.ascensionHigh === 0 && fresh.relics.slots.join() === ',', 'create() has the fields');
 })();

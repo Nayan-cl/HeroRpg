@@ -53,6 +53,84 @@ Game.World = (function () {
     return weak.length ? weak : pool;
   }
 
+  // The value the bound Eidolons give (docs/SPEC-EIDOLONS.md section 7), 0 without them.
+  function gift(c, effect) {
+    return Game.Eidolons ? Game.Eidolons.gift(c, effect) : 0;
+  }
+
+  // Eidolon news is named in the message so the toast mentions it.
+  function withNews(message, news) {
+    return (news || []).reduce(function (text, n) { return text + ' ' + n.title + '!'; }, message);
+  }
+
+  // A hunt that waits for an answer: a choice of prey, or a Champion seen in time. Never saved.
+  var waiting = null;
+
+  function dropPendingHunt() {
+    waiting = null;
+  }
+
+  function pendingHunt() {
+    if (!waiting) return null;
+    var c = Game.state.character;
+    if (waiting.hero !== c || c.currentLocation !== waiting.areaId || Game.state.battle) {
+      waiting = null;
+      return null;
+    }
+    return waiting.choice
+      ? { areaId: waiting.areaId, choice: waiting.choice.slice() }
+      : { areaId: waiting.areaId, champion: { monsterId: waiting.champion.monsterId, affix: waiting.champion.affix } };
+  }
+
+  // What hunt() returns while something waits.
+  function waitingResult() {
+    var p = pendingHunt();
+    if (!p) return null;
+    return p.choice
+      ? { ok: true, encounter: false, choice: p.choice, message: 'You find more than one trail.' }
+      : { ok: true, encounter: false, champion: p.champion, message: 'You see a Champion before it sees you.' };
+  }
+
+  function startHunt(pick, champion, affix) {
+    var battle = Game.Battle.start(pick, champion ? { champion: true, affix: affix } : null);
+    if (!battle) return { ok: false, encounter: false, message: 'Something stirs, then vanishes.' };
+    return { ok: true, encounter: true, monsterId: pick, champion: champion, battle: battle };
+  }
+
+  // The prey is settled: roll for a Champion, then fight or wait for the hero's answer.
+  function meet(c, areaId, pick) {
+    // Enemy-variety pass: Champion encounters (invented; flavor-credited to the archived
+    // "Champion Bosses" forum-thread title, reference/site/homepage_2006.md — see balance.js
+    // CHAMPION_* comment). Rolled here ONLY: never for Lair/boss fights (those call
+    // Game.Battle.start directly with no options, elsewhere), never from debug.js fight().
+    // docs/SPEC-FIRST-LEVELS.md §2.3: the roll happens at every level (same rng order); newcomers
+    // never get the Champion.
+    var champion = rng() < BALANCE.CHAMPION_CHANCE + gift(c, 'championMore') && c.level >= BALANCE.HUNT_NEWCOMER_LEVEL;
+    if (champion && gift(c, 'championSeen')) {
+      var affix = BALANCE.CHAMPION_AFFIXES[Math.floor(rng() * BALANCE.CHAMPION_AFFIXES.length)];
+      waiting = { hero: c, areaId: areaId, champion: { monsterId: pick, affix: affix } };
+      return waitingResult();
+    }
+    return startHunt(pick, champion);
+  }
+
+  function huntPick(monsterId) {
+    var p = pendingHunt();
+    if (!p || !p.choice || p.choice.indexOf(monsterId) === -1) {
+      return { ok: false, encounter: false, message: 'There is no such trail.' };
+    }
+    waiting = null;
+    return meet(Game.state.character, p.areaId, monsterId);
+  }
+
+  function huntChampion(accept) {
+    var p = pendingHunt();
+    if (!p || !p.champion) return { ok: false, encounter: false, message: 'No Champion is waiting.' };
+    waiting = null;
+    if (!accept) return { ok: true, encounter: false, message: 'You let it pass.' };
+    return startHunt(p.champion.monsterId, true, p.champion.affix);
+  }
+
   // ---------------- Hunt: random encounter (Phase 8; replaces the old per-monster pick list)
   // ---------------- ----------------
   // archived: New_Player_Guide.md "Hunting" — "Click the 'Hunt' link under the Actions panel.
@@ -68,24 +146,27 @@ Game.World = (function () {
     if (!area || area.type !== 'hunting') {
       return { ok: false, encounter: false, message: 'There is nothing to hunt here.' };
     }
-    if (rng() >= BALANCE.HUNT_ENCOUNTER_CHANCE) {
+    var held = waitingResult();
+    if (held) return held;
+    if (rng() >= (gift(c, 'huntSure') ? 1 : BALANCE.HUNT_ENCOUNTER_CHANCE)) {
       return { ok: true, encounter: false, message: 'You find nothing.' };
     }
     var pool = nonBossPool(area);
     if (pool.length === 0) {
       return { ok: true, encounter: false, message: 'You find nothing.' };
     }
-    var pick = pool[Math.floor(rng() * pool.length)];
-    // Enemy-variety pass: Champion encounters (invented; flavor-credited to the archived
-    // "Champion Bosses" forum-thread title, reference/site/homepage_2006.md — see balance.js
-    // CHAMPION_* comment). Rolled here ONLY: never for Lair/boss fights (those call
-    // Game.Battle.start directly with no options, elsewhere), never from debug.js fight().
-    // docs/SPEC-FIRST-LEVELS.md §2.3: the roll happens at every level (same rng order); newcomers
-    // never get the Champion.
-    var champion = rng() < BALANCE.CHAMPION_CHANCE && c.level >= BALANCE.HUNT_NEWCOMER_LEVEL;
-    var battle = Game.Battle.start(pick, champion ? { champion: true } : null);
-    if (!battle) return { ok: false, encounter: false, message: 'Something stirs, then vanishes.' };
-    return { ok: true, encounter: true, monsterId: pick, champion: champion, battle: battle };
+    // Scout Swift: the hero picks from that many different monsters.
+    var offered = gift(c, 'huntChoice');
+    if (!offered) return meet(c, area.id, pool[Math.floor(rng() * pool.length)]);
+    var choice = pool.slice();
+    if (offered < pool.length) {
+      var rest = pool.slice();
+      choice = [];
+      while (choice.length < offered) choice.push(rest.splice(Math.floor(rng() * rest.length), 1)[0]);
+    }
+    if (choice.length === 1) return meet(c, area.id, choice[0]);
+    waiting = { hero: c, areaId: area.id, choice: choice };
+    return waitingResult();
   }
 
   // ---------------- Travel (New_Player_Guide.md §5.1 "Traveling") ----------------
@@ -108,11 +189,13 @@ Game.World = (function () {
       return { ok: false, message: 'Requires Level ' + area.minLevel + ' (you are Level ' + c.level + ').' };
     }
     c.currentLocation = areaId;
+    dropPendingHunt();
     // Phase 5: mark visit-step progress on active quests (guarded — same optional-hook style
     // as the Game.World shrine hooks in battle.js).
     if (Game.Quests) Game.Quests.recordVisit(areaId);
+    var news = Game.Eidolons ? Game.Eidolons.onTravel(c, area) : [];
     if (Game.persist) Game.persist();
-    return { ok: true, message: 'You travel to ' + area.name + '.' };
+    return { ok: true, message: withNews('You travel to ' + area.name + '.', news) };
   }
 
   // ---------------- Camp (New_Player_Guide.md §5.4 "Healing") ----------------
@@ -144,7 +227,7 @@ Game.World = (function () {
   // consumption order either caller uses it from: event roll, then (if an event fires) a
   // robbery-vs-ambush roll, then (if ambush) a pool-pick roll.
   function rollRiskEvent(c, area) {
-    if (rng() >= BALANCE.CAMP_EVENT_CHANCE) {
+    if (rng() >= BALANCE.CAMP_EVENT_CHANCE * (1 - gift(c, 'riskLess'))) {
       return { event: 'none' };
     }
 
@@ -161,7 +244,10 @@ Game.World = (function () {
     }
 
     if (robbery) {
-      var stolen = Math.ceil(carried * BALANCE.CAMP_ROBBERY_GOLD_FRACTION);
+      var less = gift(c, 'robberyLess');
+      var stolen = less > 0
+        ? Math.ceil(carried * BALANCE.CAMP_ROBBERY_GOLD_FRACTION * (1 - less) - 1e-9) // no rounding-error gold
+        : Math.ceil(carried * BALANCE.CAMP_ROBBERY_GOLD_FRACTION);
       spendGold(c, stolen); // carried gold only (platinum+gold) — vault is untouched, per Nerevar's advice
       return { event: 'robbery', stolen: stolen };
     }
@@ -192,9 +278,20 @@ Game.World = (function () {
 
     // (a) Heal/energy restore applies FIRST — you did sleep some, even if the night goes wrong
     // afterward.
+    dropPendingHunt();
+    var shareBefore = c.hitPoints / c.hitPointsMax;
+    var hpBefore = c.hitPoints;
+    var energyBefore = c.energy;
+    var noTent = !c.inventory.some(function (id) {
+      var item = Game.Inventory.getItem(id);
+      return !!(item && item.tags && item.tags.indexOf('tent') !== -1);
+    });
     var quality = bestTentQuality(c);
-    var hpGain = Math.round(c.hitPointsMax * quality);
-    var energyGain = Math.round(c.energyMax * quality * BALANCE.CAMP_ENERGY_FRACTION_OF_HEAL);
+    var campMore = gift(c, 'campMore');
+    var fullEnergy = gift(c, 'campEnergy') > 0;
+    var hpGain = Math.round(c.hitPointsMax * quality * (1 + campMore));
+    var energyGain = fullEnergy ? c.energyMax
+      : Math.round(c.energyMax * quality * BALANCE.CAMP_ENERGY_FRACTION_OF_HEAL * (1 + campMore));
     // Feature B (user-directed): camp recovery is HEALING (unlike the Inn, which is rest) and is
     // therefore halved while Haunted, consistent with the potion/tech halving in js/core/battle.js
     // useItem/useTech. Energy restore is untouched — Haunting only ever affects HP healing (spec:
@@ -204,7 +301,15 @@ Game.World = (function () {
     }
     c.hitPoints = Math.min(c.hitPointsMax, c.hitPoints + hpGain);
     c.energy = Math.min(c.energyMax, c.energy + energyGain);
+    // With a gift at work, name what was really restored.
+    if (campMore || fullEnergy) {
+      hpGain = Math.max(0, c.hitPoints - hpBefore);
+      energyGain = Math.max(0, c.energy - energyBefore);
+    }
     var message = 'You make camp and recover ' + hpGain + ' HP and ' + energyGain + ' Energy.';
+    if (Game.Eidolons) {
+      message = withNews(message, Game.Eidolons.onCamp(c, area, { share: shareBefore, noTent: noTent }));
+    }
 
     // (b) Roll the risk event AFTER healing, through the single shared rng() stub point (the
     // same Game.Battle._rng() surface hunt() already routes through — see rng()'s comment above).
@@ -237,17 +342,42 @@ Game.World = (function () {
   // `forage: [itemIds]` table (js/data/areas.js). Hunting areas only, same gate as camp() above.
   // No HP/Energy recovery (unlike camp) — a forage attempt is purely a materials/provisions roll,
   // followed by the SAME risk profile camp() uses (rollRiskEvent above): yield first, then risk.
-  function addForageYield(c, itemId, yieldedNames, overflowNames) {
+  function addForageYield(c, itemId, yieldedNames, overflowNames, vaultNames) {
     var item = Game.Inventory.getItem(itemId);
     if (!item) return;
     var added = Game.Inventory.addItem(c, itemId);
     if (added) {
       yieldedNames.push(item.name);
+    } else if (gift(c, 'overflowVault')) {
+      c.vault.items.push(itemId); // Pack Tortoise
+      vaultNames.push(item.name);
     } else {
       // Weight overflow never blocks the rest of the forage attempt (spec: "never block the whole
       // forage") — just an honest, itemized note of what couldn't be carried.
       overflowNames.push(item.name);
     }
+  }
+
+  // Health and Energy a forage restores (Dryad). Returns the sentence, or ''.
+  function forageRest(c) {
+    var healShare = gift(c, 'forageHeal');
+    var energyShare = gift(c, 'forageEnergy');
+    var parts = [];
+    if (healShare > 0) {
+      var heal = Math.max(1, Math.round(c.hitPointsMax * healShare));
+      if (Game.Character.hasAffliction && Game.Character.hasAffliction(c, 'haunting')) {
+        heal = Math.max(1, Math.round(heal * BALANCE.HAUNTING_HEAL_MULT));
+      }
+      var hp = Math.max(0, Math.min(c.hitPointsMax, c.hitPoints + heal) - c.hitPoints);
+      c.hitPoints += hp;
+      if (hp) parts.push(hp + ' HP');
+    }
+    if (energyShare > 0) {
+      var energy = Math.max(0, Math.min(c.energyMax, c.energy + Math.round(c.energyMax * energyShare)) - c.energy);
+      c.energy += energy;
+      if (energy) parts.push(energy + ' Energy');
+    }
+    return parts.length ? ' You recover ' + parts.join(' and ') + '.' : '';
   }
 
   // docs/SPEC-SECONDARY-STATS.md §2.7: Luck's archived "lucky pick" forage role (reference/forum/
@@ -279,25 +409,39 @@ Game.World = (function () {
     }
 
     // (a) Yield roll FIRST (spec ordering: "yield first, then the risk roll").
+    dropPendingHunt();
     var table = area.forage || [];
     var yieldedNames = [];
     var overflowNames = [];
+    var vaultNames = [];
+    var heavy = Game.Inventory.currentWeight(c) / Game.Inventory.carryCapacity(c);
+    var found = 0;
+    function take() {
+      var id = pickForageItem(c, table);
+      if (Game.Inventory.getItem(id)) found += 1;
+      addForageYield(c, id, yieldedNames, overflowNames, vaultNames);
+    }
     if (rng() < BALANCE.FORAGE_SUCCESS) {
-      if (table.length > 0) {
-        var firstId = pickForageItem(c, table);
-        addForageYield(c, firstId, yieldedNames, overflowNames);
-      }
-      if (rng() < BALANCE.FORAGE_SECOND_ITEM && table.length > 0) {
-        var secondId = pickForageItem(c, table);
-        addForageYield(c, secondId, yieldedNames, overflowNames);
+      if (table.length > 0) take();
+      if (rng() < BALANCE.FORAGE_SECOND_ITEM + gift(c, 'forageSecond') && table.length > 0) {
+        take();
+        var third = gift(c, 'forageThird'); // drawn only when the gift is there
+        if (third > 0 && rng() < third) take();
       }
     }
 
     var message = yieldedNames.length > 0
       ? 'You forage and find: ' + yieldedNames.join(', ') + '.'
-      : 'You find nothing worth keeping.';
+      : (vaultNames.length > 0 ? 'You forage, but your pack is full.' : 'You find nothing worth keeping.');
+    if (vaultNames.length > 0) {
+      message += ' ' + vaultNames.join(', ') + ' went to your Vault.';
+    }
     if (overflowNames.length > 0) {
       message += ' You couldn\'t carry everything — ' + overflowNames.join(', ') + ' was left behind.';
+    }
+    message += forageRest(c);
+    if (Game.Eidolons) {
+      message = withNews(message, Game.Eidolons.onForage(c, area, { found: found, heavy: heavy }));
     }
 
     // (b) Risk roll AFTER the yield, same shared profile as camp() (rollRiskEvent above) — foraging
@@ -325,6 +469,7 @@ Game.World = (function () {
   // ---------------- Inn (New_Player_Guide.md §5.4 "Healing" — "pay to stay at an inn") ----------------
 
   function innFee(c) {
+    if (gift(c, 'freeInn')) return 0; // Aquess
     return BALANCE.INN_FEE_BASE + BALANCE.INN_FEE_PER_LEVEL * c.level; // invented
   }
 
@@ -346,8 +491,10 @@ Game.World = (function () {
     // single-player remake it resets on death/flee (Phase 3) and, additionally, on Inn rest —
     // the closest single-player analogue to "a new day" (invented adaptation).
     c.fury = 0;
+    var news = Game.Eidolons ? Game.Eidolons.onInn(c) : [];
     if (Game.persist) Game.persist();
-    return { ok: true, message: 'You rest at the Inn for ' + fee + ' gold. HP, Energy, and Fury are restored.' };
+    var rest = fee ? 'You rest at the Inn for ' + fee + ' gold.' : 'You rest at the Inn.';
+    return { ok: true, message: withNews(rest + ' HP, Energy, and Fury are restored.', news) };
   }
 
   // ---------------- Gold helpers (spend, mirrors Character.addGold) ----------------
@@ -427,7 +574,8 @@ Game.World = (function () {
   }
 
   function sellValue(item) {
-    return Math.floor(item.value * BALANCE.SHOP_SELL_RATE); // invented rate
+    var more = gift(Game.state.character, 'sellMore'); // Ember Hart
+    return Math.floor(item.value * BALANCE.SHOP_SELL_RATE * (1 + more)); // invented rate
   }
 
   // Inventory only — equipped items cannot be sold directly (unequip first).
@@ -703,6 +851,7 @@ Game.World = (function () {
     }
     spendGold(c, fee);
     Game.Character.removeAffliction(c, 'haunting');
+    if (c.eidolons) c.eidolons.hauntWins = 0;
     if (Game.persist) Game.persist();
     return { ok: true, message: 'The Shrine cleanses the Haunting from you for ' + fee + ' gold.' };
   }
@@ -840,6 +989,10 @@ Game.World = (function () {
     getFacility: getFacility,
     travelTo: travelTo,
     hunt: hunt,
+    pendingHunt: pendingHunt,
+    huntPick: huntPick,
+    huntChampion: huntChampion,
+    dropPendingHunt: dropPendingHunt,
     camp: camp,
     forage: forage,
     bestTentQuality: bestTentQuality,

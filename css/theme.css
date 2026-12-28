@@ -1666,3 +1666,61 @@ button, a { touch-action: manipulation; } /* kill the 300ms tap delay / double-t
   #tutorial-tip .button { min-height: 40px; }
   #mobiletabs .tip-target { outline-offset: -3px; animation: none; } /* the bar touches the window's edge */
 }
+
+/* ===== Eidolons (docs/SPEC-EIDOLONS.md section 9) ===== */
+.eido-news { margin-bottom: 6px; border: 2px solid #c4bb4b; }
+.eido-news-entry { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 6px; }
+.eido-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr)); gap: 6px; }
+.eido-card { display: flex; gap: 8px; align-items: flex-start; border: 1px solid #313131; padding: 6px; }
+.eido-portrait { flex: 0 0 100px; height: 96px; display: flex; align-items: flex-end; justify-content: center;
+  background: #72838b; border: 1px solid #313131; }
+.eido-figure { image-rendering: pixelated; }
+.eido-silhouette { filter: brightness(0); opacity: 0.55; }
+.eido-body { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.eido-later { color: #4a5358; }
+.eido-steps { list-style: none; margin: 2px 0; padding: 0; }
+.eido-steps .eido-done { color: #1f4d1f; }
+.eido-stories summary { cursor: pointer; margin-top: 4px; }
+.eido-rename { display: flex; gap: 4px; margin-top: 6px; }
+.eido-name-input { flex: 1 1 60px; min-width: 0; }
+.eido-shrine-text { flex: 1 1 auto; min-width: 0; }
+.eido-shrine-row .button, .eido-rival .button { flex: 0 0 auto; }
+.eido-choices { display: flex; flex-wrap: wrap; gap: 6px; }
+.button.eido-choice { display: inline-flex; align-items: center; gap: 4px; }
+.eido-seen { flex-wrap: wrap; margin-bottom: 4px; }
+.eido-drops { flex-basis: 100%; }
+@media (pointer: coarse) {
+  .eido-stories summary { padding: 10px 0; }
+}
+
+/* The hero and the walking Eidolon before the place's picture. --s is one art pixel on screen. */
+.company { --s: 3; position: relative; overflow: hidden; }
+.company-back { display: block; width: 100%; height: 100%; object-fit: cover; }
+.company-group { --ground: 20%; }
+.company-wild .company-back { object-position: var(--x) 60%; }
+.company-town .company-group { --ground: 8%; }
+.company-sprite, .company-shadow { position: absolute; bottom: var(--ground); }
+.company-sprite { image-rendering: pixelated; }
+.company-shadow { height: calc(var(--s) * 5px); margin-bottom: calc(var(--s) * -3px); border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0)); }
+.eido-glow-earth { filter: drop-shadow(0 0 5px #a6e05a) drop-shadow(0 0 2px #a6e05a); }
+.eido-glow-water { filter: drop-shadow(0 0 5px #4fb4ff) drop-shadow(0 0 2px #4fb4ff); }
+.eido-glow-fire { filter: drop-shadow(0 0 5px #ff8a30) drop-shadow(0 0 2px #ff8a30); }
+.eido-glow-wind { filter: drop-shadow(0 0 5px #c8ffe4) drop-shadow(0 0 2px #c8ffe4); }
+@media (prefers-reduced-motion: no-preference) {
+  .company-eidolon { animation: eido-bob 1.8s step-end infinite; }
+  @keyframes eido-bob { 50% { transform: translateY(calc(var(--s) * -1px)); } }
+}
+@media (max-width: 640px) { .company { --s: 2; } }
+/* A phone held sideways: the picture takes at most 40% of the window. */
+@media (max-height: 480px) {
+  .town-view.company { height: 40vh; }
+  .company { --s: 2; }
+  .company-wild .company-back { object-position: var(--x) 69%; }
+}
+@media (max-height: 340px) { .company { --s: 1; } }
+
+/* Seven tabs on a narrow phone: each as wide as its word needs, not all alike. */
+@media (max-width: 640px) {
+  #mobiletabs a, #mobiletabs span { flex: 1 1 auto; padding-left: 1px; padding-right: 1px; }
+}

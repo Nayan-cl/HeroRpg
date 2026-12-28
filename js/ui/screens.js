@@ -1423,16 +1423,24 @@ Game.Screens = (function () {
   // Shared Hunt trigger — called from both this screen's Hunt button and the sidebar Actions
   // panel link (index.html Game.renderActions). archived encounter chance: forum/t-755.md.
   function performHunt() {
-    var res = Game.World.hunt();
+    handleHunt(Game.World.hunt());
+  }
+
+  // Also takes what huntPick / huntChampion return (docs/SPEC-EIDOLONS.md section 8).
+  function handleHunt(res) {
     if (!res.ok) { notify(res.message); return; }
     Game.persist();
     if (res.encounter) {
       battleReturnScreen = 'explore';
       navigate('battle');
-    } else {
-      notify(res.message);
-      refreshExploreScreen();
+      return;
     }
+    if (!res.choice && !res.champion && res.message) notify(res.message);
+    // The sidebar Hunt link works from any screen; what follows belongs on Explore.
+    if (currentScreen === 'explore') refreshExploreScreen();
+    else navigate('explore');
+    var waiting = document.getElementById('huntwaiting');
+    if (waiting && waiting.scrollIntoView) waiting.scrollIntoView({ block: 'nearest' });
   }
 
   function renderExplore(root) {
@@ -1440,10 +1448,14 @@ Game.Screens = (function () {
     var c = Game.state.character;
     var area = Game.World.currentArea();
 
+    var eido = Game.UI.Eidolons;
+    if (eido) eido.newsCard(root);
     root.appendChild(el('div', { class: 'tcat' }, ['Explore']));
 
     // ---- Current location panel ----
     var here = el('div', { class: 'panel' });
+    var company = eido && area && area.type === 'hunting' ? eido.companyView(c, area) : null;
+    if (company) here.appendChild(company);
     here.appendChild(el('div', {}, [el('b', {}, [area ? area.name : 'Unknown']), area && area.boss ? ' [BOSS]' : '']));
     here.appendChild(el('div', { class: 'smallfont mt4' }, [area ? area.desc : '']));
     root.appendChild(here);
@@ -1460,25 +1472,42 @@ Game.Screens = (function () {
         .filter(function (m) { return m && !m.boss; });
       if (regularMonsters.length > 0) {
         var flavorRow = el('div', { class: 'mt4' }, [el('b', {}, ['Prowling here:'])]);
-        var flavorList = el('div', { class: 'mt4', style: 'display:flex; flex-wrap:wrap; gap:8px;' });
+        // Gale Falcon's second gift puts each monster's drops under its name.
+        var seen = !!eido && eido.gift(c, 'lootSeen') > 0;
+        var flavorList = el('div', { class: 'mt4', style: seen ? null : 'display:flex; flex-wrap:wrap; gap:8px;' });
         regularMonsters.forEach(function (m) {
-          flavorList.appendChild(el('span', { class: 'smallfont', style: 'display:flex; align-items:center; gap:3px;' }, [
+          var entry = el('span', { class: seen ? 'smallfont eido-seen' : 'smallfont', style: 'display:flex; align-items:center; gap:3px;' }, [
             Game.UI.icon(m.id, 48), m.name
-          ]));
+          ]);
+          if (seen) entry.appendChild(el('span', { class: 'tinyfont eido-drops' }, [eido.dropText(c, m)]));
+          flavorList.appendChild(entry);
         });
         actions.appendChild(flavorRow);
         actions.appendChild(flavorList);
       }
 
-      actions.appendChild(el('div', { class: 'mt8' }, [
+      var waiting = eido ? eido.pendingHunt(area) : null;
+      if (waiting) {
+        var panel = eido.huntPanel(waiting, handleHunt);
+        panel.setAttribute('id', 'huntwaiting');
+        actions.appendChild(panel);
+      }
+
+      if (!waiting) actions.appendChild(el('div', { class: 'mt8' }, [
         el('button', {
           class: 'button',
           // archived: reference/forum/t-755.md (95% hunt chance)
-          title: '95% chance to find a monster',
+          title: eido && eido.gift(c, 'huntSure') ? 'You always find a monster' : '95% chance to find a monster',
           'data-tip': 'hunt',
           onclick: performHunt
         }, ['Hunt'])
       ]));
+
+      var rival = eido ? eido.rivalRow(c, function () {
+        battleReturnScreen = 'explore';
+        navigate('battle');
+      }) : null;
+      if (rival) actions.appendChild(rival);
 
       // Lair entry (e.g. Estari Ruin Warden): separate boss fight, gated at a higher minLevel
       // than the area itself. Bosses are never in the random Hunt table.
@@ -1564,8 +1593,12 @@ Game.Screens = (function () {
         }, ['Camp'])
       ]));
       var tentQuality = Game.World.bestTentQuality(c);
+      var campShare = tentQuality * (1 + (eido ? eido.gift(c, 'campMore') : 0));
+      var campRestores = eido && eido.gift(c, 'campEnergy')
+        ? Math.round(campShare * 100) + '% of your max HP and all your Energy'
+        : Math.round(campShare * 100) + '% of your max HP and Energy';
       actions.appendChild(el('div', { class: 'tinyfont mt4' }, [
-        'Camping restores ' + Math.round(tentQuality * 100) + '% of your max HP and Energy (best tent in your pack) — but risks a robbery or ambush in the night. Deposit gold at a Vault first to keep it safe.'
+        'Camping restores ' + campRestores + ' (best tent in your pack) — but risks a robbery or ambush in the night. Deposit gold at a Vault first to keep it safe.'
       ]));
 
       // ---- v1.4 P4 (G4): Forage — beside Camp, same risk profile, no HP/Energy recovery ----
@@ -1592,8 +1625,16 @@ Game.Screens = (function () {
           }
         }, ['Forage'])
       ]));
+      var forageHeal = eido ? eido.gift(c, 'forageHeal') : 0;
+      var forageEnergy = eido ? eido.gift(c, 'forageEnergy') : 0;
+      var forageRestores = forageHeal || forageEnergy
+        ? 'Foraging restores ' + [
+            forageHeal ? Math.round(forageHeal * 10000) / 100 + '% of your max HP' : null,
+            forageEnergy ? Math.round(forageEnergy * 10000) / 100 + '% of your max Energy' : null
+          ].filter(Boolean).join(' and ') + ', and can'
+        : 'Foraging never restores HP or Energy, but can';
       actions.appendChild(el('div', { class: 'tinyfont mt4' }, [
-        'Foraging never restores HP or Energy, but can turn up local materials or provisions — it shares Camp\'s same risk of a robbery or ambush.'
+        forageRestores + ' turn up local materials or provisions — it shares Camp\'s same risk of a robbery or ambush.'
       ]));
 
       root.appendChild(actions);
@@ -1698,6 +1739,8 @@ Game.Screens = (function () {
     var c = Game.state.character;
     var area = Game.World.currentArea();
 
+    var eido = Game.UI.Eidolons;
+    if (eido) eido.newsCard(root);
     root.appendChild(el('div', { class: 'tcat' }, ['Town']));
 
     if (!area || area.type !== 'town') {
@@ -1708,7 +1751,11 @@ Game.Screens = (function () {
     var here = el('div', { class: 'panel' });
     // The town's picture (docs/SPEC-BATTLE-SCENE.md, Towns), not above an open facility: its list needs the room.
     var view = Game.Data.battleScenes && Game.Data.battleScenes.towns[area.id];
-    if (view && !(area.facilities || []).some(function (f) { return f.type === townOpenFacility; })) {
+    var open = (area.facilities || []).some(function (f) { return f.type === townOpenFacility; });
+    var company = eido && !open ? eido.companyView(c, area) : null;
+    if (company) {
+      here.appendChild(company);
+    } else if (view && !open) {
       var picture = el('img', { class: 'town-view', alt: '', style: 'object-position: ' + view.focus + ';' });
       picture.onerror = function () { picture.className = 'bscene-off'; };
       picture.src = Game.UI.sceneSrc(view.file);
@@ -1953,7 +2000,8 @@ Game.Screens = (function () {
     var fee = Game.World.innFee(c);
     body.appendChild(el('div', { class: 'stat-row' }, [
       el('span', { class: 'stat-name' }, ['Rest Fee']),
-      el('span', {}, [fee + ' gold — full HP/Energy restore, Fury reset'])
+      el('span', {}, [(fee === 0 || (Game.UI.Eidolons && Game.UI.Eidolons.gift(c, 'freeInn')) ? 'Free' : fee + ' gold') +
+        ' — full HP/Energy restore, Fury reset'])
     ]));
     // Contrast cue vs. the risky, free Camp option (js/core/world.js camp()) — the Inn is safe
     // lodging: no robbery or ambush chance.
@@ -2304,6 +2352,7 @@ Game.Screens = (function () {
 
   // ---- Spirit Shrine sub-panel: buffs, active buffs w/ battlesLeft, uncurse list ----
   function renderShrinePanel(body, c) {
+    if (Game.UI.Eidolons) Game.UI.Eidolons.shrineSection(body, c, refreshTownScreen);
     body.appendChild(el('div', { class: 'stat-row' }, [
       el('span', { class: 'stat-name' }, ['Anima Shards']),
       el('span', {}, [String(c.animaShards)])
@@ -4052,6 +4101,7 @@ Game.Screens = (function () {
     battle: function (root) { renderBattle(root); },
     town: function (root) { renderTown(root); },
     journal: function (root) { renderJournal(root); },
+    eidolons: function (root) { if (Game.UI.Eidolons) Game.UI.Eidolons.renderScreen(root); },
     saveproblem: function (root) { renderSaveProblem(root); }
   };
 

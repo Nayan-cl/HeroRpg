@@ -198,6 +198,8 @@ Game.Battle = (function () {
       raw *= BALANCE.GLANCING_MULT;
     } else if (r < BALANCE.GLANCING_CHANCE + secondaryStat(c, 'critChance')) {
       crit = true;
+      // every caller is a hit that lands, so this counts the fight's critical hits
+      if (Game.state.battle && Game.state.battle.facts) Game.state.battle.facts.crits += 1;
       raw *= (1 + secondaryStat(c, 'critDamage'));
     }
     return { raw: raw, glancing: glancing, crit: crit };
@@ -297,7 +299,9 @@ Game.Battle = (function () {
       // second _rng — CLAUDE.md cardinal rule). docs/SPEC-V1.4-GAMEPLAY.md §4 + P0 RESULTS item 2.
       // A Colosseum champion never rolls an affix the run's Trials already give it.
       var affixes = BALANCE.CHAMPION_AFFIXES.filter(function (a) { return !trialAffixes[a]; });
-      monsterCopy.affix = affixes[Math.floor(rng() * affixes.length)];
+      // A hunt that showed the Champion first has already drawn its affix.
+      monsterCopy.affix = (options.affix && affixes.indexOf(options.affix) !== -1)
+        ? options.affix : affixes[Math.floor(rng() * affixes.length)];
     }
     if (options && options.arena) monsterCopy.trialAffixes = trialAffixes;
     // docs/SPEC-ENDGAME-LOOP.md §3: Ascension scales the copy's HP and damage only.
@@ -325,8 +329,14 @@ Game.Battle = (function () {
       techsUsedThisBattle: {}, // magic-school skill name -> true (for win skill XP)
       attackedThisBattle: false,
       hitWhileWearingArmor: {}, // equip slot -> true (for win armor-skill XP)
-      rewards: null
+      rewards: null,
+      // What happened in the fight, for the Eidolon deeds (docs/SPEC-EIDOLONS.md section 6).
+      // rounds counts the hero's actions, so the one that ends the fight is included.
+      facts: { items: 0, healItems: 0, techs: 0, dodges: 0, crits: 0, rounds: 0 }
     };
+    if (options && options.eidolonRival) battle.eidolonRival = options.eidolonRival;
+    // Another fight drops a hunt that still waits for an answer.
+    if (Game.World && Game.World.dropPendingHunt) Game.World.dropPendingHunt();
 
     if (options && options.arena) {
       battle.arena = true;
@@ -425,6 +435,8 @@ Game.Battle = (function () {
       // cost a shrine buff none of its remaining battles, and could revert on a later un-persisted
       // reload).
       persistCompanionOnBattleEnd(battle); // v1.9: monsterFled still writes back/disperses the companion
+      // Neither a win nor a loss: the Eidolon deeds treat it like fleeing.
+      if (Game.Eidolons) Game.Eidolons.onFlee(battle.player);
       if (Game.World && Game.World.tickShrineBuffsOnBattleEnd) Game.World.tickShrineBuffsOnBattleEnd(battle.player);
       if (Game.persist) Game.persist();
       return true;
@@ -881,6 +893,7 @@ Game.Battle = (function () {
     if (rng() < playerDodgeChance(battle.player)) {
       log(battle, 'You dodge ' + theName(monster, true) + "'s " + (releasing ? 'charged blow' : (usedTech ? usedTech.name : 'attack')) + '!');
       Game.Character.addSkillXp(battle.player, 'Dodge', BALANCE.DODGE_SKILL_XP_PER_PROC);
+      battle.facts.dodges += 1;
       checkEnd(battle);
       return;
     }
@@ -1106,6 +1119,7 @@ Game.Battle = (function () {
 
     battle.player.energy = Math.max(0, battle.player.energy - BALANCE.ATTACK_ENERGY_COST);
     battle.attackedThisBattle = true;
+    battle.facts.rounds += 1;
 
     var fear = fearMultiplier(battle);
     // v1.2 Phase 1 item 8: Curse reduces outgoing damage by 25% (attacks AND techs) while active.
@@ -1386,6 +1400,8 @@ Game.Battle = (function () {
     }
 
     battle.player.energy = Math.max(0, battle.player.energy - effectiveEnergyCost);
+    battle.facts.rounds += 1;
+    battle.facts.techs += 1;
     if (tech.skill) battle.techsUsedThisBattle[tech.skill] = true;
     if (tech.effect === 'buff' && tech.shardCost) {
       battle.player.animaShards -= tech.shardCost;
@@ -1752,6 +1768,9 @@ Game.Battle = (function () {
     }
 
     battle.player.energy = Math.max(0, battle.player.energy - BALANCE.ATTACK_ENERGY_COST);
+    battle.facts.rounds += 1;
+    battle.facts.items += 1;
+    if (item.heal) battle.facts.healItems += 1;
 
     if (item.heal) {
       // Healing is unaffected by Fear (same archived rule as healing techs).
@@ -1787,6 +1806,7 @@ Game.Battle = (function () {
   function flee() {
     var battle = Game.state.battle;
     if (!battle || isOver(battle)) return battle;
+    battle.facts.rounds += 1;
     if (rng() < fleeChance(battle)) {
       battle.phase = 'fled';
       if (battle.arena) {
@@ -1799,6 +1819,7 @@ Game.Battle = (function () {
       // Phase 4: Spirit Shrine buffs tick down once per battle-end; win/loss/flee all count (spec).
       if (Game.World && Game.World.tickShrineBuffsOnBattleEnd) Game.World.tickShrineBuffsOnBattleEnd(battle.player);
       if (battle.arena) Game.Arena.onFlee(battle);
+      else if (Game.Eidolons) Game.Eidolons.onFlee(battle.player);
       if (Game.persist) Game.persist();
       return battle;
     }
@@ -1829,6 +1850,7 @@ Game.Battle = (function () {
     }
     battle.player.energy = Math.max(0, battle.player.energy - BALANCE.DEFEND_ENERGY_COST);
     battle.playerDefending = true;
+    battle.facts.rounds += 1;
     log(battle, 'You brace behind your guard.');
     if (checkEnd(battle)) return battle;
     finishRound(battle);
@@ -1915,6 +1937,7 @@ Game.Battle = (function () {
     var streakSpent = c.fury;
     c.fury = 0; // consumes the ENTIRE streak, win or miss, hit or dodged
     battle.limitBreakUsed = true;
+    battle.facts.rounds += 1;
     var arenaRun = battle.arena && Game.Arena.activeRun();
     if (arenaRun) arenaRun.facts.limitBreaks += 1;
     battle.attackedThisBattle = true; // it's a weapon strike — counts for post-battle weapon-skill XP like attack()
@@ -1979,6 +2002,19 @@ Game.Battle = (function () {
     return monster.affix === 'hoarder' ? BALANCE.AFFIX_HOARDER_DROP_MULT : BALANCE.CHAMPION_REWARD_MULT;
   }
 
+  // The chance of one drop-table entry on this kill. The Gale Falcon (lootMore) raises it for
+  // monsters that are no boss, up to EIDOLON_DROP_CAP, and never lower it.
+  function withLootGift(c, monster, chance) {
+    var more = (!monster.boss && Game.Eidolons) ? Game.Eidolons.gift(c, 'lootMore') : 0;
+    return more > 0 ? Math.max(chance, Math.min(BALANCE.EIDOLON_DROP_CAP, chance * (1 + more))) : chance;
+  }
+
+  // Deeds, healing and news after a won fight outside the Colosseum.
+  function eidolonsAfterWin(battle) {
+    if (!Game.Eidolons) return;
+    Game.Eidolons.onWin(battle).forEach(function (line) { log(battle, line); });
+  }
+
   // ---------------- Win / loss resolution ----------------
 
   function onWin(battle) {
@@ -2022,6 +2058,7 @@ Game.Battle = (function () {
     // Fury check further down judges the kill against the level the player fought at, not a level
     // reached mid-resolution by the very XP this kill grants.
     var levelBeforeXp = c.level;
+    battle.levelAtWin = levelBeforeXp;
 
     // v1.4 P2 (G1): Advantage Points — a kills-only currency, awarded on EVERY win, including a
     // 5-level-cutoff win ("a kill is a kill" — computed and credited BEFORE the cutoff
@@ -2056,7 +2093,7 @@ Game.Battle = (function () {
             !Game.Quests.materialStillUseful(c, cutoffDropDef.itemId)) {
           continue;
         }
-        if (rng() < cutoffDropDef.chance) {
+        if (rng() < withLootGift(c, monster, cutoffDropDef.chance)) {
           cutoffLootId = cutoffDropDef.itemId;
           break;
         }
@@ -2071,6 +2108,7 @@ Game.Battle = (function () {
       }
       persistCompanionOnBattleEnd(battle); // v1.9: a cutoff win still writes back/disperses the companion
       if (Game.World && Game.World.tickShrineBuffsOnBattleEnd) Game.World.tickShrineBuffsOnBattleEnd(c);
+      eidolonsAfterWin(battle);
       if (Game.persist) Game.persist();
       return;
     }
@@ -2112,6 +2150,7 @@ Game.Battle = (function () {
     // v1.1 revision: active-class "gold_pct" passives (e.g. Thief's Silver Tongue, Mercenary's
     // Quick Pockets — js/data/classes.js; js/core/classes.js classBonus).
     if (Game.Classes && Game.Classes.classBonus) goldPctBonus += Game.Classes.classBonus(c, 'gold_pct');
+    if (Game.Eidolons) goldPctBonus += Game.Eidolons.gift(c, 'goldMore');
     goldGain = Math.round(goldGain * (1 + goldPctBonus) * championMult);
     Game.Character.addGold(c, goldGain);
 
@@ -2167,7 +2206,7 @@ Game.Battle = (function () {
         continue;
       }
       var dropChance = monster.champion ? Math.min(0.95, dropDef.chance * dropChanceMult(monster)) : dropDef.chance;
-      if (rng() < dropChance) {
+      if (rng() < withLootGift(c, monster, dropChance)) {
         lootId = dropDef.itemId;
         break;
       }
@@ -2191,7 +2230,7 @@ Game.Battle = (function () {
           continue;
         }
         var stealDropChance = monster.champion ? Math.min(0.95, stealDropDef.chance * dropChanceMult(monster)) : stealDropDef.chance;
-        if (rng() < stealDropChance) {
+        if (rng() < withLootGift(c, monster, stealDropChance)) {
           stolenId = stealDropDef.itemId;
           break;
         }
@@ -2233,6 +2272,7 @@ Game.Battle = (function () {
     persistCompanionOnBattleEnd(battle); // v1.9: a normal win still writes back/disperses the companion
     // Phase 4: Spirit Shrine buffs tick down once per battle-end; win/loss/flee all count (spec).
     if (Game.World && Game.World.tickShrineBuffsOnBattleEnd) Game.World.tickShrineBuffsOnBattleEnd(c);
+    eidolonsAfterWin(battle);
     if (Game.persist) Game.persist();
   }
 
@@ -2370,7 +2410,10 @@ Game.Battle = (function () {
     // c.gold/c.platinum, never c.vault, so routing through it (rather than a hand-rolled copy)
     // keeps this in sync with every other carried-gold sink in the game.
     var carried = Game.Character.goldTotalAsGold(c);
-    var goldLost = Math.ceil(carried * BALANCE.DEATH_GOLD_FRACTION); // revised (user-directed)
+    var softens = Game.Eidolons ? Game.Eidolons.gift(c, 'deathSoftens') : 0; // Barrow Badger
+    var goldLost = softens > 0
+      ? Math.ceil(carried * BALANCE.DEATH_GOLD_FRACTION * (1 - softens) - 1e-9) // no rounding-error gold
+      : Math.ceil(carried * BALANCE.DEATH_GOLD_FRACTION); // revised (user-directed)
     if (goldLost > 0) {
       if (Game.World && Game.World.spendGold) {
         Game.World.spendGold(c, goldLost);
@@ -2387,7 +2430,7 @@ Game.Battle = (function () {
     // (b) One mishap roll (revised, user-directed); on a hit, 50/50 between Haunting and losing
     // one random unequipped item where you fell. DEATH_MISHAP_CHANCE / the 50/50 split live in
     // balance.js.
-    if (rng() < BALANCE.DEATH_MISHAP_CHANCE) {
+    if (rng() < BALANCE.DEATH_MISHAP_CHANCE * (1 - softens)) {
       if (rng() < 0.5) {
         // Haunting: persistent affliction (js/core/character.js addAffliction) — halves
         // magical/consumable healing (potions, techs, camp recovery, Absorption drain returns)
@@ -2398,7 +2441,7 @@ Game.Battle = (function () {
         log(battle, wasAlreadyHaunted
           ? 'A cold presence stirs again as you fall, but you are already Haunted.'
           : 'A cold presence clings to you as you fall — you have been Haunted!');
-      } else {
+      } else if (!(Game.Eidolons && Game.Eidolons.gift(c, 'keepItems'))) {
         // Item lost where you fell: one uniformly-random UNEQUIPPED inventory item, excluding
         // tags 'unique'/'lore' and ids prefixed 'quest_' (content convention: quest materials use
         // that prefix — see CLAUDE.md "Content conventions"). Equipped items live in c.equipment,
@@ -2429,6 +2472,7 @@ Game.Battle = (function () {
     // rule's "you don't lose anything either" half is deliberately overridden above (revised,
     // user-directed). HP stays at 0 while the defeat screen shows; the player is restored to 1 HP
     // when leaving the battle (endBattle below).
+    if (Game.Eidolons) Game.Eidolons.onLoss(c);
     if (Game.persist) Game.persist();
   }
 

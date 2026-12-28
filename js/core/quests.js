@@ -641,6 +641,9 @@ Game.Quests = (function () {
   // e.g. quest_matriarch_horn is a pure boss-trophy flavor item tied to no quest or recipe at all;
   // an unreferenced quest_ item is never the thing this gate is meant to stop).
   function materialStillUseful(c, itemId) {
+    // docs/SPEC-EIDOLONS.md section 5: an Eidolon still waits for this as its offering.
+    if (Game.Eidolons && c && Game.Eidolons.needsMaterial(c, itemId)) return true;
+
     var recipes = (Game.Data && Game.Data.recipes) || [];
     for (var r = 0; r < recipes.length; r++) {
       if ((recipes[r].inputs || []).indexOf(itemId) !== -1) return true;

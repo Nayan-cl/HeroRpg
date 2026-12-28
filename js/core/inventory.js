@@ -26,7 +26,8 @@ Game.Inventory = (function () {
   // build (casters/Dex builds) isn't crushingly encumbered — a bare strength*10 with no base gave
   // STR 5 a 50-weight cap (REVIEW-2026-07-16.md CB-6). LOCKED by the P0 progression calc.
   function carryCapacity(c) {
-    return BALANCE.CARRY_CAPACITY_BASE + c.strength * BALANCE.CARRY_CAPACITY_PER_STR;
+    var gift = Game.Eidolons ? Game.Eidolons.gift(c, 'carryMore') : 0; // Pack Tortoise
+    return BALANCE.CARRY_CAPACITY_BASE + c.strength * BALANCE.CARRY_CAPACITY_PER_STR + gift;
   }
 
   function currentWeight(c) {
