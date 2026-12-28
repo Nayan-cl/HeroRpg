@@ -115,6 +115,11 @@ function optionLabel(opts) {
   return (opts.lineage || 'paladin') + (opts.pact ? '/' + opts.pact.replace('comp_', '') : '') + (opts.legendary ? '+' + opts.legendary : '');
 }
 
+// Optional bosses (docs/SPEC-ARKAN-STORYLINE.md §3): a hero need not fight them, so the shards for the next boss still
+// count from the last boss of the main road, and their hunting ground is a detour.
+var OPTIONAL_BOSSES = ['first_circle_ringkeeper'];
+var OPTIONAL_REGULARS = ['first_circle_warden', 'hollow_runecutter', 'wellroot_creeper'];
+
 // docs/SPEC-BOSS-SIM-FULL-KIT.md §2.6 (D1): the Anima Shards a hero earns hunting at level between the
 // previous boss and this one. Regular monsters (non-boss, non-champion) within +-2 levels of l set the
 // kills a level takes and the shipped drop roll. Rounded to the nearest shard.
@@ -122,10 +127,10 @@ function shardBudget(Game, level) {
   var BALANCE = global.BALANCE;
   var monsters = list(Game.Data.monsters);
   var prev = 1;
-  monsters.forEach(function (m) { if (m.boss && m.level < level && m.level > prev) prev = m.level; });
+  monsters.forEach(function (m) { if (m.boss && OPTIONAL_BOSSES.indexOf(m.id) === -1 && m.level < level && m.level > prev) prev = m.level; });
   var total = 0;
   for (var l = prev; l < level; l++) {
-    var near = monsters.filter(function (m) { return !m.boss && !m.champion && Math.abs(m.level - l) <= 2; });
+    var near = monsters.filter(function (m) { return !m.boss && !m.champion && OPTIONAL_REGULARS.indexOf(m.id) === -1 && Math.abs(m.level - l) <= 2; });
     if (!near.length) continue;
     var xp = 0, chance = 0;
     near.forEach(function (m) {

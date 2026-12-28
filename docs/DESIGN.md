@@ -675,6 +675,9 @@ Known quest names: The Standing Stones, the Oruk quest (level 5–10 band), Eldo
 Laik: Professor Flad, tavern quests. All quest content: **[invented]**, anchored in the archived
 lore (Estari ruins, Anima excavation taboo, Majiku raids, Skyspire mythology).
 
+- **v1.24 — the Arkan storyline [invented]** (`docs/SPEC-ARKAN-STORYLINE.md`): ten Arkan quests from level 15 to 60 beside the shared
+  story, one Human quest for the same optional boss. `requiresQuest` may name several quests, `rewards.itemChoice` lets the hero take
+  one of several items, `byRace` gives a quest other text for a race, and another race's chained quests are not listed.
 - **v1.4 — pacing: active cap + quest chains.** The original documented no limit, but by the
   level-100 arc the Tavern was offering every not-yet-accepted quest in the area simultaneously
   with no prerequisite mechanism (only class/race/level gates) — with 40+ quests this flooded the

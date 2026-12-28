@@ -98,7 +98,7 @@ Recommended: **B2** for the near-term fix; **B3** noted as the larger backlog vi
   red-moon threads already seeded by `arkan_red_moon_whispers`). Pure content, reference-flavored.
 - **B1 (alternative):** dual-home the existing class quests (offer from both capitals). Rejected —
   needs multi-giver quest-model code and muddies the single-"calling" narrative; B2 is cleaner.
-- **B3 (backlog, out of scope here):** a full parallel Arkan arc (reclaim Kuraan from the Majiku)
+- **B3 (built in v1.24.0 as an addition beside the shared story, `docs/SPEC-ARKAN-STORYLINE.md`):** a full parallel Arkan arc (reclaim Kuraan from the Majiku)
   replacing the Human spine for Arkan characters — dovetails with the existing L41+ Kuraan
   reclamation content but is expansion-scale. Record in the backlog, don't attempt in this cycle.
 

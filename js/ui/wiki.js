@@ -77,11 +77,12 @@ Game.Wiki = (function () {
     return out;
   }
 
-  // Every quest whose rewards.items[] (js/data/quests.js) contains itemId — a turn-in reward.
+  // Every quest whose rewards.items[] or rewards.itemChoice[] (js/data/quests.js) contains itemId — a turn-in reward.
   function itemQuestRewardSources(itemId) {
     var out = [];
     (Game.Data.quests || []).forEach(function (q) {
-      if (q.rewards && (q.rewards.items || []).indexOf(itemId) !== -1) out.push(q.name);
+      var r = q.rewards || {}; // itemChoice: invented, docs/SPEC-ARKAN-STORYLINE.md
+      if ((r.items || []).indexOf(itemId) !== -1 || (r.itemChoice || []).indexOf(itemId) !== -1) out.push(q.name);
     });
     return out;
   }

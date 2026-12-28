@@ -439,21 +439,23 @@ assert(topTent.tentQuality === 0.45, 'tent_expedition_pavilion carries its v1.6 
 // synthesized. archived concept: reference/forum/t-756.md namedrops "Unique" items directly
 // ("Meh, three uniques?") in the same thread that anchors the camping-robbery mechanic below.
 // =====================================================================
-console.log('\n=== Part 2c: unique equipment integrity (dropped once, never shopped/synthesized, has an icon) ===');
+console.log('\n=== Part 2c: unique equipment integrity (one source, never shopped/synthesized, has an icon) ===');
 
 var uniqueItems = Game.Data.items.filter(function (it) { return it.tags && it.tags.indexOf('unique') !== -1; });
-assert(uniqueItems.length === 30, 'sanity: 30 unique items defined in items.js (12 pre-Level-Arc + Band A\'s light_body_kuraan_ashcloak/rod_ashenbrand_conduit/sword_warlords_broken_oath + Band B\'s light_body_highland_ashmantle/rod_stormwraiths_core/polearm_chieftains_warpike + Band C\'s light_body_frostwalkers_shroud/rod_deeplings_core/hth_deep_dwellers_claw + Band D\'s light_body_estari_anima_shroud/rod_wellspring_heartcore/sword_warden_primes_relic + Band E\'s light_body_anima_scoured_wraps/rod_anima_horrors_core/sword_anima_horrors_edge + Band F\'s light_body_voidmoon_wraps/rod_devourers_core/sword_ascendants_judgment -- THE ARC FINALE\'s capstone drop), got ' + uniqueItems.length);
+assert(uniqueItems.length === 36, 'sanity: 36 unique items defined in items.js (5 First Circle choice weapons + shield_ringkeepers_oath, then 12 pre-Level-Arc + Band A\'s light_body_kuraan_ashcloak/rod_ashenbrand_conduit/sword_warlords_broken_oath + Band B\'s light_body_highland_ashmantle/rod_stormwraiths_core/polearm_chieftains_warpike + Band C\'s light_body_frostwalkers_shroud/rod_deeplings_core/hth_deep_dwellers_claw + Band D\'s light_body_estari_anima_shroud/rod_wellspring_heartcore/sword_warden_primes_relic + Band E\'s light_body_anima_scoured_wraps/rod_anima_horrors_core/sword_anima_horrors_edge + Band F\'s light_body_voidmoon_wraps/rod_devourers_core/sword_ascendants_judgment -- THE ARC FINALE\'s capstone drop), got ' + uniqueItems.length);
 
-// ---- every unique item is dropped by EXACTLY ONE monster ----
+// ---- every unique item is dropped by EXACTLY ONE monster, or is a quest's choice reward and dropped by none
+// (docs/SPEC-ARKAN-STORYLINE.md) ----
 (function () {
   var bad = [];
   uniqueItems.forEach(function (it) {
     var droppers = Game.Data.monsters.filter(function (m) {
       return (m.drops || []).some(function (d) { return d.itemId === it.id; });
     });
-    if (droppers.length !== 1) bad.push(it.id + ' dropped by ' + droppers.length + ' monsters (' + droppers.map(function (m) { return m.id; }).join(', ') + ')');
+    var chosen = Game.Data.quests.some(function (q) { return ((q.rewards && q.rewards.itemChoice) || []).indexOf(it.id) !== -1; });
+    if (droppers.length !== (chosen ? 0 : 1)) bad.push(it.id + ' dropped by ' + droppers.length + ' monsters (' + droppers.map(function (m) { return m.id; }).join(', ') + ')');
   });
-  assert(bad.length === 0, 'every unique item is dropped by exactly one monster' + (bad.length ? (': ' + bad.join('; ')) : ''));
+  assert(bad.length === 0, 'every unique item is dropped by exactly one monster, or is a quest choice reward only' + (bad.length ? (': ' + bad.join('; ')) : ''));
 })();
 
 // ---- a boss's unique is rolled FIRST, so its listed chance is its real chance

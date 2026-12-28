@@ -615,6 +615,20 @@ Game.Data.areas = [
   // only by Game.World.travelTo's level check — no separate adjacency graph to satisfy.
   // =====================================================================
 
+  // ---------- The First Circle: level 51-54 hunting + optional lair boss (docs/SPEC-ARKAN-STORYLINE.md) ----------
+  {
+    id: 'first_circle',
+    name: 'The First Circle',
+    type: 'hunting',
+    minLevel: 51,
+    // invented: the lost Arkan capital that Saratus, "a grand circular city" (reference/manual/Arkan.md), was copied from.
+    monsters: ['first_circle_warden', 'hollow_runecutter', 'wellroot_creeper'],
+    lair: { monsterId: 'first_circle_ringkeeper', minLevel: 55, name: 'The Well of the First Circle' },
+    facilities: [],
+    forage: ['crystal_dclass_1', 'quest_circle_keystone'],
+    desc: 'A ring-shaped city swallowed by the oldest trees in Kuraan, its streets still running in perfect circles under the roots. Stone wardens walk their rounds here for people who left a generation ago, and a red glow rises from the well at its centre. Something down there is still on duty.'
+  },
+
   // ---------- Majiku Border Steppe: level 51-54 hunting ----------
   {
     id: 'majiku_border_steppe',

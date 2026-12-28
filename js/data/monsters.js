@@ -1644,6 +1644,121 @@ Game.Data.monsters = [
   },
 
   // =====================================================================
+  // The First Circle (F6, docs/SPEC-ARKAN-STORYLINE.md): the ruined Arkan capital, levels 51-55, beside the
+  // Majiku Border Steppe. Same header formulas as the bands; gold and shard chance follow the Band B trend.
+  // =====================================================================
+
+  // invented: docs/SPEC-ARKAN-STORYLINE.md — heavy melee guardian, weak side is Magic Armor
+  {
+    id: 'first_circle_warden',
+    name: 'Circle Warden',
+    level: 51,
+    behavior: 'telegraph',
+    hp: BALANCE.MONSTER_HP_BASE + BALANCE.MONSTER_HP_PER_LEVEL * 51,
+    energy: BALANCE.MONSTER_ENERGY_BASE + BALANCE.MONSTER_ENERGY_PER_LEVEL * 51,
+    damage: BALANCE.MONSTER_DAMAGE_BASE + BALANCE.MONSTER_DAMAGE_PER_LEVEL * 51,
+    armor: 56, // tank profile: level+5
+    magicArmor: 14,
+    element: null,
+    resistances: {},
+    techs: ['mon_earthen_crush'],
+    xp: BALANCE.MONSTER_XP(51),
+    goldMin: 53,
+    goldMax: 106,
+    shardChance: 0.52,
+    drops: [
+      { itemId: 'shield_highland_bulwark', chance: 0.03 },
+      { itemId: 'crystal_dclass_1', chance: 0.08 }
+    ],
+    desc: 'A ring-cut stone guardian of the First Circle, still walking the rounds it was given when the city had people in it. Nobody ever told it the war was over.'
+  },
+
+  // invented: docs/SPEC-ARKAN-STORYLINE.md — caster; carries the keystones
+  {
+    id: 'hollow_runecutter',
+    name: 'Hollow Runecutter',
+    level: 53,
+    behavior: 'caster',
+    hp: BALANCE.MONSTER_HP_BASE + BALANCE.MONSTER_HP_PER_LEVEL * 53,
+    energy: BALANCE.MONSTER_ENERGY_BASE + BALANCE.MONSTER_ENERGY_PER_LEVEL * 53,
+    damage: BALANCE.MONSTER_DAMAGE_BASE + BALANCE.MONSTER_DAMAGE_PER_LEVEL * 53,
+    armor: 40, // caster profile, as anima_scarred_highlander
+    magicArmor: 68,
+    element: 'Dark',
+    resistances: { Dark: 0.5, Light: -0.3 },
+    curseChance: 0.3,
+    techs: ['mon_dark_hex', 'mon_anima_lance'],
+    xp: BALANCE.MONSTER_XP(53),
+    goldMin: 56,
+    goldMax: 112,
+    shardChance: 0.56,
+    drops: [
+      { itemId: 'rod_hostcallers_ruin', chance: 0.03 },
+      { itemId: 'sphere_dclass_1', chance: 0.08 },
+      { itemId: 'quest_circle_keystone', chance: 0.5 }
+    ],
+    desc: 'One of the Arkan craftsmen who opened the shaft beneath the First Circle. The well has kept him at his work ever since, chisel in hand, cutting the same ring over and over.'
+  },
+
+  // invented: docs/SPEC-ARKAN-STORYLINE.md — enrages when wounded, weak to Fire
+  {
+    id: 'wellroot_creeper',
+    name: 'Wellroot Creeper',
+    level: 54,
+    behavior: 'enrage',
+    hp: BALANCE.MONSTER_HP_BASE + BALANCE.MONSTER_HP_PER_LEVEL * 54,
+    energy: BALANCE.MONSTER_ENERGY_BASE + BALANCE.MONSTER_ENERGY_PER_LEVEL * 54,
+    damage: BALANCE.MONSTER_DAMAGE_BASE + BALANCE.MONSTER_DAMAGE_PER_LEVEL * 54,
+    armor: 42, // beast profile
+    magicArmor: 10,
+    element: 'Earth',
+    resistances: { Earth: 0.5, Fire: -0.3 },
+    techs: ['mon_gnawing_bite'],
+    xp: BALANCE.MONSTER_XP(54),
+    goldMin: 57,
+    goldMax: 114,
+    shardChance: 0.58,
+    drops: [
+      { itemId: 'sphere_dclass_1', chance: 0.08 },
+      { itemId: 'crystal_dclass_2', chance: 0.05 }
+    ],
+    desc: 'A forest root that has drunk from the well for a generation, grown thick as a tower and quick as a snake. It lashes hardest when it is cut.'
+  },
+
+  // invented: docs/SPEC-ARKAN-STORYLINE.md — optional boss between the Warlord (50) and the Ridge-Chieftain (60);
+  // hp, damage, gold and dexterity use the same boss formulas and x1.25 / x1.3 multipliers (docs/SPEC-BOSS-COST-RETUNE.md §2.2).
+  {
+    id: 'first_circle_ringkeeper',
+    name: 'The Ringkeeper',
+    level: 55,
+    boss: true,
+    dexterity: BALANCE.BOSS_DEXTERITY(55), // invented: SPEC-ROGUE-BOSS-COST §2.3
+    behavior: 'relentless', // invented: docs/SPEC-BOSS-CHARGED-ATTACKS.md §2
+    script: [
+      { atHpFrac: 0.5, effect: 'fortify', amount: 16, log: 'The Ringkeeper hauls on his chains, and the old wards of the First Circle close around him!' }
+    ],
+    hp: Math.round(1.25 * (BALANCE.MONSTER_HP_BASE + BALANCE.MONSTER_HP_PER_LEVEL * 55 + 12 * 55)), // = 1675
+    energy: BALANCE.MONSTER_ENERGY_BASE + BALANCE.MONSTER_ENERGY_PER_LEVEL * 55,
+    damage: Math.round(1.3 * (BALANCE.MONSTER_DAMAGE_BASE + BALANCE.MONSTER_DAMAGE_PER_LEVEL * 55 + Math.round(1.5 * 55 + 10))), // = 268
+    armor: 49, // halfway between the Warlord (46) and the Ridge-Chieftain (52)
+    magicArmor: 47, // halfway between 44 and 50
+    element: 'Light',
+    resistances: { Light: 0.5, Dark: -0.25 },
+    techs: ['mon_radiant_smite', 'mon_earthen_crush', 'mon_anima_lance'],
+    xp: BALANCE.MONSTER_XP(55) * 3, // invented: boss XP premium
+    goldMin: 240,
+    goldMax: 410,
+    shardChance: 0.58,
+    drops: [
+      // Boss signature unique, rolled FIRST so its listed chance is its real chance (docs/SPEC-OPEN-BALANCE-DECISIONS.md, B6).
+      { itemId: 'shield_ringkeepers_oath', chance: 0.05 },
+      { itemId: 'shield_highland_bulwark', chance: 0.1 },
+      { itemId: 'crystal_dclass_2', chance: 0.4 }
+    ],
+    desc: 'The last warden of the First Circle, who chained himself to the well beneath it when everyone else ran. A generation of raw Anima has made a giant of him, and he no longer knows who he is keeping out. He only knows that he has not been relieved.'
+  },
+
+  // =====================================================================
   // Level-Arc Band B (docs/SPEC-ARC-BANDS.md, F2/F3): Majiku Highlands, levels 51-60 — Majiku
   // Border Steppe / Highland War-Camps (js/data/areas.js). Same header formulas, unchanged:
   // hp = 20+12*level, damage = 3+2*level, energy = 40+10*level, xp = BALANCE.MONSTER_XP(level);

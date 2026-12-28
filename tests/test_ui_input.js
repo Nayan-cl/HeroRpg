@@ -220,7 +220,7 @@ function battleLog(monsterId, roll) {
   return lines;
 }
 var bosses = Game.Data.monsters.filter(function (m) { return m.name.indexOf('The ') === 0; });
-assert(bosses.length === 5, 'five monsters are named "The ..."');
+assert(bosses.length === 6, 'six monsters are named "The ..."');
 var bossLines = bosses.map(function (m) {
   return [0.01, 0.5, 0.99].map(function (roll) { return battleLog(m.id, roll); }).join('\n');
 }).join('\n');
