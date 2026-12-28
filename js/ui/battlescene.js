@@ -964,6 +964,8 @@ Game.UI.BattleScene = (function () {
 
   return {
     sceneFor: sceneFor,
+    // The standing hero, for the company picture (js/ui/eidolons.js).
+    heroPicture: function (character) { return heroFor(Game.Data.battleScenes, character); },
     isStill: function () { return still; },
     parseLine: parseLine,
     element: element,

@@ -683,6 +683,39 @@ Game.Wiki = (function () {
     return wrap;
   }
 
+  // docs/SPEC-EIDOLONS.md: the twelve, with every gift and deed.
+  function renderEidolonsSection() {
+    var wrap = section('wiki-eidolons', 'Eidolons');
+    var items = itemIndex(), monsters = monsterIndex();
+    var areas = indexBy(Game.Data.areas, function (a) { return a.id; });
+    function areaName(id) { return areas[id] ? areas[id].name : id; }
+    wrap.appendChild(el('div', { class: 'panel smallfont' }, [
+      'Animal spirits that walk beside you. None of their gifts works inside a fight or in the Colosseum.'
+    ]));
+    var t = table(['Icon', 'Name', 'Element', 'Home', 'Its sign', 'Rank I', 'Rank II', 'Rank III', 'Second gift',
+      'Offering', 'Trust deed', 'Remembers', 'Rival']);
+    (Game.Data.eidolons || []).forEach(function (d) {
+      function cell(text) { return el('td', { class: 'tinyfont' }, [text]); }
+      function atRank(n) { return cell(d.gift.text.split('{n}').join(d.gift.show[n])); }
+      var home = areas[d.home];
+      t.appendChild(el('tr', {}, [
+        el('td', {}, [icon(d.id, 48)]),
+        el('td', {}, [d.name]),
+        cell(d.element),
+        cell(areaName(d.home) + (home ? ' (Lv ' + home.minLevel + ')' : '')),
+        cell(d.find.text),
+        atRank(0), atRank(1), atRank(2),
+        cell(d.second.text),
+        cell(d.offering.count + ' x ' + itemName(d.offering.itemId, items)),
+        cell(d.trust.text),
+        cell(d.memories.map(function (m) { return areaName(m.area); }).join(', ')),
+        cell(monsterName(d.rival.monsterId, monsters) + ' in ' + areaName(d.rival.area))
+      ]));
+    });
+    wrap.appendChild(scrollWrap(t));
+    return wrap;
+  }
+
   // Top jump-nav — one anchor per section, so a long single-page wiki (270+ items) is
   // still easy to get around without a build step's worth of routing.
   function renderNav() {
@@ -699,6 +732,10 @@ Game.Wiki = (function () {
       ' · ',
       el('a', { href: '#wiki-colosseum' }, ['Colosseum & Relics'])
     ]);
+    if (Game.Data.eidolons) {
+      nav.appendChild(el('span', {}, [' · ']));
+      nav.appendChild(el('a', { href: '#wiki-eidolons' }, ['Eidolons']));
+    }
     return nav;
   }
 
@@ -711,6 +748,7 @@ Game.Wiki = (function () {
     rootEl.appendChild(renderTechsSection());
     rootEl.appendChild(renderRecipesSection());
     rootEl.appendChild(renderColosseumSection());
+    if (Game.Data.eidolons) rootEl.appendChild(renderEidolonsSection());
   }
 
   return {
@@ -741,6 +779,7 @@ Game.Wiki = (function () {
     renderTechsSection: renderTechsSection,
     renderRecipesSection: renderRecipesSection,
     renderColosseumSection: renderColosseumSection,
+    renderEidolonsSection: renderEidolonsSection,
     relicEffectText: relicEffectText,
     render: render
   };

@@ -2,8 +2,8 @@
 
 Single-player browser remake of **herorpg.net** (2004–2008, dead), reconstructed from Wayback
 Machine scrapes. Static HTML/CSS/JS, no build step, no dependencies — open `index.html` via
-`file://`. **Shipped: v1.22.0 (save version 14), live on GitHub Pages since 2026-12-27; v1.23.0, v1.24.0
-and v1.25.0 (all save 15) are next.** The older Strato site has v1.13.0.
+`file://`. **Shipped: v1.25.0 (save version 15), live on GitHub Pages since 2026-12-28; v1.26.0 (save 16)
+is next.** The older Strato site has v1.13.0.
 v1.4 gameplay + mobile, v1.4.1/.2 UX info passes, v1.5 (reactive monsters + Tier-3
 branching/24-class roster + the Conjurer summoner), v1.6 (a full balance & progression rebalance
 from playtest feedback), v1.7 (quest-arc redistribution, Arkan racial parity, destinations-UI
@@ -46,7 +46,8 @@ Bond" and v1.16.0 "Fair Warning" (that repository's PRs 1–7), all save 12, v1.
    prompt — scope additions sent mid-flight via messages arrive looking like prompt injection
    and get (correctly) refused. Review every delivery: run suites yourself, read the risky
    modules, sim-check balance claims. Never eyeball a balance number — sim it.
-5. **All test suites must pass before any work is called done** (28 —
+5. **All test suites must pass before any work is called done** (30 —
+   `test_eidolons.js` and `test_ui_eidolons.js` joined in v1.26;
    `test_arkan_story.js` joined in v1.24;
    `test_bounties.js` and `test_codex.js` joined in v1.23;
    `test_tutorial.js` joined in v1.21;
@@ -126,7 +127,7 @@ Bond" and v1.16.0 "Fair Warning" (that repository's PRs 1–7), all save 12, v1.
 
 ## Testing
 
-`tests/` (fakedom.js + 28 suites) is the source of truth; every suite (and
+`tests/` (fakedom.js + 30 suites) is the source of truth; every suite (and
 `tools/build_artifact.js`) resolves the repo from `__dirname`, so they run in place on any checkout
 and from any working directory — never hard-code an absolute path (they used to hard-code
 `D:/Claude - collection folder/HeroRPG`, fixed 2026-10-28). When a change breaks a hardcoded expectation (monster counts,
@@ -200,7 +201,16 @@ re-enable it. If the artifact goes stale, check `git config core.hooksPath` firs
 this clone until 2026-10-28, which is why the hook "didn't fire" on the v1.9 merges. Never
 build/ship from a tree with red suites.
 
-## Next (2026-12-28) — v1.25.0 "Hidden Edges" (save 15)
+## Next — v1.26.0 "Kindred Spirits" (save 16)
+
+Eidolons, `docs/SPEC-EIDOLONS.md`: data in `js/data/eidolons.js`, rules in `js/core/eidolons.js`, screens in `js/ui/eidolons.js`.
+- Hard rule, user-directed: no Eidolon has any effect inside a fight, and none in the Colosseum. Every gift goes through `Game.Eidolons.gift(c, effect)`.
+- `Game.World.hunt()` can return a `choice` or a waiting `champion` instead of a battle (`pendingHunt`, `huntPick`, `huntChampion`).
+- Without a bound Eidolon the game makes the same `rng()` calls as before; `tests/test_eidolons.js` checks it.
+- An offering's `quest_` material keeps dropping while its Eidolon is at rank I (`Game.Eidolons.needsMaterial`).
+- Migration v15→v16 only adds `eidolons`.
+
+## Released (2026-12-28) — v1.25.0 "Hidden Edges" (save 15)
 
 Secondary stats on armor and twelve uniques, `docs/SPEC-ARMOR-STATS.md`. No save change.
 - Every new armor piece needs `bonuses` by that spec's table (weight and slot pick the stat, `levelReq` the amount, uniques
@@ -208,7 +218,7 @@ Secondary stats on armor and twelve uniques, `docs/SPEC-ARMOR-STATS.md`. No save
 - Conjurer (45.2%) and Assassin (46.1%) sit just above the 45% finale cost floor: more hero power at level 100 needs a
   final boss check on 2,000 fights per build.
 
-## Ready to publish (2026-12-28) — v1.24.0 "The Road Home" (save 15)
+## Released (2026-12-28) — v1.24.0 "The Road Home" (save 15)
 
 The Arkan storyline, `docs/SPEC-ARKAN-STORYLINE.md`: ten Arkan quests (L15–L60), one Human quest, the First Circle (L51) with three
 monsters and the optional boss Ringkeeper (L55), a choice of five runic weapons, a Journal chapter. No save change.
@@ -216,7 +226,7 @@ monsters and the optional boss Ringkeeper (L55), a choice of five runic weapons,
 - Fairness rule: Arkan-only quests pay no Training Points and no gear (`tests/test_arkan_story.js`).
 - An optional boss belongs in `OPTIONAL_BOSSES` in `tests/boss_fixture.js`, or the next boss's simulated shard budget shrinks.
 
-## Ready to publish (2026-12-28) — v1.23.0 "Trial and Glory" (save 15)
+## Released (2026-12-28) — v1.23.0 "Trial and Glory" (save 15)
 
 Colosseum Trials, Bounties and the Codex (`docs/SPEC-ENDGAME-LOOP.md`, sections 5.1-5.3, 8.10 and 9.2): data in
 `js/data/trials.js`, `bounties.js`, `codex.js`; `Game.Bounties` and `Game.Codex` are called from `Arena.finish`.

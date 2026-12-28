@@ -5,7 +5,7 @@ var Game = window.Game || {};
 Game.Save = (function () {
 
   var STORAGE_KEY = 'herorpg_save';
-  var CURRENT_VERSION = 15;
+  var CURRENT_VERSION = 16;
 
   // Ids removed from js/data — kept here so old saves are cleaned on load
   // (docs/SPEC-LEGACY-CONJURER-CLEANUP.md section 2.1). An explicit table, never a generic
@@ -604,6 +604,14 @@ Game.Save = (function () {
         if (!c15.codex) c15.codex = [];
       }
       version = 15;
+    }
+
+    // v15 -> v16: Eidolons (docs/SPEC-EIDOLONS.md section 2). Only adds what is missing.
+    if (version === 15) {
+      if (state && state.character && !state.character.eidolons) {
+        state.character.eidolons = { signs: {}, owned: {}, bound: [], walking: null, hauntWins: 0 };
+      }
+      version = 16;
     }
 
     Array.prototype.push.apply(notes, sanitizeRetired(state).concat(grantAbilityTechs(state)));

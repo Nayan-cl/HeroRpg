@@ -12,6 +12,21 @@ Game.Data = Game.Data || {};
 Game.Data.changelog = [
 
   {
+    version: 'v1.26.0',
+    date: '2026-12-28',
+    title: 'Kindred Spirits',
+    saveVersion: 16,
+    highlights: [
+      'Twelve Eidolons live in the wild: animal spirits that you can win over from level 10. Each has its own home and leaves three signs there. Forage, fight and do the deed that catches its eye, and it joins you.',
+      'A bound Eidolon gives a gift outside of fights, such as better foraging, calmer nights at camp, more gold or a choice of what you hunt. No Eidolon changes anything in a fight or in the Colosseum.',
+      'You can bind one Eidolon at level 10, and up to four by level 70. Change them for free at any Spirit Shrine.',
+      'One of them walks beside you in the towns and in the wild, and you can give it a name.',
+      'Earn its trust with an offering, a deed and a camp in its home. Then visit the places it remembers, hear its story and settle the score with its old rival. Each step makes its gift stronger.',
+      'The new Eidolons screen shows who is with you, what comes next and where the others may be found.'
+    ]
+  },
+
+  {
     version: 'v1.25.0',
     date: '2026-12-28',
     title: 'Hidden Edges',

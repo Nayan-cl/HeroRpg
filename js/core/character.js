@@ -143,6 +143,9 @@ Game.Character = (function () {
       // death (D6) or when its hp reaches 0 mid-battle (js/core/battle.js).
       companion: null,
 
+      // Eidolons, save v16 (docs/SPEC-EIDOLONS.md section 2).
+      eidolons: { signs: {}, owned: {}, bound: [], walking: null, hauntWins: 0 },
+
       // Tutorial tips, save v14 (docs/SPEC-TUTORIAL.md section 2).
       tutorial: { status: 'offered', seen: {} }
     };
