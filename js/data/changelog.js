@@ -20,7 +20,7 @@ Game.Data.changelog = [
       'The Explore screen shows a picture of every place, with its name and the levels of its monsters. Places you cannot enter yet are grey.',
       'Press ⓘ on a picture to read about the place, its weather and its home element.',
       'Press the picture or Explore to travel. The page then jumps to the top, where the commands of the new place are.',
-      'In a town, the Explore screen has a button that takes you straight into it.'
+      'In a town, press the picture at the top of the Explore screen to go into it.'
     ]
   },
 

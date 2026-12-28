@@ -1455,9 +1455,7 @@ Game.Screens = (function () {
     var art = data && (data.areas[area.id] || data.towns[area.id]);
     if (!art || !Game.UI.sceneSrc) return null;
     var file = big ? art.file : 'preview_' + area.id + '.webp';
-    var img = el('img', {
-      class: 'place-picture', alt: '', style: big && art.focus ? 'object-position: ' + art.focus + ';' : null
-    });
+    var img = el('img', { class: 'place-picture', alt: '' });
     if (!big && !seenPreviews[file]) img.loading = 'lazy'; // must be set before src
     img.onload = function () { seenPreviews[file] = true; };
     img.onerror = function () { img.className = 'bscene-off'; }; // the frame keeps its dark ground and the name
@@ -1505,15 +1503,16 @@ Game.Screens = (function () {
     var company = eido && area && area.type === 'hunting' ? eido.companyView(c, area) : null;
     if (area) {
       var isTown = area.type === 'town';
-      var enter = function () { navigate('town'); };
-      var frame = placeFrame(c, area, company || placePicture(area, true), isTown ? 'Town' : destLevelRange(area), isTown ? enter : null);
+      var frame = placeFrame(c, area, company || placePicture(area, true), isTown ? null : destLevelRange(area),
+        isTown ? function () { navigate('town'); } : null);
       if (company) frame.className += ' place-company';
       here.className += ' place-here';
       here.appendChild(frame);
       var facts = el('div', { class: 'place-facts' });
       appendWeather(facts, c, area);
-      if (isTown) facts.appendChild(el('button', { class: 'button', onclick: enter }, ['Go into town']));
-      here.appendChild(facts);
+      if (facts.children.length) here.appendChild(facts);
+      else frame.className += ' place-alone';
+      if (isTown) frame.className += ' place-town';
     } else {
       here.appendChild(el('b', {}, ['Unknown']));
     }

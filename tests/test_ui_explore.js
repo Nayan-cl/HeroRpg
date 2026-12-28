@@ -124,8 +124,9 @@ assert(c.currentLocation === 'laik' && scrolled === 2, 'so does the button');
 // ---- Current place ----
 var here = rows('place-here')[0];
 assert(here.queryAllByClass('place-picture')[0].src === 'assets/scenes/town_laik.webp', 'the current place shows its large picture');
-here.queryAllByTag('button').filter(function (b) { return b.textContent === 'Go into town'; })[0].click();
-assert(Game.Screens.getCurrentScreen() === 'town', 'a town can be entered from here');
+assert(!here.queryAllByClass('dest-badge').length && here.queryAllByTag('button').length === 1, 'a town has only the information button there');
+here.queryAllByClass('place-press')[0].click();
+assert(Game.Screens.getCurrentScreen() === 'town', 'its picture leads into the town');
 
 // ---- Without art ----
 delete data.areas.kuraan_border_woods;

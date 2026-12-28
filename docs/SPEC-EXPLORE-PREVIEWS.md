@@ -12,8 +12,9 @@ cards of `docs/SPEC-V1.7-CONTENT-UX.md` section 1; the lock rule there stays.
 - ⓘ opens the usual information window: large picture, level range, story, weather and home element.
 - Pressing the picture of an open place travels, like Explore. A locked place is grey and its picture does nothing.
 - Two cards beside each other on an upright phone, four on a laptop.
-- **The current place** has a larger picture, with the walking Eidolon if there is one. In a town, the picture and "Go into
-  town" open the town screen.
+- **The current place** has a larger picture, with the walking Eidolon if there is one. A place without
+  weather gets the full width. In a town, pressing the picture opens the town screen; it carries no "Town" label and there
+  is no separate button (user-directed 2026-12-28).
 - After travelling the page jumps to the top, where the place and its commands are.
 
 ## 2. Files

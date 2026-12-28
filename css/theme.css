@@ -1268,13 +1268,14 @@ button, a { touch-action: manipulation; } /* kill the 300ms tap delay / double-t
 .place-here .place-frame { flex: 0 0 300px; }
 .place-here .place-name { font-size: 15px; }
 .place-facts { flex: 1 1 auto; min-width: 0; }
+@media (min-width: 641px) { .place-here .place-alone { flex: 1 1 auto; aspect-ratio: auto; height: 300px; } }
+.place-town .place-picture { object-position: 50% 8%; } /* a wide frame keeps the roofs of the far buildings */
 /* With an Eidolon the company picture fills the frame. */
 .place-company .town-view.company { --s: 2; position: absolute; inset: 0; height: 100%; margin: 0; border: 0; }
 @media (max-width: 640px) {
   .place-here { display: block; }
   .place-here .place-frame { aspect-ratio: 5 / 2; }
   .place-here .place-company { aspect-ratio: auto; height: 144px; } /* the hero is 110 px high */
-  .place-facts .button { width: 100%; margin-top: 6px; }
 }
 
 .dest-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(180px, 46%), 1fr)); gap: 8px; }
