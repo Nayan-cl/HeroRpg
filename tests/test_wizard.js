@@ -37,7 +37,7 @@ loadScript('balance.js');
 loadScript('core/character.js');
 loadScript('core/save.js');
 loadScript('ui/icons.js');
-loadScript('ui/screens.js');
+require('./screen_files.js').forEach(loadScript);
 
 var Game = global.window.Game;
 Game.state = { character: null };

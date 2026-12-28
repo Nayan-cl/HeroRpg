@@ -71,7 +71,7 @@ loadScript('core/quests.js');
 loadScript('core/save.js');
 loadScript('core/classes.js');
 loadScript('ui/icons.js');
-loadScript('ui/screens.js');
+require('./screen_files.js').forEach(loadScript);
 loadScript('ui/dragdrop.js');
 loadScript('ui/infobox.js');
 loadScript('debug.js');
@@ -565,7 +565,7 @@ try {
   // standing_stones (same giver, Rosalind) — force-satisfy, then turn in via an ACTUAL Journal
   // "Turn In" button click (not a direct Game.Quests.turnIn() call) so the Tavern's one-shot
   // pendingFollowUpNotice gets armed exactly the way a real playthrough would (it's set inside the
-  // UI click handler, js/ui/screens.js noteFollowUps), then re-open the Tavern.
+  // UI click handler, js/ui/screen-town.js noteFollowUps), then re-open the Tavern.
   Game._debug.completeQuestStep('tutorial_first_blood');
   Game.Screens.navigate('journal');
   var journalTabs12 = document.getElementById('maincontent').queryAllByClass('infobox-tab');

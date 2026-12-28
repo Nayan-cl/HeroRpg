@@ -67,7 +67,7 @@ loadScript('core/world.js');
 loadScript('core/save.js');
 loadScript('core/classes.js');
 loadScript('ui/icons.js');
-loadScript('ui/screens.js');
+require('./screen_files.js').forEach(loadScript);
 loadScript('ui/dragdrop.js');
 loadScript('ui/infobox.js');
 loadScript('debug.js');
@@ -319,7 +319,7 @@ var campShop = Game.World.getFacility(reclamationCamp, 'shop');
   assert(!!Game.Inventory.getItem(iid), 'Band A shop stock item resolves: ' + iid);
 });
 // Travel connectivity: destinations are drawn from ALL of Game.Data.areas regardless of current
-// location (js/ui/screens.js renderExplore), gated only by Game.World.travelTo's level check — a
+// location (js/ui/screen-explore.js renderExplore), gated only by Game.World.travelTo's level check — a
 // fresh level-41 character standing anywhere must be able to reach Kuraan Fringe Woods directly.
 var connCheck = makeCharacter({ name: 'ConnectivityTest' });
 connCheck.level = 40;
@@ -365,7 +365,7 @@ var campShopB = Game.World.getFacility(Game.World.getArea('kuraan_reclamation_ca
   assert(campShopB.stock.indexOf(iid) !== -1, 'Kuraan Reclamation Camp shop stocks Band B gear/consumable: ' + iid);
   assert(!!Game.Inventory.getItem(iid), 'Band B shop stock item resolves: ' + iid);
 });
-// Travel connectivity: same mechanism as Band A (js/ui/screens.js renderExplore lists ALL areas,
+// Travel connectivity: same mechanism as Band A (js/ui/screen-explore.js renderExplore lists ALL areas,
 // gated only by Game.World.travelTo's level check) — a level-51 character standing anywhere must
 // be able to reach Majiku Border Steppe directly.
 var connCheckB = makeCharacter({ name: 'ConnectivityTestB' });
@@ -422,7 +422,7 @@ var frostholdShop = Game.World.getFacility(frostholdWaystation, 'shop');
   assert(frostholdShop.stock.indexOf(iid) !== -1, 'Frosthold Waystation shop stocks Band C gear/consumable: ' + iid);
   assert(!!Game.Inventory.getItem(iid), 'Band C shop stock item resolves: ' + iid);
 });
-// Travel connectivity: same mechanism as Bands A/B (js/ui/screens.js renderExplore lists ALL
+// Travel connectivity: same mechanism as Bands A/B (js/ui/screen-explore.js renderExplore lists ALL
 // areas, gated only by Game.World.travelTo's level check) — a level-61 character standing
 // anywhere must be able to reach Glacial Approach directly.
 var connCheckC = makeCharacter({ name: 'ConnectivityTestC' });
@@ -475,7 +475,7 @@ var frostholdShopD = Game.World.getFacility(frostholdWaystation, 'shop');
   assert(frostholdShopD.stock.indexOf(iid) !== -1, 'Frosthold Waystation shop stocks Band D gear/consumable: ' + iid);
   assert(!!Game.Inventory.getItem(iid), 'Band D shop stock item resolves: ' + iid);
 });
-// Travel connectivity: same mechanism as Bands A/B/C (js/ui/screens.js renderExplore lists ALL
+// Travel connectivity: same mechanism as Bands A/B/C (js/ui/screen-explore.js renderExplore lists ALL
 // areas, gated only by Game.World.travelTo's level check) — a level-71 character standing
 // anywhere must be able to reach Estari Sublevels directly.
 var connCheckD = makeCharacter({ name: 'ConnectivityTestD' });
@@ -535,7 +535,7 @@ var frostholdShopNoBandE = Game.World.getFacility(frostholdWaystation, 'shop');
   assert(!!Game.Inventory.getItem(iid), 'Band E shop stock item resolves: ' + iid);
   assert(frostholdShopNoBandE.stock.indexOf(iid) === -1, 'Frosthold Waystation no longer stocks Band E gear/consumable (moved, not duplicated): ' + iid);
 });
-// Travel connectivity: same mechanism as Bands A/B/C/D (js/ui/screens.js renderExplore lists ALL
+// Travel connectivity: same mechanism as Bands A/B/C/D (js/ui/screen-explore.js renderExplore lists ALL
 // areas, gated only by Game.World.travelTo's level check) — a level-81 character standing
 // anywhere must be able to reach Skyspire Lower Spans directly.
 var connCheckE = makeCharacter({ name: 'ConnectivityTestE' });
@@ -597,7 +597,7 @@ assert(moonBridge.minLevel - skyspireUpperSpans.minLevel <= BALANCE.XP_LOOT_CUTO
   assert(!!Game.Inventory.getItem(iid), 'Band F shop stock item resolves: ' + iid);
   assert(frostholdShopNoBandE.stock.indexOf(iid) === -1, 'Frosthold Waystation no longer stocks Band F gear/consumable (moved, not duplicated): ' + iid);
 });
-// Travel connectivity: same mechanism as Bands A-E (js/ui/screens.js renderExplore lists ALL
+// Travel connectivity: same mechanism as Bands A-E (js/ui/screen-explore.js renderExplore lists ALL
 // areas, gated only by Game.World.travelTo's level check) — a level-91 character standing
 // anywhere must be able to reach The Moon-Bridge directly.
 var connCheckF = makeCharacter({ name: 'ConnectivityTestF' });
@@ -696,7 +696,7 @@ var resHumanBlocked = Game.World.travelTo('saratus');
 assert(resHumanBlocked.ok === false && /Requires Level 14/.test(resHumanBlocked.message), 'L1 Human (Saratus is not their home town) still blocked: ' + resHumanBlocked.message);
 
 // =================== Test 1c (v1.7 Phase U): Destinations UI mirrors the home-town exemption ===
-// js/ui/screens.js renderExplore computes its own isHome/locked check (mirroring travelTo's, not
+// js/ui/screen-explore.js renderExplore computes its own isHome/locked check (mirroring travelTo's, not
 // calling it) — this exercises THAT code path, distinct from the core-logic checks above.
 console.log('\n=== Test 1c: Explore\'s Destinations card grid shows Saratus unlocked for an Arkan below L14, locked for a Human ===');
 Game.state.character = c1arkan; // currently in saratus (home town) after Test 1b above
@@ -1483,7 +1483,7 @@ try {
 } catch (e) { failures++; console.error('FAIL: town screen threw: ' + e.stack); }
 
 // Open every facility panel and render each without throwing. v1.4 town master->detail
-// (js/ui/screens.js renderTown, [revised] user-directed): the Town screen shows EITHER the
+// (js/ui/screen-town.js renderTown, [revised] user-directed): the Town screen shows EITHER the
 // facility directory OR one selected facility's options — so return to the directory between
 // facilities via openTownFacility(null) (the same public path the Actions quick-links use),
 // since a plain re-navigate keeps the previous selection open and hides the other headers.

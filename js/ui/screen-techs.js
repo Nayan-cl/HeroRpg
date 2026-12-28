@@ -1,0 +1,300 @@
+// Techs screen and the technique wording other screens use.
+
+var Game = window.Game || {};
+
+(function () {
+  var S = Game.ScreenParts;
+  var el = S.el;
+  var notify = S.notify;
+
+  // ---------- Techs screen (Phase 3; Techniques.md, Techs.md) ----------
+
+  var techsSelectedId = null; // tech id selected in the known list, pending slot assignment
+  var techsActiveSet = 0; // which of the 3 sets is shown on the Techs screen
+  // v1.8 P4 (Task A): the "techs page" type tabs — archived precedent "Added tabs to the techs
+  // page to sort techniques by type" [archived: reference/manual/Version_2.1_Changes.md].
+  var techsTypeTab = 'all';
+
+  function getTechById(id) {
+    var list = Game.Data.techs || [];
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === id) return list[i];
+    }
+    return null;
+  }
+
+  function refreshTechsScreen() {
+    renderTechs(document.getElementById('maincontent'));
+  }
+
+  // Class techniques are governed by no skill; name the class whose ability grants them instead.
+  function techSkillLabel(tech) {
+    if (tech.skill) return tech.skill;
+    var names = ((Game.Data && Game.Data.classes) || []).filter(function (cls) {
+      return (cls.abilities || []).some(function (a) {
+        return a.techId === tech.id || (a.techIds || []).indexOf(tech.id) !== -1;
+      });
+    }).map(function (cls) { return cls.name; });
+    return names.join(', ') || 'Class technique';
+  }
+
+  // Slot assignment within one set: a tech already in the set moves, swapping with whatever held
+  // the target slot, instead of being listed twice (docs/REVIEW-2026-07-11.md UX #16). Sets saved
+  // with duplicates stay as they are until the player re-assigns that tech.
+  function assignTech(set, slotIdx, techId) {
+    if (set[slotIdx] === techId) return;
+    var displaced = set[slotIdx] || null;
+    for (var i = 0; i < set.length; i++) {
+      if (set[i] !== techId) continue;
+      set[i] = displaced;
+      displaced = null;
+    }
+    set[slotIdx] = techId;
+  }
+
+  // Compared with the stored save, not a remembered copy: any autosave elsewhere also saves the
+  // sets (docs/REVIEW-2026-07-11.md UX #18). Read-only; unreadable storage shows nothing.
+  function techSetsUnsaved(c) {
+    try {
+      var raw = window.localStorage.getItem('herorpg_save');
+      if (!raw) return false;
+      var stored = JSON.parse(raw).state.character.techSets;
+      return JSON.stringify(stored) !== JSON.stringify(c.techSets);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function renderTechs(root) {
+    root.innerHTML = '';
+    var c = Game.state.character;
+
+    root.appendChild(el('div', { class: 'tcat' }, ['Techs']));
+
+    // ---- Known techniques list ----
+    var listPanel = el('div', { class: 'panel' });
+    listPanel.appendChild(el('div', { class: 'smallfont' }, [
+      'Click a technique to select it, then click a set slot to equip it. ' +
+      'Click a filled slot to clear it. Double-click a technique for info.'
+    ]));
+
+    if (!c.techs || c.techs.length === 0) {
+      listPanel.appendChild(el('div', { class: 'smallfont mt8' }, ['You know no techniques yet. Visit an Academy to learn some.']));
+    } else {
+      var knownTechDefs = c.techs.map(getTechById).filter(function (t) { return !!t; });
+      listPanel.appendChild(techCategoryTabs(techsTypeTab, function (cat) {
+        techsTypeTab = cat;
+        refreshTechsScreen();
+      }, knownTechDefs));
+
+      var shownTechIds = techsTypeTab === 'all'
+        ? c.techs
+        : c.techs.filter(function (techId) {
+          var t = getTechById(techId);
+          return t && techCategory(t) === techsTypeTab;
+        });
+
+      if (shownTechIds.length === 0) {
+        listPanel.appendChild(el('div', { class: 'smallfont mt8' }, ['No known techniques in this category.']));
+      }
+      shownTechIds.forEach(function (techId, idx) {
+        var tech = getTechById(techId);
+        if (!tech) return;
+        var selected = techsSelectedId === techId;
+        var inSet = c.techSets[techsActiveSet].indexOf(techId) !== -1;
+        var row = el('div', {
+          class: 'stat-row tech-row alt' + (idx % 2) + (selected ? ' selected' : ''),
+          onclick: function () {
+            techsSelectedId = selected ? null : techId;
+            refreshTechsScreen();
+          },
+          ondblclick: function () { Game.Infobox.openTech(tech, c); }
+        }, [
+          techIcon(tech),
+          el('span', { class: 'stat-name' }, [techDisplayName(tech)]),
+          // v1.6 P1 (CB-4, SPEC-V1.6-REBALANCE.md §6): show the ACTUAL Energy cost (Rod-discounted
+          // for an offensive tech while a Rod is equipped), via the same helper useTech charges
+          // from, so this readout never disagrees with battle.
+          el('span', { class: 'tinyfont' }, ['(' + techSkillLabel(tech) + (tech.grade ? ', ' + tech.grade : '') + ', ' + Game.Battle.effectiveTechEnergyCost(c, tech) + ' energy)']),
+          inSet ? el('span', { class: 'in-set' }, ['in set']) : null,
+          el('button', {
+            class: 'button',
+            onclick: function (ev) { if (ev && ev.stopPropagation) ev.stopPropagation(); Game.Infobox.openTech(tech, c); }
+          }, ['Info'])
+        ]);
+        listPanel.appendChild(row);
+        // v1.8 P4 (Task A): second line naming the tech's buff/debuff/gate/goldSteal fields.
+        var summary = techEffectSummary(tech);
+        if (summary) {
+          listPanel.appendChild(el('div', { class: 'tinyfont mt2', style: 'padding-left:38px;' }, [summary]));
+        }
+      });
+    }
+    root.appendChild(listPanel);
+
+    // ---- 3 set tabs x 8 slots (Techniques.md: "equip up to three concurrent sets of 8 techs each") ----
+    root.appendChild(el('div', { class: 'tcat mt8' }, ['Technique Sets']));
+    var setsPanel = el('div', { class: 'panel' });
+
+    var tabs = el('div', { class: 'techset-tabs' });
+    for (var t = 0; t < 3; t++) {
+      (function (tabIdx) {
+        tabs.appendChild(el('span', {
+          class: 'infobox-tab' + (techsActiveSet === tabIdx ? ' active' : ''),
+          onclick: function () { techsActiveSet = tabIdx; refreshTechsScreen(); }
+        }, ['Set ' + (tabIdx + 1)]));
+      })(t);
+    }
+    setsPanel.appendChild(tabs);
+
+    var grid = el('div', { class: 'techset-grid mt4' });
+    var set = c.techSets[techsActiveSet];
+    for (var s = 0; s < 8; s++) {
+      (function (slotIdx) {
+        var slottedId = set[slotIdx];
+        var slotted = slottedId ? getTechById(slottedId) : null;
+        var slot = el('div', {
+          class: 'tech-slot' + (slotted ? ' filled' : ''),
+          title: slotted ? slotted.name : 'Empty slot',
+          onclick: function () {
+            if (techsSelectedId) {
+              assignTech(set, slotIdx, techsSelectedId);
+              techsSelectedId = null;
+            } else if (set[slotIdx]) {
+              set[slotIdx] = null;
+            }
+            refreshTechsScreen();
+          },
+          ondblclick: function () { if (slotted) Game.Infobox.openTech(slotted, c); }
+        }, [slotted ? techIcon(slotted) : el('span', { class: 'tinyfont' }, ['—'])]);
+        grid.appendChild(slot);
+      })(s);
+    }
+    setsPanel.appendChild(grid);
+
+    // Save Settings persists the sets (Techniques.md: "Now click the 'Save Settings' button
+    // in order to save the current technique setup.")
+    setsPanel.appendChild(el('div', { class: 'mt8 techset-save' }, [
+      el('button', {
+        class: 'button',
+        onclick: function () {
+          Game.persist();
+          notify('Settings saved.');
+          refreshTechsScreen();
+        }
+      }, ['Save Settings']),
+      techSetsUnsaved(c) ? el('span', { class: 'unsaved' }, ['Unsaved changes']) : null
+    ]));
+
+    root.appendChild(setsPanel);
+  }
+
+  // Phase 1-7: techs rendered as a unicode glyph by grade (DESIGN.md §8, "no copyrighted icons").
+  // Phase 8: every player-usable tech now has a mapped pixel icon (assets/icons/, CC0 Dungeon
+  // Crawl tiles — assets/CREDITS.md), so the glyph is kept only as the onerror-safe fallback
+  // look-and-feel reference; the rendered element is the pixel icon (name via title tooltip on
+  // the containing tech-slot/tech-row, set by callers).
+  function techIcon(tech) {
+    return Game.UI.icon(tech.id, 48);
+  }
+
+  // v1.8 P4 (SPEC-TECH-POLARITY.md §2.0; SPEC-V1.8-TECHS-AND-REACHABILITY.md §3 Task A): UI-only
+  // presentation copies of js/core/battle.js's STAT_KIND_LABEL / debuffKind wording. Kept
+  // independent rather than reading them off Game.Battle — js/core/battle.js is DOM-free per
+  // CLAUDE.md and out of scope for this phase; the engine's own battle-log lines (useTech) remain
+  // the single source of truth for what actually happens in a fight. This is purely how a tech's
+  // details render BEFORE it's cast (Academy list, Techs screen, battle grid, infobox), and is
+  // deliberately data-driven off the tech object's own fields — never a hardcoded id/count, so the
+  // concurrent P3 agent's 72 new techs (js/data/techs.js) render correctly with zero changes here.
+  var UI_STAT_KIND_LABEL = { armor: 'Armor', dodge: 'Dodge', double_attack: 'Double Attack', spellpower: 'Spell Power' };
+  var UI_DEBUFF_KIND_LABEL = { damage: 'Damage', armor: 'Armor' };
+  var UI_ARMOR_CLASS_LABEL = { light: 'Light Armor', medium: 'Medium Armor', heavy: 'Heavy Armor' };
+
+  // D2 (SPEC-TECH-POLARITY.md §5, resolved): the Conjuration tech "Curse" (tech.chain === 'Curse')
+  // must never be confusable with the player-afflicting Curse STATUS anywhere its name renders in
+  // a list — disambiguated by appending its owning skill. A chain-name check, not a hardcoded id.
+  function techDisplayName(tech) {
+    if (!tech) return '';
+    if (tech.chain === 'Curse') return tech.name + ' — ' + (tech.skill || 'Conjuration');
+    return tech.name;
+  }
+
+  // One-line plain-English summary of a tech's v1.8 P1 fields (statKind buff / debuff / equipment
+  // gates / goldSteal) — empty string for techs that carry none (every pre-v1.8 tech). Used
+  // wherever a tech's details render outside the full infobox (Academy learn list, Techs screen
+  // known-list, battle tech-slot tooltip).
+  function techEffectSummary(tech) {
+    if (!tech) return '';
+    var parts = [];
+    if (tech.effect === 'buff' && tech.statKind) {
+      var buffLabel = UI_STAT_KIND_LABEL[tech.statKind] || tech.statKind;
+      var buffDuration = tech.buffDuration || 3;
+      if (tech.statKind === 'dodge') {
+        parts.push('+' + Math.round(tech.power * 1000) / 10 + '% Dodge effectiveness for ' + buffDuration + ' turns'); // SPEC-ROGUE-BOSS-COST §2.2
+      } else if (tech.statKind === 'double_attack') {
+        parts.push('+' + Math.round(tech.power * 100) + '% ' + buffLabel + ' for ' + buffDuration + ' turns');
+      } else {
+        parts.push('+' + tech.power + ' ' + buffLabel + ' for ' + buffDuration + ' turns');
+      }
+    }
+    if (tech.effect === 'debuff') {
+      var debuffDuration = tech.debuffDuration || 3;
+      if (tech.debuffKind === 'bleed') {
+        parts.push('Bleed ' + tech.power + '/turn for ' + debuffDuration + ' turns');
+      } else {
+        var debuffLabel = UI_DEBUFF_KIND_LABEL[tech.debuffKind] || tech.debuffKind;
+        parts.push('Weakens enemy ' + debuffLabel + ' for ' + debuffDuration + ' turns');
+      }
+    }
+    if (tech.requiresShield) parts.push('Requires: Shield');
+    if (tech.requiresOffhandWeapon) parts.push('Requires: offhand weapon');
+    if (tech.requiresArmorClass) parts.push('Requires: ' + (UI_ARMOR_CLASS_LABEL[tech.requiresArmorClass] || tech.requiresArmorClass) + ' worn');
+    if (tech.goldSteal) parts.push('Steals ' + tech.goldSteal + ' gold on first hit, paid on victory');
+    return parts.join(' — ');
+  }
+
+  // Category the Academy/Techs type tabs group by — purely tech.effect-driven. Order is fixed
+  // (a stable enum of engine effect kinds, not tech ids/counts), but a tab only appears if at
+  // least one tech in the list being shown actually uses that category.
+  var TECH_CATEGORY_LABEL = { damage: 'Damage', drain: 'Drain', heal: 'Heal', buff: 'Buff', debuff: 'Debuff', summon: 'Summon' };
+  var TECH_CATEGORY_ORDER = ['damage', 'drain', 'heal', 'buff', 'debuff', 'summon'];
+  function techCategory(tech) {
+    return (tech && tech.effect) || 'damage';
+  }
+  function techCategoryTabs(activeVal, onPick, availableTechs) {
+    var present = {};
+    (availableTechs || []).forEach(function (t) { present[techCategory(t)] = true; });
+    var tabsWrap = el('div', { class: 'techset-tabs mt4' });
+    tabsWrap.appendChild(el('span', {
+      class: 'infobox-tab' + (activeVal === 'all' ? ' active' : ''),
+      onclick: function () { onPick('all'); }
+    }, ['All']));
+    TECH_CATEGORY_ORDER.forEach(function (cat) {
+      if (!present[cat]) return;
+      tabsWrap.appendChild(el('span', {
+        class: 'infobox-tab' + (activeVal === cat ? ' active' : ''),
+        onclick: function () { onPick(cat); }
+      }, [TECH_CATEGORY_LABEL[cat]]));
+    });
+    return tabsWrap;
+  }
+
+  // Re-exported on Game.UI (established by icons.js, loaded before this file — index.html script
+  // order) so js/ui/infobox.js, loaded AFTER this file, can reuse the exact same wording without
+  // duplicating it a third time.
+  Game.UI = Game.UI || {};
+  Game.UI.techDisplayName = techDisplayName;
+  Game.UI.techEffectSummary = techEffectSummary;
+  Game.UI.techCategory = techCategory;
+  Game.UI.techSkillLabel = techSkillLabel;
+
+  S.getTechById = getTechById;
+  S.renderTechs = renderTechs;
+  S.techIcon = techIcon;
+  S.techDisplayName = techDisplayName;
+  S.techEffectSummary = techEffectSummary;
+  S.techCategory = techCategory;
+  S.techCategoryTabs = techCategoryTabs;
+})();
+
+window.Game = Game;

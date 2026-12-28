@@ -269,7 +269,7 @@ body {
 .statbar-fill {
   /* Fills are <span>s (index.html barRow); inline spans ignore width, so without this the
      top HP/Energy/XP bars rendered zero-width (no color). Battle bars only worked because
-     screens.js sets display:block inline on the same class. */
+     screen-battle.js sets display:block inline on the same class. */
   display: block;
   height: 100%;
 }
@@ -972,7 +972,7 @@ button, a { touch-action: manipulation; } /* kill the 300ms tap delay / double-t
    =====
    Base rule (not scoped to any media query) — wraps a wide row-panel (shop/exchange/synthesis/
    academy/inventory/journal listings) so IT scrolls sideways on a narrow viewport instead of the
-   whole page. Applied in js/ui/screens.js via a small `scrollX(node)` helper. No-op on desktop:
+   whole page. Applied by the js/ui/screen-*.js files via a small `scrollX(node)` helper. No-op on desktop:
    those panels already fit inside #maincol there. */
 .scroll-x {
   overflow-x: auto;
@@ -1024,7 +1024,7 @@ button, a { touch-action: manipulation; } /* kill the 300ms tap delay / double-t
 
   /* ---- Drag-and-drop never fires on touch (audit A2) — hide the now-useless drop boxes. Every
      drop-box action already has an always-visible button equivalent (audited — see the
-     equip/unequip/discard buttons wired alongside each Game.DragDrop call in screens.js). ---- */
+     equip/unequip/discard buttons wired alongside each Game.DragDrop call in screen-inventory.js). ---- */
   .dropbox-row {
     display: none;
   }
@@ -1392,7 +1392,7 @@ button, a { touch-action: manipulation; } /* kill the 300ms tap delay / double-t
   max-width: min(34em, 52vw);
   max-height: 100%;
   overflow-x: hidden;
-  overflow-y: auto; /* opens at the newest line: fitBattleMessages() in js/ui/screens.js */
+  overflow-y: auto; /* opens at the newest line: fitBattleMessages() in js/ui/screen-battle.js */
   overscroll-behavior: contain;
   touch-action: pan-y;
   scrollbar-width: thin;

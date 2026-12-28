@@ -16,7 +16,7 @@ global.document = document;
 global.window = { document: document, localStorage: { getItem: function () { return null; }, setItem: function () {}, removeItem: function () {} } };
 global.alert = global.confirm = function () { return true; };
 
-fs.readFileSync(path.join(repoRoot, 'index.html'), 'utf8').match(/js\/[\w/]+\.js(?=\?v=)/g).forEach(function (file) {
+fs.readFileSync(path.join(repoRoot, 'index.html'), 'utf8').match(/js\/[\w/-]+\.js(?=\?v=)/g).forEach(function (file) {
   if (/debug|keyboard|dragdrop|ui\/tutorial/.test(file)) return;
   vm.runInThisContext(fs.readFileSync(path.join(repoRoot, file), 'utf8'), { filename: file });
 });

@@ -43,7 +43,7 @@ loadScript('core/character.js');
 loadScript('core/save.js');
 loadScript('data/changelog.js');
 loadScript('ui/icons.js');
-loadScript('ui/screens.js');
+require('./screen_files.js').forEach(loadScript);
 
 var Game = global.window.Game;
 

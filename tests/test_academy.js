@@ -1,5 +1,5 @@
 // v1.13 exit test — per-town Academy curricula (js/balance.js ACADEMY_SKILLREQ_CAP, resolved by
-// js/core/world.js academyCap/teachesTech/academyForTech, rendered by js/ui/screens.js's Academy
+// js/core/world.js academyCap/teachesTech/academyForTech, rendered by js/ui/screen-academy.js's Academy
 // panel and wiki.js's "Taught at" column).
 //
 // User direction (2026-07-26): "skills/techs should also be separated over the different towns —
