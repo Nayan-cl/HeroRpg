@@ -415,7 +415,7 @@ Game.Wiki = (function () {
     var box = filterBox('Filter monsters by name, id, or location...');
     wrap.appendChild(el('div', { class: 'panel mb8' }, [box]));
 
-    var t = table(['Icon', 'Name', 'Lvl', 'HP', 'Dmg', 'Armor', 'MArmor', 'XP', 'Gold', 'Shard%', 'Drops (rate)', 'Found in']);
+    var t = table(['Icon', 'Name', 'Lvl', 'HP', 'Dmg', 'Armor', 'MArmor', 'Element', 'Weak to', 'Resists', 'XP', 'Gold', 'Shard%', 'Drops (rate)', 'Found in']);
     var entries = [];
     rows.forEach(function (r) {
       var m = r.monster;
@@ -425,6 +425,8 @@ Game.Wiki = (function () {
       var locText = r.locations.length
         ? r.locations.map(function (l) { return l.kind === 'lair' ? (l.areaName + ' [Lair: ' + l.lairName + ']') : l.areaName; }).join(', ')
         : '—';
+      // Guarded like monsterBasicPower below, for a browser that still holds an older battle.js.
+      var traits = (Game.Battle && Game.Battle.elementTraits) ? Game.Battle.elementTraits(m) : { weak: [], resists: [] };
       var tr = el('tr', { title: m.desc || '' }, [
         el('td', {}, [icon(m.id, 48)]),
         el('td', {}, [m.name]),
@@ -436,6 +438,9 @@ Game.Wiki = (function () {
         el('td', { class: 'tinyfont right' }, [String((Game.Battle && Game.Battle.monsterBasicPower) ? Game.Battle.monsterBasicPower(m) : m.damage)]),
         el('td', { class: 'tinyfont right' }, [String(m.armor)]),
         el('td', { class: 'tinyfont right' }, [String(m.magicArmor || 0)]),
+        el('td', { class: 'tinyfont' }, [m.element || '—']),
+        el('td', { class: 'tinyfont' }, [traits.weak.join(', ') || '—']),
+        el('td', { class: 'tinyfont' }, [traits.resists.join(', ') || '—']),
         el('td', { class: 'tinyfont right' }, [String(m.xp)]),
         el('td', { class: 'tinyfont right' }, [m.goldMin + '–' + m.goldMax]),
         el('td', { class: 'tinyfont right' }, [Math.round((m.shardChance || 0) * 100) + '%']),

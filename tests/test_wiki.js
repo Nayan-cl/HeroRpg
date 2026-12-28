@@ -224,6 +224,23 @@ var techsSection = root.children.filter(function (c) { return c.id === 'wiki-tec
 var techTrs = techsSection.queryAllByTag('table')[0].queryAllByTag('tr');
 assert(techTrs.length === Game.Data.techs.length + 1, 'techniques table should have header + ' + Game.Data.techs.length + ' rows, got ' + techTrs.length);
 
+// ---------- Weaknesses and resistances ----------
+var traitsOf = function (res) { return Game.Battle.elementTraits({ resistances: res }); };
+var mixed = traitsOf({ Wind: 0.25, Dark: 0.5, Star: -0.25, Light: -0.5 });
+assert(mixed.weak.join(', ') === 'Light (+50% damage), Star (+25% damage)', 'weaknesses, strongest first, got ' + mixed.weak);
+assert(mixed.resists.join(', ') === 'Dark (−50% damage), Wind (−25% damage)', 'resistances, strongest first, got ' + mixed.resists);
+assert(traitsOf({}).weak.length === 0 && traitsOf(undefined).resists.length === 0, 'no values, no traits');
+var monsterRowNodes = monstersSection.queryAllByTag('table')[0].queryAllByTag('tr').slice(1);
+Game.Data.monsters.forEach(function (m, i) {
+  var t = Game.Battle.elementTraits(m), text = monsterRowNodes[i].textContent;
+  Object.keys(m.resistances || {}).forEach(function (g) {
+    // The label must say what the damage code does with 100 points of that element.
+    var diff = Math.round(Game.Battle.applyResistance(m, g, 100) - 100);
+    var label = g + ' (' + (diff > 0 ? '+' : '−') + Math.abs(diff) + '% damage)';
+    assert((diff > 0 ? t.weak : t.resists).indexOf(label) !== -1 && text.indexOf(label) !== -1, m.id + ' shows ' + label);
+  });
+});
+
 // ---------- Colosseum & Relics section (docs/SPEC-ENDGAME-LOOP.md) ----------
 var arenaSection = Game.Wiki.renderColosseumSection();
 var arenaRows = arenaSection.queryAllByTag('table')[0].queryAllByTag('tr'); // the Relic table
