@@ -124,6 +124,35 @@ Game.Wiki = (function () {
     return out;
   }
 
+  // docs/SPEC-OILS-WEATHER.md section 4: foraging can turn up the weather's essence.
+  function weatherAreas(weatherId) {
+    var table = Game.Data.elements;
+    if (!table) return [];
+    return (Game.Data.areas || []).filter(function (area) {
+      return table.areas[area.id] && table.areas[area.id].weathers.indexOf(weatherId) !== -1;
+    });
+  }
+
+  function weatherNameAt(weather, areaId) {
+    var names = Game.Data.elements.areas[areaId].names;
+    return (names && names[weather.id]) || weather.name;
+  }
+
+  function itemWeatherForageSources(itemId) {
+    var out = [];
+    var table = Game.Data.elements;
+    if (!table) return out;
+    Object.keys(table.weathers).forEach(function (id) {
+      var weather = table.weathers[id];
+      var gives = weather.essence.some(function (g) { return 'essence_' + g.toLowerCase() === itemId; });
+      if (!gives) return;
+      weatherAreas(id).forEach(function (area) {
+        out.push(area.name + ' (' + weatherNameAt(weather, area.id) + ')');
+      });
+    });
+    return out;
+  }
+
   // ---------- "Used for" (audit §6's other half — what consumes a drop-only material) ----------
 
   // Every recipe whose inputs[] (js/data/recipes.js) includes itemId — a crafting ingredient.
@@ -190,6 +219,7 @@ Game.Wiki = (function () {
         shops: itemShopSources(item.id),
         drops: itemDropSources(item.id),
         forage: itemForageSources(item.id),
+        weatherForage: itemWeatherForageSources(item.id),
         questRewards: itemQuestRewardSources(item.id),
         questHandouts: itemQuestHandoutSources(item.id),
         recipeOutputs: itemRecipeOutputSources(item.id),
@@ -360,6 +390,9 @@ Game.Wiki = (function () {
           stats.push(wbLabel + ' +' + (WIKI_FLAT_BONUS[wbKey] ? wbVal : (Math.round(wbVal * 1000) / 10 + '%')));
         }
       }
+      if (item.oil) {
+        stats.push(item.oil.element + ' oil, ' + (item.oil.share >= 1 ? 'full' : 'half') + ' strength, ' + BALANCE.OIL_COATINGS + ' coatings');
+      }
       var reqText = statReqText(item.statReqs);
       if (reqText) stats.push('Req: ' + reqText);
 
@@ -372,6 +405,7 @@ Game.Wiki = (function () {
         sourceParts.push('Drops: ' + r.drops.map(function (d) { return d.monsterName + ' (' + d.pct + '%)'; }).join(', '));
       }
       if (r.forage.length) sourceParts.push('Forage: ' + r.forage.join(', '));
+      if (r.weatherForage.length) sourceParts.push('Forage in weather: ' + r.weatherForage.join(', '));
       if (r.questRewards.length) sourceParts.push('Quest reward: ' + r.questRewards.join(', '));
       if (r.questHandouts.length) sourceParts.push('Quest hand-out: ' + r.questHandouts.join(', '));
       if (r.recipeOutputs.length) sourceParts.push('Synthesized');
@@ -456,13 +490,47 @@ Game.Wiki = (function () {
     return wrap;
   }
 
+  function homeText(areaId) {
+    var row = Game.Data.elements && Game.Data.elements.areas[areaId];
+    return row ? row.up + ' stronger, ' + row.down + ' weaker' : 'None';
+  }
+
+  function renderWeatherSection() {
+    var wrap = section('wiki-weather', 'Weather');
+    wrap.appendChild(el('div', { class: 'panel smallfont mb8' }, [
+      'Weather changes every ' + BALANCE.WEATHER_PERIOD + ' turns (hunts, forages and camps). It changes damage of its elements by ' +
+      Math.round(BALANCE.WEATHER_EFFECT * 100) + '%, and each area\'s home element by ' + Math.round(BALANCE.HOME_EFFECT * 100) +
+      '%, never more than ' + Math.round(BALANCE.ENV_CAP * 100) + '% together. Bosses and the Colosseum have neither. ' +
+      'Foraging in weather can turn up its essence.'
+    ]));
+    var t = table(['Weather', 'Stronger', 'Weaker', 'Essence', 'Where']);
+    var table_ = Game.Data.elements.weathers;
+    Object.keys(table_).forEach(function (id) {
+      var weather = table_[id];
+      if (id === 'calm') return;
+      var where = weatherAreas(id).map(function (area) {
+        var name = weatherNameAt(weather, area.id);
+        return area.name + (name === weather.name ? '' : ' (as ' + name + ')');
+      });
+      t.appendChild(el('tr', {}, [
+        el('td', {}, [weather.name]),
+        el('td', { class: 'tinyfont' }, [weather.up.join(', ')]),
+        el('td', { class: 'tinyfont' }, [weather.down.join(', ')]),
+        el('td', { class: 'tinyfont' }, [weather.essence.join(' or ')]),
+        el('td', { class: 'tinyfont' }, [where.join(', ')])
+      ]));
+    });
+    wrap.appendChild(scrollWrap(t));
+    return wrap;
+  }
+
   function renderAreasSection() {
     var rows = buildAreaRows();
     var wrap = section('wiki-areas', 'Areas (' + rows.length + ')');
     var box = filterBox('Filter areas by name or monster...');
     wrap.appendChild(el('div', { class: 'panel mb8' }, [box]));
 
-    var t = table(['Name', 'Type', 'Min Lvl', 'Level Range', 'Monsters', 'Lair', 'Forage']);
+    var t = table(['Name', 'Type', 'Min Lvl', 'Level Range', 'Monsters', 'Lair', 'Forage', 'Home element']);
     var entries = [];
     rows.forEach(function (r) {
       var area = r.area;
@@ -474,7 +542,8 @@ Game.Wiki = (function () {
         el('td', { class: 'tinyfont' }, [r.levelRange || '—']),
         el('td', { class: 'tinyfont' }, [r.monsterNames.join(', ') || '—']),
         el('td', { class: 'tinyfont' }, [lairText]),
-        el('td', { class: 'tinyfont' }, [r.forage.join(', ') || '—'])
+        el('td', { class: 'tinyfont' }, [r.forage.join(', ') || '—']),
+        el('td', { class: 'tinyfont' }, [homeText(area.id)])
       ]);
       var text = [area.name, area.id, r.monsterNames.join(' ')].join(' ');
       entries.push({ node: tr, text: text });
@@ -732,6 +801,8 @@ Game.Wiki = (function () {
       ' · ',
       el('a', { href: '#wiki-areas' }, ['Areas']),
       ' · ',
+      Game.Data.elements ? el('a', { href: '#wiki-weather' }, ['Weather']) : null,
+      Game.Data.elements ? ' · ' : null,
       el('a', { href: '#wiki-techs' }, ['Techniques']),
       ' · ',
       el('a', { href: '#wiki-recipes' }, ['Recipes']),
@@ -751,6 +822,7 @@ Game.Wiki = (function () {
     rootEl.appendChild(renderItemsSection());
     rootEl.appendChild(renderMonstersSection());
     rootEl.appendChild(renderAreasSection());
+    if (Game.Data.elements) rootEl.appendChild(renderWeatherSection());
     rootEl.appendChild(renderTechsSection());
     rootEl.appendChild(renderRecipesSection());
     rootEl.appendChild(renderColosseumSection());
@@ -763,6 +835,7 @@ Game.Wiki = (function () {
     itemDropSources: itemDropSources,
     // v1.8 P4 (Task B, audit §6): the remaining Source/Used-for axes.
     itemForageSources: itemForageSources,
+    itemWeatherForageSources: itemWeatherForageSources,
     itemQuestRewardSources: itemQuestRewardSources,
     itemQuestHandoutSources: itemQuestHandoutSources,
     itemRecipeOutputSources: itemRecipeOutputSources,
@@ -782,6 +855,7 @@ Game.Wiki = (function () {
     renderItemsSection: renderItemsSection,
     renderMonstersSection: renderMonstersSection,
     renderAreasSection: renderAreasSection,
+    renderWeatherSection: renderWeatherSection,
     renderTechsSection: renderTechsSection,
     renderRecipesSection: renderRecipesSection,
     renderColosseumSection: renderColosseumSection,

@@ -82,6 +82,10 @@ Game.Character = (function () {
         [null, null, null, null, null, null, null, null],
         [null, null, null, null, null, null, null, null]
       ],
+      // docs/SPEC-OILS-WEATHER.md section 2
+      oils: { open: {}, auto: [] }, // open: oil id -> coatings left in the opened flask
+      weatherTurn: 0, // hunts, forages and camps so far
+
       fury: 0, // archived: Recent_Updates.md 2007-08-11 "Fury Meter"; ticks, +1% XP each, resets on death/flee
 
       // Phase 4: world/town state (DESIGN.md §2, §6).

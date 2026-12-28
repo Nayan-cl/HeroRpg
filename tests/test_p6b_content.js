@@ -467,7 +467,10 @@ assert(uniqueItems.length === 48, 'sanity: 48 unique items defined in items.js (
     Game.Data.monsters.forEach(function (m) {
       var idx = (m.drops || []).map(function (d) { return d.itemId; }).indexOf(it.id);
       if (idx === -1) return;
-      if (idx !== (m.boss ? 0 : m.drops.length - 1)) bad.push(it.id + ' is not the ' + (m.boss ? 'FIRST' : 'LAST') + ' drop entry on ' + m.id);
+      // only the monster's essence may follow (docs/SPEC-OILS-WEATHER.md section 4)
+      var after = m.drops.slice(idx + 1).map(function (d) { return d.itemId; });
+      var essence = 'essence_' + String(Game.Data.ownElement(m)).toLowerCase();
+      if (m.boss ? idx !== 0 : !(after.length === 0 || (after.length === 1 && after[0] === essence))) bad.push(it.id + ' is not the ' + (m.boss ? 'FIRST' : 'LAST') + ' drop entry on ' + m.id);
     });
   });
   assert(bad.length === 0, 'every unique item is the first drop entry on a boss and the last on a regular monster' + (bad.length ? (': ' + bad.join('; ')) : ''));

@@ -830,7 +830,8 @@ Game.Screens = (function () {
   var itemListPrefs = {}; // list key -> { filter, sort }; this session only, never saved
 
   function itemCategory(item) {
-    if (item.id.indexOf('quest_') === 0 || item.id.indexOf('material_') === 0) return 'material';
+    if (item.id.indexOf('quest_') === 0 || item.id.indexOf('material_') === 0 || item.id.indexOf('essence_') === 0) return 'material';
+    if (item.oil) return 'consumable';
     if (item.slot === 'weapon' || (item.slot === 'offhand' && item.damage !== undefined)) return 'weapon';
     if (item.slot !== 'none') return 'armor';
     if (item.heal || item.energyRestore || item.tentQuality || item.combatUsable) return 'consumable';
@@ -1458,6 +1459,7 @@ Game.Screens = (function () {
     if (company) here.appendChild(company);
     here.appendChild(el('div', {}, [el('b', {}, [area ? area.name : 'Unknown']), area && area.boss ? ' [BOSS]' : '']));
     here.appendChild(el('div', { class: 'smallfont mt4' }, [area ? area.desc : '']));
+    appendWeather(here, c, area);
     root.appendChild(here);
 
     // ---- Hunting-area section: Hunt (random encounter) + Lair(s) + quest tokens + Camp ----
@@ -1665,6 +1667,13 @@ Game.Screens = (function () {
         card.appendChild(el('div', { class: 'tinyfont dest-levels' }, [rangeText]));
       }
       card.appendChild(el('div', { class: 'smallfont dest-card-desc' }, [dest.desc]));
+      var home = Game.Elements && Game.Elements.areaElements(dest.id);
+      if (home) {
+        card.appendChild(el('div', { class: 'tinyfont dest-weather' }, [
+          'Now: ' + Game.Elements.weatherAt(c, dest.id).name + ' · Next: ' + Game.Elements.weatherAt(c, dest.id, 1).name
+        ]));
+        card.appendChild(el('div', { class: 'tinyfont dest-weather' }, ['Home element: ' + home.up]));
+      }
       card.appendChild(el('div', { class: 'dest-card-action' }, [
         locked
           ? el('span', { class: 'tinyfont req-bad' }, ['Requires Level ' + dest.minLevel])
@@ -1681,6 +1690,22 @@ Game.Screens = (function () {
       destGrid.appendChild(card);
     });
     root.appendChild(destGrid);
+  }
+
+  // Weather and home element of the place the hero is at; nothing for places without them.
+  function appendWeather(panel, c, area) {
+    var row = area && Game.Elements && Game.Elements.areaElements(area.id);
+    if (!row) return;
+    var effect = Game.Elements.modText(Game.Elements.envFor(c, area.id).mods);
+    var turns = Game.Elements.turnsLeft(c);
+    panel.appendChild(el('div', { class: 'smallfont mt4 here-weather' }, [
+      el('b', {}, ['Weather: ' + Game.Elements.weatherAt(c, area.id).name]),
+      '. ' + (effect ? 'Elements now: ' + effect + '. ' : '') + 'Changes in ' + turns + (turns === 1 ? ' turn' : ' turns') +
+        ' (hunts, forages and camps). Next: ' + Game.Elements.weatherAt(c, area.id, 1).name + '.'
+    ]));
+    panel.appendChild(el('div', { class: 'smallfont mt4 here-element' }, [
+      'Home element: ' + row.up + ' is stronger here and ' + row.down + ' weaker.'
+    ]));
   }
 
   // Recommended level range for a Destinations card, derived from the area's own monster roster
@@ -1945,11 +1970,16 @@ Game.Screens = (function () {
 
   // ---- Synthesis sub-panel: recipe list, inputs have/missing color, gold + output ----
   function renderSynthesisPanel(body, c) {
+    var oilHeading = false;
     (Game.Data.recipes || []).forEach(function (recipe, idx) {
       var missing = Game.World.missingInputs(c, recipe);
       var missingIds = {};
       missing.forEach(function (m) { missingIds[m.itemId] = m.shortfall; });
       var outputItem = Game.Inventory.getItem(recipe.output);
+      if (outputItem && outputItem.oil && !oilHeading) {
+        oilHeading = true;
+        body.appendChild(el('div', { class: 'tcat2 mt8' }, ['Weapon Oils']));
+      }
 
       var inputCounts = {};
       recipe.inputs.forEach(function (id) { inputCounts[id] = (inputCounts[id] || 0) + 1; });
@@ -1980,6 +2010,7 @@ Game.Screens = (function () {
         el('span', { class: 'tinyfont', style: 'display:inline-flex; align-items:center; gap:3px;' }, [
           ' -> ', Game.UI.icon(recipe.output, 48), (outputItem ? outputItem.name : recipe.output) + ' (' + recipe.gold + 'g) '
         ]),
+        outputItem && outputItem.oil ? actionInfoGlyph(function () { Game.Infobox.open(outputItem, c); }, 'About ' + outputItem.name) : null,
         el('button', {
           class: 'button',
           disabled: canMake ? null : 'disabled',
@@ -3238,7 +3269,7 @@ Game.Screens = (function () {
 
   var battleReturnScreen = 'explore'; // where 'Continue' goes after the battle ends
   var battleActiveSet = 0; // which tech set tab is shown in battle
-  var battlePanel = null; // open list in battle: 'items', or over a scene also 'techs' and 'log'
+  var battlePanel = null; // open list in battle: 'items', 'oils', or over a scene also 'techs' and 'log'
   var battleShown = { battle: null, from: 0, to: 0, up: 0 }; // log lines of the newest round, and how far the player scrolled up
 
   function refreshBattleScreen() {
@@ -3301,13 +3332,102 @@ Game.Screens = (function () {
     return lo + '–' + hi + ' (before enemy defenses)';
   }
 
-  function openAttackInfo(c) {
-    openActionInfo('Attack', [
+  function openAttackInfo(c, battle) {
+    var lines = [
       'Strike the enemy with your equipped weapon.',
       ['Energy Cost', String(BALANCE.ATTACK_ENERGY_COST)],
       ['Scales with', "your weapon's Damage"],
       ['Damage', damageRangeText(Game.Character.getDamage(c))]
-    ]);
+    ];
+    var coat = coatText(battle);
+    if (coat) lines.push(['Weapon coat', coat]);
+    openActionInfo('Attack', lines);
+  }
+
+  // ---------- Oils and weather (docs/SPEC-OILS-WEATHER.md section 7) ----------
+
+  function coatEffectText(battle, oilId) {
+    var v = Game.Elements.coatEffect(battle, oilId);
+    if (!v) return 'no effect';
+    return (v > 0 ? '+' : '−') + Math.round(Math.abs(v) * 100) + '%';
+  }
+
+  function coatText(battle) {
+    if (!Game.Elements || !battle || !battle.coat) return '';
+    var item = Game.Inventory.getItem(battle.coat);
+    return item ? item.name + ' ' + coatEffectText(battle, battle.coat) : '';
+  }
+
+  function oilList(battle, c) {
+    var list = el('div', { class: 'mt4 oil-list' });
+    // The most useful here comes first.
+    Game.Elements.oils(c).sort(function (a, b) {
+      return Game.Elements.coatEffect(battle, b.id) - Game.Elements.coatEffect(battle, a.id);
+    }).forEach(function (oil) {
+      var on = battle.coat === oil.id;
+      var check = Game.Elements.canCoat(battle, oil.id);
+      var meta = [oil.coatings + (oil.coatings === 1 ? ' coating' : ' coatings'), coatEffectText(battle, oil.id)];
+      if (c.level < oil.item.levelReq) meta.push('needs Level ' + oil.item.levelReq);
+      if (on) meta.push('on your weapon');
+      list.appendChild(el('div', { class: 'stat-row oil-row' }, [
+        Game.UI.icon(oil.id, 32),
+        el('span', { class: 'oil-text' }, [
+          el('span', {}, [oil.item.name]),
+          el('span', { class: 'tinyfont oil-meta' }, [meta.join(' · ')])
+        ]),
+        actionInfoGlyph(function () { Game.Infobox.open(oil.item, c); }, 'About ' + oil.item.name),
+        el('span', { class: 'oil-buttons' }, [
+          el('button', {
+            class: 'button oil-coat',
+            title: check.ok ? 'Coat your weapon with ' + oil.item.name : check.message,
+            disabled: check.ok ? null : 'disabled',
+            onclick: function () {
+              var res = Game.Elements.coat(battle, oil.id);
+              if (!res.ok) notify(res.message);
+              Game.persist();
+              battlePanel = null;
+              refreshBattleScreen();
+            }
+          }, ['Coat']),
+          el('button', {
+            class: 'button oil-auto' + (oil.auto ? ' active' : ''),
+            'aria-pressed': oil.auto ? 'true' : 'false',
+            title: 'Coat with this oil by itself when a fight starts against a monster that is weak to it',
+            onclick: function () {
+              Game.Elements.setAuto(c, oil.id, !oil.auto);
+              Game.persist();
+              refreshBattleScreen();
+            }
+          }, ['Automatic'])
+        ])
+      ]));
+    });
+    return list;
+  }
+
+  function hasWeatherSign(battle) {
+    return !!(Game.Elements && battle.env && Object.keys(battle.env.mods).length);
+  }
+
+  function openWeatherInfo(battle) {
+    var env = battle.env;
+    var lines = [
+      'Weather and the place itself make some elements stronger and others weaker, for you, your companion and the monster.',
+      ['Weather', env.name],
+      ['Home element', env.home.up + ' stronger, ' + env.home.down + ' weaker'],
+      ['In this fight', Game.Elements.modText(env.mods)]
+    ];
+    if (Game.Battle.isOverwhelmed(battle)) lines.push('This monster overwhelms you, so nothing here raises your damage.');
+    openActionInfo(env.name, lines);
+  }
+
+  function weatherSign(battle) {
+    if (!hasWeatherSign(battle)) return null;
+    return el('button', {
+      class: 'battle-weather',
+      title: 'About the weather here',
+      onclick: function () { openWeatherInfo(battle); }
+    }, [battle.env.name + ' ⓘ']);
   }
 
   function openDefendInfo() {
@@ -3457,7 +3577,8 @@ Game.Screens = (function () {
         ]),
         battleBar('HP', 'hp', m.hp, m.hpMax),
         battleBar('Energy', 'energy', m.energy, m.energyMax),
-        arenaRoundLine(battle)
+        arenaRoundLine(battle),
+        weatherSign(battle)
       ]));
       return stage;
     } catch (e) {
@@ -3587,7 +3708,11 @@ Game.Screens = (function () {
     // With a drawn scene the plate names the monster, so there is no title, and the parts are
     // built in the phone's reading order (bars, outcome and log, actions).
     var stage = battleStage(battle, c);
-    if (!stage) root.appendChild(el('div', { class: 'tcat' }, [title]));
+    if (!stage) {
+      root.appendChild(el('div', { class: 'tcat' }, [title]));
+      var sign = weatherSign(battle);
+      if (sign) root.appendChild(sign);
+    }
 
     var layout = el('div', { class: stage ? 'bscene-ui' : 'battle-layout' });
 
@@ -3610,6 +3735,7 @@ Game.Screens = (function () {
     // would read as nonsense at the cap, so pass an explicit "MAX LEVEL" label instead.
     var xpBar = battleBar('XP', 'xp', xpInto, xpNeeded, c.level >= BALANCE.LEVEL_CAP ? 'MAX LEVEL' : null);
     if (!stage) vit.appendChild(xpBar);
+    if (!over && coatText(battle)) vit.appendChild(el('div', { class: 'smallfont mt4 battle-coat' }, [coatText(battle)]));
     // Yellow Fear bar only when feared (archived: New_Player_Guide.md "There may be a fourth
     // (yellow) bar which tells how much Fear you have").
     var fearLv = Game.Battle.fearLevels(battle);
@@ -3683,7 +3809,7 @@ Game.Screens = (function () {
           refreshBattleScreen();
         }
       }, [stage ? 'Attack' : '🗡 Attack']),
-      actionInfoGlyph(function () { openAttackInfo(c); }, 'About Attack'),
+      actionInfoGlyph(function () { openAttackInfo(c, battle); }, 'About Attack'),
       el('button', {
         class: 'button battle-action',
         'data-tip': 'item',
@@ -3720,9 +3846,24 @@ Game.Screens = (function () {
         }
       }, [(stage ? '' : '🌪 ') + 'Escape (' + Math.round(Game.Battle.fleeChance(battle) * 100) + '%)' + (run ? ' — ends run' : '')])
     ];
+    // Commands whose list is open get the "active" mark.
+    var opens = { items: actionNodes[2] };
+    if (Game.Elements && Game.Elements.oils(c).length) {
+      var oiling = Game.Elements.oilsAllowed(battle);
+      opens.oils = el('button', {
+        class: 'button battle-action',
+        title: oiling.ok ? 'Coat your weapon with an oil (takes no turn)' : oiling.message,
+        disabled: (over || !oiling.ok) ? 'disabled' : null,
+        onclick: function () {
+          battlePanel = battlePanel === 'oils' ? null : 'oils';
+          refreshBattleScreen();
+        }
+      }, [stage ? 'Oils' : '🧪 Oils']);
+      actionNodes.splice(3, 0, opens.oils);
+    }
     if (stage) {
       var slotted = c.techSets.some(function (s) { return s.some(function (id) { return !!id; }); });
-      actionNodes.splice(2, 0, el('button', {
+      opens.techs = el('button', {
         class: 'button battle-action',
         'data-tip': slotted && canAct ? 'tech-menu' : null,
         title: slotted ? 'Use one of your techniques' : 'You have no techniques in your sets yet',
@@ -3731,10 +3872,9 @@ Game.Screens = (function () {
           battlePanel = battlePanel === 'techs' ? null : 'techs';
           refreshBattleScreen();
         }
-      }, ['Techniques']));
-      ['techs', 'items'].forEach(function (name, i) {
-        if (battlePanel === name) actionNodes[2 + i].className += ' active';
-      });
+      }, ['Techniques']);
+      actionNodes.splice(2, 0, opens.techs);
+      if (opens[battlePanel]) opens[battlePanel].className += ' active';
     } else {
       controls.appendChild(el('div', { class: 'battle-actions mt8' }, actionNodes));
     }
@@ -3781,6 +3921,8 @@ Game.Screens = (function () {
       }
       lists.appendChild(itemList);
     }
+
+    if (battlePanel === 'oils' && !over && opens.oils) lists.appendChild(oilList(battle, c));
 
     // ---- Equipped tech sets (3 tabs x 8 slots, click icon to cast) ----
     var techTabs = el('div', { class: 'techset-tabs mt8' });
@@ -3890,7 +4032,7 @@ Game.Screens = (function () {
       layout.appendChild(battleMessages(battle, !over && !canAct ? outOfEnergyMsg : null));
       if (!over) {
         layout.appendChild(controls);
-        if (battlePanel === 'techs' || battlePanel === 'items') layout.appendChild(lists);
+        if (battlePanel === 'techs' || battlePanel === 'items' || (battlePanel === 'oils' && opens.oils)) layout.appendChild(lists);
       }
     }
     left.appendChild(vit);

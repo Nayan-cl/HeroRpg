@@ -41,6 +41,17 @@ Game.Infobox = (function () {
     }
     if (item.heal) lines.push(e('div', { class: 'stat-row' }, [e('span', { class: 'stat-name' }, ['Heals']), e('span', {}, [String(item.heal)])]));
     if (item.energyRestore) lines.push(e('div', { class: 'stat-row' }, [e('span', { class: 'stat-name' }, ['Restores Energy']), e('span', {}, [String(item.energyRestore)])]));
+    var row = function (name, value) { return e('div', { class: 'stat-row' }, [e('span', { class: 'stat-name' }, [name]), e('span', {}, [value])]); };
+    if (item.oil) {
+      lines.push(row('Element', item.oil.element));
+      lines.push(row('Strength', item.oil.share >= 1 ? 'full' : 'half'));
+      lines.push(row('Coatings', String(BALANCE.OIL_COATINGS) + ' in a flask'));
+    }
+    if (item.id.indexOf('essence_') === 0) {
+      var brews = (Game.Data.recipes || []).filter(function (r) { return r.inputs.indexOf(item.id) !== -1; })
+        .map(function (r) { var made = Game.Inventory.getItem(r.output); return made ? made.name : r.output; });
+      if (brews.length) lines.push(row('Used for', brews.join(', ') + ' (at a Synthesis Shop)'));
+    }
     if (item.tags && item.tags.indexOf('tent') !== -1) lines.push(e('div', { class: 'stat-row' }, [e('span', { class: 'stat-name' }, ['Camp Heal']), e('span', {}, [Math.round(item.tentQuality * 100) + '%'])]));
     return lines;
   }

@@ -281,6 +281,94 @@ Game.Data.recipes = [
     gold: 15,
     output: 'crystal_pure_anima',
     desc: 'Arkan runecraft distills a pair of Wardframe Rune Shards into a single Crystal of Pure Anima.'
+  },
+
+  // docs/SPEC-OILS-WEATHER.md section 3 [invented]: full oils are only brewed.
+  {
+    id: 'synth_oil_fire',
+    inputs: ['essence_fire', 'essence_fire'],
+    gold: BALANCE.FULL_OIL_GOLD,
+    output: 'oil_fire',
+    desc: 'Steep two Fire Essences in clean oil to brew a flask of Fire Oil.'
+  },
+  {
+    id: 'synth_oil_water',
+    inputs: ['essence_water', 'essence_water'],
+    gold: BALANCE.FULL_OIL_GOLD,
+    output: 'oil_water',
+    desc: 'Steep two Water Essences in clean oil to brew a flask of Water Oil.'
+  },
+  {
+    id: 'synth_oil_earth',
+    inputs: ['essence_earth', 'essence_earth'],
+    gold: BALANCE.FULL_OIL_GOLD,
+    output: 'oil_earth',
+    desc: 'Steep two Earth Essences in clean oil to brew a flask of Earth Oil.'
+  },
+  {
+    id: 'synth_oil_star',
+    inputs: ['essence_star', 'essence_star'],
+    gold: BALANCE.FULL_OIL_GOLD,
+    output: 'oil_star',
+    desc: 'Steep two Star Essences in clean oil to brew a flask of Star Oil.'
+  },
+  {
+    id: 'synth_oil_light',
+    inputs: ['essence_light', 'essence_light'],
+    gold: BALANCE.FULL_OIL_GOLD,
+    output: 'oil_light',
+    desc: 'Steep two Light Essences in clean oil to brew a flask of Light Oil.'
+  },
+  {
+    id: 'synth_oil_dark',
+    inputs: ['essence_dark', 'essence_dark'],
+    gold: BALANCE.FULL_OIL_GOLD,
+    output: 'oil_dark',
+    desc: 'Steep two Dark Essences in clean oil to brew a flask of Dark Oil.'
+  },
+
+  // docs/SPEC-OILS-WEATHER.md section 4 [invented]: a monster rarely carries the element that its own kind fears.
+  {
+    id: 'synth_essence_fire',
+    inputs: ['essence_water', 'essence_water'],
+    gold: BALANCE.ESSENCE_CONVERT_GOLD,
+    output: 'essence_fire',
+    desc: 'Turn two Water Essences into their opposite, one Fire Essence.'
+  },
+  {
+    id: 'synth_essence_water',
+    inputs: ['essence_fire', 'essence_fire'],
+    gold: BALANCE.ESSENCE_CONVERT_GOLD,
+    output: 'essence_water',
+    desc: 'Turn two Fire Essences into their opposite, one Water Essence.'
+  },
+  {
+    id: 'synth_essence_earth',
+    inputs: ['essence_star', 'essence_star'],
+    gold: BALANCE.ESSENCE_CONVERT_GOLD,
+    output: 'essence_earth',
+    desc: 'Turn two Star Essences into their opposite, one Earth Essence.'
+  },
+  {
+    id: 'synth_essence_star',
+    inputs: ['essence_earth', 'essence_earth'],
+    gold: BALANCE.ESSENCE_CONVERT_GOLD,
+    output: 'essence_star',
+    desc: 'Turn two Earth Essences into their opposite, one Star Essence.'
+  },
+  {
+    id: 'synth_essence_light',
+    inputs: ['essence_dark', 'essence_dark'],
+    gold: BALANCE.ESSENCE_CONVERT_GOLD,
+    output: 'essence_light',
+    desc: 'Turn two Dark Essences into their opposite, one Light Essence.'
+  },
+  {
+    id: 'synth_essence_dark',
+    inputs: ['essence_light', 'essence_light'],
+    gold: BALANCE.ESSENCE_CONVERT_GOLD,
+    output: 'essence_dark',
+    desc: 'Turn two Light Essences into their opposite, one Dark Essence.'
   }
 ];
 

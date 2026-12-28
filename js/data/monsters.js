@@ -2934,4 +2934,22 @@ Game.Data.monsters = [
   }
 ];
 
+// The element a monster resists most (first in its data on a tie), or null.
+Game.Data.ownElement = function (def) {
+  var res = (def && def.resistances) || {};
+  var best = null;
+  Object.keys(res).forEach(function (g) {
+    if (res[g] > (best ? res[best] : 0)) best = g;
+  });
+  return best;
+};
+
+// docs/SPEC-OILS-WEATHER.md section 4 [invented]: every regular monster's LAST drop is the essence of its
+// own element. There is no Wind essence.
+Game.Data.monsters.forEach(function (m) {
+  var own = m.boss ? null : Game.Data.ownElement(m);
+  if (!own || own === 'Wind') return;
+  m.drops = (m.drops || []).concat([{ itemId: 'essence_' + own.toLowerCase(), chance: BALANCE.ESSENCE_DROP_CHANCE }]);
+});
+
 window.Game = Game;

@@ -51,6 +51,7 @@ loadScript('data/quests.js');
 loadScript('data/recipes.js');
 loadScript('data/story.js');
 loadScript('data/classes.js');
+loadScript('data/elements.js');
 
 var Game = global.window.Game;
 var items = Game.Data.items || [];
@@ -93,6 +94,14 @@ areas.forEach(function (a) {
   (a.forage || []).forEach(function (id) { obtainableIds[id] = true; });
 });
 
+// docs/SPEC-OILS-WEATHER.md section 4: foraging in an area's weather gives that weather's essence.
+var elements = Game.Data.elements;
+Object.keys(elements.areas).forEach(function (areaId) {
+  elements.areas[areaId].weathers.forEach(function (w) {
+    elements.weathers[w].essence.forEach(function (g) { obtainableIds['essence_' + g.toLowerCase()] = true; });
+  });
+});
+
 quests.forEach(function (q) {
   if (q.rewards && q.rewards.items) {
     q.rewards.items.forEach(function (id) { obtainableIds[id] = true; });
@@ -129,6 +138,7 @@ function hasSink(item) {
   if (item.energyRestore) return true;
   if (item.heal) return true;
   if (isConsumablePrefixFamily(item.id)) return true;
+  if (item.oil) return true; // coats a weapon (docs/SPEC-OILS-WEATHER.md)
   if (recipeInputIds[item.id]) return true;
   if (questCollectIds[item.id]) return true;
   // Sellable — a WEAK sink, resolves flavor trophies by design (D-A option b).
