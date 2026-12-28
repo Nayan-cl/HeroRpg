@@ -40,6 +40,11 @@ withMap.forEach(function (id) {
   var types = Object.keys(map.places);
   var facilities = Game.World.getArea(id).facilities.map(function (f) { return f.type; });
   assert(types.slice().sort().join() === facilities.slice().sort().join(), id + ': one building for every facility, and no other');
+  (map.fronts || []).forEach(function (f) {
+    assert(f.shape.length > 2 && f.shape.every(inside) && f.base > 0 && f.base <= H, id + ': an outline lies inside the picture');
+    var crossed = types.some(function (t) { return map.places[t].path.some(function (p) { return p[1] < f.base; }); });
+    assert(crossed, id + ': the hero can pass behind an outline');
+  });
   function inside(p) { return p[0] >= 0 && p[0] <= W && p[1] >= 0 && p[1] <= H; }
   types.forEach(function (type) {
     var b = map.places[type].box, way = map.places[type].path;

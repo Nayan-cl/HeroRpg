@@ -105,6 +105,7 @@ Game.UI.TownMap = (function () {
       if (!walker.style) return;
       walker.style.left = percent(point[0], W);
       walker.style.top = percent(point[1], H);
+      walker.style.zIndex = Math.round(point[1]);
       walker.style.transform = 'scale(' + sizeAt(map, point[1]).toFixed(3) + ')';
     }
 
@@ -130,7 +131,7 @@ Game.UI.TownMap = (function () {
       if (!length) { arrive(type); return; }
       var frames = points.map(function (p, i) {
         return {
-          left: percent(p[0], W), top: percent(p[1], H), offset: steps[i] / length,
+          left: percent(p[0], W), top: percent(p[1], H), offset: steps[i] / length, zIndex: Math.round(p[1]),
           transform: 'scale(' + sizeAt(map, p[1]).toFixed(3) + ')'
         };
       });
@@ -155,6 +156,14 @@ Game.UI.TownMap = (function () {
 
     put(last(pathTo(map, at)));
     frame.appendChild(walker);
+    // Buildings that a path passes behind lie over the hero while the hero's feet are farther up than their base.
+    (map.fronts || []).forEach(function (front) {
+      var shape = front.shape.map(function (p) { return percent(p[0], W) + ' ' + percent(p[1], H); }).join(', ');
+      var cover = el('img', { class: 'town-front', alt: '', style: 'z-index: ' + front.base + '; clip-path: polygon(' + shape + ');' });
+      cover.onerror = function () { cover.className = 'bscene-off'; };
+      cover.src = Game.UI.sceneSrc(town.file);
+      frame.appendChild(cover);
+    });
     if (window.ResizeObserver) new window.ResizeObserver(function () { fit(frame, map); }).observe(frame);
     return frame;
   }
