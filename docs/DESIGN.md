@@ -65,7 +65,7 @@ delivery model as the original ("text-based, web 2.0", AJAX-era) and as the Avat
   levels", `js/data/quests.js` `the_ascendants_fall`) establishes Frosthold as this campaign's
   enduring command post, not a per-band way station, so only the shop — the actual overload CF-1
   flags — moved. No new area/town/quest ids were removed or renamed; travel reachability needs no
-  extra wiring (`js/ui/screens.js` `renderExplore` already lists every `Game.Data.areas` entry as
+  extra wiring (`js/ui/screen-explore.js` `renderExplore` already lists every `Game.Data.areas` entry as
   a destination, gated only by `Game.World.travelTo`'s level check — no adjacency graph).
 - **v1.7 Phase Q — quest arc redistribution [revised]** (`docs/SPEC-V1.7-CONTENT-UX.md` §2):
   playtest feedback found quests front-loaded in Eldor (12 of ~43 givers) while Skyspire Landing
