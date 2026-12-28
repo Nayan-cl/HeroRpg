@@ -7,7 +7,7 @@
 //                 plain entries in the same monsters array), shop stock (facilities[].stock plain
 //                 ids), AA-Exchange stock (facilities[].stock {itemId, costAp} objects — a common
 //                 scan trap: missing this falsely flags all AP-shop stock unobtainable, audit §1),
-//                 forage (areas[].forage), a quest reward (quests[].rewards.items), a quest
+//                 forage (areas[].forage), a quest reward (quests[].rewards.items / itemChoice), a quest
 //                 hand-out (quests[].acceptItems), or a recipe output (recipes[].output).
 //   has a sink  — equippable (a real equip slot, i.e. slot !== 'none'), consumable
 //                 (combatUsable, OR energyRestore, OR the HP-restore field — items.js calls it
@@ -97,6 +97,8 @@ quests.forEach(function (q) {
   if (q.rewards && q.rewards.items) {
     q.rewards.items.forEach(function (id) { obtainableIds[id] = true; });
   }
+  // docs/SPEC-ARKAN-STORYLINE.md: one of these is picked at turn-in.
+  ((q.rewards && q.rewards.itemChoice) || []).forEach(function (id) { obtainableIds[id] = true; });
   (q.acceptItems || []).forEach(function (id) { obtainableIds[id] = true; });
 });
 

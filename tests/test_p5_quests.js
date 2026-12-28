@@ -144,15 +144,15 @@ function satisfyChain(questId) {
   var c = Game.state.character;
   var quest = Game.Quests.getQuest(questId);
   if (!quest) throw new Error('satisfyChain: unknown quest ' + questId);
-  if (quest.requiresQuest) satisfyChain(quest.requiresQuest);
+  Game.Quests.prerequisitesOf(quest).forEach(satisfyChain);
   if (!c.quests) c.quests = {};
   c.quests[questId] = { status: 'completed', progress: { kills: {}, touched: {}, visited: {} } };
 }
 
 // =================== Test 0: data sanity ===================
 console.log('\n=== Test 0: quest/story data sanity ===');
-assert(Game.Data.quests.length === 46, '46 quests defined (22 pre-v1.2-Phase-3 + v1.2 Phase 3 Content-A\'s arkan_first_rite/arkan_battlemage_trial/arkan_red_moon_whispers + Level-Arc Band A\'s reclaim_the_fringe/wraiths_of_the_deepwood/the_warlords_end + Band B\'s break_the_majiku_host/storms_over_the_ridge/the_chieftains_reckoning + Band C\'s win_passage_from_the_ukai/what_slips_through_the_ice/the_deep_dwellers_reckoning + Band D\'s the_taboo_wellspring/what_the_wellspring_woke/the_warden_primes_reckoning + Band E\'s the_skyspire_ascent/what_the_society_grew/the_societys_last_stand + Band F\'s the_red_moon_crossing/what_rennick_deciphered/the_ascendants_fall -- THE ARC FINALE + v1.7 Phase R\'s arkan_calling/arkan_shaman_hunt/arkan_beastmaster_watch), got ' + Game.Data.quests.length);
-assert(Game.Data.story.length === 6, '6 story chapters (level-arc F5 adds chapter_3/chapter_4/epilogue), got ' + Game.Data.story.length);
+assert(Game.Data.quests.length === 57, '57 quests defined (ten Arkan story quests and what_the_wood_was_hiding, then 22 pre-v1.2-Phase-3 + v1.2 Phase 3 Content-A\'s arkan_first_rite/arkan_battlemage_trial/arkan_red_moon_whispers + Level-Arc Band A\'s reclaim_the_fringe/wraiths_of_the_deepwood/the_warlords_end + Band B\'s break_the_majiku_host/storms_over_the_ridge/the_chieftains_reckoning + Band C\'s win_passage_from_the_ukai/what_slips_through_the_ice/the_deep_dwellers_reckoning + Band D\'s the_taboo_wellspring/what_the_wellspring_woke/the_warden_primes_reckoning + Band E\'s the_skyspire_ascent/what_the_society_grew/the_societys_last_stand + Band F\'s the_red_moon_crossing/what_rennick_deciphered/the_ascendants_fall -- THE ARC FINALE + v1.7 Phase R\'s arkan_calling/arkan_shaman_hunt/arkan_beastmaster_watch), got ' + Game.Data.quests.length);
+assert(Game.Data.story.length === 7, '7 story chapters (level-arc F5 adds chapter_3/chapter_4/epilogue, then the_road_home), got ' + Game.Data.story.length);
 ['prelude', 'chapter_1', 'chapter_2', 'chapter_3', 'chapter_4', 'epilogue'].forEach(function (id) {
   var found = Game.Data.story.some(function (ch) { return ch.id === id; });
   assert(found, 'story chapter exists: ' + id);
@@ -1185,38 +1185,34 @@ console.log('\n=== Test 28: requiresQuest graph — no cycles, all targets resol
   // 1. Every requiresQuest target must name a real quest id (catches typos).
   var dangling = [];
   quests.forEach(function (q) {
-    if (q.requiresQuest && !byId[q.requiresQuest]) dangling.push(q.id + ' -> ' + q.requiresQuest);
+    Game.Quests.prerequisitesOf(q).forEach(function (id) {
+      if (!byId[id]) dangling.push(q.id + ' -> ' + id);
+    });
   });
   assert(dangling.length === 0, 'no dangling requiresQuest targets' + (dangling.length ? ': ' + dangling.join(', ') : ''));
 
-  // 2. No cycles: walk each quest's ancestry chain; revisiting a node means a cycle.
+  // 2. No cycles: walk every prerequisite; meeting a quest again on its own path means a cycle.
   var cyclic = [];
-  quests.forEach(function (q) {
-    var seen = {};
-    var cur = q;
-    var guard = 0;
-    while (cur && cur.requiresQuest && guard < 200) {
-      if (seen[cur.id]) { cyclic.push(q.id); break; }
-      seen[cur.id] = true;
-      cur = byId[cur.requiresQuest];
-      guard++;
-    }
-  });
+  function hasCycle(q, path) {
+    if (path[q.id]) return true;
+    path[q.id] = true;
+    var found = Game.Quests.prerequisitesOf(q).some(function (id) { return byId[id] && hasCycle(byId[id], path); });
+    delete path[q.id];
+    return found;
+  }
+  quests.forEach(function (q) { if (hasCycle(q, {})) cyclic.push(q.id); });
   assert(cyclic.length === 0, 'no requiresQuest cycles' + (cyclic.length ? ': ' + cyclic.join(', ') : ''));
 
-  // 3. Every quest reaches a chain HEAD (a quest with no requiresQuest at all) by walking backward
+  // 3. Every quest reaches chain HEADS (quests with no requiresQuest) through every prerequisite
   // — this is what "no quest becomes unreachable" (phase brief) actually guarantees mechanically:
   // a fresh playthrough can always start from a head and work forward to any quest in the graph.
   var unreachable = [];
-  quests.forEach(function (q) {
-    var cur = q;
-    var guard = 0;
-    while (cur && cur.requiresQuest && guard < 200) {
-      cur = byId[cur.requiresQuest];
-      guard++;
-    }
-    if (!cur) unreachable.push(q.id); // only possible via a dangling target, already caught above
-  });
+  function reachesHeads(q, depth) {
+    return depth < 200 && Game.Quests.prerequisitesOf(q).every(function (id) {
+      return byId[id] && reachesHeads(byId[id], depth + 1);
+    });
+  }
+  quests.forEach(function (q) { if (!reachesHeads(q, 0)) unreachable.push(q.id); });
   assert(unreachable.length === 0, 'every quest reaches a chain head' + (unreachable.length ? ': ' + unreachable.join(', ') : ''));
 
   // 4. Gate compatibility (§7 guardrail, generalized from requiresRace to all three gate fields):
@@ -1227,13 +1223,14 @@ console.log('\n=== Test 28: requiresQuest graph — no cycles, all targets resol
   var gateFields = ['requiresRace', 'requiresBaseClass', 'requiresAdvancedClass'];
   var gateViolations = [];
   quests.forEach(function (q) {
-    if (!q.requiresQuest) return;
-    var prereq = byId[q.requiresQuest];
-    if (!prereq) return;
-    gateFields.forEach(function (field) {
-      if (prereq[field] && prereq[field] !== q[field]) {
-        gateViolations.push(q.id + ' (' + field + '=' + q[field] + ') chained behind ' + prereq.id + ' (' + field + '=' + prereq[field] + ')');
-      }
+    Game.Quests.prerequisitesOf(q).forEach(function (id) {
+      var prereq = byId[id];
+      if (!prereq) return;
+      gateFields.forEach(function (field) {
+        if (prereq[field] && prereq[field] !== q[field]) {
+          gateViolations.push(q.id + ' (' + field + '=' + q[field] + ') chained behind ' + prereq.id + ' (' + field + '=' + prereq[field] + ')');
+        }
+      });
     });
   });
   assert(gateViolations.length === 0, 'no gate-compatibility violations in the chain graph' + (gateViolations.length ? ': ' + gateViolations.join('; ') : ''));
@@ -1242,12 +1239,13 @@ console.log('\n=== Test 28: requiresQuest graph — no cycles, all targets resol
   // never force out-of-window backtracking (phase brief).
   var levelViolations = [];
   quests.forEach(function (q) {
-    if (!q.requiresQuest) return;
-    var prereq = byId[q.requiresQuest];
-    if (!prereq) return;
-    var ownMin = typeof q.levelMin === 'number' ? q.levelMin : 0;
-    var prereqMin = typeof prereq.levelMin === 'number' ? prereq.levelMin : 0;
-    if (ownMin < prereqMin) levelViolations.push(q.id + ' (levelMin ' + ownMin + ') behind ' + prereq.id + ' (levelMin ' + prereqMin + ')');
+    Game.Quests.prerequisitesOf(q).forEach(function (id) {
+      var prereq = byId[id];
+      if (!prereq) return;
+      var ownMin = typeof q.levelMin === 'number' ? q.levelMin : 0;
+      var prereqMin = typeof prereq.levelMin === 'number' ? prereq.levelMin : 0;
+      if (ownMin < prereqMin) levelViolations.push(q.id + ' (levelMin ' + ownMin + ') behind ' + prereq.id + ' (levelMin ' + prereqMin + ')');
+    });
   });
   assert(levelViolations.length === 0, 'no chain member has a lower levelMin than its prerequisite' + (levelViolations.length ? ': ' + levelViolations.join('; ') : ''));
 
@@ -1312,7 +1310,7 @@ try {
 } finally {
   Game.Data.quests.pop(); // never leave the fixture quest polluting Game.Data.quests for later runs
 }
-assert(Game.Data.quests.length === 46, 'sanity: fixture quest fully removed, back to 46 real quests');
+assert(Game.Data.quests.length === 57, 'sanity: fixture quest fully removed, back to 57 real quests');
 
 // Vacuously useful: an item referenced by NEITHER a quest NOR a recipe is never gated off (e.g.
 // quest_matriarch_horn, a pure boss-trophy per EI-4 -- "when in doubt, keep dropping").

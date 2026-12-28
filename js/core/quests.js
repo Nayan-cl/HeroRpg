@@ -30,6 +30,32 @@ Game.Quests = (function () {
     return { kills: {}, touched: {}, visited: {} };
   }
 
+  // ---------------- Prerequisites, race and per-race text ----------------
+
+  // invented: docs/SPEC-ARKAN-STORYLINE.md. requiresQuest is one quest id or an array of them.
+  function prerequisitesOf(quest) {
+    return [].concat((quest && quest.requiresQuest) || []);
+  }
+
+  function prerequisitesDone(c, quest) {
+    return prerequisitesOf(quest).every(function (id) {
+      var e = c.quests && c.quests[id];
+      return !!e && e.status === 'completed';
+    });
+  }
+
+  // invented: SPEC-ARKAN-STORYLINE. Another race's quest chain is never shown; a single unchained
+  // race quest stays listed, and accept() explains the refusal.
+  function isOtherRaceChain(c, quest) {
+    return !!(quest.requiresRace && c.race !== quest.requiresRace && prerequisitesOf(quest).length);
+  }
+
+  // invented: SPEC-ARKAN-STORYLINE. quest.byRace[race] may replace intro and completionText.
+  function textFor(quest, c, field) {
+    var own = c && quest.byRace && quest.byRace[c.race];
+    return (own && own[field]) || quest[field];
+  }
+
   // ---------------- Availability ----------------
 
   // Quests offered at areaId: giver is here and the quest has never been accepted (active or
@@ -58,11 +84,8 @@ Game.Quests = (function () {
       var q = list[i];
       if (q.giver.areaId !== areaId) continue;
       if (c.quests[q.id]) continue; // already active or completed
-      // Chain gating (NEW, v1.4 P1): hidden entirely until the prerequisite is completed.
-      if (q.requiresQuest) {
-        var prereq = c.quests[q.requiresQuest];
-        if (!prereq || prereq.status !== 'completed') continue;
-      }
+      // Chain gating (NEW, v1.4 P1): hidden entirely until every prerequisite is completed.
+      if (!prerequisitesDone(c, q) || isOtherRaceChain(c, q)) continue;
       var lvl = levelCheck(c, q);
       if (!lvl.ok) {
         out.push({ quest: q, eligible: false, reason: lvl.reason });
@@ -181,11 +204,8 @@ Game.Quests = (function () {
     // list entirely until its prerequisite is completed, but that's a UI-layer omission, not a
     // guarantee (e.g. Game._debug.acceptQuest bypasses accept() on purpose for test/debug use).
     // A lore-neutral refusal message (no NPC-specific flavor) since any quest can carry this field.
-    if (quest.requiresQuest) {
-      var prereqEntry = c.quests[quest.requiresQuest];
-      if (!prereqEntry || prereqEntry.status !== 'completed') {
-        return { ok: false, message: 'You are not ready for this task yet.' };
-      }
+    if (!prerequisitesDone(c, quest)) {
+      return { ok: false, message: 'You are not ready for this task yet.' };
     }
 
     // Delivery-style quests hand over items on accept (quest.acceptItems). All of them must fit
@@ -477,6 +497,18 @@ Game.Quests = (function () {
       return { ok: false, message: 'Choose one of: ' + classChoices.join(', ') + '.' };
     }
 
+    // invented: SPEC-ARKAN-STORYLINE. itemChoice: the hero takes exactly one of the listed items.
+    var itemChoices = (quest.rewards && quest.rewards.itemChoice) || null;
+    if (itemChoices && itemChoices.indexOf(choice) === -1) {
+      return {
+        ok: false,
+        message: 'Choose one of: ' + itemChoices.map(function (id) {
+          var item = Game.Inventory.getItem(id);
+          return item ? item.name : id;
+        }).join(', ') + '.'
+      };
+    }
+
     // Pre-check reward-item capacity ACCOUNTING for the weight freed by consumed collect items —
     // consume nothing and grant nothing if the rewards won't fit, so no reward is ever lost and
     // the quest remains turn-in-able after the player frees up space.
@@ -488,7 +520,7 @@ Game.Quests = (function () {
       var collectItem = Game.Inventory.getItem(step.itemId);
       if (collectItem) freedWeight += collectItem.weight * step.count;
     }
-    var rewardItems = (quest.rewards && quest.rewards.items) || [];
+    var rewardItems = ((quest.rewards && quest.rewards.items) || []).concat(itemChoices ? [choice] : []);
     if (rewardItems.length) {
       var weight = Game.Inventory.currentWeight(c) - freedWeight;
       var capacity = Game.Inventory.carryCapacity(c);
@@ -555,7 +587,7 @@ Game.Quests = (function () {
     // status is consulted from here on.
 
     // NEW (v1.4 P1, G5 quest chains, docs/SPEC-V1.4-GAMEPLAY.md §2): follow-ups. Any quest whose
-    // requiresQuest names the quest JUST completed, given by an NPC in the area the hero is
+    // requiresQuest names the quest JUST completed (all its prerequisites now done), given by an NPC in the area the hero is
     // standing in right now (turn-in already requires c.currentLocation === quest.giver.areaId,
     // checked above), surfaces immediately so hand-in flows straight into the next chapter. NOT
     // filtered by cap/level here — per the phase brief, a follow-up is never silently lost; if the
@@ -565,7 +597,8 @@ Game.Quests = (function () {
     var allQuests = Game.Data.quests || [];
     for (var fu = 0; fu < allQuests.length; fu++) {
       var candidate = allQuests[fu];
-      if (candidate.requiresQuest === questId && candidate.giver.areaId === c.currentLocation) {
+      if (prerequisitesOf(candidate).indexOf(questId) !== -1 && candidate.giver.areaId === c.currentLocation &&
+          prerequisitesDone(c, candidate) && !isOtherRaceChain(c, candidate)) {
         followUps.push(candidate.id);
       }
     }
@@ -624,6 +657,8 @@ Game.Quests = (function () {
       }
       if (!needsIt && quest.acceptItems && quest.acceptItems.indexOf(itemId) !== -1) needsIt = true;
       if (!needsIt) continue;
+      // invented: SPEC-ARKAN-STORYLINE. A quest this hero's race can never take doesn't keep its material dropping.
+      if (quest.requiresRace && c && c.race !== quest.requiresRace && !(c.quests && c.quests[quest.id])) { referencedByAnyQuest = true; continue; }
       referencedByAnyQuest = true;
       var e = (c && c.quests) ? c.quests[quest.id] : null;
       if (!e || e.status !== 'completed') return true; // active, or not yet accepted -- still needed
@@ -633,6 +668,8 @@ Game.Quests = (function () {
 
   return {
     getQuest: getQuest,
+    prerequisitesOf: prerequisitesOf,
+    textFor: textFor,
     entry: entry,
     availableAt: availableAt,
     levelCheck: levelCheck,

@@ -254,6 +254,40 @@ Game.Data.story = [
       'and whatever the four races make of Exos now that its oldest, quietest wound has finally ' +
       'closed, they will tell it as the chroniclers always do: that something was stirring, and it ' +
       'found the right person standing in its way.'
+  },
+
+  // invented: docs/SPEC-ARKAN-STORYLINE.md §2.5 — the Arkan storyline retold. requiresQuest: the Journal lists the
+  // chapter only for a hero who completed that quest.
+  {
+    id: 'the_road_home',
+    title: 'The Road Home',
+    requiresQuest: 'arkan_long_road_home',
+    text: 'The Arkan have always told it the same way. There was a forest called Kuraan, and a city in it, and ' +
+      'a divine people in the city. Then the Majiku came down out of the north and took it all, for no ' +
+      'reason except that they were Majiku. It is a good story. It fits in a cradle song. It leaves out ' +
+      'only the well.' + '\n\n' +
+      'The well was Eidas\'s. Before Kastengard, before the Skyspire, the Society of Modern Magic went ' +
+      'looking for Anima where no council would think to look, and found it under the First Circle. Three ' +
+      'hundred Arkan runecutters opened the shaft for him, and what he paid them with was a promise: a ' +
+      'place aboard, and a share in the divine race to come. The Skyspire left without them. The promise ' +
+      'stayed behind, and within a few generations nobody could remember that it had ever been anything ' +
+      'but the plain truth about the Arkan. Nobody could remember the shaft at all.' + '\n\n' +
+      'The Majiku could. It bled into the rivers they drank from, and when their children began to walk ' +
+      'after they had died, they sent to the First Circle and asked, as neighbors, for it to be closed. ' +
+      'They were told that there was nothing to close. So they came and took the wood, badly, and for all ' +
+      'the wrong reasons as well as the right one, and they stood in front of an Arkan door for a ' +
+      'generation singing an Arkan seal they could not read. A Warlord found out what could be made from ' +
+      'the things that got past them. That is the part of the war everyone saw.' + '\n\n' +
+      'One man had known better. Tomoe Arashi, the last warden of the First Circle, gave his key to his ' +
+      'daughter, told her to run, and went down to hold the door from the other side. He held it until a ' +
+      'hero came along the old road and relieved him. His daughter had become an elder by then. She had ' +
+      'spent her whole life not saying so, and when at last she did, she said it at the gates of Saratus, ' +
+      'in front of everyone, with a list of struck-out names in her hand.' + '\n\n' +
+      'There are two watches on the First Circle now, and they do not much like each other\'s cooking. The ' +
+      'Majiku keep the north side and the Arkan keep the south. The rivers have begun to run clear. Nobody ' +
+      'lives in the city yet, but somebody has swept the streets, all the way round, ring by ring, and at ' +
+      'the camp on the edge of the wood an old woman tells the story to any child who will sit still for ' +
+      'it. She tells it with the well in.'
   }
 ];
 

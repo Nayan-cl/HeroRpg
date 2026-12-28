@@ -25,6 +25,7 @@ Dungeon Crawl tiles for every item, player technique and Relic. Presentation onl
 | 85 to 94 | silver and gold, yellow storm light (Skyspire) |
 | 95 and up | white and black metal, red moon |
 
+- First Circle gear (`docs/SPEC-ARKAN-STORYLINE.md`) has its own look instead of the band: pale ring-carved steel, gold rings, pale blue runes.
 - Crystals and Spheres: one colour per class (B blue, C green, D orange, E ice white, F teal, G yellow, H red).
   The grade shows in the number of points or rings.
 - Making new ones: a generated sheet of 4 by 4 pictures on flat magenta (green for purple subjects), cut with

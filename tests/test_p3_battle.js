@@ -133,9 +133,9 @@ function makeCharacter(opts) {
 
 // =================== Test 0: data sanity ===================
 console.log('\n=== Test 0: data sanity (monsters reference real items/techs) ===');
-assert(Game.Data.monsters.length === 88, '88 monsters defined (14 pre-Phase-6b + 12 Phase 6b regular + 4 Phase 6b bosses + 15 enemy-variety-pass regulars + 6 Level-Arc Band A regulars + 1 Band A boss + 6 Level-Arc Band B regulars + 1 Band B boss + 6 Level-Arc Band C regulars + 1 Band C boss + 6 Level-Arc Band D regulars + 1 Band D boss + 6 Level-Arc Band E regulars + 1 Band E boss + 6 Level-Arc Band F regulars + 1 Band F boss + 1 v1.7 Phase R saratus_wardframe), got ' + Game.Data.monsters.length);
+assert(Game.Data.monsters.length === 92, '92 monsters defined (4 of the First Circle, docs/SPEC-ARKAN-STORYLINE.md + 14 pre-Phase-6b + 12 Phase 6b regular + 4 Phase 6b bosses + 15 enemy-variety-pass regulars + 6 Level-Arc Band A regulars + 1 Band A boss + 6 Level-Arc Band B regulars + 1 Band B boss + 6 Level-Arc Band C regulars + 1 Band C boss + 6 Level-Arc Band D regulars + 1 Band D boss + 6 Level-Arc Band E regulars + 1 Band E boss + 6 Level-Arc Band F regulars + 1 Band F boss + 1 v1.7 Phase R saratus_wardframe), got ' + Game.Data.monsters.length);
 var bosses = Game.Data.monsters.filter(function (m) { return m.boss; });
-assert(bosses.length === 11, 'exactly 11 bosses defined (Phase 6b adds 4 to the original estari_ruin_warden, Level-Arc Band A adds majiku_warlord, Band B adds majiku_ridge_chieftain, Band C adds ukai_deep_dweller, Band D adds estari_warden_prime, Band E adds society_anima_horror, Band F adds eidas_ascendant -- the arc\'s FINAL boss), got ' + bosses.length);
+assert(bosses.length === 12, 'exactly 12 bosses defined (the optional first_circle_ringkeeper, docs/SPEC-ARKAN-STORYLINE.md; Phase 6b adds 4 to the original estari_ruin_warden, Level-Arc Band A adds majiku_warlord, Band B adds majiku_ridge_chieftain, Band C adds ukai_deep_dweller, Band D adds estari_warden_prime, Band E adds society_anima_horror, Band F adds eidas_ascendant -- the arc\'s FINAL boss), got ' + bosses.length);
 var badRefs = [];
 Game.Data.monsters.forEach(function (m) {
   (m.drops || []).forEach(function (d) {
@@ -3123,11 +3123,11 @@ assert(unknownBehaviors.length === 0, 'no monster carries an unknown behavior, g
 // boss + the 7 reverted lair/finale bosses) stay simple pending a dedicated boss-tuned re-sim.
 // docs/SPEC-BOSS-CHARGED-ATTACKS.md §2 later gave the 7 reverted bosses 'relentless' (x1.5, no lost
 // turn); only the level-10 gate boss stays simple.
-console.log('\n=== Test 74b: boss behavior integration -- 3 v1.5 P3 bosses, 7 relentless bosses, the level-10 gate boss stays simple ===');
+console.log('\n=== Test 74b: boss behavior integration -- 3 v1.5 P3 bosses, 8 relentless bosses, the level-10 gate boss stays simple ===');
 var allBosses = Game.Data.monsters.filter(function (m) { return m.boss; });
 var bossesWithBehavior = ['foothills_matriarch', 'juneros_leviathan', 'kastengard_custodian'];
 var bossBehaviorAllowed = { telegraph: true, enrage: true, reactive: true };
-var relentlessBosses = ['eidas_echo', 'majiku_warlord', 'majiku_ridge_chieftain', 'ukai_deep_dweller', 'estari_warden_prime', 'society_anima_horror', 'eidas_ascendant'];
+var relentlessBosses = ['eidas_echo', 'majiku_warlord', 'majiku_ridge_chieftain', 'ukai_deep_dweller', 'estari_warden_prime', 'society_anima_horror', 'eidas_ascendant', 'first_circle_ringkeeper'];
 allBosses.forEach(function (m) {
   if (bossesWithBehavior.indexOf(m.id) !== -1) {
     assert(m.behavior !== undefined && bossBehaviorAllowed[m.behavior], m.id + ' carries a telegraph/enrage/reactive behavior, got ' + m.behavior);
@@ -3138,7 +3138,7 @@ allBosses.forEach(function (m) {
   }
 });
 var bossesWithScriptAndBehavior = allBosses.filter(function (m) { return m.script && m.script.length && m.behavior !== undefined; });
-assert(bossesWithScriptAndBehavior.length === 10, '10 of the 11 bosses carry both a script AND a behavior, got ' + bossesWithScriptAndBehavior.length);
+assert(bossesWithScriptAndBehavior.length === 11, '11 of the 12 bosses carry both a script AND a behavior, got ' + bossesWithScriptAndBehavior.length);
 
 // =================== Test 113: relentless — winds up without losing its turn (SPEC-BOSS-CHARGED-ATTACKS) ===================
 console.log('\n=== Test 113: relentless — wind-up keeps the turn; release ~= RELENTLESS_CHARGED_MULT x a basic hit; Defend halves; Interrupt breaks ===');
@@ -3222,8 +3222,8 @@ console.log('\n=== Test 113: relentless — wind-up keeps the turn; release ~= R
 
   // e: data.
   var got = Game.Data.monsters.filter(function (m) { return m.behavior === 'relentless'; }).map(function (m) { return m.id; }).sort();
-  var want = ['eidas_ascendant', 'eidas_echo', 'estari_warden_prime', 'majiku_ridge_chieftain', 'majiku_warlord', 'society_anima_horror', 'ukai_deep_dweller'];
-  assert(JSON.stringify(got) === JSON.stringify(want), 'exactly the seven bosses are relentless, got ' + got.join(', '));
+  var want = ['eidas_ascendant', 'eidas_echo', 'estari_warden_prime', 'first_circle_ringkeeper', 'majiku_ridge_chieftain', 'majiku_warlord', 'society_anima_horror', 'ukai_deep_dweller'];
+  assert(JSON.stringify(got) === JSON.stringify(want), 'exactly the eight bosses are relentless, got ' + got.join(', '));
 })();
 
 // =================== Test 75: v1.5 P3 — guardian archetype (forced rng) ===================

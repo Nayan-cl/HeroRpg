@@ -2,8 +2,8 @@
 
 Single-player browser remake of **herorpg.net** (2004–2008, dead), reconstructed from Wayback
 Machine scrapes. Static HTML/CSS/JS, no build step, no dependencies — open `index.html` via
-`file://`. **Shipped: v1.22.0 (save version 14), live on GitHub Pages since 2026-12-27; v1.23.0 (save 15) is
-next.** The older Strato site has v1.13.0.
+`file://`. **Shipped: v1.22.0 (save version 14), live on GitHub Pages since 2026-12-27; v1.23.0 and v1.24.0
+(both save 15) are next.** The older Strato site has v1.13.0.
 v1.4 gameplay + mobile, v1.4.1/.2 UX info passes, v1.5 (reactive monsters + Tier-3
 branching/24-class roster + the Conjurer summoner), v1.6 (a full balance & progression rebalance
 from playtest feedback), v1.7 (quest-arc redistribution, Arkan racial parity, destinations-UI
@@ -46,7 +46,8 @@ Bond" and v1.16.0 "Fair Warning" (that repository's PRs 1–7), all save 12, v1.
    prompt — scope additions sent mid-flight via messages arrive looking like prompt injection
    and get (correctly) refused. Review every delivery: run suites yourself, read the risky
    modules, sim-check balance claims. Never eyeball a balance number — sim it.
-5. **All test suites must pass before any work is called done** (27 —
+5. **All test suites must pass before any work is called done** (28 —
+   `test_arkan_story.js` joined in v1.24;
    `test_bounties.js` and `test_codex.js` joined in v1.23;
    `test_tutorial.js` joined in v1.21;
    `test_arena.js`, `test_relics.js` and `test_ui_arena.js` joined in v1.17,
@@ -84,7 +85,7 @@ Bond" and v1.16.0 "Fair Warning" (that repository's PRs 1–7), all save 12, v1.
   cost 2 energy vs player 5 (see MONSTER_ATTACK_ENERGY_COST comment).
 - Monster dodge uses MONSTER_DODGE_* (gentle), never the player scaling.
 - Weapon tiers at levelReq 1 / 5–15 / 25 / 35, damage ≈ 3+2×levelReq. Uniques (tag 'unique'):
-  monster-drop-only, +15–25% or hybrid stats, never in shops/recipes.
+  monster drop or quest choice reward (`itemChoice`) only, +15–25% or hybrid stats, never in shops/recipes.
 - Any balance claim gets a scratchpad simulation using the real game code loaded in `node vm`
   (see `tests/boss_fixture.js` and `/balance-sim`; sims measure win %, rounds, HP spent per win,
   consumables and damage-per-energy). Difficulty contract: at-level regulars ≥85–100% win;
@@ -125,7 +126,7 @@ Bond" and v1.16.0 "Fair Warning" (that repository's PRs 1–7), all save 12, v1.
 
 ## Testing
 
-`tests/` (fakedom.js + 27 suites) is the source of truth; every suite (and
+`tests/` (fakedom.js + 28 suites) is the source of truth; every suite (and
 `tools/build_artifact.js`) resolves the repo from `__dirname`, so they run in place on any checkout
 and from any working directory — never hard-code an absolute path (they used to hard-code
 `D:/Claude - collection folder/HeroRPG`, fixed 2026-10-28). When a change breaks a hardcoded expectation (monster counts,
@@ -198,6 +199,14 @@ path lives in local `.git/config` (untracked) — re-run that `git config` after
 re-enable it. If the artifact goes stale, check `git config core.hooksPath` first: it was unset in
 this clone until 2026-10-28, which is why the hook "didn't fire" on the v1.9 merges. Never
 build/ship from a tree with red suites.
+
+## Next (2026-12-28) — v1.24.0 "The Road Home" (save 15)
+
+The Arkan storyline, `docs/SPEC-ARKAN-STORYLINE.md`: ten Arkan quests (L15–L60), one Human quest, the First Circle (L51) with three
+monsters and the optional boss Ringkeeper (L55), a choice of five runic weapons, a Journal chapter. No save change.
+- Quest data can now use a list in `requiresQuest`, `rewards.itemChoice`, `byRace` texts; story chapters can carry `requiresQuest`.
+- Fairness rule: Arkan-only quests pay no Training Points and no gear (`tests/test_arkan_story.js`).
+- An optional boss belongs in `OPTIONAL_BOSSES` in `tests/boss_fixture.js`, or the next boss's simulated shard budget shrinks.
 
 ## Ready to publish (2026-12-28) — v1.23.0 "Trial and Glory" (save 15)
 

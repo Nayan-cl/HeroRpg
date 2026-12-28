@@ -894,7 +894,22 @@ Game.Data.quests = [
       { kind: 'visit', areaId: 'deep_kuraan' }
     ],
     rewards: { gold: 900, xp: 1400, items: ['sword_kuraan_reclaimers_blade'], trainingPoints: 3 },
-    completionText: 'Serath spreads the sigils across her map, counting under her breath. "Three fewer warbands, five fewer knights, and you\'ve seen Deep Kuraan with your own eyes. Good. Now we know exactly how deep this occupation runs — and exactly how far you\'ll have to go to end it. Take the blade; you\'ve more than earned it."'
+    completionText: 'Serath spreads the sigils across her map, counting under her breath. "Three fewer warbands, five fewer knights, and you\'ve seen Deep Kuraan with your own eyes. Good. Now we know exactly how deep this occupation runs — and exactly how far you\'ll have to go to end it. Take the blade; you\'ve more than earned it."',
+    // invented: docs/SPEC-ARKAN-STORYLINE.md — Serath recognises an Arkan hero
+    byRace: {
+      Arkan: {
+        intro: 'Camp Marshal Serath starts to give you the speech she gives every new arrival, then sees your face ' +
+          'and stops. "You\'re Arkan. Then I won\'t tell you whose woods these are." She turns the trench-line ' +
+          'map around so that you can read it. "I have held this line with Crown soldiers for years, hero, and ' +
+          'not one of them was fighting for home. Break their reclaimer knights, recover their warband sigils ' +
+          'so I know how many banners are left standing, and get eyes on Deep Kuraan itself. That\'s where ' +
+          'whoever\'s commanding this occupation is hiding."',
+        completionText: 'Serath spreads the sigils across her map, counting under her breath. "Three fewer warbands, five ' +
+          'fewer knights, and an Arkan has stood in Deep Kuraan and walked back out. I\'d like to see them put ' +
+          'that in a song." She slides the blade across the table. "It was forged for whoever took the first ' +
+          'step back in. I\'m glad it\'s you, hero."'
+      }
+    }
   },
 
   // ---------- Band A side quest 1: Deep Kuraan hunt ----------
@@ -930,7 +945,21 @@ Game.Data.quests = [
       { kind: 'kill', monsterId: 'majiku_warlord', count: 1 }
     ],
     rewards: { gold: 1800, xp: 2600, items: ['heavy_head_kuraan_warhelm'], trainingPoints: 4 },
-    completionText: 'Serath turns the Warlord\'s own broken oath over in her hands, and for a long moment says nothing at all. "A generation, hero. He held these woods for a generation, and you ended it in one season. The Forests of Kuraan are Arkan ground again — for the first time since before either of us was born. Whatever comes next out of the Majiku Highlands, we\'ll meet it from here, not from behind a fringe-line trench."'
+    completionText: 'Serath turns the Warlord\'s own broken oath over in her hands, and for a long moment says nothing at all. "A generation, hero. He held these woods for a generation, and you ended it in one season. The Forests of Kuraan are Arkan ground again — for the first time since before either of us was born. Whatever comes next out of the Majiku Highlands, we\'ll meet it from here, not from behind a fringe-line trench."',
+    // invented: docs/SPEC-ARKAN-STORYLINE.md — Serath recognises an Arkan hero
+    byRace: {
+      Arkan: {
+        intro: 'Serath finally looks up from the map. "You\'ve seen his deep camp with your own eyes by now, hero. ' +
+          'The Majiku Warlord has held Kuraan for a generation, and every knight, witch and vanguard we\'ve ' +
+          'broken answers to him first. My orders say to end him for the Crown." She pushes the orders aside. ' +
+          '"End him for whoever used to live here. I expect you know their names better than I do."',
+        completionText: 'Serath turns the Warlord\'s own broken oath over in her hands, and for a long moment says nothing at ' +
+          'all. Then she takes the Crown\'s pennant down from the map and leaves the space empty. "The Forests ' +
+          'of Kuraan are Arkan ground again, hero, and it was an Arkan who made them so. I\'ll hold the line ' +
+          'north of here for as long as you need it. What you do with what\'s inside it is your people\'s ' +
+          'business now."'
+      }
+    }
   },
 
   // =====================================================================
@@ -1278,6 +1307,268 @@ Game.Data.quests = [
     ],
     rewards: { gold: 4000, xp: 5000, items: ['heavy_head_redmoon_helm'], trainingPoints: 5 },
     completionText: 'Sabine holds the Ascendant\'s Judgment up to the light of the very moon it was cut from, and for once she has nothing clever to say. "The Warlord held Kuraan. The Chieftain held the highlands. The Deep-Dweller held the undercaverns. The Warden-Prime held the Wellspring. The Society\'s horror held the Skyspire. And Eidas — Eidas held all of it, hero, the whole reach of his \'divine race,\' from Kastengard to the red moon and back. He doesn\'t hold any of it anymore. Whatever comes next for Exos, it starts today, and it starts because of you."'
+  },
+
+  // =====================================================================
+  // The Arkan storyline (F6, docs/SPEC-ARKAN-STORYLINE.md): ten Arkan quests from level 15 to 60 and one
+  // Human quest for the same boss. Approved by the user 2026-12-28 ("Medium, as designed"). Lore anchors
+  // [archived]: reference/manual/Arkan.md, reference/manual/Prelude.md, reference/manual/Chapter_I.md.
+  // Fairness rule: Arkan-only quests pay no Training Points and no gear; the two Ringkeeper quests pay the same.
+  // =====================================================================
+
+  // invented: docs/SPEC-ARKAN-STORYLINE.md — first of the ten Arkan quests, opens where the L1-12 line ends
+  {
+    id: 'arkan_borrowed_stone',
+    name: 'The Borrowed Stone',
+    giver: { areaId: 'saratus', npc: 'Rune-Archivist Kaida' },
+    levelMin: 15,
+    requiresRace: 'Arkan',
+    requiresQuest: 'arkan_beastmaster_watch',
+    intro: 'Kaida turns a fist-sized piece of masonry over and over on her desk. "A trapper sold me this, hero. ' +
+      'He chipped it out of a Stoneback Giant\'s lair in the foothills. The ring-cut along the edge is ' +
+      'ours, the same cut that holds up every wall in Saratus. But the weathering is centuries older than ' +
+      'Saratus. Put down three of the giants and bring me an honest look at what they have been sleeping ' +
+      'on."',
+    steps: [
+      { kind: 'kill', monsterId: 'foothills_stoneback_giant', count: 3 }
+    ],
+    rewards: { gold: 200, xp: 260, items: ['potion_greater_healing'] },
+    completionText: 'Kaida lays your rubbings beside her own and goes quiet. "Whole courses of it. Dressed, ring-cut, ' +
+      'and carried out of Kuraan long before the Majiku ever came. Somebody paid our masons to build in ' +
+      'the mountains, hero, and nobody in this archive ever wrote it down. I don\'t like a silence that ' +
+      'tidy."'
+  },
+
+  // invented: docs/SPEC-ARKAN-STORYLINE.md — uses the drowned settlers of Juneros; Kaida moves north from here on
+  {
+    id: 'arkan_names_struck_out',
+    name: 'Names Struck Out',
+    giver: { areaId: 'saratus', npc: 'Elder Meilin' },
+    levelMin: 21,
+    requiresRace: 'Arkan',
+    requiresQuest: 'arkan_borrowed_stone',
+    intro: 'Elder Meilin does not offer you a seat. "Kaida tells me you have been digging. Then dig where it ' +
+      'will do some good. The drowned who walk the shore of Juneros were settlers once, and some of them ' +
+      'were Arkan. Families who would not live in Saratus. Lay four of them to rest, hero. And if they are ' +
+      'carrying names, I would have you bring the names to me, not to the archive."',
+    steps: [
+      { kind: 'kill', monsterId: 'juneros_drowned_settler', count: 4 }
+    ],
+    rewards: { gold: 280, xp: 360, items: ['crystal_bclass_1'] },
+    completionText: 'Meilin reads the four names slowly, as if she already knew them. "They were in our records once. We ' +
+      'struck them out. They kept saying aloud what the rest of us had agreed not to say, so we let them ' +
+      'take a boat and called it their choice." She folds the paper. "Ask Kaida what the Society bought ' +
+      'from us. She has gone north to the camp at Kastengard. She will find it sooner or later, and I ' +
+      'would rather it was with you."'
+  },
+
+  // invented: docs/SPEC-ARKAN-STORYLINE.md — the Society paid Arkan runecutters (Chapter I: Eidas kept Anima in secret)
+  {
+    id: 'arkan_societys_debt',
+    name: 'The Society\'s Debt',
+    giver: { areaId: 'kastengard_vanguard_camp', npc: 'Rune-Archivist Kaida' },
+    levelMin: 28,
+    requiresRace: 'Arkan',
+    requiresQuest: 'arkan_names_struck_out',
+    intro: 'Kaida has claimed a corner of the camp and buried it in paper. "It\'s a ledger, hero. The Society of ' +
+      'Modern Magic kept accounts like any merchant house, and one column is in our script. Arkan script. ' +
+      'The pages I need are still in the hands of the remnants walking these ruins, and they are not ' +
+      'lending. Put down four of them and I can finish the sum."',
+    steps: [
+      { kind: 'kill', monsterId: 'kastengard_society_remnant', count: 4 }
+    ],
+    rewards: { gold: 380, xp: 500, items: ['crystal_bclass_2'] },
+    completionText: 'Kaida underlines the last figure twice. "Runecutters. Three hundred of them, paid by the season to ' +
+      'open a shaft for Eidas. Not here at Kastengard, hero. The shaft is in Kuraan. Under our own ' +
+      'capital." She closes the book. "The Council of Three swore every such dig had been filled in. This ' +
+      'one was simply never reported."'
+  },
+
+  // invented: docs/SPEC-ARKAN-STORYLINE.md — pays off the "divine race" shared by the Arkan (Prelude) and Eidas (Chapter I)
+  {
+    id: 'arkan_what_the_archivist_kept',
+    name: 'What the Archivist Kept',
+    giver: { areaId: 'kastengard_vanguard_camp', npc: 'Rune-Archivist Kaida' },
+    levelMin: 35,
+    requiresRace: 'Arkan',
+    requiresQuest: 'arkan_societys_debt',
+    intro: 'Kaida speaks without looking up. "Three hundred runecutters do not dig for silver alone. I want to ' +
+      'know what else Eidas offered them. The Society\'s last record-keepers are still at their desks in ' +
+      'the Deep Vaults, if you can call that being at a desk. Put down three of the Forsaken Archivists ' +
+      'and I\'ll have the contract itself."',
+    steps: [
+      { kind: 'kill', monsterId: 'vault_forsaken_archivist', count: 3 }
+    ],
+    rewards: { gold: 480, xp: 680, items: ['crystal_bclass_4'] },
+    completionText: 'Kaida reads the contract aloud, and her voice does not quite hold. "\'In return for the shaft, a ' +
+      'place aboard, and a share in the divine race to come.\' That is where it comes from, hero. Every ' +
+      'child in Saratus is taught that we are a divine people. It was a promise. A price. And the Skyspire ' +
+      'left without a single one of us on it."'
+  },
+
+  // invented: docs/SPEC-ARKAN-STORYLINE.md — Meilin comes to the camp; the Majiku dead guarded the inside
+  {
+    id: 'arkan_facing_inward',
+    name: 'Facing Inward',
+    giver: { areaId: 'kuraan_reclamation_camp', npc: 'Elder Meilin' },
+    levelMin: 44,
+    requiresRace: 'Arkan',
+    requiresQuest: 'arkan_what_the_archivist_kept',
+    intro: 'It takes a moment to recognise Elder Meilin in a traveller\'s cloak, a long way from the wardplate ' +
+      'gates. "I was nine years old when we left these woods. I told myself I would not see them again ' +
+      'until they were ours." She nods toward the trees. "The scouts say the Majiku dead stand in rows out ' +
+      'there. Rows, hero, for a people who never fought in one. Put down four of the scarred revenants, ' +
+      'and look at which way they were facing."',
+    steps: [
+      { kind: 'kill', monsterId: 'anima_scarred_revenant', count: 4 }
+    ],
+    rewards: { gold: 650, xp: 1000, items: ['crystal_cclass_1'] },
+    completionText: 'Meilin listens with her eyes closed. "With their backs to us. Yes. A garrison faces the border it ' +
+      'means to hold, hero. Those people died looking at the heart of the wood, and whatever came out of ' +
+      'it." She opens her eyes. "Kaida will want to hear about the songs next. I should have told her ' +
+      'years ago to listen to them."'
+  },
+
+  // invented: docs/SPEC-ARKAN-STORYLINE.md — answers what the rituals in wraiths_of_the_deepwood were meant to bind
+  {
+    id: 'arkan_binding_songs',
+    name: 'The Binding Songs',
+    giver: { areaId: 'kuraan_reclamation_camp', npc: 'Rune-Archivist Kaida' },
+    levelMin: 47,
+    requiresRace: 'Arkan',
+    requiresQuest: 'arkan_facing_inward',
+    intro: 'Kaida hums four notes, stops, and hums them again. "Everyone here will tell you the deepwood ' +
+      'witches sing curses. I\'ve sat at the tree-line three nights running, hero, and those are not ' +
+      'curses. They\'re reciting. Badly. Put down four of the witches and bring me the bark-strips they ' +
+      'read from, because I believe I know the script."',
+    steps: [
+      { kind: 'kill', monsterId: 'majiku_deepwood_witch', count: 4 }
+    ],
+    rewards: { gold: 700, xp: 1100, items: ['crystal_cclass_2'] },
+    completionText: 'Kaida spreads the strips out and corrects one with her thumbnail, as if it were a student\'s work. ' +
+      '"It\'s a seal. One of ours, copied by people who could not read it, sung every night for a ' +
+      'generation to keep something shut. Every wraith in Deep Kuraan is a verse they got wrong." She sits ' +
+      'down hard. "The Warlord took what leaked out and made an army of it. But the rest of them were ' +
+      'holding a door, hero. Our door."'
+  },
+
+  // invented: docs/SPEC-ARKAN-STORYLINE.md — needs both the Arkan line and the main quest that kills the Warlord
+  {
+    id: 'arkan_first_circle',
+    name: 'The First Circle',
+    giver: { areaId: 'kuraan_reclamation_camp', npc: 'Elder Meilin' },
+    levelMin: 51,
+    requiresRace: 'Arkan',
+    requiresQuest: ['arkan_binding_songs', 'the_warlords_end'],
+    intro: 'With the Warlord dead the old road is open, and Elder Meilin has been standing at the head of it ' +
+      'since dawn. "Saratus is a copy, hero. The city it was copied from is at the end of this road. We ' +
+      'called it the First Circle, and we told our children the Majiku burned it. Go and see what is ' +
+      'really there. Its wardens will not know you. Break four of them, come back, and I will tell you all ' +
+      'of it."',
+    steps: [
+      { kind: 'visit', areaId: 'first_circle' },
+      { kind: 'kill', monsterId: 'first_circle_warden', count: 4 }
+    ],
+    rewards: { gold: 900, xp: 1500, items: ['crystal_dclass_1'] },
+    completionText: 'Meilin tells it standing up. "Eidas\'s shaft never closed. It bled north for two hundred years, and ' +
+      'it was the Majiku who drank from those rivers. They sent to us. They asked us to seal it. And we ' +
+      'were a divine people, hero, so we told them there was nothing there." She looks down the road. ' +
+      '"They took the wood because we would not listen, and they have been dying in front of our well ever ' +
+      'since. I carried the last key out of that city in my own two hands, and I never said a word."'
+  },
+
+  // invented: docs/SPEC-ARKAN-STORYLINE.md — collect step; the keystones drop from hollow_runecutter
+  {
+    id: 'arkan_well_below',
+    name: 'The Well Below',
+    giver: { areaId: 'kuraan_reclamation_camp', npc: 'Rune-Archivist Kaida' },
+    levelMin: 53,
+    requiresRace: 'Arkan',
+    requiresQuest: 'arkan_first_circle',
+    intro: 'Kaida has not slept, and does not seem to mind. "A ring-seal closes from the outside in, and every ' +
+      'ring needs its keystone. The runecutters who set them are still down there. The well never let them ' +
+      'go, and they still carry the stones they were holding. Recover three keystones from the Hollow ' +
+      'Runecutters, hero, and I can finish the verse the Majiku never could."',
+    steps: [
+      { kind: 'collect', itemId: 'quest_circle_keystone', count: 3 }
+    ],
+    rewards: { gold: 950, xp: 1500, items: ['sphere_dclass_1'] },
+    completionText: 'Kaida fits the three stones together, and for a moment the whole tent smells of rain. "It holds. It ' +
+      'will hold. But there\'s a fourth hand on the seal, hero, on the inside. Someone has been keeping ' +
+      'that door from the wrong side for a generation, and he will not let go of it for us." She glances ' +
+      'across the camp at Meilin. "I think she knows his name."'
+  },
+
+  // invented: docs/SPEC-ARKAN-STORYLINE.md — the boss; same reward as the Human quest
+  {
+    id: 'arkan_ringkeeper',
+    name: 'The Ringkeeper',
+    giver: { areaId: 'kuraan_reclamation_camp', npc: 'Elder Meilin' },
+    levelMin: 55,
+    requiresRace: 'Arkan',
+    requiresQuest: 'arkan_well_below',
+    intro: 'Elder Meilin holds out a key worn smooth as a river stone. "When the city fell, its last warden put ' +
+      'this in my hand and told me to run. Then he went down to the well and chained himself to it, so ' +
+      'that it would have to go through him first. We never sent anyone back. We never even said that he ' +
+      'had stayed." Her hand does not shake. "He has held it long enough, hero. Go and tell him he is ' +
+      'relieved."',
+    steps: [
+      { kind: 'kill', monsterId: 'first_circle_ringkeeper', count: 1 }
+    ],
+    rewards: { gold: 2000, xp: 2850, trainingPoints: 4, itemChoice: ['sword_first_circle_runeblade', 'polearm_first_circle_glaive', 'knife_first_circle_runefang', 'rod_first_circle_staff', 'hth_first_circle_runewraps'] },
+    completionText: 'You give her back the key, and Elder Meilin closes both hands around it. Behind you, for the first ' +
+      'time in anyone\'s memory, the red light over the trees has gone out. "His name was Tomoe Arashi," ' +
+      'she says. "He was my father. Write it down, hero. Write it down everywhere." Then she sends for the ' +
+      'smiths. "The Circle had an armory. Choose what suits you. It was made to be carried home."'
+  },
+
+  // invented: docs/SPEC-ARKAN-STORYLINE.md — the ending; also opens the Journal chapter the_road_home
+  {
+    id: 'arkan_long_road_home',
+    name: 'The Long Road Home',
+    giver: { areaId: 'kuraan_reclamation_camp', npc: 'Elder Meilin' },
+    levelMin: 60,
+    requiresRace: 'Arkan',
+    requiresQuest: ['arkan_ringkeeper', 'the_chieftains_reckoning'],
+    acceptItems: ['quest_kuraan_oath'],
+    intro: 'Two seals are drying on the same sheet of bark: a ring-cut rune, and a Majiku thumbprint in ash. ' +
+      '"With the Chieftain gone, there are Majiku who only want the rivers clean," says Elder Meilin. ' +
+      '"They will keep one half of the watch, and we will keep the other. Carry the oath to the First ' +
+      'Circle, so it is sworn where it was broken. Then carry it to Saratus and have it read aloud at the ' +
+      'gates, with every name we struck out. After that, bring it back to me, hero. I am staying here."',
+    steps: [
+      { kind: 'visit', areaId: 'first_circle' },
+      { kind: 'visit', areaId: 'saratus' },
+      { kind: 'collect', itemId: 'quest_kuraan_oath', count: 1 }
+    ],
+    rewards: { gold: 1200, xp: 1900, items: ['crystal_dclass_2'] },
+    completionText: 'Elder Meilin asks only one thing. "Did they listen?" You tell her that the gates of Saratus stood ' +
+      'open until dark, and that nobody left before the last name. She hangs the oath from the lowest ' +
+      'branch of the oldest tree in the camp, where anyone walking in can read it. "Then that is done. ' +
+      'Welcome home, hero."'
+  },
+
+  // invented: docs/SPEC-ARKAN-STORYLINE.md — the Human way to the same boss and the same reward
+  {
+    id: 'what_the_wood_was_hiding',
+    name: 'What the Wood Was Hiding',
+    giver: { areaId: 'kuraan_reclamation_camp', npc: 'Camp Marshal Serath' },
+    levelMin: 55,
+    requiresRace: 'Human',
+    requiresQuest: 'the_warlords_end',
+    intro: 'Serath has a new mark on her map, deep in ground she had already coloured in as won. "There\'s a ' +
+      'city in there, hero. An Arkan one, older than Saratus, with something chained up in the middle of ' +
+      'it that has been lighting the trees red since before I took this post. The Arkan elders have gone ' +
+      'very quiet about it, and I don\'t need to know why. I need it dealt with before it breaks loose ' +
+      'behind my lines. End the thing they call the Ringkeeper."',
+    steps: [
+      { kind: 'kill', monsterId: 'first_circle_ringkeeper', count: 1 }
+    ],
+    rewards: { gold: 2000, xp: 2850, trainingPoints: 4, itemChoice: ['sword_first_circle_runeblade', 'polearm_first_circle_glaive', 'knife_first_circle_runefang', 'rod_first_circle_staff', 'hth_first_circle_runewraps'] },
+    completionText: 'Serath looks past you at the tree-line. It is dark, properly dark, for the first time since she ' +
+      'raised the camp. "One of the elders came by while you were gone," she says. "She asked me to open ' +
+      'their old armory to you, and she would not take no for an answer. She said you had relieved a man ' +
+      'of his post." She shrugs. "I didn\'t ask. Choose what suits you, hero."'
   }
 ];
 

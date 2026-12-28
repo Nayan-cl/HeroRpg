@@ -2525,6 +2525,125 @@ Game.Data.items = [
     desc: 'A dependable Energy Stone sold at the Kuraan Reclamation Camp for heroes pushing north into the Majiku Highlands.'
   },
 
+  // =====================================================================
+  // The First Circle (docs/SPEC-ARKAN-STORYLINE.md §2.4) [invented]: five runic weapons, one of which is the reward of
+  // the two Ringkeeper quests. Between the level 55 shop weapons (101 / 51) and the level 55-58 uniques (125 / 63).
+  // Tagged 'unique' (kept on death, sale is confirmed) although a quest gives them, never a shop or recipe.
+  // =====================================================================
+  {
+    id: 'sword_first_circle_runeblade',
+    name: 'First Circle Runeblade',
+    slot: 'weapon',
+    skill: 'Swords',
+    damage: 112,
+    magicArmor: 5,
+    weight: 7,
+    levelReq: 55,
+    statReqs: { strength: 66 },
+    value: 3270,
+    tags: ['unique'],
+    bonuses: { accuracy: 0.045 },
+    desc: 'A runic blade of the kind the Arkan carried before there was a Saratus, drawn from an armory nobody had opened in a generation.'
+  },
+  {
+    id: 'polearm_first_circle_glaive',
+    name: 'First Circle Glaive',
+    slot: 'weapon',
+    skill: 'Polearms',
+    damage: 112,
+    magicArmor: 5,
+    weight: 9,
+    levelReq: 55,
+    statReqs: { strength: 66 },
+    value: 3270,
+    tags: ['unique'],
+    bonuses: { armorPen: 0.11 },
+    desc: 'The long glaive of a First Circle gate-warden, its edge ring-cut to open wards as easily as mail.'
+  },
+  {
+    id: 'knife_first_circle_runefang',
+    name: 'First Circle Runefang',
+    slot: 'weapon',
+    skill: 'Knives',
+    damage: 112,
+    magicArmor: 5,
+    weight: 3,
+    levelReq: 55,
+    statReqs: { dexterity: 66 },
+    value: 3270,
+    tags: ['unique'],
+    bonuses: { critChance: 0.045 },
+    desc: 'A slim runic knife made for the couriers of the First Circle, who were told to run and seldom had to.'
+  },
+  {
+    id: 'rod_first_circle_staff',
+    name: 'First Circle Ringstaff',
+    slot: 'weapon',
+    skill: 'Rods',
+    damage: 57,
+    magicArmor: 5,
+    weight: 4,
+    levelReq: 55,
+    statReqs: { intelligence: 66 },
+    value: 3270,
+    tags: ['unique'],
+    bonuses: { spellPower: 6 },
+    desc: 'A battlemage\'s staff crowned with a small stone ring that never quite stops turning.'
+  },
+  {
+    id: 'hth_first_circle_runewraps',
+    name: 'First Circle Runewraps',
+    slot: 'weapon',
+    skill: 'Hand to Hand',
+    damage: 112,
+    magicArmor: 5,
+    weight: 4,
+    levelReq: 55,
+    statReqs: { strength: 66 },
+    value: 3270,
+    tags: ['unique'],
+    bonuses: { critDamage: 0.22 },
+    desc: 'Runewoven wraps from the First Circle\'s own training halls, each knuckle stitched with a different ward.'
+  },
+  // Boss signature unique (invented): shield_highland_bulwark (25 / 8 / 0.09) plus the usual unique premium.
+  {
+    id: 'shield_ringkeepers_oath',
+    name: 'The Ringkeeper\'s Oath',
+    slot: 'offhand',
+    skill: 'Shields',
+    armor: 29,
+    magicArmor: 12,
+    weight: 8,
+    levelReq: 55,
+    statReqs: { strength: 68 },
+    value: 3440,
+    tags: ['unique'],
+    bonuses: { block: 0.11 },
+    desc: 'A round ward-shield with a broken chain still riveted to its rim. The oath cut around the edge has one word left on it that anyone can read: stay.'
+  },
+  // Quest items of the Arkan storyline (invented).
+  {
+    id: 'quest_circle_keystone',
+    name: 'Circle Keystone',
+    slot: 'none',
+    skill: null,
+    weight: 1,
+    levelReq: 1,
+    value: 12,
+    tags: ['no-trade'],
+    desc: 'A wedge of ring-cut stone, warm to the touch, taken from a runecutter who had been holding it for a very long time. Rune-Archivist Kaida needs three to close the seal.'
+  },
+  {
+    id: 'quest_kuraan_oath',
+    name: 'The Kuraan Oath',
+    slot: 'none',
+    skill: null,
+    weight: 1,
+    levelReq: 1,
+    value: 0,
+    tags: ['no-trade'],
+    desc: 'A sheet of bark with two seals on it, an Arkan rune and a Majiku thumbprint, and a long list of names. Elder Meilin wants it read aloud.'
+  },
   // ---------- Band B quest material ----------
   {
     id: 'quest_majiku_host_standard',

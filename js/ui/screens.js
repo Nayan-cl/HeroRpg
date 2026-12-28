@@ -2462,7 +2462,7 @@ Game.Screens = (function () {
         el('b', {}, [quest.name]),
         el('span', { class: 'tinyfont' }, ['  — ' + quest.giver.npc])
       ]));
-      row.appendChild(el('div', { class: 'smallfont mt4' }, [quest.intro]));
+      row.appendChild(el('div', { class: 'smallfont mt4' }, [Game.Quests.textFor(quest, c, 'intro')]));
       if (unavailableReason) {
         row.appendChild(el('div', { class: 'tinyfont req-bad mt4' }, [unavailableReason]));
       } else {
@@ -2557,7 +2557,7 @@ Game.Screens = (function () {
     if (res.ok) noteFollowUps(res);
     refreshJournalScreen();
     if (!res.ok) { notify(res.message); return; }
-    var text = quest.completionText;
+    var text = Game.Quests.textFor(quest, Game.state.character, 'completionText');
     // No real DOM to put a window in (test harness): the toast carries the same text.
     if (!(Game.Infobox && document.body && document.body.removeChild)) {
       notify(text ? text + '\n' + res.message : res.message);
@@ -2612,7 +2612,24 @@ Game.Screens = (function () {
         // resolve via Game.Classes.thirdTierOptionsFor(c), mirroring 'advanced' above.
         classChoices = Game.Classes ? Game.Classes.thirdTierOptionsFor(c) : [];
       }
-      if (ready && atGiver && classChoices && classChoices.length) {
+      var itemChoices = (quest.rewards && quest.rewards.itemChoice) || null;
+      if (ready && atGiver && itemChoices) {
+        // invented: docs/SPEC-ARKAN-STORYLINE.md — one block per item; the Take button turns the quest in.
+        buttons.appendChild(el('div', { class: 'smallfont mb4' }, ['Choose your reward:']));
+        itemChoices.forEach(function (itemId) {
+          var item = Game.Inventory.getItem(itemId);
+          var name = item ? item.name : itemId;
+          var openInfo = function () { if (item) Game.Infobox.open(item, c); };
+          buttons.appendChild(el('div', { class: 'stat-row item-row' }, [
+            Game.UI.icon(itemId, 48),
+            el('span', { class: 'item-name', ondblclick: openInfo }, [name]),
+            el('span', { class: 'item-actions' }, [
+              itemButton('Info', openInfo),
+              itemButton('Take ' + name, function () { turnInQuest(quest, itemId); }, { 'data-tip': 'turn-in' })
+            ])
+          ]));
+        });
+      } else if (ready && atGiver && classChoices && classChoices.length) {
         // "The First Calling" (archived TRIO, homepage_2006.md) offers 3 buttons; "The Trials of
         // Ascension" (archived NAMES, homepage_2006.md "Tier 4 Update") offers the 2 resolved
         // advanced options. Either way: buttons instead of one Turn In button; the choice is
@@ -2679,14 +2696,19 @@ Game.Screens = (function () {
     completed.forEach(function (quest, idx) {
       var wrap = el('div', { class: 'mt8' });
       wrap.appendChild(el('div', {}, [el('b', {}, [quest.name])]));
-      wrap.appendChild(el('div', { class: 'smallfont mt4' }, [quest.completionText]));
+      wrap.appendChild(el('div', { class: 'smallfont mt4' }, [Game.Quests.textFor(quest, c, 'completionText')]));
       body.appendChild(wrap);
       if (idx < completed.length - 1) body.appendChild(el('div', { class: 'tcat2 mt8' }, ['']));
     });
   }
 
   function renderJournalStory(body) {
-    var chapters = Game.Data.story || [];
+    var c = Game.state.character;
+    // invented: docs/SPEC-ARKAN-STORYLINE.md — a chapter with requiresQuest appears once that quest is completed.
+    var chapters = (Game.Data.story || []).filter(function (chapter) {
+      var e = chapter.requiresQuest && c.quests[chapter.requiresQuest];
+      return !chapter.requiresQuest || !!(e && e.status === 'completed');
+    });
     var open = null;
     for (var i = 0; i < chapters.length; i++) {
       if (chapters[i].id === journalStoryChapter) open = chapters[i];

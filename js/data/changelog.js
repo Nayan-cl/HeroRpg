@@ -12,6 +12,22 @@ Game.Data = Game.Data || {};
 Game.Data.changelog = [
 
   {
+    version: 'v1.24.0',
+    date: '2026-12-28',
+    title: 'The Road Home',
+    saveVersion: 15,
+    highlights: [
+      'Arkan heroes have a storyline of their own: ten new quests from level 15 to 60 tell how Kuraan was really lost, and how it is won back.',
+      'New hunting ground, the First Circle, at level 51: the ruined Arkan capital in the heart of Kuraan. Every hero can go there.',
+      'Three new monsters live there, and a new boss, the Ringkeeper, waits at level 55.',
+      'Whoever ends the Ringkeeper chooses one of five runic weapons as a reward. Human heroes have their own quest for it.',
+      'Camp Marshal Serath now speaks to an Arkan hero as someone who is coming home.',
+      'Arkan heroes who finish the story find a new chapter in the Journal.',
+      'Already past these levels? The story is waiting where you left it.'
+    ]
+  },
+
+  {
     version: 'v1.23.0',
     date: '2026-12-28',
     title: 'Trial and Glory',
