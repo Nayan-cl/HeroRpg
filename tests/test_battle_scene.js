@@ -551,9 +551,11 @@ assert(imagesAsked.length === 0, 'an area without art loads nothing');
 Game.Battle._rng = realRng;
 
 // ---------- The town screen ----------
-Game.state = { character: hero({ currentLocation: 'eldor' }) };
+// The plain picture is what a town without a map shows; test_ui_townmap.js covers the map.
+delete Game.Data.battleScenes.towns.laik.map;
+Game.state = { character: hero({ currentLocation: 'laik' }) };
 Game.Screens.navigate('town');
-assert(byClass('town-view').length === 1 && byClass('town-view')[0].src === 'assets/scenes/eldor.webp', 'a town shows its picture');
+assert(byClass('town-view').length === 1 && byClass('town-view')[0].src === 'assets/scenes/town_laik.webp', 'a town shows its picture');
 byClass('town-view')[0].onerror();
 assert(byClass('town-view').length === 0, 'a picture that fails goes away');
 Game.Screens.navigate('town');

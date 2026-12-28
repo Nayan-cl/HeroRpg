@@ -12,6 +12,19 @@ Game.Data = Game.Data || {};
 Game.Data.changelog = [
 
   {
+    version: 'v1.29.0',
+    date: '2026-12-28',
+    title: 'Around Town',
+    saveVersion: 17,
+    highlights: [
+      'Every town has a new picture in which each location is its own building: the Shop, the Inn, the Vault and all the others.',
+      'Press a building to go there. The list of locations and the Actions panel still work as before.',
+      'Your hero stands in the town and walks to the building you choose, together with the Eidolon that walks beside you. Press again to skip the walk.',
+      'The same sign marks the same kind of place in every town, such as the open book for the Academy and the beer mug for the Tavern.'
+    ]
+  },
+
+  {
     version: 'v1.28.0',
     date: '2026-12-28',
     title: 'Oil and Storm',
