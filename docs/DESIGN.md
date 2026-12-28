@@ -664,6 +664,9 @@ below is **[invented]**.
   Anima Shards, and no quest or class unlock progress. A lost run costs only the run, no death penalty.
 - **Honor** buys titles, never power. **Relics:** seven, five ranks, two worn, and they work only inside a
   run, through the same sums and caps as class passives.
+- **Trials [invented]:** 0 to 2 per run, each changing one rule and adding 50% Honor to a clear.
+- **Bounties [invented]:** three posted goals (a tier and a condition) that pay extra Honor, replaced when completed.
+- **Codex [invented]:** 26 one-time deeds that pay Honor, 1,170 in all.
 
 ## 7. Quests — [archived names, lost text]
 

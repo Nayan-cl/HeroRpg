@@ -1301,6 +1301,9 @@ button, a { touch-action: manipulation; } /* kill the 300ms tap delay / double-t
 .arena-effect { display: block; font-weight: normal; }
 .arena-relic .item-name { flex-basis: 180px; }
 .arena-rules { margin: 8px 0 0 0; padding: 4px 4px 4px 20px; }
+.arena-trial .item-name, .arena-bounty .item-name, .arena-codex .item-name { flex: 1 1 180px; }
+.arena-news { font-weight: bold; }
+.arena-codex-group summary { cursor: pointer; padding: 8px 4px; font-weight: bold; }
 
 @media (max-width: 640px) {
   .arena-panel .button, .arena-outcome .button { min-height: 36px; }

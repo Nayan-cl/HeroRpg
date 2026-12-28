@@ -151,10 +151,10 @@ var v1 = { race: 'Human', name: 'Old', gender: 'Male', level: 3, hitPoints: 20, 
 store.herorpg_save = JSON.stringify({ version: 1, state: { character: v1 } });
 var chain = Game.Save.load();
 assert(chain && chain.character.tutorial.status === 'off' && chain.character.honor === 0 && chain.character.companion === null &&
-  chain.character.ap === 0, 'full v1 -> v14 chain');
+  chain.character.ap === 0, 'full v1 -> v15 chain');
 Game.state = chain;
 Game.persist();
-assert(JSON.parse(store.herorpg_save).version === 14, 'resaves as 14');
+assert(JSON.parse(store.herorpg_save).version === 15, 'resaves as 15');
 store = {};
 
 // ---------- Offer ----------

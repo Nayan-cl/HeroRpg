@@ -1,8 +1,8 @@
 # SPEC — Endgame Loop (the Colosseum: Ascension, Relics, Honor)
 
-**Status:** E1 and E2 built in v1.17.0 (§9.1), not deployed; E3 and E4 not started. Written 2026-07-12; brought in line with v1.15.0 plus PRs 1–7 on
-2026-12-24. D1–D5 (§10) were decided by the user and E0, the sim gate (§8), locked the combat numbers
-the same day.
+**Status:** E1 and E2 are live since v1.17.0 (§9.1); E3 and E4 are built for v1.23.0 (§5.1–§5.3, §9.2).
+Written 2026-07-12; brought in line with v1.15.0 plus PRs 1–7 on 2026-12-24. D1–D7 (§10) were decided by
+the user; E0, the sim gate (§8), locked the combat numbers.
 **Relationship to authority:** adds a layer above level 100; no archived leveling rule changes. Three
 archived *names* are reused, their mechanics are lost, so everything hung on them is **[invented]**:
 
@@ -78,9 +78,63 @@ saved, so heroes who finished it get in at once.
 | Honor | 10 × T per clear; T per fight won in a lost run | ranks and titles (§7) |
 | Relic Shards | T per clear, none for a lost run | Relics (§6) |
 
-**Later phases:** *Trials* (E3) put 0–2 modifiers on a whole run by applying a champion affix to every
-opponent, plus "healing halved" and "+50% Honor". *Bounties* and the *Codex* (E4) pay Honor for goals
-such as "clear tier 5 without a Limit Break"; a bounty is replaced when completed, never by a clock.
+### 5.1 Trials (E3)
+
+At the gate the player picks **0 to 2 Trials** (D7). A Trial changes one rule for the whole run, and each one
+adds **+50% Honor to a clear** (Honor × 1.5 with one, × 2 with two). Relic Shards, the pay of a lost run and the
+opening of the next tier don't change. All numbers *(sim, §8.10)*.
+
+| Id | Name | Rule |
+|---|---|---|
+| `trial_blood` | Trial of Blood | Opponents heal 150% of the damage they deal to the hero (Vampiric, normally 25%) |
+| `trial_wrath` | Trial of Wrath | Opponents hit 5% harder per action, up to +15% (Frenzied, normally up to +40%) |
+| `trial_wards` | Trial of Wards | The first hostile technique in every fight has no effect (Warded) |
+| `trial_thirst` | Trial of Thirst | Every heal the hero receives is cut to a third: items, techniques, drains, a companion's heal, and the HP recovered between fights |
+| `trial_haste` | Trial of Haste | The crowd loses patience after 5 rounds instead of 20 |
+| `trial_want` | Trial of Want | 8 supplies instead of 12 |
+
+- A Champion never rolls an affix that a chosen Trial already gives it.
+- Haunting and the Trial of Thirst don't stack; the harsher one counts. Haunting still doesn't touch the
+  recovery between fights or a companion's heal.
+- Venomous and plain Vampiric/Haste variants were dropped or strengthened because they cost next to nothing (§8.10).
+
+### 5.2 Bounties (E4)
+
+The board holds **three** Bounties. Each names a tier and a condition; it is completed by **clearing that tier or a
+higher one** while the condition holds, and pays `HONOR_PER_BOUNTY` (5) × its tier × its weight on top of the run. One
+run can complete several.
+
+| Id | Condition | Tier offset | Weight |
+|---|---|---|---|
+| `bounty_limit` | no Limit Break used | 0 | 1 |
+| `bounty_bare` | no Relic worn | −1 | 2 |
+| `bounty_frugal` | at most 4 supplies used | −2 | 2 |
+| `bounty_unbowed` | end the last fight with at least half of the HP | −1 | 1 |
+| `bounty_swift` | no fight longer than 12 rounds | −2 | 1 |
+| `bounty_blood` … `bounty_want` (six) | under that Trial | −1 | 2 |
+| `bounty_double` | under two Trials | −2 | 2 |
+
+- The tier is fixed when the Bounty appears: highest tier cleared + offset, at least 1.
+- A completed Bounty is replaced at once, never by a clock. The new one is drawn evenly from the ids that are not on
+  the board and were not just completed, with at most one Trial Bounty (the last seven) on the board.
+- **Swap:** the player may exchange one Bounty for a new draw; after that, a cleared run is needed before the next
+  swap. Otherwise a goal that doesn't suit a class would block a place for good.
+
+### 5.3 The Codex (E4)
+
+A permanent list of deeds. Each pays its Honor once, as soon as it is true: at the end of a run, when a Relic is
+forged, or when the Colosseum is opened (which also pays for what a hero had done before the Codex existed).
+
+| Group | Deed → Honor |
+|---|---|
+| Ascension | clear tier 1 → 10, 3 → 30, 5 → 50, 7 → 80, 9 → 150; clear 10 runs → 30, 50 runs → 100 |
+| Trials | clear a run under each of the six Trials → 15 each; under two Trials → 40 |
+| Bounties | complete 1 → 10, 10 → 50, 30 → 100 |
+| Relics | forge one → 10, all seven → 50; one at rank V → 40, all at rank V → 150 |
+| Feats | clear a run without using a supply → 30; clear a run with no fight longer than 8 rounds → 30 |
+| The road here | 1,000 monsters defeated → 20, 5,000 → 60; earn a Legendary class → 40 |
+
+In total 1,170 Honor, about a third of the way to Victor Eternal. Honor still buys only titles.
 
 **No daily Trial.** It would need the real date, which is hard to test, and it can be added on top of
 Trials later without changing anything here.
@@ -389,14 +443,67 @@ L100 is on 2,000 fights per cell for the Legendary options; the 300-fight run ga
 
 Regular monsters five levels up: at most 13% wins (mean 6–7%); at-level 100%.
 
+### 8.10 Trials and Bounties (E3, E4; 2026-12-28)
+
+Same method as §8.7 on the v1.23.0 engine: the prepared level 100 hero of `tests/boss_fixture.js` without a Legendary
+or Relics, whole runs through `Game.Arena`, the best of three tool sets per cell (picked on 40 separate runs). A
+Conjurer re-binds whenever it can pay, without trying other counts.
+
+**First pass.** Plain champion affixes and halved healing cost 0.2 to 1.8 tiers: Vampiric 0.25, Frenzied 1.8, Venomous 0.2,
+Warded 1.2, healing halved 0.4, patience 10 rounds 0.1, 6 supplies 1.6. For one flat bonus they must cost about the
+same, so each got its own strength, and Venomous was dropped.
+
+**Tiers of reach a Trial costs** (200–300 runs per tier; pairs 100; range over all 15 pairs):
+
+| Line | Reach, no Trial | Blood | Wrath | Wards | Thirst | Haste | Want | Two Trials |
+|---|---|---|---|---|---|---|---|---|
+| Shadowknight | 5.6 | 1.2 | 1.0 | 0.9 | 0.4 | 0.9 | 1.1 | 1.0–2.4 |
+| Berserker | 5.5 | 1.2 | 0.9 | 0.8 | 0.5 | 0.5 | 1.0 | 0.9–2.1 |
+| Paladin | 5.4 | 1.2 | 1.0 | 0.9 | 0.6 | 0.9 | 1.0 | 1.1–2.9 |
+| Warden | 5.5 | 1.3 | 1.1 | 0.7 | 0.8 | 1.5 | 1.1 | 1.6–3.7 |
+| Magus | 5.8 | 1.1 | 1.0 | 1.4 | 0.7 | 0.3 | 1.3 | 1.1–3.0 |
+| Conjurer (Fire) | 6.0 | 0.9 | 1.6 | 1.6 | 0.9 | 0.3 | 1.2 | 1.3–3.2 |
+| Conjurer (Water) | 6.7 | 1.1 | 1.4 | 2.0 | 1.5 | 0.8 | 0.8 | 1.0–3.1 |
+| Conjurer (Earth) | 5.8 | 0.6 | 0.9 | 1.2 | 0.4 | 0.7 | 0.3 | 0.6–2.0 |
+| Conjurer (Wind) | 5.1 | 1.3 | 1.1 | 1.3 | 0.6 | 1.0 | 1.2 | 1.4–2.7 |
+| Cleric | 6.0 | 1.0 | 1.0 | 1.7 | 1.2 | 0.5 | 1.3 | 1.3–3.2 |
+| Seer | 5.4 | 0.8 | 0.9 | 1.7 | 0.8 | 0.3 | 1.0 | 1.1–3.0 |
+| Gambit | 5.2 | 1.0 | 0.9 | 0.6 | 0.5 | 1.4 | 0.7 | 0.9–2.3 |
+| Assassin | 5.7 | 0.5 | 1.3 | 0.7 | 0.6 | 0.7 | 0.4 | 0.7–1.8 |
+| Ranger | 5.9 | 1.1 | 1.1 | 0.9 | 0.6 | 0.5 | 1.1 | 1.1–2.2 |
+| Dragoon | 5.8 | 1.2 | 1.1 | 1.0 | 0.6 | 0.7 | 1.1 | 1.0–2.4 |
+| **Mean** | 5.7 | 1.0 | 1.1 | 1.2 | 0.7 | 0.7 | 1.0 | 1.8 |
+
+**Bounty conditions.** Share of all runs (%) that clear the tier and meet the condition, range over the 15 lines (mean), 150 runs.
+The simulated hero doesn't try to meet a round or HP goal, so a player can do better:
+
+| Condition | T3 | T4 | T5 |
+|---|---|---|---|
+| any clear | 93–100 (97) | 73–96 (88) | 48–82 (69) |
+| with 4 supplies | 31–89 (55) | 7–63 (23) | 1–49 (8) |
+| with none | 0–66 (8) | 0–57 (5) | 0–47 (3) |
+| no fight over 12 rounds | 58–100 (85) | 31–95 (74) | 8–81 (56) |
+| at least half HP at the end | 70–85 (79) | 51–75 (67) | 34–62 (48) |
+
+**Codex.** With two rank V Relics every line clears tier 1 without supplies in 46–100% of runs. No fight over 8
+rounds at tier 1: 38–100% with them, 33–98% without. Tier 9 with a Legendary and two Relics: 9–49% per run for the best Legendary (100 runs).
+
+| Criterion | Result |
+|---|---|
+| Each Trial costs 0.6 to 1.3 tiers on average, and at least 0.2 for every line | pass |
+| Every line still clears tier 1 at least half the time under any two Trials | pass: lowest reach 1.8 (Warden, Blood + Haste) |
+| A Trial pays for Honor, not for Shards | pass: one tier lower × 1.5 is about 10–20% more Honor and a fifth fewer Shards |
+
+Not simulated: Trials with Relics or a Legendary.
+
 ## 9. Phases
 
 | Phase | Delivers |
 |---|---|
 | E1 | `js/core/arena.js` (`Game.Arena`, no DOM), `options.arena` in `Game.Battle.start`, the facility, tiers, Honor, best tier, save step |
 | E2 | `js/core/relics.js`, the forge, the 7 Relics and their icons, then a re-run of §8 on the real code |
-| E3 | Trials |
-| E4 | Bounties, Codex |
+| E3 | Trials (v1.23.0) |
+| E4 | Bounties, Codex (v1.23.0) |
 
 E1 is playable by itself. E1 and E2 should ship together, since Relics are the reason to repeat a run.
 
@@ -441,6 +548,20 @@ v1→current chain test. An older copy of the game then shows PR 3's "made by a 
 - [ ] No new monsters, so monster counts stay; drop tables untouched
 - [ ] `DESIGN.md` section with tags, wiki, README, changelog, `CLAUDE.md`
 
+### 9.2 As built (E3 + E4, v1.23.0)
+
+- **Data:** `js/data/trials.js`, `js/data/bounties.js`, `js/data/codex.js`. A Trial names the rule it changes; bounty and
+  codex entries name a condition by `need`. No branch per entry in the engine.
+- **Core:** Trials live in `js/core/arena.js` (`run.trials`). `js/core/bounties.js` (`Game.Bounties`) and
+  `js/core/codex.js` (`Game.Codex`) are pure and called from `Arena.finish`. The run counts what they need in
+  `run.facts`: `limitBreaks`, `suppliesUsed`, `longestFight`, `hpLeft`.
+- **Order at the end of a run:** clear pay, then Bounties, then the Codex, then the title.
+- **Trials reach battles** through `options.arena.affixes` (`{ vampiric: 1.5 }`), copied to `monster.trialAffixes`.
+- All draws go through `Game.Battle._rng`, and only when a Bounty is drawn.
+- **Save v14 → v15** adds `bounties` `{ active: [], done: 0, canSwap: true }`, `arenaRecord`
+  `{ clears: 0, trials: {}, double: 0 }` (highest tier cleared under each Trial, and under two) and `codex` `[]` (ids of
+  the deeds earned). Clears before v1.23.0 were never counted, so `clears` starts at 0.
+
 ## 10. Decisions
 
 | # | Question | Decision | State |
@@ -451,9 +572,11 @@ v1→current chain test. An older copy of the game then shows PR 3's "made by a 
 | D4 | A lost run costs only the run, or the normal death penalty | Only the run | approved 2026-12-24 |
 | D5 | Relics work only in the Colosseum, or everywhere | Only in the Colosseum | approved 2026-12-24 |
 | D6 | A fallen companion stays down for the run, or summoning again stays possible | Possible, for more Energy each time; the simulation sets the amount (§8.7) | approved 2026-12-24 |
+| D7 | Who picks the Trials: the player, chance, or the player picks how many | The player picks 0 to 2 at the gate | approved 2026-12-28 |
 
 Settled without asking, because they are easy to change later: no daily Trial (§5), no Relic sets (§6),
-Relics open to every class (§6) and no gold or drops in the arena (§4).
+Relics open to every class (§6) and no gold or drops in the arena (§4). The same goes for
+the six Trials, the Bounty list, the swap rule and the Codex deeds with their Honor (§5.1–§5.3).
 
 ## 11. Out of scope
 

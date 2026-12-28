@@ -33,9 +33,9 @@ global.alert = global.window.alert = function (m) { toasts.push(m); };
 global.confirm = global.window.confirm = function () { return confirmAnswer; };
 
 ['balance', 'data/items', 'data/monsters', 'data/techs', 'data/areas', 'data/shrine', 'data/recipes',
-  'data/quests', 'data/classes', 'data/statinfo', 'data/companions', 'data/relics', 'core/character',
+  'data/quests', 'data/classes', 'data/statinfo', 'data/companions', 'data/relics', 'data/trials', 'data/bounties', 'data/codex', 'core/character',
   'core/inventory', 'core/battle', 'core/companion', 'core/world', 'core/quests', 'core/classes',
-  'core/relics', 'core/arena', 'core/save', 'ui/icons', 'ui/screens', 'ui/dragdrop', 'ui/infobox', 'ui/wiki'
+  'core/relics', 'core/bounties', 'core/codex', 'core/arena', 'core/save', 'ui/icons', 'ui/screens', 'ui/dragdrop', 'ui/infobox', 'ui/wiki'
 ].forEach(function (name) {
   vm.runInThisContext(fs.readFileSync(path.join(base, name + '.js'), 'utf8'), { filename: name + '.js' });
 });
@@ -269,6 +269,104 @@ relics.forEach(function (relic) {
 });
 assert(Game.UI.relicEffectText(Game.Relics.getRelic('relic_gatekeepers_plate'), 5) === '+40 Armor, +20 Magic Armor',
   'two effects are joined');
+
+// ---------- Trials ----------
+c = hero();
+openPanel();
+var trialRows = function () { return rows('arena-trial'); };
+function trialButton(name) { return buttons(rowWith('arena-trial', name))[0]; }
+assert(trialRows().length === 6 && has('Each Trial adds 50% Honor to a clear. Choose up to 2.'), 'six Trials');
+assert(Game.Data.trials.every(function (t) { return has(t.name) && has(t.desc); }), 'names and rules');
+assert(trialButton('Trial of Blood').textContent === 'Choose' && trialButton('Trial of Blood').getAttribute('aria-pressed') === 'false', 'off');
+trialButton('Trial of Want').click();
+assert(trialButton('Trial of Want').textContent === 'Remove' && trialButton('Trial of Want').getAttribute('aria-pressed') === 'true', 'on');
+assert(chosen() === '7 of 8 chosen' && count(healName) === '4', 'Want: an even split, got ' + chosen());
+assert(has('at most 8') && has('15 Honor and 1 Relic Shard'), 'limit and Honor follow the Trial');
+trialButton('Trial of Want').click();
+assert(chosen() === '9 of 12 chosen', 'back to twelve');
+for (var m = 0; m < 3; m++) byAria('More ' + healName).click();
+trialButton('Trial of Want').click();
+assert(chosen() === '8 of 8 chosen', 'a choice of 12 shrinks to 8, got ' + chosen());
+trialButton('Trial of Want').click();
+trialButton('Trial of Thirst').click();
+trialButton('Trial of Haste').click();
+assert(has('You recover 8% of your HP and 25% of your Energy') && has('From round 6 of a fight'), 'rules follow the Trials');
+assert(has('20 Honor and 1 Relic Shard'), 'two Trials double the Honor');
+assert(trialButton('Trial of Blood').disabled && !trialButton('Trial of Haste').disabled, 'no third Trial');
+
+button('Enter the Colosseum').click();
+assert(Game.Arena.activeRun().trials.join() === 'trial_thirst,trial_haste', 'the run takes them');
+assert(has('fight 1 of 5 · Trial of Thirst, Trial of Haste'), 'named in the battle title');
+assert(JSON.stringify(c).indexOf('trial_thirst') === -1, 'the choice is not on the hero');
+for (var t = 1; t <= 5; t++) {
+  winFight();
+  if (t < 5) button('Next Fight').click();
+}
+assert(has('Honor: +20, Relic Shards: +1'), 'doubled clear pay');
+assert(has('New in your Codex: Through the Gate, +10 Honor') && has('New in your Codex: Twice Tried, +40 Honor'), 'deeds listed');
+Game.Arena.run().result.bounties.forEach(function (b) {
+  assert(has('Bounty complete: ' + b.name + ', +' + b.honor + ' Honor'), 'completed Bounty listed');
+});
+assert(Game.Arena.run().result.bounties.length > 0, 'some Bounty was completed');
+button('Back to the Colosseum').click();
+
+// ---------- Bounties ----------
+c = hero();
+openPanel();
+assert(rows('arena-bounty').length === 3, 'three Bounties posted');
+assert(JSON.parse(store.herorpg_save).state.character.bounties.active.length === 3, 'the board is saved');
+c.bounties.active = [{ id: 'bounty_frugal', tier: 2 }, { id: 'bounty_bare', tier: 3 }, { id: 'bounty_blood', tier: 1 }];
+openPanel();
+var bounty = rows('arena-bounty')[0];
+assert(bounty.textContent.indexOf("Beggar's Satchel") !== -1 &&
+  bounty.textContent.indexOf('Clear tier 2 or higher using at most 4 supplies.') !== -1 &&
+  bounty.textContent.indexOf('+20 Honor') !== -1, 'name, sentence and pay');
+confirmAnswer = false;
+button('Swap', bounty).click();
+assert(c.bounties.active[0].id === 'bounty_frugal' && c.bounties.canSwap, 'declining keeps it');
+confirmAnswer = true;
+button('Swap', rows('arena-bounty')[0]).click();
+assert(c.bounties.active[0].id !== 'bounty_frugal' && !c.bounties.canSwap, 'swapped');
+assert(has('Clear a run to swap again.') && rows('arena-bounty').every(function (r) { return button('Swap', r).disabled; }),
+  'no second swap, and it says why');
+
+// ---------- Codex ----------
+c = hero();
+c.ascensionHigh = 3;
+c.monsterKills = 30;
+openPanel();
+assert(has('New in your Codex: Through the Gate (+10 Honor), Crowd Favourite (+30 Honor)') && c.honor === 40, 'paid on opening');
+assert(JSON.parse(store.herorpg_save).state.character.codex.length === 2, 'and saved');
+openPanel();
+assert(has('New in your Codex') && c.honor === 40, 'still named, not paid again');
+assert(has('2 of 26 deeds') && rows('arena-codex').length === 26 && mc.queryAllByTag('details').length === 6, 'all deeds in six groups');
+assert(has('Ascension: 2 of 7'), 'group summary');
+assert(rowWith('arena-codex', 'Through the Gate').textContent.indexOf('✓') !== -1 &&
+  rowWith('arena-codex', 'Through the Gate').textContent.indexOf('earned') !== -1, 'earned is marked');
+assert(rowWith('arena-codex', 'Master of the Sands').textContent.indexOf('+50 Honor, 3 of 5') !== -1, 'Honor and progress');
+var writes = 0;
+var persist = Game.persist;
+Game.persist = function () { writes++; persist(); };
+openPanel();
+assert(writes === 0, 'nothing new, nothing written');
+Game.persist = persist;
+c = hero();
+c.relicShards = 5;
+openPanel();
+toasts.length = 0;
+buttonStarting('Forge', rowWith('arena-relic', relics[0].name)).click();
+assert(toasts.join(' ').indexOf('New in your Codex: First Relic (+10 Honor).') !== -1 || text().indexOf('First Relic (+10') !== -1 ||
+  document.body.textContent.indexOf('New in your Codex: First Relic') !== -1, 'forging says which deed it earned');
+
+// ---------- Over a drawn scene, which has no title ----------
+['data/battlescenes', 'ui/battlescene'].forEach(function (name) {
+  vm.runInThisContext(fs.readFileSync(path.join(base, name + '.js'), 'utf8'), { filename: name + '.js' });
+});
+c = hero();
+openPanel();
+trialButton('Trial of Blood').click();
+button('Enter the Colosseum').click();
+assert(has('Round 1 · Trial of Blood') && !has('Colosseum — Tier 1'), 'the round line names the Trial');
 
 finished = true;
 if (failures) process.exitCode = 1;

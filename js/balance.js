@@ -844,6 +844,10 @@ var BALANCE = {
   HONOR_PER_CLEAR: 10, // invented, spec section 5: x tier
   HONOR_PER_FIGHT_LOST_RUN: 1, // invented, spec section 5: x tier, per fight won in a run that wasn't cleared
   RELIC_SHARDS_PER_CLEAR: 1, // invented, spec section 5: x tier
+  TRIAL_LIMIT: 2, // invented, spec section 5.1: Trials on one run
+  TRIAL_HONOR_BONUS: 0.5, // invented, spec section 5.1: extra Honor for a clear, per Trial
+  HONOR_PER_BOUNTY: 5, // invented, spec section 5.2: x the Bounty's tier x its weight
+  BOUNTY_SLOTS: 3, // invented, spec section 5.2: Bounties on the board at once
   // invented, spec section 7: Honor titles, lowest first. Never combat power.
   HONOR_RANKS: [
     { honor: 100, title: 'Contender' },

@@ -48,6 +48,58 @@ Game.Arena = (function () {
     return 1 + BALANCE.ASCENSION_STEP * (tier - 1);
   }
 
+  // ---------------- Trials (section 5.1) ----------------
+
+  function getTrial(id) {
+    var list = Game.Data.trials || [];
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === id) return list[i];
+    }
+    return null;
+  }
+
+  // The value a list of Trials gives to one rule ('healing', 'patience', 'supplies'), or `normal`.
+  function trialValue(trials, rule, normal) {
+    for (var i = 0; i < trials.length; i++) {
+      var def = getTrial(trials[i]);
+      if (def && def[rule] !== undefined) return def[rule];
+    }
+    return normal;
+  }
+
+  function runTrials() {
+    var r = activeRun();
+    return r ? r.trials : [];
+  }
+
+  function trialRefusal(trials) {
+    if (!Array.isArray(trials)) return 'Trials must be a list.';
+    if (trials.length > BALANCE.TRIAL_LIMIT) return 'A run allows at most ' + BALANCE.TRIAL_LIMIT + ' Trials.';
+    for (var i = 0; i < trials.length; i++) {
+      if (!getTrial(trials[i])) return 'Unknown Trial.';
+      if (trials.indexOf(trials[i]) !== i) return 'A Trial can only be taken once.';
+    }
+    return null;
+  }
+
+  function supplyLimit(trials) {
+    return trialValue(trials || [], 'supplies', BALANCE.ARENA_SUPPLY_LIMIT);
+  }
+
+  function healingMult() {
+    return trialValue(runTrials(), 'healing', 1);
+  }
+
+  // Rounds of a fight before the crowd loses patience, in this run.
+  function patienceRounds() {
+    return trialValue(runTrials(), 'patience', BALANCE.ARENA_PATIENCE_ROUNDS);
+  }
+
+  // Honor for clearing a tier under these Trials.
+  function clearHonor(tier, trials) {
+    return Math.round(BALANCE.HONOR_PER_CLEAR * tier * (1 + BALANCE.TRIAL_HONOR_BONUS * (trials || []).length));
+  }
+
   function opponents(r) {
     return r.champions.concat(BALANCE.ARENA_BOSSES);
   }
@@ -66,7 +118,7 @@ Game.Arena = (function () {
     return total;
   }
 
-  function supplyRefusal(c, supplies) {
+  function supplyRefusal(c, supplies, limit) {
     var total = 0;
     for (var id in supplies) {
       if (!Object.prototype.hasOwnProperty.call(supplies, id)) continue;
@@ -78,18 +130,23 @@ Game.Arena = (function () {
       if (count > carried) return 'You only carry ' + carried + ' of ' + item.name + '.';
       total += count;
     }
-    if (total > BALANCE.ARENA_SUPPLY_LIMIT) return 'A run allows at most ' + BALANCE.ARENA_SUPPLY_LIMIT + ' supplies.';
+    if (total > limit) return 'This run allows at most ' + limit + ' supplies.';
     return null;
   }
 
   function startFight(r, number) {
     r.fight = number;
-    var options = { arena: { scale: tierMult(r.tier) } };
+    var affixes = {};
+    r.trials.forEach(function (id) {
+      var def = getTrial(id);
+      if (def.affix) affixes[def.affix] = def.power;
+    });
+    var options = { arena: { scale: tierMult(r.tier), affixes: affixes } };
     if (number <= BALANCE.ARENA_CHAMPION_FIGHTS) options.champion = true;
     return Game.Battle.start(opponents(r)[number - 1], options);
   }
 
-  function start(tier, supplies) {
+  function start(tier, supplies, trials) {
     var c = Game.state.character;
     function refuse(message) { return { ok: false, message: message, battle: null }; }
     if (!c) return refuse('No character.');
@@ -104,7 +161,8 @@ Game.Arena = (function () {
     if (c.hitPoints <= 0) return refuse('You are in no shape to fight.');
     if (c.energy <= 0) return refuse('You have no Energy left to fight with.');
     supplies = supplies || {};
-    var refusal = supplyRefusal(c, supplies);
+    trials = trials || [];
+    var refusal = trialRefusal(trials) || supplyRefusal(c, supplies, supplyLimit(trials));
     if (refusal) return refuse(refusal);
 
     var pool = BALANCE.ARENA_CHAMPION_POOL.slice();
@@ -118,7 +176,9 @@ Game.Arena = (function () {
     }
     var r = {
       hero: c, tier: tier, phase: 'active', fight: 0, fightsWon: 0, supplies: copy,
-      companions: c.companion ? 1 : 0, champions: champions, result: null
+      companions: c.companion ? 1 : 0, champions: champions, trials: trials.slice(), result: null,
+      // What Bounties and the Codex ask about (sections 5.2, 5.3).
+      facts: { limitBreaks: 0, suppliesUsed: 0, longestFight: 0, hpLeft: 0 }
     };
     var oldMax = c.hitPointsMax;
     Game.state.arena = r;
@@ -164,7 +224,7 @@ Game.Arena = (function () {
 
   // Monster damage multiplier in a given round (section 4: the crowd loses patience).
   function impatienceAt(round) {
-    return 1 + BALANCE.ARENA_IMPATIENCE_STEP * Math.max(0, round - BALANCE.ARENA_PATIENCE_ROUNDS);
+    return 1 + BALANCE.ARENA_IMPATIENCE_STEP * Math.max(0, round - patienceRounds());
   }
 
   function impatience(battle) {
@@ -197,23 +257,37 @@ Game.Arena = (function () {
     return null;
   }
 
+  // Sections 5.2, 5.3: the clears and the highest tier cleared under each Trial, and under two.
+  function recordClear(c, r) {
+    var record = c.arenaRecord;
+    record.clears += 1;
+    r.trials.forEach(function (id) {
+      record.trials[id] = Math.max(record.trials[id] || 0, r.tier);
+    });
+    if (r.trials.length >= 2) record.double = Math.max(record.double, r.tier);
+  }
+
   // Spec section 5: pays the run out and ends it.
   function finish(r, outcome) {
     var c = r.hero;
     var cleared = outcome === 'cleared';
-    var honor = cleared ? BALANCE.HONOR_PER_CLEAR * r.tier : BALANCE.HONOR_PER_FIGHT_LOST_RUN * r.tier * r.fightsWon;
+    var honor = cleared ? clearHonor(r.tier, r.trials) : BALANCE.HONOR_PER_FIGHT_LOST_RUN * r.tier * r.fightsWon;
     var shards = cleared ? BALANCE.RELIC_SHARDS_PER_CLEAR * r.tier : 0;
     var oldTitle = title(c);
     var newBest = cleared && r.tier > (c.ascensionHigh || 0);
+    if (cleared) recordClear(c, r);
     c.honor = (c.honor || 0) + honor;
     c.relicShards = (c.relicShards || 0) + shards;
     if (newBest) c.ascensionHigh = r.tier;
-    var newTitle = title(c);
+    r.phase = outcome;
+    var bounties = cleared && Game.Bounties ? Game.Bounties.settle(c, r) : [];
+    var codex = Game.Codex ? Game.Codex.check(c, r) : [];
+    var newTitle = title(c); // after Bounty and Codex Honor
     r.result = {
       outcome: outcome, honor: honor, relicShards: shards, fightsWon: r.fightsWon,
-      newBest: newBest, newTitle: newTitle !== oldTitle ? newTitle : null
+      newBest: newBest, newTitle: newTitle !== oldTitle ? newTitle : null,
+      bounties: bounties, codex: codex
     };
-    r.phase = outcome;
     Game.Character.recalcDerived(c); // the Relic max HP goes away and current HP is clamped
   }
 
@@ -224,13 +298,16 @@ Game.Arena = (function () {
     if (!r) return;
     var c = r.hero;
     r.fightsWon += 1;
+    // The winning action doesn't advance battle.round.
+    r.facts.longestFight = Math.max(r.facts.longestFight, battle.round + 1);
+    r.facts.hpLeft = c.hitPoints / c.hitPointsMax; // before finish() takes the Relic HP away
     if (r.fight >= TOTAL_FIGHTS) {
       finish(r, 'cleared');
       return;
     }
     // A10: recovery comes right after the win; Haunting does not halve it.
     var fraction = recoveryFraction(c);
-    var hp = Math.max(0, Math.min(Math.round(fraction * c.hitPointsMax), c.hitPointsMax - c.hitPoints));
+    var hp = Math.max(0, Math.min(Math.round(fraction * healingMult() * c.hitPointsMax), c.hitPointsMax - c.hitPoints));
     var energy = Math.max(0, Math.min(Math.round(fraction * c.energyMax), c.energyMax - c.energy));
     c.hitPoints += hp;
     c.energy += energy;
@@ -257,6 +334,12 @@ Game.Arena = (function () {
     opponents: opponents,
     suppliesLeft: suppliesLeft,
     suppliesTotal: suppliesTotal,
+    getTrial: getTrial,
+    trialValue: trialValue,
+    supplyLimit: supplyLimit,
+    healingMult: healingMult,
+    patienceRounds: patienceRounds,
+    clearHonor: clearHonor,
     impatience: impatience,
     impatienceAt: impatienceAt,
     bindCost: bindCost,

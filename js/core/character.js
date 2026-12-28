@@ -130,6 +130,11 @@ Game.Character = (function () {
       relics: { owned: {}, slots: [null, null] },
       ascensionHigh: 0, // highest tier cleared
 
+      // Bounties and the Codex, save v15 (docs/SPEC-ENDGAME-LOOP.md §9.2).
+      bounties: { active: [], done: 0, canSwap: true },
+      arenaRecord: { clears: 0, trials: {}, double: 0 }, // highest tier under each Trial, and under two
+      codex: [], // ids of the deeds earned
+
       // v1.9 (docs/SPEC-COMPANION-SYSTEM.md §2.1): the active companion, save v10->v11
       // (js/core/save.js). null = no companion bound; otherwise { kindId, hp } — hpMax/armor/
       // magicArmor are always DERIVED from the kind def (js/data/companions.js) + character.level
