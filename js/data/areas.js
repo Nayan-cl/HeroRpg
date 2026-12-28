@@ -46,7 +46,8 @@ Game.Data.areas = [
           'provision_trail_rations', 'provision_honeyed_mead', 'provision_spice_tea',
           // v1.8 P2 (T1-a, docs/AUDIT-ITEM-REACHABILITY.md): the two levelReq-1 offhand weapons
           // now stocked so dual-wield actually activates — appended, existing stock order unchanged.
-          'knife_offhand_twinfang', 'hth_offhand_cestus'
+          'knife_offhand_twinfang', 'hth_offhand_cestus',
+          'oil_fire_weak', 'oil_water_weak', 'oil_earth_weak', 'oil_star_weak', 'oil_light_weak', 'oil_dark_weak'
         ]
       },
       { type: 'synthesis' },
@@ -140,7 +141,8 @@ Game.Data.areas = [
           // v1.8 P2 (T1-a, docs/AUDIT-ITEM-REACHABILITY.md): the levelReq-10 offhand pair, stocked
           // alongside the same-tier knife_gares_fang/hth_monks_wraps already sold here — appended,
           // existing stock order unchanged.
-          'knife_offhand_swiftfang', 'hth_offhand_ironknuckle'
+          'knife_offhand_swiftfang', 'hth_offhand_ironknuckle',
+          'oil_fire_weak', 'oil_water_weak', 'oil_earth_weak', 'oil_star_weak', 'oil_light_weak', 'oil_dark_weak'
         ]
       },
       { type: 'inn' },
@@ -204,7 +206,8 @@ Game.Data.areas = [
           'crystal_energy_shard',
           // v1.4 P4 (G4b): cheap tavern provisions (js/data/items.js) — appended, existing stock
           // order unchanged.
-          'provision_trail_rations', 'provision_honeyed_mead', 'provision_spice_tea'
+          'provision_trail_rations', 'provision_honeyed_mead', 'provision_spice_tea',
+          'oil_fire_weak', 'oil_water_weak', 'oil_earth_weak', 'oil_star_weak', 'oil_light_weak', 'oil_dark_weak'
         ]
       },
       // v1.4 P2 (G1): the AA Exchange — [archived] the "AA list" (reference/site/homepage_2006.md
@@ -302,7 +305,8 @@ Game.Data.areas = [
           // levelReq-25 pair alongside the same-tier knife_leviathan_fang/hth_construct_gauntlets
           // already sold here — appended, existing stock order unchanged.
           'knife_offhand_twinfang', 'hth_offhand_cestus',
-          'knife_offhand_nightedge', 'hth_offhand_stormfist'
+          'knife_offhand_nightedge', 'hth_offhand_stormfist',
+          'oil_fire_weak', 'oil_water_weak', 'oil_earth_weak', 'oil_star_weak', 'oil_light_weak', 'oil_dark_weak'
         ]
       },
       { type: 'inn' },
@@ -464,7 +468,8 @@ Game.Data.areas = [
           // v1.8 P2 (T1-a, docs/AUDIT-ITEM-REACHABILITY.md): the levelReq-35 offhand pair, stocked
           // alongside the same-tier knife_custodian_needle/hth_vault_gauntlets already sold here —
           // appended, existing stock order unchanged.
-          'knife_offhand_kingsfang', 'hth_offhand_titangrip'
+          'knife_offhand_kingsfang', 'hth_offhand_titangrip',
+          'oil_fire_weak', 'oil_water_weak', 'oil_earth_weak', 'oil_star_weak', 'oil_light_weak', 'oil_dark_weak'
         ]
       },
       { type: 'inn' },
@@ -588,7 +593,8 @@ Game.Data.areas = [
           'heavy_body_ridgeplate_cuirass', 'heavy_head_ridgeplate_helm',
           'light_legs_steppewind_leggings', 'medium_feet_hostguard_boots', 'heavy_legs_ridgeplate_legguards',
           'crystal_dclass_1', 'crystal_dclass_2', 'sphere_dclass_1', 'sphere_dclass_2',
-          'stone_energy_majiku'
+          'stone_energy_majiku',
+          'oil_fire_weak', 'oil_water_weak', 'oil_earth_weak', 'oil_star_weak', 'oil_light_weak', 'oil_dark_weak'
         ]
       },
       { type: 'inn' },
@@ -754,7 +760,8 @@ Game.Data.areas = [
           'heavy_body_warden_plate', 'heavy_head_warden_helm',
           'light_legs_wellspring_leggings', 'medium_feet_estari_boots', 'heavy_legs_warden_legguards',
           'crystal_fclass_1', 'crystal_fclass_2', 'sphere_fclass_1', 'sphere_fclass_2',
-          'stone_energy_wellspring'
+          'stone_energy_wellspring',
+          'oil_fire_weak', 'oil_water_weak', 'oil_earth_weak', 'oil_star_weak', 'oil_light_weak', 'oil_dark_weak'
         ]
       },
       // v1.4 P2 (G1): the AA Exchange — [archived] the "AA list" (reference/site/homepage_2006.md
@@ -958,7 +965,8 @@ Game.Data.areas = [
           'heavy_body_redmoon_plate', 'heavy_head_redmoon_helm',
           'light_legs_moonveil_leggings', 'medium_feet_sanctum_boots', 'heavy_legs_redmoon_legguards',
           'crystal_hclass_1', 'crystal_hclass_2', 'sphere_hclass_1', 'sphere_hclass_2',
-          'stone_energy_moonbridge'
+          'stone_energy_moonbridge',
+          'oil_fire_weak', 'oil_water_weak', 'oil_earth_weak', 'oil_star_weak', 'oil_light_weak', 'oil_dark_weak'
         ]
       },
       { type: 'inn' },

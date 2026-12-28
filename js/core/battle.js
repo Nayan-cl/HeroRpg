@@ -272,6 +272,15 @@ Game.Battle = (function () {
     battle.log.push(message);
   }
 
+  // docs/SPEC-OILS-WEATHER.md: weather and home element (envMult) and the weapon's oil (weaponMult).
+  function envMult(battle, grade, byHero) {
+    return Game.Elements ? Game.Elements.envMult(battle, grade, byHero) : 1;
+  }
+
+  function weaponMult(battle) {
+    return Game.Elements ? Game.Elements.weaponMult(battle) : 1;
+  }
+
   // ---------------- Start ----------------
 
   function start(monsterId, options) {
@@ -343,6 +352,10 @@ Game.Battle = (function () {
       battle.round = 0;
     }
 
+    // docs/SPEC-OILS-WEATHER.md: fixed for the fight, never saved. None at a boss or in the Colosseum.
+    battle.coat = null;
+    battle.env = (Game.Elements && !battle.arena && !monsterCopy.boss) ? Game.Elements.envFor(c, c.currentLocation) : null;
+
     // The battle owns a per-battle status list on the player (cleared on start so poison etc.
     // never leaks between battles or into the save).
     battle.playerStatuses = [];
@@ -398,6 +411,7 @@ Game.Battle = (function () {
       }
       monsterAct(battle);
     }
+    if (Game.Elements) Game.Elements.autoCoat(battle);
 
     return battle;
   }
@@ -581,7 +595,7 @@ Game.Battle = (function () {
         // it early) — mirrors the 'bleed' branch's flat-tick shape exactly, but resolves Fire-grade
         // resistance (applyResistance) since Burn IS a graded elemental effect, unlike bleed.
         // Fear/Curse discipline preserved, floored at 1.
-        var burnRaw = applyResistance(battle.monster, 'Fire', st.power);
+        var burnRaw = applyResistance(battle.monster, 'Fire', st.power) * envMult(battle, 'Fire', true);
         var burnDmg = Math.max(1, Math.round(burnRaw * fearMultiplier(battle) * playerCurseMultiplier(battle)));
         battle.monster.hp = Math.max(0, battle.monster.hp - burnDmg);
         log(battle, theName(battle.monster) + ' burns for ' + burnDmg + ' damage.');
@@ -857,6 +871,7 @@ Game.Battle = (function () {
     if (isOverwhelmed(battle)) actionBase *= BALANCE.FEAR_OVERWHELM_DAMAGE_MULT;
     // SPEC-ENDGAME-LOOP §4: the crowd loses patience (before the companion split, like Overwhelm).
     if (battle.arena) actionBase *= Game.Arena.impatience(battle);
+    if (usedTech && usedTech.grade) actionBase *= envMult(battle, usedTech.grade, false);
     // v1.4 P3 (G2) Frenzied champion affix: escalating +5%/action, capped +40% (LOCKED by the P0
     // sim — docs/SPEC-V1.4-GAMEPLAY.md P0 RESULTS item 2; the uncapped version broke the >=85% win
     // floor at L90/100). Applies to the raw base power, upstream of the same variance/glancing/
@@ -1147,7 +1162,7 @@ Game.Battle = (function () {
         continue;
       }
       var hv = rollHitVariance(battle.player, baseDamage);
-      var raw = hv.raw, glancing = hv.glancing;
+      var raw = hv.raw * weaponMult(battle), glancing = hv.glancing;
       // docs/SPEC-SECONDARY-STATS.md §2.4: Armor Penetration (no tech armorPierce on a basic
       // attack, so pierce is purely the player's own armorPen stat).
       var pierce = Math.min(BALANCE.ARMOR_PEN_TOTAL_CAP, secondaryStat(battle.player, 'armorPen'));
@@ -1180,7 +1195,7 @@ Game.Battle = (function () {
           log(battle, theName(battle.monster) + ' dodges your offhand strike!');
         } else {
           var hvOff = rollHitVariance(battle.player, offhandBase);
-          var rawOff = hvOff.raw, glancingOff = hvOff.glancing;
+          var rawOff = hvOff.raw * weaponMult(battle), glancingOff = hvOff.glancing;
           var pierceOff = Math.min(BALANCE.ARMOR_PEN_TOTAL_CAP, secondaryStat(battle.player, 'armorPen'));
           var dmgOff = Math.max(1, Math.round(rawOff - battle.monster.armor * (1 - pierceOff)));
           // v1.5 P3 ('guardian'): the offhand swing is part of the SAME player action, so it is
@@ -1640,6 +1655,8 @@ Game.Battle = (function () {
         var hvTech = rollHitVariance(battle.player, base);
         var raw = hvTech.raw, glancing = hvTech.glancing;
         raw = applyResistance(battle.monster, tech.grade, raw);
+        if (tech.grade) raw *= envMult(battle, tech.grade, true);
+        else if (tech.weaponTech) raw *= weaponMult(battle);
         // §2.3 (C1): weapon techs multiply the post-armor remainder: round((hit - armor) x powerMult), floor 1.
         var dmg = tech.weaponTech
           ? Math.max(1, Math.round((raw - mitigation) * (tech.powerMult || 1)))
@@ -1673,7 +1690,7 @@ Game.Battle = (function () {
           var burnEntry = preDetonateStatuses[bi];
           if (burnEntry.type === 'debuff' && burnEntry.debuffKind === 'burn' && battle.monster.hp > 0) {
             var burnRemaining = burnEntry.power * burnEntry.turnsLeft;
-            var detonateRaw = applyResistance(battle.monster, 'Fire', burnRemaining);
+            var detonateRaw = applyResistance(battle.monster, 'Fire', burnRemaining) * envMult(battle, 'Fire', true);
             var detonateDmg = Math.max(1, Math.round(detonateRaw * fear * curseMult));
             battle.monster.hp = Math.max(0, battle.monster.hp - detonateDmg);
             totalDmgDealt += detonateDmg;
@@ -1722,7 +1739,7 @@ Game.Battle = (function () {
             log(battle, theName(battle.monster) + ' dodges your offhand strike!');
           } else {
             var hvFu = rollHitVariance(battle.player, fuOffhandBase);
-            var fuRaw = hvFu.raw, fuGlancing = hvFu.glancing;
+            var fuRaw = hvFu.raw * weaponMult(battle), fuGlancing = hvFu.glancing;
             var fuPierce = Math.min(BALANCE.ARMOR_PEN_TOTAL_CAP, secondaryStat(battle.player, 'armorPen'));
             var fuDmg = Math.max(1, Math.round(fuRaw - battle.monster.armor * (1 - fuPierce)));
             if (guarding) fuDmg = Math.max(1, Math.round(fuDmg * (1 - BALANCE.GUARDIAN_REDUCTION)));
@@ -1959,6 +1976,7 @@ Game.Battle = (function () {
       var raw = rollVariance(baseDamage);
       if (glancing) raw *= BALANCE.GLANCING_MULT;
       raw *= BALANCE.LB_DAMAGE_MULT;
+      raw *= weaponMult(battle);
       var lbPierce = Math.min(BALANCE.ARMOR_PEN_TOTAL_CAP, secondaryStat(battle.player, 'armorPen'));
       var dmg = Math.max(1, Math.round(raw - battle.monster.armor * (1 - lbPierce)));
       // v1.5 P3 (docs/SPEC-V1.5-MONSTER-AI.md §3 'guardian'): a pending guard halves this Limit

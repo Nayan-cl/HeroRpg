@@ -753,6 +753,10 @@ lore (Estari ruins, Anima excavation taboo, Majiku raids, Skyspire mythology).
 - **Optional tutorial [invented]**, user-directed 2026-12-26: short tips beside the command they are about, offered to
   new heroes; no separate zone or scripted fight. See `docs/SPEC-TUTORIAL.md`.
 
+- **Weapon oils, weather and home elements [invented]**, user-approved 2026-12-28: an oil gives a weapon one of six elements
+  for one fight; 19 hunting areas have a home element and changing weather. Nothing at bosses or in the Colosseum.
+  See `docs/SPEC-OILS-WEATHER.md`.
+
 ## 9. Cut from v1 (was multiplayer or never shipped)
 
 Mail, trading, auction house, player top list, chat, PvP, factions, premium membership, sailing,

@@ -91,9 +91,29 @@ Game.World = (function () {
       : { ok: true, encounter: false, champion: p.champion, message: 'You see a Champion before it sees you.' };
   }
 
+  // docs/SPEC-OILS-WEATHER.md section 5: one hunt, forage or camp that went through. Always called after the
+  // thing happened, so it happened in the weather that was shown.
+  function passTurn(c) {
+    if (Game.Elements) Game.Elements.tick(c);
+  }
+
+  function endHunt(c, result) {
+    passTurn(c);
+    if (Game.persist) Game.persist();
+    return result;
+  }
+
+  // The area's monsters as the weather draws them out.
+  function encounterPool(c, area) {
+    var pool = nonBossPool(area);
+    return Game.Elements ? Game.Elements.huntPool(c, area, pool) : pool;
+  }
+
   function startHunt(pick, champion, affix) {
     var battle = Game.Battle.start(pick, champion ? { champion: true, affix: affix } : null);
     if (!battle) return { ok: false, encounter: false, message: 'Something stirs, then vanishes.' };
+    passTurn(Game.state.character);
+    if (Game.persist) Game.persist();
     return { ok: true, encounter: true, monsterId: pick, champion: champion, battle: battle };
   }
 
@@ -127,7 +147,7 @@ Game.World = (function () {
     var p = pendingHunt();
     if (!p || !p.champion) return { ok: false, encounter: false, message: 'No Champion is waiting.' };
     waiting = null;
-    if (!accept) return { ok: true, encounter: false, message: 'You let it pass.' };
+    if (!accept) return endHunt(Game.state.character, { ok: true, encounter: false, message: 'You let it pass.' });
     return startHunt(p.champion.monsterId, true, p.champion.affix);
   }
 
@@ -149,20 +169,24 @@ Game.World = (function () {
     var held = waitingResult();
     if (held) return held;
     if (rng() >= (gift(c, 'huntSure') ? 1 : BALANCE.HUNT_ENCOUNTER_CHANCE)) {
-      return { ok: true, encounter: false, message: 'You find nothing.' };
+      return endHunt(c, { ok: true, encounter: false, message: 'You find nothing.' });
     }
-    var pool = nonBossPool(area);
+    var pool = encounterPool(c, area);
     if (pool.length === 0) {
-      return { ok: true, encounter: false, message: 'You find nothing.' };
+      return endHunt(c, { ok: true, encounter: false, message: 'You find nothing.' });
     }
     // Scout Swift: the hero picks from that many different monsters.
     var offered = gift(c, 'huntChoice');
     if (!offered) return meet(c, area.id, pool[Math.floor(rng() * pool.length)]);
-    var choice = pool.slice();
-    if (offered < pool.length) {
+    var choice = pool.filter(function (id, i) { return pool.indexOf(id) === i; });
+    if (offered < choice.length) {
       var rest = pool.slice();
       choice = [];
-      while (choice.length < offered) choice.push(rest.splice(Math.floor(rng() * rest.length), 1)[0]);
+      while (choice.length < offered) {
+        var drawn = rest[Math.floor(rng() * rest.length)];
+        choice.push(drawn);
+        rest = rest.filter(function (id) { return id !== drawn; });
+      }
     }
     if (choice.length === 1) return meet(c, area.id, choice[0]);
     waiting = { hero: c, areaId: area.id, choice: choice };
@@ -254,7 +278,7 @@ Game.World = (function () {
 
     // Ambush: reuse hunt()'s non-boss pool logic; no champion roll (invented: ambushers caught
     // you off guard — ordinary monsters, not the rarer Champion encounter).
-    var pool = nonBossPool(area);
+    var pool = encounterPool(c, area);
     if (pool.length === 0) {
       // Nothing to ambush with — degrade gracefully to a no-event outcome.
       return { event: 'none', foundNothing: foundNothing };
@@ -314,6 +338,7 @@ Game.World = (function () {
     // (b) Roll the risk event AFTER healing, through the single shared rng() stub point (the
     // same Game.Battle._rng() surface hunt() already routes through — see rng()'s comment above).
     var risk = rollRiskEvent(c, area);
+    passTurn(c);
     if (risk.event === 'robbery') {
       message += ' Thieves creep into your camp and make off with ' + risk.stolen + ' gold! ' +
         '(Your Vault gold stays safe from camp robberies — archived advice, forum t-756.md.)';
@@ -399,6 +424,17 @@ Game.World = (function () {
     return candidate;
   }
 
+  // docs/SPEC-OILS-WEATHER.md section 4: while there is weather, one more roll for its essence. Not a normal
+  // find, so it counts for no Eidolon deed.
+  function forageEssence(c, area, yieldedNames, overflowNames, vaultNames) {
+    var essence = Game.Elements ? Game.Elements.weatherAt(c, area.id).essence : [];
+    if (!essence.length) return;
+    var r = rng();
+    if (r >= BALANCE.ESSENCE_FORAGE_CHANCE) return;
+    var el = essence[Math.floor(r / BALANCE.ESSENCE_FORAGE_CHANCE * essence.length)];
+    addForageYield(c, 'essence_' + el.toLowerCase(), yieldedNames, overflowNames, vaultNames);
+  }
+
   function forage() {
     var c = Game.state.character;
     if (!c) return { ok: false, message: 'No character.' };
@@ -429,6 +465,7 @@ Game.World = (function () {
         if (third > 0 && rng() < third) take();
       }
     }
+    forageEssence(c, area, yieldedNames, overflowNames, vaultNames);
 
     var message = yieldedNames.length > 0
       ? 'You forage and find: ' + yieldedNames.join(', ') + '.'
@@ -447,6 +484,7 @@ Game.World = (function () {
     // (b) Risk roll AFTER the yield, same shared profile as camp() (rollRiskEvent above) — foraging
     // doesn't dodge the camp's existing risk profile (spec §5 G4).
     var risk = rollRiskEvent(c, area);
+    passTurn(c);
     if (risk.event === 'robbery') {
       message += ' Thieves creep up on you while your hands are full and make off with ' + risk.stolen + ' gold! ' +
         '(Your Vault gold stays safe — archived advice, forum t-756.md.)';

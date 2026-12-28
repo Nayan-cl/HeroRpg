@@ -377,13 +377,15 @@ Game.UI.BattleScene = (function () {
       stage.appendChild(host);
       stage.appendChild(warn);
       stage.plateHost = host;
-      current = { battle: battle, scene: scene, node: stage, canvas: canvas, warn: warn, seen: 0 };
+      current = { battle: battle, scene: scene, node: stage, canvas: canvas, warn: warn, seen: 0, born: clock };
       resetPlayback();
       st.charge = false; st.monsterGone = 0; st.heroGone = 0; st.allyGone = 0;
       cv = canvas;
       g = cv.getContext ? cv.getContext('2d') : null;
       sized = '';
     }
+    var wx = weatherFor(battle, character);
+    if (JSON.stringify(wx) !== JSON.stringify(current.wx || null)) { current.wx = wx; sized = ''; }
     var kind = battle.companion ? allyFor(battle.companion.kindId) : null;
     if (kind !== current.ally) { current.ally = kind; sized = ''; }
     if (kind && battle.companion.hp > 0) st.allyGone = 0;
@@ -628,6 +630,184 @@ Game.UI.BattleScene = (function () {
     for (var j = 0; j < events.length; j++) t = queue(events[j], t);
   }
 
+  // ---------- Weather (docs/SPEC-OILS-WEATHER.md section 7) ----------
+  // All on whole art pixels (k). The tint and still light are painted into the cached backdrop.
+
+  // tint: multiply, wash: screen; each [top, bottom]. lights: colours of the particles.
+  var WEATHER = {
+    rain: { tint: ['#7d93b0', '#94a8bd'], lamp: 0.15, lights: ['#bed7f0'] },
+    snow: { tint: ['#93a6c6', '#bccbe0'], lamp: 0.15, lights: ['#f4f8ff', '#cfdcf2'] },
+    storm: { tint: ['#5c6390', '#8f93b4'], lamp: 0.1, lights: ['#bed7f0'], glow: '150,165,255' },
+    heat: { tint: ['#ffc98a', '#ffb070'], wash: ['#ff9a3c', '#7a2c08'], lamp: 0.42, lights: ['#ffd27a', '#ff9a4a', '#e8b98a'], glow: '255,150,60' },
+    redmoon: { tint: ['#e08a92', '#b88096'], wash: ['#8a1026', '#2a0410'], lamp: 0.2, lights: ['#ff6a5a', '#ff9080'], glow: '255,50,62' },
+    golden: { tint: ['#fff0c8', '#ffe2ae'], wash: ['#ffd36a', '#6a4a10'], lamp: 0.42, lights: ['#fff0b0', '#ffd870'], glow: '255,214,110' }
+  };
+  var BOLT_EVERY = 6.5, BOLT_JITTER = 1.4, BOLT_TIME = 0.45; // seconds; bolts stay at least 5 apart
+
+  // Repeatable number from 0 to 1: the scene never takes from the game's rng.
+  function noise(n) {
+    var x = Math.sin(n * 12.9898 + 4.1414) * 43758.5453;
+    return x - Math.floor(x);
+  }
+
+  function weatherFor(battle, character) {
+    var env = battle.env;
+    if (!env || env.weather === 'calm' || !Game.Elements) return null;
+    var row = Game.Elements.areaElements(character.currentLocation) || {};
+    var kind = env.weather === 'rain' && env.name === 'Snow' ? 'snow' : env.weather;
+    return has(WEATHER, kind) ? { kind: kind, under: !!row.under } : null;
+  }
+
+  function wash(c, w, h, mode, alpha, colours) {
+    var q = c.createLinearGradient(0, 0, 0, h);
+    q.addColorStop(0, colours[0]);
+    q.addColorStop(1, colours[1]);
+    c.globalCompositeOperation = mode;
+    c.globalAlpha = alpha;
+    c.fillStyle = q;
+    c.fillRect(0, 0, w, h);
+  }
+
+  function halo(c, x, y, r, rgb, alpha) {
+    radial(c, x, y, r, [[0, 'rgba(' + rgb + ',' + alpha + ')'], [1, 'rgba(' + rgb + ',0)']]);
+    c.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+
+  function tintBackdrop(c, w, h, wx) {
+    var d = WEATHER[wx.kind];
+    wash(c, w, h, 'multiply', 1, d.tint);
+    if (d.wash) wash(c, w, h, 'screen', 0.28, d.wash);
+    c.globalCompositeOperation = 'screen';
+    c.globalAlpha = 1;
+    if (wx.under) {
+      var rgb = d.glow || '150,190,255';
+      halo(c, w * 0.2, h * 0.3, h * 0.45, rgb, 0.35);
+      halo(c, w * 0.78, h * 0.42, h * 0.4, rgb, 0.3);
+    } else if (wx.kind === 'redmoon') {
+      halo(c, w * 0.5, h * 0.15, h * 0.4, d.glow, 0.55);
+    } else if (wx.kind === 'golden') {
+      var aw = Math.ceil(w / k), ah = Math.ceil(h / k);
+      var beams = layer(aw, ah, function (b) {
+        [[0.05, 26, 0.6], [0.24, 14, 0.4], [0.42, 34, 0.55], [0.68, 18, 0.4]].forEach(function (beam) {
+          for (var y = 0; y < ah * 0.85; y++) {
+            b.fillStyle = 'rgba(255,226,140,' + (beam[2] * (1 - y / (ah * 0.85))).toFixed(3) + ')';
+            b.fillRect(Math.round(beam[0] * aw + y * 0.45), y, Math.round(beam[1] + y * 0.12), 1);
+          }
+        });
+      });
+      c.globalAlpha = 0.45;
+      c.imageSmoothingEnabled = false;
+      c.drawImage(beams, 0, 0, aw * k, ah * k);
+      c.imageSmoothingEnabled = true;
+    }
+    c.globalAlpha = 1;
+    c.globalCompositeOperation = 'source-over';
+  }
+
+  // One rain streak, `len` art pixels long, leaning by `slant`.
+  function streak(len, slant, alpha) {
+    var lean = Math.ceil(len * slant);
+    return layer(lean + 1, len, function (c) {
+      c.fillStyle = 'rgba(190,215,240,' + alpha + ')';
+      for (var j = 0; j < len; j++) c.fillRect(Math.round(lean - j * slant), j, 1, 1);
+    });
+  }
+
+  // A jagged bolt in the upper sky, `h` art pixels high.
+  function lightning(h) {
+    return layer(60, h, function (c) {
+      var x = 24;
+      halo(c, 30, h * 0.3, 30, '150,165,255', 0.4);
+      c.fillStyle = '#f0f3ff';
+      for (var y = 0; y < h; y += 4) {
+        x += Math.round((noise(y + 3) - 0.45) * 7);
+        for (var j = 0; j < 4; j++) c.fillRect(x + (j >> 1), y + j, 2, 1);
+        if (noise(y * 7 + 1) < 0.12) {
+          for (var a = x, q = y, n = 0; n < 8; n++) { a += 2; q += 2; c.fillRect(a, q, 1, 2); }
+        }
+      }
+    });
+  }
+
+  function weatherSprites(wx) {
+    made.wx = null;
+    if (!wx || wx.under) return;
+    if (wx.kind === 'rain' || wx.kind === 'storm') {
+      var slant = wx.kind === 'storm' ? 0.7 : 0.25;
+      made.wx = [streak(6, slant, 0.4), streak(9, slant, 0.55), streak(12, slant, 0.65)];
+      if (wx.kind === 'storm') made.zap = lightning(Math.max(24, Math.round(H / k * 0.4)));
+    }
+  }
+
+  // Falling drops, flakes, embers and lights, in front of the figures.
+  function weatherFront(t) {
+    var wx = current.wx;
+    if (!wx) return;
+    var d = WEATHER[wx.kind], w = Math.ceil(W / k), h = Math.ceil(H / k), time = still ? 0 : t;
+    var falls = !wx.under && (wx.kind === 'rain' || wx.kind === 'storm');
+    var snow = !wx.under && wx.kind === 'snow';
+    var count = Math.min(420, Math.round(w * h / (falls ? 260 : snow ? 420 : wx.under ? 2600 : 900)));
+    if (isSimple()) count = Math.floor(count / 3);
+    var i, x, y, speed;
+    function dot(px, py, size) { g.fillRect(Math.round(px) * k, Math.round(py) * k, size * k, size * k); }
+    for (i = 0; i < count; i++) {
+      var a = noise(i), b = noise(i + 500), c = noise(i + 900);
+      if (falls) {
+        var drop = made.wx[i % 3], slant = wx.kind === 'storm' ? 0.7 : 0.25;
+        speed = 170 + c * 90;
+        y = (b * (h + 16) + time * speed) % (h + 16) - 14;
+        x = a * (w + h * slant) - y * slant;
+        g.drawImage(drop, Math.round(x) * k, Math.round(y) * k, drop.width * k, drop.height * k);
+        continue;
+      }
+      g.fillStyle = d.lights[i % d.lights.length];
+      if (snow) {
+        y = (b * h + time * (9 + c * 12)) % h;
+        x = a * w + Math.sin(time * 0.8 + i) * 4;
+        g.globalAlpha = 0.45 + c * 0.45;
+        dot(x, y, c > 0.82 ? 2 : 1);
+      } else if (wx.under) {
+        x = a * w + Math.sin(time * 0.35 + i) * 9;
+        y = h * (0.1 + b * 0.75) + Math.cos(time * 0.28 + i * 2) * 7;
+        var pulse = 0.5 + 0.4 * Math.sin(time * 1.4 + i * 3);
+        g.globalAlpha = pulse * 0.25;
+        dot(x - 1, y, 1); dot(x + 2, y, 1); dot(x, y - 1, 2); dot(x, y + 2, 2);
+        g.globalAlpha = pulse;
+        dot(x, y, 2);
+      } else {
+        // Embers rise; red and golden motes hang and drift.
+        speed = wx.kind === 'heat' ? 10 + c * 16 : 2 + c * 4;
+        y = ((b * h - time * speed) % h + h) % h;
+        x = a * w + Math.sin(time * 0.9 + i) * 3;
+        g.globalAlpha = 0.3 + c * 0.6;
+        dot(x, y, wx.kind === 'heat' && c > 0.8 ? 2 : 1);
+      }
+    }
+    if (falls) {
+      // Splashes on the ground.
+      g.fillStyle = 'rgba(200,225,245,.55)';
+      for (i = 0; i < count / 5; i++) {
+        var beat = time * 2.5 + noise(i + 77), turn = Math.floor(beat);
+        if (!still && beat - turn > 0.4) continue;
+        x = noise(i * 3 + turn * 17) * w;
+        y = h * (0.72 + noise(i * 5 + turn * 31) * 0.28);
+        dot(x - 1, y, 1); dot(x + 1, y, 1); dot(x, y - 1, 1);
+      }
+    }
+    g.globalAlpha = 1;
+    if (wx.kind === 'storm' && !wx.under && !still && made.zap) {
+      var age = clock - current.born, n = Math.floor(age / BOLT_EVERY);
+      var at = n * BOLT_EVERY + 0.6 + (n ? noise(n) * BOLT_JITTER : 0), since = age - at;
+      if (since >= 0 && since < BOLT_TIME) {
+        g.globalAlpha = 1 - since / BOLT_TIME;
+        g.globalCompositeOperation = 'screen';
+        g.drawImage(made.zap, Math.round((0.12 + noise(n + 3) * 0.36) * w) * k, 0, made.zap.width * k, made.zap.height * k);
+        g.globalCompositeOperation = 'source-over';
+        g.globalAlpha = 1;
+      }
+    }
+  }
+
   // ---------- Frame ----------
 
   function size(rect, d) {
@@ -685,8 +865,10 @@ Game.UI.BattleScene = (function () {
       q.addColorStop(1, 'rgba(6,8,18,.6)');
       c.fillStyle = q;
       c.fillRect(0, 0, W + rim * 2, H + rim * 2);
+      if (current.wx) tintBackdrop(c, W + rim * 2, H + rim * 2, current.wx);
     });
     made.back.rim = rim;
+    weatherSprites(current.wx);
   }
 
   // CSS pixels a window takes from its side of the screen. The menu is gone once the fight is over: then
@@ -854,8 +1036,8 @@ Game.UI.BattleScene = (function () {
     var flick = still ? 1 : 1 + Math.sin(t * 7.3) * 0.05 + Math.sin(t * 12.7) * 0.035;
     if (!plain) {
       g.globalCompositeOperation = 'lighter';
-      stamp(made.lamp, lx, ly, u * 0.3 * flick, 0.42 * flick);
-      if (!still) {
+      stamp(made.lamp, lx, ly, u * 0.3 * flick, (current.wx ? WEATHER[current.wx.kind].lamp : 0.42) * flick);
+      if (!still && !current.wx) {
         for (i = 0; i < dust.length; i++) {
           var mote = dust[i], yy = (mote.r + t * 0.018 * mote.s) % 1;
           var x = lx + Math.sin(mote.a + t * 0.22 * mote.s) * u * (0.05 + yy * 0.24);
@@ -884,6 +1066,7 @@ Game.UI.BattleScene = (function () {
     order.forEach(function (who) { at[who] = figure(who, t); });
     var foe = at.monster, self = at.hero;
     if (current.scene.legend) legendMark(self, t);
+    weatherFront(t);
     g.globalCompositeOperation = 'lighter';
     var eye = current.scene.monster.eye;
     var ex = foe.x + eye[0] * k, ey = foe.y + eye[1] * k, pulse = still ? 0.5 : 0.5 + 0.5 * Math.sin(t * 6);

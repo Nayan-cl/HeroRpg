@@ -1724,3 +1724,28 @@ button, a { touch-action: manipulation; } /* kill the 300ms tap delay / double-t
 @media (max-width: 640px) {
   #mobiletabs a, #mobiletabs span { flex: 1 1 auto; padding-left: 1px; padding-right: 1px; }
 }
+
+/* ===== Oils and weather (docs/SPEC-OILS-WEATHER.md section 7) ===== */
+.oil-row { flex-wrap: wrap; gap: 6px; }
+.oil-text { flex: 1 1 8em; min-width: 0; display: flex; flex-direction: column; }
+.oil-buttons { display: flex; gap: 4px; margin-left: auto; }
+.button.oil-auto.active { border-color: #c4bb4b; box-shadow: inset 0 0 0 1px #c4bb4b; font-weight: bold; }
+.bscene-list .oil-row { row-gap: 2px; padding-top: 4px; padding-bottom: 4px; }
+.bscene .oil-meta { font-size: 0.85em; color: #d8c69c; line-height: 1.15; }
+.bscene-list .oil-row img { flex: none; }
+.bscene .oil-buttons .button { min-height: 32px; padding: 2px 0.5em; font-size: 0.9em; }
+.bscene .oil-auto.active { background: rgba(214, 160, 64, 0.5); border-color: #ffd668; color: #ffe2a0; }
+.battle-weather {
+  background: none;
+  border: 0;
+  padding: 2px 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+.bscene .battle-weather { display: block; min-height: 24px; color: #bfe0ff; }
+.dest-weather { color: inherit; }
+@media (max-height: 480px) and (min-aspect-ratio: 21/20) {
+  .bscene .battle-weather { min-height: 20px; padding: 0; }
+}

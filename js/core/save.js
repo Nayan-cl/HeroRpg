@@ -5,7 +5,7 @@ var Game = window.Game || {};
 Game.Save = (function () {
 
   var STORAGE_KEY = 'herorpg_save';
-  var CURRENT_VERSION = 16;
+  var CURRENT_VERSION = 17;
 
   // Ids removed from js/data — kept here so old saves are cleaned on load
   // (docs/SPEC-LEGACY-CONJURER-CLEANUP.md section 2.1). An explicit table, never a generic
@@ -612,6 +612,16 @@ Game.Save = (function () {
         state.character.eidolons = { signs: {}, owned: {}, bound: [], walking: null, hauntWins: 0 };
       }
       version = 16;
+    }
+
+    // v16 -> v17: weapon oils and weather (docs/SPEC-OILS-WEATHER.md section 2). Only adds what is missing.
+    if (version === 16) {
+      if (state && state.character) {
+        var c17 = state.character;
+        if (!c17.oils) c17.oils = { open: {}, auto: [] };
+        if (typeof c17.weatherTurn !== 'number') c17.weatherTurn = 0;
+      }
+      version = 17;
     }
 
     Array.prototype.push.apply(notes, sanitizeRetired(state).concat(grantAbilityTechs(state)));

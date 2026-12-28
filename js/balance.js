@@ -869,6 +869,21 @@ var BALANCE = {
   EIDOLON_NAME_MAX: 16, // [invented] docs/SPEC-EIDOLONS.md section 4
   EIDOLON_DROP_CAP: 0.95, // [invented] docs/SPEC-EIDOLONS.md section 7: highest chance lootMore raises a drop to
 
+  // ==================== Weapon oils and weather (docs/SPEC-OILS-WEATHER.md) ====================
+  WEAK_OIL_PRICE: 20, // [invented] docs/SPEC-OILS-WEATHER.md section 3; prices and supply simulated in section 9
+  FULL_OIL_VALUE: 80, // [invented] docs/SPEC-OILS-WEATHER.md section 3
+  FULL_OIL_GOLD: 40, // [invented] docs/SPEC-OILS-WEATHER.md section 3: paid on top of two essences
+  OIL_SHARE_WEAK: 0.5, // [invented] docs/SPEC-OILS-WEATHER.md section 3: share of the resistance that counts
+  OIL_SHARE_FULL: 1, // [invented] docs/SPEC-OILS-WEATHER.md section 3
+  OIL_COATINGS: 5, // [invented] docs/SPEC-OILS-WEATHER.md section 3: coatings in one flask
+  ESSENCE_CONVERT_GOLD: 10, // [invented] docs/SPEC-OILS-WEATHER.md section 4: two essences into one of the opposite element
+  ESSENCE_DROP_CHANCE: 0.15, // [invented] docs/SPEC-OILS-WEATHER.md section 4
+  ESSENCE_FORAGE_CHANCE: 0.50, // [invented] docs/SPEC-OILS-WEATHER.md section 4
+  WEATHER_PERIOD: 8, // [invented] docs/SPEC-OILS-WEATHER.md section 5: turns one weather lasts
+  WEATHER_EFFECT: 0.15, // [invented] docs/SPEC-OILS-WEATHER.md section 5
+  HOME_EFFECT: 0.10, // [invented] docs/SPEC-OILS-WEATHER.md section 5
+  ENV_CAP: 0.15, // [invented] docs/SPEC-OILS-WEATHER.md section 5: weather and home together
+
   // ==================== Tutorial (docs/SPEC-TUTORIAL.md) ====================
   // [invented]: when a tip applies. No combat number.
   TUTORIAL_HEAL_FRACTION: 0.5, // invented, spec section 4: HP share under which "heal" shows

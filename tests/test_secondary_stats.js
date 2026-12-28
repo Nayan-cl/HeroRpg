@@ -591,7 +591,9 @@ console.log('\n=== Test 14: every armor piece carries its slot/weight stat; 12 n
     var got = (def && def.bonuses) || {};
     assert(!!def && def.tags.indexOf('unique') !== -1 && Object.keys(got).length === 2 &&
       Object.keys(want).every(function (k) { return close(got[k], want[k]); }), id + ' is a unique with exactly the two tabled stats');
-    var drops = Game.Data.monsters.filter(function (m) { return m.id === NEW[id][0]; })[0].drops;
+    // an essence may follow the unique (docs/SPEC-OILS-WEATHER.md section 4)
+    var drops = Game.Data.monsters.filter(function (m) { return m.id === NEW[id][0]; })[0].drops
+      .filter(function (d) { return d.itemId.indexOf('essence_') !== 0; });
     var entry = id === 'heavy_head_custodians_oculus' ? drops[0] : drops[drops.length - 1];
     assert(entry.itemId === id && entry.chance === NEW[id][1],
       NEW[id][0] + (id === 'heavy_head_custodians_oculus' ? ' drops it FIRST' : ' drops it LAST') + ' at ' + NEW[id][1]);

@@ -4635,6 +4635,218 @@ Game.Data.items = [
     value: 6,
     tags: ['no-trade'],
     desc: 'A shard of ward-stone still faintly warm, etched with the same battlemage runes that power a Saratus training construct. The Academy pays well for intact study samples.'
+  },
+
+  // ---------- Weapon oils and essences (docs/SPEC-OILS-WEATHER.md sections 3 and 4, [invented]) ----------
+  {
+    id: 'oil_fire_weak',
+    name: 'Weak Fire Oil',
+    slot: 'none',
+    skill: null,
+    weight: 1,
+    levelReq: 5,
+    value: BALANCE.WEAK_OIL_PRICE,
+    tags: [],
+    oil: { element: 'Fire', share: BALANCE.OIL_SHARE_WEAK },
+    desc: 'A thin red oil that clings to steel and smoulders where it cuts.'
+  },
+  {
+    id: 'oil_fire',
+    name: 'Fire Oil',
+    slot: 'none',
+    skill: null,
+    weight: 1,
+    levelReq: 10,
+    value: BALANCE.FULL_OIL_VALUE,
+    tags: [],
+    oil: { element: 'Fire', share: BALANCE.OIL_SHARE_FULL },
+    desc: 'A dark red oil, slow to pour, that takes flame the moment it bites.'
+  },
+  {
+    id: 'oil_water_weak',
+    name: 'Weak Water Oil',
+    slot: 'none',
+    skill: null,
+    weight: 1,
+    levelReq: 5,
+    value: BALANCE.WEAK_OIL_PRICE,
+    tags: [],
+    oil: { element: 'Water', share: BALANCE.OIL_SHARE_WEAK },
+    desc: 'A clear, cold oil that leaves a film of river damp along the blade.'
+  },
+  {
+    id: 'oil_water',
+    name: 'Water Oil',
+    slot: 'none',
+    skill: null,
+    weight: 1,
+    levelReq: 10,
+    value: BALANCE.FULL_OIL_VALUE,
+    tags: [],
+    oil: { element: 'Water', share: BALANCE.OIL_SHARE_FULL },
+    desc: 'A heavy blue oil that runs like deep water and chills whatever it touches.'
+  },
+  {
+    id: 'oil_earth_weak',
+    name: 'Weak Earth Oil',
+    slot: 'none',
+    skill: null,
+    weight: 1,
+    levelReq: 5,
+    value: BALANCE.WEAK_OIL_PRICE,
+    tags: [],
+    oil: { element: 'Earth', share: BALANCE.OIL_SHARE_WEAK },
+    desc: 'A gritty brown oil ground with stone dust, to give each blow more weight.'
+  },
+  {
+    id: 'oil_earth',
+    name: 'Earth Oil',
+    slot: 'none',
+    skill: null,
+    weight: 1,
+    levelReq: 10,
+    value: BALANCE.FULL_OIL_VALUE,
+    tags: [],
+    oil: { element: 'Earth', share: BALANCE.OIL_SHARE_FULL },
+    desc: 'A thick clay-dark oil that sets on the edge as hard as bedrock.'
+  },
+  {
+    id: 'oil_star_weak',
+    name: 'Weak Star Oil',
+    slot: 'none',
+    skill: null,
+    weight: 1,
+    levelReq: 5,
+    value: BALANCE.WEAK_OIL_PRICE,
+    tags: [],
+    oil: { element: 'Star', share: BALANCE.OIL_SHARE_WEAK },
+    desc: 'A pale oil flecked with silver that crackles faintly when stirred.'
+  },
+  {
+    id: 'oil_star',
+    name: 'Star Oil',
+    slot: 'none',
+    skill: null,
+    weight: 1,
+    levelReq: 10,
+    value: BALANCE.FULL_OIL_VALUE,
+    tags: [],
+    oil: { element: 'Star', share: BALANCE.OIL_SHARE_FULL },
+    desc: 'A bright oil that holds sparks of starlight long after the flask is sealed.'
+  },
+  {
+    id: 'oil_light_weak',
+    name: 'Weak Light Oil',
+    slot: 'none',
+    skill: null,
+    weight: 1,
+    levelReq: 5,
+    value: BALANCE.WEAK_OIL_PRICE,
+    tags: [],
+    oil: { element: 'Light', share: BALANCE.OIL_SHARE_WEAK },
+    desc: 'A golden oil that keeps a soft glow on the weapon until the fight is done.'
+  },
+  {
+    id: 'oil_light',
+    name: 'Light Oil',
+    slot: 'none',
+    skill: null,
+    weight: 1,
+    levelReq: 10,
+    value: BALANCE.FULL_OIL_VALUE,
+    tags: [],
+    oil: { element: 'Light', share: BALANCE.OIL_SHARE_FULL },
+    desc: 'A warm, clear oil that shines like noon along the whole edge.'
+  },
+  {
+    id: 'oil_dark_weak',
+    name: 'Weak Dark Oil',
+    slot: 'none',
+    skill: null,
+    weight: 1,
+    levelReq: 5,
+    value: BALANCE.WEAK_OIL_PRICE,
+    tags: [],
+    oil: { element: 'Dark', share: BALANCE.OIL_SHARE_WEAK },
+    desc: 'A black oil that drinks the light from the metal it covers.'
+  },
+  {
+    id: 'oil_dark',
+    name: 'Dark Oil',
+    slot: 'none',
+    skill: null,
+    weight: 1,
+    levelReq: 10,
+    value: BALANCE.FULL_OIL_VALUE,
+    tags: [],
+    oil: { element: 'Dark', share: BALANCE.OIL_SHARE_FULL },
+    desc: 'An oil as black as a moonless night, cold and silent on the blade.'
+  },
+  {
+    id: 'essence_fire',
+    name: 'Fire Essence',
+    slot: 'none',
+    skill: null,
+    weight: 1,
+    levelReq: 0,
+    value: 10,
+    tags: [],
+    desc: 'A warm mote of red Anima, still flickering inside its glass.'
+  },
+  {
+    id: 'essence_water',
+    name: 'Water Essence',
+    slot: 'none',
+    skill: null,
+    weight: 1,
+    levelReq: 0,
+    value: 10,
+    tags: [],
+    desc: 'A bead of blue Anima that never quite stops moving.'
+  },
+  {
+    id: 'essence_earth',
+    name: 'Earth Essence',
+    slot: 'none',
+    skill: null,
+    weight: 1,
+    levelReq: 0,
+    value: 10,
+    tags: [],
+    desc: 'A small, heavy lump of Anima, rough as a river stone.'
+  },
+  {
+    id: 'essence_star',
+    name: 'Star Essence',
+    slot: 'none',
+    skill: null,
+    weight: 1,
+    levelReq: 0,
+    value: 10,
+    tags: [],
+    desc: 'A silver spark of Anima that prickles the fingers.'
+  },
+  {
+    id: 'essence_light',
+    name: 'Light Essence',
+    slot: 'none',
+    skill: null,
+    weight: 1,
+    levelReq: 0,
+    value: 10,
+    tags: [],
+    desc: 'A grain of golden Anima, bright even in shadow.'
+  },
+  {
+    id: 'essence_dark',
+    name: 'Dark Essence',
+    slot: 'none',
+    skill: null,
+    weight: 1,
+    levelReq: 0,
+    value: 10,
+    tags: [],
+    desc: 'A knot of black Anima, cold to hold.'
   }
 ];
 
