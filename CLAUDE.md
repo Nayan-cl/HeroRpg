@@ -225,6 +225,11 @@ The Academy and Techs lists show one row per technique; its effect text is only 
 Both group techniques by governing `skill` (class techniques by class) and have a skill choice beside the type tabs
 (`appendBySkill` and `techFilterBar` in `js/ui/screen-techs.js`). No rule, number or save change.
 
+## Merged (2026-12-29) — v1.32.1 "Open Schools" (save 18)
+
+Lifetap I and Shadowlash I need skill level 0, was 4 (DESIGN §5, "No locked schools"). No save change.
+- A magic school grows only by casting its techniques, so each school needs a rank I at skill level 0 (`tests/test_academy.js`, Test 7).
+
 ## Released (2026-12-28) — v1.32.0 "Broken Curses" (save 18)
 
 Cursed items with quests, `docs/SPEC-CURSED-QUESTS.md`: data in `js/data/curses.js`, rules in `js/core/curses.js` (`Game.Curses`).
