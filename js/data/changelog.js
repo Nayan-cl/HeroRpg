@@ -12,6 +12,17 @@ Game.Data = Game.Data || {};
 Game.Data.changelog = [
 
   {
+    version: 'v1.35.0',
+    date: '2026-12-29',
+    title: 'Face of a Hero',
+    saveVersion: 18,
+    highlights: [
+      'The Status screen shows a large picture of your hero, the same figure that fights your battles. It follows your race, gender and class, so it changes when you take a new class.',
+      'A Legendary class shows its own detail behind the hero\'s shoulder there too.'
+    ]
+  },
+
+  {
     version: 'v1.34.0',
     date: '2026-12-29',
     title: 'Lessons in Order',

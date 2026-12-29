@@ -1232,6 +1232,17 @@ button, a { touch-action: manipulation; } /* kill the 300ms tap delay / double-t
 .combat-stats .stat-name { flex: 1 1 0; width: auto; min-width: 0; }
 .combat-stats .stat-value { flex: none; width: auto; white-space: nowrap; }
 
+/* The hero in the top panel of the Status screen. On a wide window it stays lower than the text, so the panel keeps the
+   height it has without the picture (user-directed 2026-12-29). */
+.status-top { display: flow-root; }
+.status-hero { --s: 2.5; --ground: 0px; position: relative; float: right; margin: 2px 16px 0 12px;
+  transform: scaleX(-1); } /* looks at the text (user-directed 2026-12-29) */
+.status-xp { width: 300px; max-width: 100%; box-sizing: border-box; }
+.status-top .levelup-hint { overflow: hidden; } /* keeps its box beside the hero */
+@media (max-width: 1000px) { .status-hero { --s: 2; margin-right: 12px; } }
+@media (max-width: 640px) { .status-hero { --s: 2; margin: 2px 2px 6px 6px; } }
+@media (max-width: 380px) { .status-hero { --s: 1.5; } } /* long class names still fit beside it */
+
 /* ===== Explore: pictures of places (docs/SPEC-EXPLORE-PREVIEWS.md) ===== */
 .place-frame {
   position: relative;

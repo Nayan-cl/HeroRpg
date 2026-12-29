@@ -31,6 +31,32 @@ var Game = window.Game || {};
     return names.length ? names.join(' / ') : 'None';
   }
 
+  // The hero as in battle, in the free space on the right of the top panel (docs/SPEC-BATTLE-SCENE.md,
+  // "The hero on the Status screen"). css/theme.css sets the size of an art pixel, --s.
+  function heroPortrait(c) {
+    var scene = Game.UI.BattleScene;
+    if (!scene || !scene.heroPicture) return null;
+    var hero = scene.heroPicture(c), legend = scene.legendPicture(c);
+    // Art pixels: how far the picture reaches to the left of the feet and above the ground.
+    var reach = Math.max(hero.feet, legend ? -legend.at[0] : 0);
+    var tall = Math.max(hero.size[1], legend ? legend.at[1] + legend.size[1] : 0);
+
+    function art(n) { return 'calc(var(--s) * ' + n + 'px)'; }
+    var frame = el('div', { class: 'status-hero',
+      style: 'width: ' + art(reach + hero.size[0] - hero.feet) + '; height: ' + art(tall) + ';' });
+    function sprite(file, x, up, size, alt) {
+      var img = el('img', { class: 'company-sprite', alt: alt,
+        style: 'left: ' + art(reach + x) + '; width: ' + art(size[0]) + '; height: ' + art(size[1]) + '; margin-bottom: ' + art(up) + ';' });
+      img.onerror = function () { frame.className = 'bscene-off'; };
+      img.src = Game.UI.sceneSrc(file);
+      frame.appendChild(img);
+    }
+    frame.appendChild(el('div', { class: 'company-shadow', style: 'left: ' + art(reach - 15) + '; width: ' + art(30) + ';' }));
+    if (legend) sprite(legend.file, legend.at[0], legend.at[1], legend.size, '');
+    sprite(hero.file, -hero.feet, 0, hero.size, 'Picture of ' + c.name);
+    return frame;
+  }
+
   function renderStatus(root) {
     root.innerHTML = '';
     var c = Game.state.character;
@@ -51,7 +77,9 @@ var Game = window.Game || {};
       return;
     }
 
-    var top = el('div', { class: 'panel mt8' });
+    var top = el('div', { class: 'panel mt8 status-top' });
+    var portrait = heroPortrait(c);
+    if (portrait) top.appendChild(portrait);
 
     var identity = el('div', { class: 'mt4' }, [
       el('b', {}, [c.name]), ' the ', c.race, ' (', c.gender, ')'
@@ -87,7 +115,7 @@ var Game = window.Game || {};
     var atCap = c.level >= BALANCE.LEVEL_CAP;
     var xpPct = atCap ? 100 : Math.max(0, Math.min(100, Math.round((xpInto / xpNeeded) * 100)));
     top.appendChild(el('div', { class: 'mt8' }, [el('b', {}, ['Level Progress'])]));
-    top.appendChild(el('div', { class: 'statbar-track', style: 'width:300px;' }, [
+    top.appendChild(el('div', { class: 'statbar-track status-xp' }, [
       el('div', { class: 'statbar-fill xp', style: 'width:' + xpPct + '%;' }),
       el('div', { class: 'statbar-text' }, [atCap ? 'MAX LEVEL' : (xpInto + ' / ' + xpNeeded + ' XP')])
     ]));
