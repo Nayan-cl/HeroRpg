@@ -259,6 +259,31 @@ assert(columnNames[1] === 'Critical Strike Chance, Critical Strike Damage, Doubl
   'right column: ' + columnNames[1]);
 hero.dexterity = statDex;
 hero.skills['Double Attack'].level = statSkill;
+
+// One row per technique, with a choice between the known ranks.
+hero.techs = ['tech_firebolt_1', 'tech_cleave_1', 'tech_firebolt_2', 'tech_firebolt_3'];
+hero.techSets[0] = ['tech_firebolt_1', null, null, null, null, null, null, null];
+Game.Screens.navigate('techs');
+function row(name) {
+  return maincontent.queryAllByClass('tech-row').filter(function (r) { return r.queryAllByClass('stat-name')[0].textContent === name; })[0];
+}
+function rankOf(r) { return r.queryAllByClass('tech-rank')[0]; }
+function chooseRank(id) { rankOf(row('Firebolt')).dispatch('change', { target: { value: id } }); }
+function options() { return rankOf(row('Firebolt')).children.map(function (o) { return o.textContent + (o.getAttribute('selected') ? '*' : ''); }).join(); }
+assert(maincontent.queryAllByClass('tech-row').length === 2, 'three ranks of one technique share a row');
+assert(options() === 'Rank III*,Rank II,Rank I', 'known ranks only, highest first and chosen, got ' + options());
+assert(!rankOf(row('Cleave I')), 'one known rank needs no choice');
+assert(row('Firebolt').textContent.indexOf('in set: I') !== -1, 'a rank in the set is named');
+chooseRank('tech_firebolt_2');
+assert(options() === 'Rank III,Rank II*,Rank I', 'the chosen rank stays, got ' + options());
+maincontent.queryAllByClass('tech-slot')[1].click();
+assert(set() === 'tech_firebolt_1,tech_firebolt_2,,', 'the chosen rank goes into the slot beside another rank, got ' + set());
+chooseRank('tech_firebolt_3');
+hero.techs.push('tech_firebolt_4');
+Game.Screens.navigate('techs');
+assert(options().indexOf('Rank IV*') === 0, 'a newly learned rank is shown, got ' + options());
+maincontent.queryAllByClass('tech-slot')[2].click();
+assert(set() === 'tech_firebolt_1,tech_firebolt_2,,', 'a rank no longer shown is not selected, got ' + set());
 Game.Classes.classBonus = statBonus;
 
 // ---------------------------------------------------------------------------

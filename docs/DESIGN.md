@@ -770,6 +770,10 @@ lore (Estari ruins, Anima excavation taboo, Majiku raids, Skyspire mythology).
 - **Optional tutorial [invented]**, user-directed 2026-12-26: short tips beside the command they are about, offered to
   new heroes; no separate zone or scripted fight. See `docs/SPEC-TUTORIAL.md`.
 
+- **Techs screen, one row per technique [revised]**, user-directed 2026-12-29: a choice on the row picks which known
+  rank goes into a set. The highest known rank comes first; sets hold single ranks as before, several of one technique
+  included, because a lower rank costs less Energy.
+
 - **Weapon oils, weather and home elements [invented]**, user-approved 2026-12-28: an oil gives a weapon one of six elements
   for one fight; 19 hunting areas have a home element and changing weather. Nothing at bosses or in the Colosseum.
   See `docs/SPEC-OILS-WEATHER.md`.

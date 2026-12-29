@@ -2,7 +2,7 @@
 
 Single-player browser remake of **herorpg.net** (2004–2008, dead), reconstructed from Wayback
 Machine scrapes. Static HTML/CSS/JS, no build step, no dependencies — open `index.html` via
-`file://`. **Shipped: v1.37.0 (save version 18), on GitHub Pages since 2026-12-29; v1.37.1 (save 18) is
+`file://`. **Shipped: v1.37.1 (save version 18), on GitHub Pages since 2026-12-29; v1.38.0 (save 18) is
 next.** The older Strato site has v1.13.0.
 v1.4 gameplay + mobile, v1.4.1/.2 UX info passes, v1.5 (reactive monsters + Tier-3
 branching/24-class roster + the Conjurer summoner), v1.6 (a full balance & progression rebalance
@@ -219,7 +219,13 @@ re-enable it. If the artifact goes stale, check `git config core.hooksPath` firs
 this clone until 2026-10-28, which is why the hook "didn't fire" on the v1.9 merges. Never
 build/ship from a tree with red suites.
 
-## Next (2026-12-29) — v1.37.1 "Back to the Square" (save 18)
+## Next (2026-12-29) — v1.38.0 "One of Each" (save 18)
+
+The Techs screen shows one row per technique with a choice between the known ranks (`techEntries` and `rankChoice` in
+`js/ui/screen-techs.js`). A set still holds the ids of single ranks. No rule, number or save change.
+- A technique with ranks needs a name of the form "<chain> <rank>": the row and the slots read the rank from it.
+
+## Released (2026-12-29) — v1.37.1 "Back to the Square" (save 18)
 
 The menu's Town button always opens the town overview, `docs/SPEC-TOWN-MAP.md` section 1. No rule, number or save change.
 - `Game.Screens.openFromMenu` is what a menu entry calls. A plain `navigate('town')` keeps the open facility open, as every refresh needs.

@@ -15,6 +15,7 @@ var Game = window.Game || {};
   // page to sort techniques by type" [archived: reference/manual/Version_2.1_Changes.md].
   var techsTypeTab = 'all';
   var techsSkill = 'all'; // the skill (or class) choice beside the type tabs
+  var techsRank = {}; // chain -> tech id of the rank its row shows; without one it is the highest known
 
   function getTechById(id) {
     var list = Game.Data.techs || [];
@@ -37,6 +38,50 @@ var Game = window.Game || {};
       });
     }).map(function (cls) { return cls.name; });
     return names.join(', ') || 'Class technique';
+  }
+
+  // The rank as its name writes it ("IV"), or '' for a technique without ranks.
+  function techRankLabel(tech) {
+    return tech.chain && tech.name.indexOf(tech.chain + ' ') === 0 ? tech.name.slice(tech.chain.length + 1) : '';
+  }
+
+  // One entry per technique, in the order the first rank was learned: every known rank from low to
+  // high, and the one its row shows.
+  function techEntries(techs) {
+    var byKey = {};
+    var entries = [];
+    techs.forEach(function (t) {
+      var key = t.chain || t.id;
+      if (!Object.prototype.hasOwnProperty.call(byKey, key)) entries.push(byKey[key] = { key: key, ranks: [] });
+      if (byKey[key].ranks.indexOf(t) === -1) byKey[key].ranks.push(t);
+    });
+    entries.forEach(function (entry) {
+      entry.ranks.sort(function (a, b) { return (a.rank || 1) - (b.rank || 1); });
+      entry.shown = entry.ranks.filter(function (t) { return t.id === techsRank[entry.key]; })[0] ||
+        entry.ranks[entry.ranks.length - 1];
+    });
+    return entries;
+  }
+
+  // The choice of rank on a technique's row. Choosing one also selects it for a set slot.
+  function rankChoice(entry) {
+    var highest = entry.ranks[entry.ranks.length - 1];
+    var stop = function (ev) { if (ev && ev.stopPropagation) ev.stopPropagation(); }; // the row's own click would redraw the list
+    return el('select', {
+      class: 'tech-rank',
+      'aria-label': 'Rank of ' + entry.key,
+      onclick: stop,
+      ondblclick: stop,
+      onchange: function (ev) {
+        // The highest rank is not remembered, so that a newly learned one is shown.
+        if (ev.target.value === highest.id) delete techsRank[entry.key];
+        else techsRank[entry.key] = ev.target.value;
+        techsSelectedId = ev.target.value;
+        refreshTechsScreen();
+      }
+    }, entry.ranks.slice().reverse().map(function (t) {
+      return el('option', { value: t.id, selected: t === entry.shown ? 'selected' : null }, ['Rank ' + techRankLabel(t)]);
+    }));
   }
 
   // Slot assignment within one set: a tech already in the set moves, swapping with whatever held
@@ -76,6 +121,7 @@ var Game = window.Game || {};
     var listPanel = el('div', { class: 'panel' });
     listPanel.appendChild(el('div', { class: 'smallfont' }, [
       'Click a technique to select it, then click a set slot to equip it. ' +
+      'If you know several ranks of a technique, choose the one you want first. ' +
       'Click a filled slot to clear it. Double-click a technique for info.'
     ]));
 
@@ -83,6 +129,9 @@ var Game = window.Game || {};
       listPanel.appendChild(el('div', { class: 'smallfont mt8' }, ['You know no techniques yet. Visit an Academy to learn some.']));
     } else {
       var knownTechDefs = c.techs.map(getTechById).filter(function (t) { return !!t; });
+      var entries = techEntries(knownTechDefs);
+      // A selected technique that no row shows any more must not go into a slot.
+      if (!entries.some(function (e) { return e.shown.id === techsSelectedId; })) techsSelectedId = null;
       // A filter whose last technique is gone (another hero, a class set aside) falls back to all.
       if (!knownTechDefs.some(function (t) { return techSkillLabel(t) === techsSkill; })) techsSkill = 'all';
       listPanel.appendChild(techFilterBar(techsTypeTab, techsSkill, knownTechDefs, function (type, skill) {
@@ -91,7 +140,7 @@ var Game = window.Game || {};
         refreshTechsScreen();
       }));
 
-      var shownTechs = knownTechDefs.filter(function (t) {
+      var shownTechs = entries.map(function (e) { return e.shown; }).filter(function (t) {
         return (techsTypeTab === 'all' || techCategory(t) === techsTypeTab) &&
           (techsSkill === 'all' || techSkillLabel(t) === techsSkill);
       });
@@ -103,7 +152,9 @@ var Game = window.Game || {};
       appendBySkill(listPanel, shownTechs, [], c, function (tech, idx) {
         var techId = tech.id;
         var selected = techsSelectedId === techId;
-        var inSet = c.techSets[techsActiveSet].indexOf(techId) !== -1;
+        var entry = entries.filter(function (e) { return e.shown === tech; })[0];
+        var several = entry.ranks.length > 1;
+        var inSet = entry.ranks.filter(function (t) { return c.techSets[techsActiveSet].indexOf(t.id) !== -1; });
         var row = el('div', {
           class: 'stat-row tech-row alt' + (idx % 2) + (selected ? ' selected' : ''),
           onclick: function () {
@@ -113,12 +164,16 @@ var Game = window.Game || {};
           ondblclick: function () { Game.Infobox.openTech(tech, c); }
         }, [
           techIcon(tech),
-          el('span', { class: 'stat-name' }, [techDisplayName(tech)]),
-          // v1.6 P1 (CB-4, SPEC-V1.6-REBALANCE.md §6): show the ACTUAL Energy cost (Rod-discounted
-          // for an offensive tech while a Rod is equipped), via the same helper useTech charges
-          // from, so this readout never disagrees with battle.
-          el('span', { class: 'tinyfont' }, ['(' + (tech.grade ? tech.grade + ', ' : '') + Game.Battle.effectiveTechEnergyCost(c, tech) + ' energy)']),
-          inSet ? el('span', { class: 'in-set' }, ['in set']) : null,
+          el('span', { class: 'stat-name' }, [techDisplayName(several ? { name: tech.chain, chain: tech.chain, skill: tech.skill } : tech)]),
+          several ? rankChoice(entry) : null,
+          el('span', { class: 'tech-meta' }, [
+            // v1.6 P1 (CB-4, SPEC-V1.6-REBALANCE.md §6): show the ACTUAL Energy cost (Rod-discounted
+            // for an offensive tech while a Rod is equipped), via the same helper useTech charges
+            // from, so this readout never disagrees with battle.
+            el('span', { class: 'tinyfont' }, ['(' + (tech.grade ? tech.grade + ', ' : '') + Game.Battle.effectiveTechEnergyCost(c, tech) + ' energy)']),
+            inSet.length ? el('span', { class: 'in-set' }, [
+              several ? 'in set: ' + inSet.map(techRankLabel).join(', ') : 'in set']) : null
+          ]),
           el('button', {
             class: 'button',
             onclick: function (ev) { if (ev && ev.stopPropagation) ev.stopPropagation(); Game.Infobox.openTech(tech, c); }
@@ -163,7 +218,11 @@ var Game = window.Game || {};
             refreshTechsScreen();
           },
           ondblclick: function () { if (slotted) Game.Infobox.openTech(slotted, c); }
-        }, [slotted ? techIcon(slotted) : el('span', { class: 'tinyfont' }, ['—'])]);
+        }, slotted ? [
+          techIcon(slotted),
+          // Every rank has the same icon.
+          techRankLabel(slotted) ? el('span', { class: 'slot-rank' }, [techRankLabel(slotted)]) : null
+        ] : [el('span', { class: 'tinyfont' }, ['—'])]);
         grid.appendChild(slot);
       })(s);
     }
