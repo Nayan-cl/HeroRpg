@@ -214,6 +214,11 @@ re-enable it. If the artifact goes stale, check `git config core.hooksPath` firs
 this clone until 2026-10-28, which is why the hook "didn't fire" on the v1.9 merges. Never
 build/ship from a tree with red suites.
 
+## Released (2026-12-29) — v1.36.0 "Room to Breathe" (save 18)
+
+Menu and bars beside the screen on windows of 1400 pixels and wider, `docs/SPEC-WIDE-LAYOUT.md`. No rule, number or save change.
+- A screen with tabs lists them in `S.menuTabs` and switches with `S.openTab`, or the menu's mark goes stale.
+
 ## Released (2026-12-29) — v1.35.0 "Face of a Hero" (save 18)
 
 The hero's battle figure on the Status screen, `docs/SPEC-BATTLE-SCENE.md` "The hero on the Status screen". No rule, number

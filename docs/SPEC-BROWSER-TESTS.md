@@ -36,6 +36,7 @@ Run workflow. The run's page has a summary that says what failed, in words.
 | --- | --- |
 | `new-hero` | Making a hero of both races, keeping it, the tutorial from the first tip to the last |
 | `screens` | Every screen and tab for three heroes, every place, hunting in every area, wiki and Version Log |
+| `wide` | Menu and bars beside every screen on wide windows, the menu's own tab entries, battles there |
 | `towns`, `shops` | Every facility of every town, opened in three ways; every stock item, recipe, technique and blessing |
 | `inventory` | Every wearable item, every information window, sorting, discarding, dragging, technique sets, attributes |
 | `quests` | Every quest from the Tavern to the reward |

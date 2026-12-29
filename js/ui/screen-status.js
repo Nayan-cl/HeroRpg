@@ -15,6 +15,8 @@ var Game = window.Game || {};
   // "going to the Status page... clicking the Classes tab" — Classes.md). 'stats' preserves the
   // exact Phase 1-5 layout; 'classes' is new.
   var statusTab = 'stats';
+  // Also entries under Status in the wide-window menu (Game.renderNav in index.html).
+  var STATUS_TABS = [['stats', 'Stats & Skills'], ['classes', 'Classes']];
 
   function refreshStatusScreen() {
     renderStatus(document.getElementById('maincontent'));
@@ -64,10 +66,10 @@ var Game = window.Game || {};
     root.appendChild(el('div', { class: 'tcat' }, ['Status']));
 
     var tabs = el('div', { class: 'techset-tabs' });
-    [['stats', 'Stats & Skills'], ['classes', 'Classes']].forEach(function (pair) {
+    STATUS_TABS.forEach(function (pair) {
       tabs.appendChild(el('span', {
         class: 'infobox-tab' + (statusTab === pair[0] ? ' active' : ''),
-        onclick: function () { statusTab = pair[0]; refreshStatusScreen(); }
+        onclick: function () { S.openTab('status', pair[0]); }
       }, [pair[1]]));
     });
     root.appendChild(tabs);
@@ -518,6 +520,11 @@ var Game = window.Game || {};
 
   S.renderStatus = renderStatus;
   S.renderLegendaryRows = renderLegendaryRows;
+  S.menuTabs.status = {
+    list: STATUS_TABS,
+    get: function () { return statusTab; },
+    set: function (tab) { statusTab = tab; }
+  };
 })();
 
 window.Game = Game;

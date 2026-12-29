@@ -1811,3 +1811,51 @@ button, a { touch-action: manipulation; } /* kill the 300ms tap delay / double-t
 @media (max-height: 480px) and (min-aspect-ratio: 21/20) {
   .bscene .battle-weather { min-height: 20px; padding: 0; }
 }
+
+/* ===== Wide windows (docs/SPEC-WIDE-LAYOUT.md) =====
+   From 1400px the menu stands left and the hero's bars right of the screen, in space that was empty. The bars stay in
+   sight while the page scrolls, and so does the menu. Narrower windows and the drawn battle scene keep their own layout. */
+.nav-sub { display: none; }
+@media (min-width: 1400px) {
+  #app {
+    max-width: 1660px;
+    display: grid;
+    grid-template-columns: clamp(240px, 17vw, 300px) minmax(0, 1fr) clamp(240px, 17vw, 300px);
+    grid-template-rows: auto 1fr auto;
+    column-gap: 10px;
+  }
+  #titlebar { grid-area: 1 / 1; }
+  #layout { display: contents; }
+  #leftcol { grid-area: 2 / 1; width: auto; }
+  #maincol { grid-area: 1 / 2 / 3 / 3; }
+  #statusbars { grid-area: 1 / 3 / 3 / 4; }
+  #footer { grid-area: 3 / 1 / 4 / 4; }
+  #leftcol, #statusbars {
+    position: sticky;
+    top: 10px;
+    align-self: start;
+    max-height: calc(100vh - 20px);
+    overflow-y: auto;
+    box-sizing: border-box;
+    scrollbar-width: thin;
+  }
+
+  #leftcol > div { flex: 0 0 auto; }
+  #leftcol, #leftcol .smallfont, #leftcol .actions-sub, #leftcol .button { font-size: 12px; }
+  #leftcol .navlist a, #leftcol .actions-list a { padding: 4px 10px; }
+  #leftcol .nav-sub { display: block; }
+  #leftcol .nav-sub a { padding: 3px 10px 3px 26px; }
+  .nav-sub a.nav-here { font-weight: bold; background: #a9b4bb; }
+  #savepanel { display: flex; flex-wrap: wrap; gap: 4px; }
+  #savepanel br { display: none; }
+
+  #statusbars { gap: 5px; font-size: 12px; }
+  #statusbars .smallfont { font-size: 12px; }
+  .charinfo-dash { display: none; }
+  .charinfo-part { display: block; line-height: 1.5; overflow-wrap: anywhere; }
+  .charinfo-part:first-child { font-size: 15px; }
+  .statbar-label { width: 50px; flex-basis: 50px; }
+  .statbar-track { height: 18px; }
+  .statbar-text { line-height: 18px; font-size: 11px; }
+  #statusbars .weight-readout { padding: 2px 4px; }
+}
