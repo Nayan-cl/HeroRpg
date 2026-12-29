@@ -140,7 +140,8 @@ and a small detail for the Legendary classes on top of any class.
 User-directed 2026-12-29. The top panel shows the standing figure (`heroPicture`) with its Legendary detail (`legendPicture`),
 so it is always the figure of the fights and new class art needs nothing extra. One art pixel is 2.5 CSS pixels on a wide
 window, 2 up to 1000 and 1.5 up to 380; the text runs beside it. **On a computer the panel keeps the height it has without
-the picture** (user-directed 2026-12-29). A picture that fails goes away.
+the picture** (user-directed 2026-12-29). The figure is
+mirrored, so it looks at the text (user-directed 2026-12-29); in battle it still faces right. A picture that fails goes away.
 Code: `heroPortrait` in `js/ui/screen-status.js`.
 
 ## Attack and casting poses (v1.20.0) [invented]
