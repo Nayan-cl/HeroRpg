@@ -12,6 +12,18 @@ Game.Data = Game.Data || {};
 Game.Data.changelog = [
 
   {
+    version: 'v1.37.0',
+    date: '2026-12-29',
+    title: 'Order at the Workbench',
+    saveVersion: 18,
+    highlights: [
+      'The Synthesis Shop now starts each recipe with the item you get, sorted into Weapons, Armor, Potions & Crystals, Weapon Oils and Essences.',
+      'Buttons at the top show one kind at a time. \'Can make now\' lists only the recipes you have the ingredients and the gold for.',
+      'Every ingredient shows how many you carry and how many you need, and every recipe has an Info button.'
+    ]
+  },
+
+  {
     version: 'v1.36.0',
     date: '2026-12-29',
     title: 'Room to Breathe',

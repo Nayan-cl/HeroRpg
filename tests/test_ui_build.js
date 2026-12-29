@@ -192,10 +192,16 @@ q = confirms[confirms.length - 1];
 assert(q.indexOf('Already active (2 battles left)') !== -1 && q.indexOf('does not stack') !== -1, 're-buy is explained');
 assert(hero.shrineBuffs.length === 1 && hero.shrineBuffs[0].battlesLeft === buff.battles, 're-buy resets, as said');
 
-var synth = openFacility('synthesis');
-assert(synth.indexOf('Missing 2x ' + Game.Inventory.getItem('sword_rusty_shortblade').name) !== -1 ||
-  synth.indexOf('Missing ' + Game.Inventory.getItem('sword_rusty_shortblade').name) !== -1, 'synthesis says what is missing');
-assert(synth.indexOf('Need 40g more.') !== -1, 'synthesis says how much gold is missing');
+openFacility('synthesis');
+var blade = body.queryAllByClass('recipe-row').filter(function (r) {
+  return r.getAttribute('data-recipe') === 'synth_soldiers_blade';
+})[0];
+var carried = hero.inventory.filter(function (id) { return id === 'sword_rusty_shortblade'; }).length;
+var need = blade.queryAllByClass('recipe-need')[0];
+assert(carried < 2 && need.textContent === Game.Inventory.getItem('sword_rusty_shortblade').name + ' ' + carried + '/2' &&
+  need.className.indexOf('req-bad') !== -1, 'synthesis says what is missing');
+assert(blade.textContent.indexOf('Need 40g more') !== -1, 'synthesis says how much gold is missing');
+assert(buttons('Synthesize', blade)[0].disabled, 'and Synthesize is disabled');
 
 document.registerId('maincontent', maincontent);
 

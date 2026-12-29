@@ -214,6 +214,11 @@ re-enable it. If the artifact goes stale, check `git config core.hooksPath` firs
 this clone until 2026-10-28, which is why the hook "didn't fire" on the v1.9 merges. Never
 build/ship from a tree with red suites.
 
+## Released (2026-12-29) — v1.37.0 "Order at the Workbench" (save 18)
+
+The Synthesis Shop page: item first, groups, filter bar, have/need counts (DESIGN §6). No rule, number or save change.
+- A recipe finds its group by what it makes (`synthGroup` in `js/ui/screen-town.js`); a new kind of item may need a new group.
+
 ## Released (2026-12-29) — v1.36.0 "Room to Breathe" (save 18)
 
 Menu and bars beside the screen on windows of 1400 pixels and wider, `docs/SPEC-WIDE-LAYOUT.md`. No rule, number or save change.
