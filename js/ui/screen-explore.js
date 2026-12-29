@@ -102,7 +102,7 @@ var Game = window.Game || {};
     if (area) {
       var isTown = area.type === 'town';
       var frame = placeFrame(c, area, company || placePicture(area, true), isTown ? null : destLevelRange(area),
-        isTown ? function () { navigate('town'); } : null);
+        isTown ? S.openTownOverview : null);
       if (company) frame.className += ' place-company';
       here.className += ' place-here';
       here.appendChild(frame);

@@ -153,6 +153,19 @@ Game.Screens = (function () {
     navigate('town');
   }
 
+  // The menu's Town button: always the town itself, with its picture and list, never the place opened last
+  // (docs/SPEC-TOWN-MAP.md). A plain navigate('town') keeps an open place open, which every refresh needs.
+  function openTownOverview() {
+    openTownFacility(null);
+    S.scrollToTop(); // coming from far down a long list, the picture would lie above the window
+  }
+
+  // Opens a screen as its entry in the menu does.
+  function openFromMenu(screenName) {
+    if (screenName === 'town') openTownOverview();
+    else navigate(screenName);
+  }
+
   // Tabs that also have their own entry in the wide-window menu (docs/SPEC-WIDE-LAYOUT.md). A screen file fills in
   // S.menuTabs[screen] = { list: [[key, label], ...], get: function, set: function }.
   S.menuTabs = {};
@@ -168,6 +181,7 @@ Game.Screens = (function () {
   S.notify = notify;
   S.setSceneMode = setSceneMode;
   S.navigate = navigate;
+  S.openTownOverview = openTownOverview;
   S.getCurrentScreen = getCurrentScreen;
 
   // The screen files load after this one, so their entry points are looked up when called.
@@ -178,6 +192,7 @@ Game.Screens = (function () {
     resetWizard: function () { S.resetWizard(); },
     performHunt: function () { S.performHunt(); },
     openTownFacility: openTownFacility,
+    openFromMenu: openFromMenu,
     openTab: openTab,
     menuTabs: function (screenName) { return S.menuTabs[screenName] || null; },
     el: el

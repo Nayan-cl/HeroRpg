@@ -17,6 +17,8 @@ the player's hero in town. Presentation only: no rule, number or save change. Al
   sideways the town's name and text stand beside it.
 - Every building is a real button with its name on the roof (keyboard, screen readers) and carries the facility's `data-tip`
   name for the tutorial. The facility list and the Actions panel stay.
+- The Town button of the menu, and a press on the town's picture on the Explore screen, always open this overview, also
+  while a facility is open (user-directed 2026-12-29). The Actions panel's links go straight to their facility.
 - Every tap area is at least 44 px on a 360 px wide phone.
 
 ## 2. The hero in town

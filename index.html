@@ -222,7 +222,7 @@
       if (item.key === current) a.className = 'active';
       a.addEventListener('click', function (ev) {
         ev.preventDefault();
-        Game.Screens.navigate(item.key);
+        Game.Screens.openFromMenu(item.key);
       });
       li.appendChild(a);
       list.appendChild(li);
@@ -252,7 +252,7 @@
         if (item.key === current) tabA.className = 'active';
         tabA.addEventListener('click', function (ev) {
           ev.preventDefault();
-          Game.Screens.navigate(item.key);
+          Game.Screens.openFromMenu(item.key);
         });
         tabs.appendChild(tabA);
       }
