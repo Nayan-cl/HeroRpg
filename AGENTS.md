@@ -220,6 +220,11 @@ build/ship from a tree with red suites.
 The hero's battle figure on the Status screen, `docs/SPEC-BATTLE-SCENE.md` "The hero on the Status screen". No rule, number
 or save change. v1.33.0 and v1.34.0 are separate changes.
 
+## Merged, not published (2026-12-29) — v1.32.1 "Open Schools" (save 18)
+
+Lifetap I and Shadowlash I need skill level 0, was 4 (DESIGN §5, "No locked schools"). No save change.
+- A magic school grows only by casting its techniques, so each school needs a rank I at skill level 0 (`tests/test_academy.js`, Test 7).
+
 ## Released (2026-12-28) — v1.32.0 "Broken Curses" (save 18)
 
 Cursed items with quests, `docs/SPEC-CURSED-QUESTS.md`: data in `js/data/curses.js`, rules in `js/core/curses.js` (`Game.Curses`).

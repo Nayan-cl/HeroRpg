@@ -534,6 +534,13 @@ class-levels-buy-abilities idea carry over):
   2007-04-06). Techs cost Energy; crystals restore it, spheres restore HP. Shard-cost enhancement
   techs (`shardCost`) spend Anima Shards on cast (`Anima_Shards.md`).
 - Concrete tech list: **[invented]** (~5 chains per magic school + weapon techs).
+- **No locked schools (v1.32.1) — [revised]** (user-directed 2026-12-29: "make lifetap and shadowlash learnable at skill
+  level 0"). A magic school gains skill XP only from casting its own techniques, and creation gives at most 3 points
+  in a skill. Absorption and Conjuration had no technique below skill level 4, so a hero who didn't start with
+  Lifetap or Shadowlash could never train them. Both rank I techniques now need skill level 0, like Firebolt I; cost,
+  power and the higher ranks are unchanged. Held by `tests/test_academy.js`: every magic school has a rank I at 0. No
+  combat number changes. Both ends were already simulated: heroes who start with these techniques at level 1
+  (`docs/SPEC-FIRST-LEVELS.md` §3.1), and casters with all five spell chains (`docs/SPEC-TECH-CHAIN-COMPLETION.md` §3).
 - **Per-town curricula (v1.13) — [invented]** (user-directed 2026-07-26: "skills/techs should also
   be separated over the different towns — e.g. Starspark 3 is quite late, and does not need to be
   learnable in the starting city"). `Techniques.md` says "**most** towns have an Academy from which

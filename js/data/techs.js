@@ -185,7 +185,7 @@ Game.Data.techs = [
     power: 15,
     effect: 'damage',
     trainingCost: 3,
-    skillReq: 4,
+    skillReq: 0, // revised (user-directed 2026-12-29), was 4: DESIGN.md §5 "No locked schools"
     desc: 'Conjures a whip of clinging shadow-stuff to lash at the enemy.'
   },
 
@@ -269,7 +269,7 @@ Game.Data.techs = [
     power: 12,
     effect: 'drain',
     trainingCost: 3,
-    skillReq: 4,
+    skillReq: 0, // revised (user-directed 2026-12-29), was 4: DESIGN.md §5 "No locked schools"
     desc: 'Siphons a portion of the enemy\'s vitality into the caster as damage is dealt.'
   },
   // ---------- Lifetap ranks 2-9 (added SPEC-TECH-CHAIN-COMPLETION; ranks 6-9 powers per docs/SPEC-SPELL-CHAINS-AND-ARMOR.md §2.1) ----------
