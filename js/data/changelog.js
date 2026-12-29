@@ -12,6 +12,16 @@ Game.Data = Game.Data || {};
 Game.Data.changelog = [
 
   {
+    version: 'v1.33.0',
+    date: '2026-12-29',
+    title: 'Second Strike',
+    saveVersion: 18,
+    highlights: [
+      'The Combat Stats on your Status screen now show your Double Attack chance, with everything that counts toward it: Dexterity, your Double Attack skill and class abilities.'
+    ]
+  },
+
+  {
     version: 'v1.32.0',
     date: '2026-12-28',
     title: 'Broken Curses',

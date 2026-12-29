@@ -200,6 +200,29 @@ assert(synth.indexOf('Need 40g more.') !== -1, 'synthesis says how much gold is 
 document.registerId('maincontent', maincontent);
 
 // ---------------------------------------------------------------------------
+console.log('\n=== Status: Double Attack chance among the combat stats ===');
+
+function combatStat(label) {
+  Game.Screens.navigate('status');
+  var row = maincontent.queryAllByClass('stat-row').filter(function (r) { return r.textContent.indexOf(label) === 0; })[0];
+  return row ? row.queryAllByClass('stat-value')[0].textContent : null;
+}
+var statDex = hero.dexterity, statSkill = hero.skills['Double Attack'].level, statBonus = Game.Classes.classBonus;
+hero.dexterity = 12;
+hero.skills['Double Attack'].level = 3;
+Game.Classes.classBonus = function () { return 0; };
+assert(combatStat('Double Attack Chance') === '6.6%', 'Dexterity 12 and skill 3 show 6.6%, got ' + combatStat('Double Attack Chance'));
+assert(text().indexOf('6.6% Double Attack chance') !== -1, 'the skill list shows the same number');
+Game.Classes.classBonus = function (c, effect) { return effect === 'double_attack_flat' ? 0.1 : 0; };
+assert(combatStat('Double Attack Chance') === '16.6%', 'class abilities count, got ' + combatStat('Double Attack Chance'));
+hero.dexterity = 500;
+assert(combatStat('Double Attack Chance') === '35%', 'the shown chance stops at the cap, got ' + combatStat('Double Attack Chance'));
+assert(!!Game.Data.statInfo.doubleAttack, 'the row has an information window');
+hero.dexterity = statDex;
+hero.skills['Double Attack'].level = statSkill;
+Game.Classes.classBonus = statBonus;
+
+// ---------------------------------------------------------------------------
 console.log('\n=== Class technique labels, wiki, data text ===');
 
 hero.techs = ['tech_crushing_blow'];

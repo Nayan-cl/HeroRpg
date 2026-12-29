@@ -139,6 +139,19 @@ Game.Data.statInfo = {
     cite: 'invented: docs/SPEC-SECONDARY-STATS.md §2.1/§2.2; Fear interaction archived: reference/manual/Fear.md'
   },
 
+  // archived: reference/manual/Dexterity.md (Dexterity raises Double Attack); the numbers are
+  // invented (js/balance.js DOUBLE_ATTACK_*). Fear does not touch this chance (js/core/battle.js attack()).
+  doubleAttack: {
+    name: 'Double Attack Chance',
+    summary: 'Your chance to strike twice with one normal attack.',
+    effects: [
+      'Grows with Dexterity, your Double Attack skill and some class abilities. Some techniques raise it for a few rounds.',
+      'Works on normal attacks only, not on techniques.',
+      'Never goes above ' + Math.round(BALANCE.DOUBLE_ATTACK_CAP * 100) + '%.'
+    ],
+    cite: 'archived: reference/manual/Dexterity.md; numbers invented: js/balance.js DOUBLE_ATTACK_*'
+  },
+
   accuracy: {
     name: 'Accuracy',
     summary: 'Makes your weapon strikes harder to dodge.',

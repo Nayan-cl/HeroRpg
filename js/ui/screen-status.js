@@ -215,6 +215,7 @@ var Game = window.Game || {};
     var SECONDARY_STAT_ROWS = [
       ['critChance', 'Critical Strike Chance', 'pct'],
       ['critDamage', 'Critical Strike Damage', 'pct'],
+      ['doubleAttack', 'Double Attack Chance', 'doublepct'],
       ['accuracy', 'Accuracy', 'pct'],
       ['armorPen', 'Armor Penetration', 'pct'],
       ['block', 'Block Chance', 'blockpct'],
@@ -223,8 +224,11 @@ var Game = window.Game || {};
     ];
     SECONDARY_STAT_ROWS.forEach(function (row) {
       var key = row[0], label = row[1], fmt = row[2];
-      var value = (fmt === 'blockpct') ? Game.Character.getBlockChance(c) : Game.Character.getSecondaryStat(c, key);
-      var alwaysShow = (key === 'critChance' || key === 'critDamage');
+      // Double Attack is no gear stat: its row shows the chance a basic attack rolls against.
+      var value = (fmt === 'blockpct') ? Game.Character.getBlockChance(c)
+        : (fmt === 'doublepct') ? (Game.Battle ? Game.Battle.playerDoubleAttackChance(c) : 0)
+        : Game.Character.getSecondaryStat(c, key);
+      var alwaysShow = (key === 'critChance' || key === 'critDamage' || key === 'doubleAttack');
       if (!alwaysShow && !value) return;
       var display = (fmt === 'flat') ? String(value) : (Math.round(value * 1000) / 10) + '%';
       combatBlock.appendChild(el('div', { class: 'stat-row' }, [
@@ -495,7 +499,7 @@ var Game = window.Game || {};
       return Math.round(Game.Battle.playerDodgeChance(c) * 100) + '% Dodge chance';
     }
     if (skillName === 'Double Attack' && Game.Battle && Game.Battle.playerDoubleAttackChance) {
-      return Math.round(Game.Battle.playerDoubleAttackChance(c) * 100) + '% Double Attack chance';
+      return (Math.round(Game.Battle.playerDoubleAttackChance(c) * 1000) / 10) + '% Double Attack chance';
     }
     if (skillName === 'Thievery') {
       var goldPct = Math.min(BALANCE.THIEVERY_GOLD_PER_LEVEL * lvl, BALANCE.THIEVERY_GOLD_CAP);
