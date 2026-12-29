@@ -1226,7 +1226,7 @@ button, a { touch-action: manipulation; } /* kill the 300ms tap delay / double-t
   }
 }
 
-/* Combat Stats: base stats left, secondary stats right; one column where two do not fit. */
+/* Combat Stats: base stats left, the other stats right; one column where two do not fit. */
 .combat-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); column-gap: 16px; }
 .combat-stats .stat-row { min-height: 16px; } /* as high as a row with an information button */
 .combat-stats .stat-name { flex: 1 1 0; width: auto; min-width: 0; }

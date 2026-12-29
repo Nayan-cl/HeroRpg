@@ -224,9 +224,21 @@ assert(heads.filter(function (h) { return h === 'Combat Stats'; }).length === 1 
 ['Damage', 'Armor', 'Magic Armor', 'Hit Points', 'Energy', 'Critical Strike Chance'].forEach(function (label) {
   assert(combatStat(label) !== null, 'the status page shows ' + label);
 });
+var keepStat = Game.Character.getSecondaryStat, keepBlock = Game.Character.getBlockChance;
+Game.Character.getSecondaryStat = Game.Character.getBlockChance = function () { return 0; };
+[['Accuracy', '0%'], ['Armor Penetration', '0%'], ['Block Chance', '0%'], ['Spell Power', '0'], ['Luck', '0']].forEach(function (row) {
+  assert(combatStat(row[0]) === row[1], row[0] + ' shows at ' + row[1] + ', got ' + combatStat(row[0]));
+});
+Game.Character.getSecondaryStat = keepStat;
+Game.Character.getBlockChance = keepBlock;
 var statColumns = maincontent.queryAllByClass('combat-stats')[0].children;
-assert(statColumns.length === 2 && statColumns[0].queryAllByClass('stat-row').length === 5 &&
-  statColumns[1].textContent.indexOf('Critical Strike Chance') === 0, 'base stats left, secondary stats right');
+var columnNames = statColumns.map(function (col) {
+  return col.queryAllByClass('stat-name').map(function (n) { return n.textContent; }).join(', ');
+});
+assert(columnNames.length === 2 && columnNames[0] === 'Damage, Accuracy, Armor, Magic Armor, Block Chance, Hit Points, Energy',
+  'left column: ' + columnNames[0]);
+assert(columnNames[1] === 'Critical Strike Chance, Critical Strike Damage, Double Attack Chance, Armor Penetration, Spell Power, Luck',
+  'right column: ' + columnNames[1]);
 hero.dexterity = statDex;
 hero.skills['Double Attack'].level = statSkill;
 Game.Classes.classBonus = statBonus;

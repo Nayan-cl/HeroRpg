@@ -180,60 +180,36 @@ var Game = window.Game || {};
     leftCol.appendChild(el('div', { class: 'tcat mt8' }, ['Combat Stats']));
     var combatPanel = el('div', { class: 'panel' });
     var combatBlock = el('div', { class: 'mt4 combat-stats' });
-    var baseStats = el('div');
-    var secondaryStats = el('div');
-    baseStats.appendChild(el('div', { class: 'stat-row' }, [
-      el('span', { class: 'stat-name' }, ['Damage']),
-      el('span', { class: 'stat-value' }, [String(Game.Character.getDamage(c))])
-    ]));
-    baseStats.appendChild(el('div', { class: 'stat-row' }, [
-      el('span', { class: 'stat-name' }, ['Armor']),
-      el('span', { class: 'stat-value' }, [String(Game.Character.getArmor(c))])
-    ]));
-    baseStats.appendChild(el('div', { class: 'stat-row' }, [
-      el('span', { class: 'stat-name' }, ['Magic Armor']),
-      el('span', { class: 'stat-value' }, [String(Game.Character.getMagicArmor(c))])
-    ]));
-    baseStats.appendChild(el('div', { class: 'stat-row' }, [
-      el('span', { class: 'stat-name' }, ['Hit Points']),
-      el('span', { class: 'stat-value' }, [c.hitPoints + ' / ' + c.hitPointsMax]),
-      statInfoGlyph('hitPoints', 'Hit Points')
-    ]));
-    baseStats.appendChild(el('div', { class: 'stat-row' }, [
-      el('span', { class: 'stat-name' }, ['Energy']),
-      el('span', { class: 'stat-value' }, [c.energy + ' / ' + c.energyMax]),
-      statInfoGlyph('energy', 'Energy')
-    ]));
-
-    // docs/SPEC-SECONDARY-STATS.md §2.11: the secondary stats are the right column — critChance/critDamage always
-    // show (base 5%/50% even on a fresh character); every other secondary stat only shows once it
-    // has a nonzero (gear/class/shrine) source, so a new character doesn't see a wall of zeros.
-    // Shown value is the UNSCALED aggregator (no Fear scaling outside battle, per §2.1).
-    var SECONDARY_STAT_ROWS = [
-      ['critChance', 'Critical Strike Chance', 'pct'],
-      ['critDamage', 'Critical Strike Damage', 'pct'],
-      ['doubleAttack', 'Double Attack Chance', 'doublepct'],
-      ['accuracy', 'Accuracy', 'pct'],
-      ['armorPen', 'Armor Penetration', 'pct'],
-      ['block', 'Block Chance', 'blockpct'],
-      ['spellPower', 'Spell Power', 'flat'],
-      ['luck', 'Luck', 'flat']
-    ];
-    SECONDARY_STAT_ROWS.forEach(function (row) {
-      var key = row[0], label = row[1], fmt = row[2];
-      // Double Attack is no gear stat: its row shows the chance a basic attack rolls against.
-      var value = (fmt === 'blockpct') ? Game.Character.getBlockChance(c)
-        : (fmt === 'doublepct') ? (Game.Battle ? Game.Battle.playerDoubleAttackChance(c) : 0)
-        : Game.Character.getSecondaryStat(c, key);
-      var alwaysShow = (key === 'critChance' || key === 'critDamage' || key === 'doubleAttack');
-      if (!alwaysShow && !value) return;
-      var display = (fmt === 'flat') ? String(value) : (Math.round(value * 1000) / 10) + '%';
-      secondaryStats.appendChild(el('div', { class: 'stat-row' }, [
+    // docs/SPEC-SECONDARY-STATS.md §2.11. Every stat always shows, also at 0, so a player sees what
+    // gear, classes and blessings can raise. The secondary stats are the UNSCALED aggregator (no Fear
+    // scaling outside battle, per §2.1).
+    function statRow(label, value, infoKey) {
+      return el('div', { class: 'stat-row' }, [
         el('span', { class: 'stat-name' }, [label]),
-        el('span', { class: 'stat-value' }, [display]),
-        statInfoGlyph(key, label)
-      ]));
-    });
+        el('span', { class: 'stat-value' }, [String(value)]),
+        infoKey ? statInfoGlyph(infoKey, label) : null
+      ]);
+    }
+    function percent(value) { return (Math.round(value * 1000) / 10) + '%'; }
+    function secondary(key) { return Game.Character.getSecondaryStat(c, key); }
+    var baseStats = el('div', {}, [
+      statRow('Damage', Game.Character.getDamage(c)),
+      statRow('Accuracy', percent(secondary('accuracy')), 'accuracy'),
+      statRow('Armor', Game.Character.getArmor(c)),
+      statRow('Magic Armor', Game.Character.getMagicArmor(c)),
+      statRow('Block Chance', percent(Game.Character.getBlockChance(c)), 'block'),
+      statRow('Hit Points', c.hitPoints + ' / ' + c.hitPointsMax, 'hitPoints'),
+      statRow('Energy', c.energy + ' / ' + c.energyMax, 'energy')
+    ]);
+    var secondaryStats = el('div', {}, [
+      statRow('Critical Strike Chance', percent(secondary('critChance')), 'critChance'),
+      statRow('Critical Strike Damage', percent(secondary('critDamage')), 'critDamage'),
+      // The chance a basic attack rolls against, not a gear stat.
+      statRow('Double Attack Chance', percent(Game.Battle ? Game.Battle.playerDoubleAttackChance(c) : 0), 'doubleAttack'),
+      statRow('Armor Penetration', percent(secondary('armorPen')), 'armorPen'),
+      statRow('Spell Power', secondary('spellPower'), 'spellPower'),
+      statRow('Luck', secondary('luck'), 'luck')
+    ]);
     combatBlock.appendChild(baseStats);
     combatBlock.appendChild(secondaryStats);
     combatPanel.appendChild(combatBlock);

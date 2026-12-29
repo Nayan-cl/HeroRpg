@@ -325,10 +325,11 @@ picks while it lasts, and foraging does not use up its charges.
 - The Status screen (`js/ui/screens.js` `renderStatus`) gets a "Combat Stats" block showing
   each aggregated value with an ⓘ link. Hide a stat while it is at 0 and has no source,
   so new characters don't see a wall of zeros (critChance and critDamage always show).
+  Since v1.33.0 every stat always shows, also at 0 (user-directed, 2026-12-29; replaces the hiding rule above).
   Since v1.33.0 it also always shows the Double Attack chance, read from
   `Game.Battle.playerDoubleAttackChance` (user-directed, 2026-12-29). It is no gear stat and Fear does not touch it.
-  The former Derived Stats (Damage, Armor, Magic Armor, Hit Points, Energy) are the left column of the same panel and these
-  the right one (`.combat-stats`), or one column where two do not fit.
+  The former Derived Stats (Damage, Armor, Magic Armor, Hit Points, Energy) are the left column of the same panel, with
+  Accuracy under Damage and Block Chance under Magic Armor. The other stats are the right one (`.combat-stats`), or one column where two do not fit.
 - The item info box shows the `bonuses` lines.
 - Changes to the Wiki page (`wiki.html`, `tests/test_wiki.js`) only if that page lists stats.
   The implementer checks.
