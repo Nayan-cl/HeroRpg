@@ -286,6 +286,38 @@ test('An Academy list is grouped by skill and can show one skill', { tag: '@phon
   await expect(rows).toHaveCount(learnable.length);
 });
 
+test('the Techs screen is grouped by skill and class and can show one of them', { tag: '@phone' }, async ({ game }) => {
+  const own = Data.techs.filter(t => t.classOnly && !t.monsterOnly && !t.skill)[0];
+  const known = learnable.filter(t => t.rank === 1);
+  await game.hero({ level: 40, techs: known.map(t => t.id).concat(own.id) });
+  await game.go('Techs');
+  const hero = await game.stats();
+  const all = learnable.filter(t => hero.techs.includes(t.id));
+  const rows = game.main.locator('.tech-row');
+  const headings = game.main.locator('.tech-skill');
+  await expect(rows).toHaveCount(all.length + 1);
+  await expect(headings).toHaveCount(new Set(all.map(t => t.skill)).size + 1);
+  await expect(headings.last(), 'a class technique stands under its class').not.toContainText('skill level');
+
+  const choice = game.main.getByLabel('Skill', { exact: true });
+  await choice.selectOption('Swords');
+  await expect(rows).toHaveCount(all.filter(t => t.skill === 'Swords').length);
+  await expect(headings).toHaveText(/^Swords — your skill level: \d+$/);
+  await rows.first().click();
+  await expect(game.main.locator('.tech-row.selected')).toHaveCount(1);
+  await game.main.locator('.infobox-tab', { hasText: 'Heal' }).click();
+  await expect(rows).toHaveCount(0);
+  await expect(game.main).toContainText('You know no techniques of this type for this skill.');
+  await game.checkScreen('Techs with one skill');
+
+  // Another hero without that skill sees the whole list again.
+  await game.main.locator('.infobox-tab', { hasText: 'All' }).click();
+  await game.hero({ techs: ['tech_firebolt_1'], skills: { Evocation: 3 } });
+  await change(game, () => { window.Game.state.character.techs = ['tech_firebolt_1']; });
+  await game.go('Techs');
+  await expect(rows).toHaveCount(1);
+});
+
 for (const town of having('academy')) {
   test(town.name + ' Academy: learn everything it teaches, and a class ability', async ({ game }) => {
     await enter(game, town, 'academy', { tp: 100000, skills, classes: ['warrior'] });

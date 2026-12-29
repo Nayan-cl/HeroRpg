@@ -9,7 +9,8 @@ var Game = window.Game || {};
   var renderLegendaryRows = S.renderLegendaryRows;
   var techDisplayName = S.techDisplayName;
   var techCategory = S.techCategory;
-  var techCategoryTabs = S.techCategoryTabs;
+  var techFilterBar = S.techFilterBar;
+  var appendBySkill = S.appendBySkill;
   var refreshTownScreen = S.refreshTownScreen;
 
   // ---- Academy sub-panel: TP readout, learnable techs (met/unmet/learned) ----
@@ -18,37 +19,7 @@ var Game = window.Game || {};
   // — the Academy learn list gains type tabs (All/Damage/Drain/Heal/Buff/Debuff/Summon), purely
   // tech.effect-driven so it sorts the concurrent P3 agent's 72 new techs with no changes here.
   var academyTypeTab = 'all';
-  // The same list by governing skill: a choice beside the type tabs, and one heading per skill.
-  var academySkill = 'all';
-
-  // Skills in the order of the lists, the Academy's home schools first.
-  function skillOrder(techs, specialty) {
-    var present = {};
-    techs.forEach(function (t) { present[t.skill] = true; });
-    var order = specialty.concat(Object.keys(Game.Data.skillInfo), Object.keys(present));
-    return order.filter(function (skill, i) { return present[skill] && order.indexOf(skill) === i; });
-  }
-
-  function skillSelect(techs) {
-    var select = el('select', {
-      class: 'itemlist-sort academy-skill',
-      'aria-label': 'Skill',
-      onchange: function (ev) { academySkill = ev.target.value; refreshTownScreen(); }
-    });
-    [['all', 'All skills']].concat(skillOrder(techs, []).sort().map(function (skill) { return [skill, skill]; }))
-      .forEach(function (opt) {
-        select.appendChild(el('option', { value: opt[0], selected: academySkill === opt[0] ? 'selected' : null }, [opt[1]]));
-      });
-    return select;
-  }
-
-  function appendBySkill(body, techs, specialty, c, buildRow) {
-    skillOrder(techs, specialty).forEach(function (skill) {
-      var level = c.skills[skill] ? c.skills[skill].level : 0;
-      body.appendChild(el('div', { class: 'itemlist-group tech-skill' }, [skill, el('span', { class: 'tinyfont' }, [' — your skill level: ' + level])]));
-      techs.filter(function (t) { return t.skill === skill; }).forEach(function (tech, idx) { body.appendChild(buildRow(tech, idx)); });
-    });
-  }
+  var academySkill = 'all'; // the skill choice beside the type tabs
 
   function renderAcademyPanel(body, c) {
     body.appendChild(el('div', { class: 'stat-row' }, [
@@ -69,13 +40,11 @@ var Game = window.Game || {};
     }
 
     var allLearnable = Game.World.learnableTechs();
-    var bar = techCategoryTabs(academyTypeTab, function (cat) {
-      academyTypeTab = cat;
+    body.appendChild(techFilterBar(academyTypeTab, academySkill, allLearnable, function (type, skill) {
+      academyTypeTab = type;
+      academySkill = skill;
       refreshTownScreen();
-    }, allLearnable);
-    bar.className += ' itemlist-bar';
-    bar.appendChild(skillSelect(allLearnable));
-    body.appendChild(bar);
+    }));
 
     var shownAll = allLearnable.filter(function (t) {
       return (academyTypeTab === 'all' || techCategory(t) === academyTypeTab) &&

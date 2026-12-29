@@ -222,8 +222,8 @@ build/ship from a tree with red suites.
 ## Next (2026-12-29) — v1.34.0 "Lessons in Order" (save 18)
 
 The Academy and Techs lists show one row per technique; its effect text is only in the information window (`Game.Infobox.openTech`).
-The Academy groups techniques by governing `skill` and has a skill choice beside the type tabs (`appendBySkill` in
-`js/ui/screen-academy.js`). No rule, number or save change.
+Both group techniques by governing `skill` (class techniques by class) and have a skill choice beside the type tabs
+(`appendBySkill` and `techFilterBar` in `js/ui/screen-techs.js`). No rule, number or save change.
 
 ## Released (2026-12-28) — v1.32.0 "Broken Curses" (save 18)
 
