@@ -41,7 +41,7 @@ Game.Data.changelog = [
     title: 'Face of a Hero',
     saveVersion: 18,
     highlights: [
-      'The Status screen shows a large picture of your hero, the same figure that fights your battles. It follows your race, gender and class, so it changes when you take a new class.',
+      'The Status screen shows a picture of your hero, the same figure that fights your battles. It follows your race, gender and class, so it changes when you take a new class.',
       'A Legendary class shows its own detail behind the hero\'s shoulder there too.'
     ]
   },

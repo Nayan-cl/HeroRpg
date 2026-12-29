@@ -231,7 +231,7 @@ Menu and bars beside the screen on windows of 1400 pixels and wider, `docs/SPEC-
 ## Released (2026-12-29) — v1.35.0 "Face of a Hero" (save 18)
 
 The hero's battle figure on the Status screen, `docs/SPEC-BATTLE-SCENE.md` "The hero on the Status screen". No rule, number
-or save change. v1.33.0 and v1.34.0 are separate changes.
+or save change.
 
 ## Released (2026-12-29) — v1.34.0 "Lessons in Order" (save 18)
 
