@@ -222,7 +222,7 @@ build/ship from a tree with red suites.
 ## Next (2026-12-29) — v1.33.0 "Second Strike" (save 18)
 
 The Combat Stats on the Status screen show the Double Attack chance, read from `Game.Battle.playerDoubleAttackChance`,
-the function a basic attack rolls against. No rule, number or save change.
+the function a basic attack rolls against. The former Derived Stats panel is part of Combat Stats. No rule, number or save change.
 
 ## Released (2026-12-28) — v1.32.0 "Broken Curses" (save 18)
 

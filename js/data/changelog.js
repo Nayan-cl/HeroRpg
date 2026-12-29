@@ -17,7 +17,8 @@ Game.Data.changelog = [
     title: 'Second Strike',
     saveVersion: 18,
     highlights: [
-      'The Combat Stats on your Status screen now show your Double Attack chance, with everything that counts toward it: Dexterity, your Double Attack skill and class abilities.'
+      'The Combat Stats on your Status screen now show your Double Attack chance, with everything that counts toward it: Dexterity, your Double Attack skill and class abilities.',
+      'Derived Stats and Combat Stats are now one list, called Combat Stats.'
     ]
   },
 

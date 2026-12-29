@@ -218,6 +218,12 @@ assert(combatStat('Double Attack Chance') === '16.6%', 'class abilities count, g
 hero.dexterity = 500;
 assert(combatStat('Double Attack Chance') === '35%', 'the shown chance stops at the cap, got ' + combatStat('Double Attack Chance'));
 assert(!!Game.Data.statInfo.doubleAttack, 'the row has an information window');
+var heads = maincontent.queryAllByClass('tcat').map(function (n) { return n.textContent; });
+assert(heads.filter(function (h) { return h === 'Combat Stats'; }).length === 1 && heads.indexOf('Derived Stats') === -1,
+  'one Combat Stats panel, no Derived Stats: ' + heads.join(', '));
+['Damage', 'Armor', 'Magic Armor', 'Hit Points', 'Energy', 'Critical Strike Chance'].forEach(function (label) {
+  assert(combatStat(label) !== null, 'the status page shows ' + label);
+});
 hero.dexterity = statDex;
 hero.skills['Double Attack'].level = statSkill;
 Game.Classes.classBonus = statBonus;

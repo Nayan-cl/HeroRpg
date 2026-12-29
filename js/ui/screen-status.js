@@ -137,7 +137,7 @@ var Game = window.Game || {};
       }, ['ⓘ']);
     }
 
-    // ---- Two-column reflow: left = primary stats + derived stats, right = skills ----
+    // ---- Two-column reflow: left = primary stats + combat stats, right = skills ----
     // (v1.4 UX transparency pass; collapses to a single column at <=640px, see css/theme.css
     // .status-columns — matches the existing Mobile M1 640px breakpoint.)
     var columns = el('div', { class: 'status-columns' });
@@ -177,41 +177,36 @@ var Game = window.Game || {};
     statsPanel.appendChild(statsBlock);
     leftCol.appendChild(statsPanel);
 
-    leftCol.appendChild(el('div', { class: 'tcat mt8' }, ['Derived Stats']));
-    var derivedPanel = el('div', { class: 'panel' });
-    var derivedBlock = el('div', { class: 'mt4' });
-    derivedBlock.appendChild(el('div', { class: 'stat-row' }, [
+    leftCol.appendChild(el('div', { class: 'tcat mt8' }, ['Combat Stats']));
+    var combatPanel = el('div', { class: 'panel' });
+    var combatBlock = el('div', { class: 'mt4' });
+    combatBlock.appendChild(el('div', { class: 'stat-row' }, [
       el('span', { class: 'stat-name' }, ['Damage']),
       el('span', { class: 'stat-value' }, [String(Game.Character.getDamage(c))])
     ]));
-    derivedBlock.appendChild(el('div', { class: 'stat-row' }, [
+    combatBlock.appendChild(el('div', { class: 'stat-row' }, [
       el('span', { class: 'stat-name' }, ['Armor']),
       el('span', { class: 'stat-value' }, [String(Game.Character.getArmor(c))])
     ]));
-    derivedBlock.appendChild(el('div', { class: 'stat-row' }, [
+    combatBlock.appendChild(el('div', { class: 'stat-row' }, [
       el('span', { class: 'stat-name' }, ['Magic Armor']),
       el('span', { class: 'stat-value' }, [String(Game.Character.getMagicArmor(c))])
     ]));
-    derivedBlock.appendChild(el('div', { class: 'stat-row' }, [
+    combatBlock.appendChild(el('div', { class: 'stat-row' }, [
       el('span', { class: 'stat-name' }, ['Hit Points']),
       el('span', { class: 'stat-value' }, [c.hitPoints + ' / ' + c.hitPointsMax]),
       statInfoGlyph('hitPoints', 'Hit Points')
     ]));
-    derivedBlock.appendChild(el('div', { class: 'stat-row' }, [
+    combatBlock.appendChild(el('div', { class: 'stat-row' }, [
       el('span', { class: 'stat-name' }, ['Energy']),
       el('span', { class: 'stat-value' }, [c.energy + ' / ' + c.energyMax]),
       statInfoGlyph('energy', 'Energy')
     ]));
-    derivedPanel.appendChild(derivedBlock);
-    leftCol.appendChild(derivedPanel);
 
-    // docs/SPEC-SECONDARY-STATS.md §2.11: "Combat Stats" block — critChance/critDamage always
+    // docs/SPEC-SECONDARY-STATS.md §2.11: the secondary stats follow in the same panel — critChance/critDamage always
     // show (base 5%/50% even on a fresh character); every other secondary stat only shows once it
     // has a nonzero (gear/class/shrine) source, so a new character doesn't see a wall of zeros.
     // Shown value is the UNSCALED aggregator (no Fear scaling outside battle, per §2.1).
-    leftCol.appendChild(el('div', { class: 'tcat mt8' }, ['Combat Stats']));
-    var combatPanel = el('div', { class: 'panel' });
-    var combatBlock = el('div', { class: 'mt4' });
     var SECONDARY_STAT_ROWS = [
       ['critChance', 'Critical Strike Chance', 'pct'],
       ['critDamage', 'Critical Strike Damage', 'pct'],
