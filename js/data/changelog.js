@@ -12,6 +12,18 @@ Game.Data = Game.Data || {};
 Game.Data.changelog = [
 
   {
+    version: 'v1.33.0',
+    date: '2026-12-29',
+    title: 'Second Strike',
+    saveVersion: 18,
+    highlights: [
+      'The Combat Stats on your Status screen now show your Double Attack chance, with everything that counts toward it: Dexterity, your Double Attack skill and class abilities.',
+      'Derived Stats and Combat Stats now stand side by side in one panel, called Combat Stats. Every stat is always shown, also when it is 0.',
+      'Damage, Armor and Magic Armor have an information button too. It explains what they do and where they come from.'
+    ]
+  },
+
+  {
     version: 'v1.32.1',
     date: '2026-12-29',
     title: 'Open Schools',

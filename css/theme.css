@@ -1205,7 +1205,7 @@ button, a { touch-action: manipulation; } /* kill the 300ms tap delay / double-t
   font-weight: bold;
 }
 
-/* Status screen: left column (Primary + Derived Stats) / right column (Skills). Collapses to a
+/* Status screen: left column (Primary + Combat Stats) / right column (Skills). Collapses to a
    single stacked column at the same 640px breakpoint the rest of the mobile layout already uses
    (SPEC-MOBILE-UI.md §3/§4), so this reads as "just another panel" on phones rather than a
    cramped two-up squeeze. */
@@ -1225,6 +1225,11 @@ button, a { touch-action: manipulation; } /* kill the 300ms tap delay / double-t
     flex-direction: column;
   }
 }
+
+/* Combat Stats: base stats left, the other stats right; one column where two do not fit. */
+.combat-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); column-gap: 16px; }
+.combat-stats .stat-name { flex: 1 1 0; width: auto; min-width: 0; }
+.combat-stats .stat-value { flex: none; width: auto; white-space: nowrap; }
 
 /* ===== Explore: pictures of places (docs/SPEC-EXPLORE-PREVIEWS.md) ===== */
 .place-frame {
