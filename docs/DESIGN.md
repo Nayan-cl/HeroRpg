@@ -556,7 +556,8 @@ class-levels-buy-abilities idea carry over):
   bought, never what it does — no combat math changes, so no sim gate is owed — and it is
   **legacy-safe**: a tech already known is untouched wherever the player stands.
   Each academy also carries a `specialty` school list (`js/data/areas.js`), which is **flavour
-  only**: home schools sort first and name the town's tradition. It grants no discount and blocks
+  only**: home schools sort first and name the town's tradition. The list is grouped by governing skill, and can be
+  narrowed to one skill as well as to one type of effect. It grants no discount and blocks
   nothing, so a build can never be walled by standing in the "wrong" town.
 
 ## 6. Economy & towns — [archived] 

@@ -261,7 +261,7 @@ console.log('\n=== Class technique labels, wiki, data text ===');
 hero.techs = ['tech_crushing_blow'];
 hero.techSets[0] = [null, null, null, null, null, null, null, null];
 Game.Screens.navigate('techs');
-assert(maincontent.queryAllByClass('tech-row')[0].textContent.indexOf('(Warrior, ') !== -1, 'class tech names its class');
+assert(maincontent.queryAllByClass('tech-skill').some(function (h) { return h.textContent === 'Warrior'; }), 'class tech stands under its class');
 Game.Data.techs.filter(function (t) { return t.classOnly; }).forEach(function (t) {
   var label = Game.UI.techSkillLabel(t);
   if (!label || label === '?' || label === 'Class technique') assert(false, 'no class found for ' + t.id);

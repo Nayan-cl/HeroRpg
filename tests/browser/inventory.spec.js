@@ -228,7 +228,11 @@ test('items can be dragged onto Auto-Equip, Unequip, Discard and their slot', as
 
 // ---------- Techs ----------
 
-const techs = Data.techs.filter(tech => !tech.monsterOnly);
+// In the order of the screen: by skill, and class techniques after them by class.
+const source = tech => tech.skill || Data.classes.filter(c => c.abilities.some(a => a.techId === tech.id || (a.techIds || []).includes(tech.id))).map(c => c.name).join(', ');
+const everyTech = Data.techs.filter(tech => !tech.monsterOnly);
+const sources = Array.from(new Set(Object.keys(Data.skillInfo).concat(everyTech.map(source))));
+const techs = sources.flatMap(name => everyTech.filter(tech => source(tech) === name));
 
 async function scholar(game) {
   await game.hero({ level: 100, stats: 5000, more: { techs: techs.map(t => t.id), techSets: [0, 1, 2].map(() => Array(8).fill(null)) } });

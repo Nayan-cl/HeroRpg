@@ -12,6 +12,17 @@ Game.Data = Game.Data || {};
 Game.Data.changelog = [
 
   {
+    version: 'v1.34.0',
+    date: '2026-12-29',
+    title: 'Lessons in Order',
+    saveVersion: 18,
+    highlights: [
+      'The Academy groups its techniques by skill, such as Swords or Evocation, and shows your level in each. Beside the types you can now choose one skill. The Techs screen does the same, with class techniques under their class.',
+      'The Academy and the Techs screen no longer show loose lines of text below some techniques, so every row looks the same. What a technique does, how long it lasts and what it requires are in its information window.'
+    ]
+  },
+
+  {
     version: 'v1.33.0',
     date: '2026-12-29',
     title: 'Second Strike',

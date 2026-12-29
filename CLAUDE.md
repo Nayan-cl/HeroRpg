@@ -218,6 +218,12 @@ re-enable it. If the artifact goes stale, check `git config core.hooksPath` firs
 this clone until 2026-10-28, which is why the hook "didn't fire" on the v1.9 merges. Never
 build/ship from a tree with red suites.
 
+## Released (2026-12-29) — v1.34.0 "Lessons in Order" (save 18)
+
+The Academy and Techs lists show one row per technique; its effect text is only in the information window (`Game.Infobox.openTech`).
+Both group techniques by governing `skill` (class techniques by class) and have a skill choice beside the type tabs
+(`appendBySkill` and `techFilterBar` in `js/ui/screen-techs.js`). No rule, number or save change.
+
 ## Released (2026-12-29) — v1.33.0 "Second Strike" (save 18)
 
 The Combat Stats on the Status screen show the Double Attack chance, read from `Game.Battle.playerDoubleAttackChance`,
