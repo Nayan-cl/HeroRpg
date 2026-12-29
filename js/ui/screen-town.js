@@ -259,61 +259,102 @@ var Game = window.Game || {};
     });
   }
 
-  // ---- Synthesis sub-panel: recipe list, inputs have/missing color, gold + output ----
-  function renderSynthesisPanel(body, c) {
-    var oilHeading = false;
-    (Game.Data.recipes || []).forEach(function (recipe, idx) {
-      var missing = Game.World.missingInputs(c, recipe);
-      var missingIds = {};
-      missing.forEach(function (m) { missingIds[m.itemId] = m.shortfall; });
-      var outputItem = Game.Inventory.getItem(recipe.output);
-      if (outputItem && outputItem.oil && !oilHeading) {
-        oilHeading = true;
-        body.appendChild(el('div', { class: 'tcat2 mt8' }, ['Weapon Oils']));
-      }
+  // ---- Synthesis sub-panel: one row per recipe, the item you get first, filtered and grouped by
+  // what it is [invented] ----
 
-      var inputCounts = {};
-      recipe.inputs.forEach(function (id) { inputCounts[id] = (inputCounts[id] || 0) + 1; });
+  var SYNTH_GROUPS = [
+    ['weapon', 'Weapons'], ['armor', 'Armor'], ['potion', 'Potions & Crystals'],
+    ['oil', 'Weapon Oils'], ['essence', 'Essences']
+  ];
+  var synthFilter = 'all'; // 'all' | 'ready' | a SYNTH_GROUPS key; this session only, never saved
 
-      var inputSpans = Object.keys(inputCounts).map(function (id) {
-        var it = Game.Inventory.getItem(id);
-        var need = inputCounts[id];
-        var have = missingIds[id] !== undefined;
-        return el('span', { class: 'stat-row', style: 'margin-right:6px; display:inline-flex;' }, [
-          Game.UI.icon(id, 48),
-          el('span', { class: have ? 'req-bad' : '' }, [(need > 1 ? need + 'x ' : '') + (it ? it.name : id)])
-        ]);
-      });
+  function synthGroup(item) {
+    if (item.oil) return 'oil';
+    if (item.id.indexOf('essence_') === 0) return 'essence';
+    var category = S.itemCategory(item);
+    return category === 'weapon' || category === 'armor' ? category : 'potion';
+  }
 
-      var canAfford = Game.Character.goldTotalAsGold(c) >= recipe.gold;
-      var canMake = missing.length === 0 && canAfford;
-      var why = [];
-      if (missing.length) {
-        why.push('Missing ' + missing.map(function (m) {
-          var it = Game.Inventory.getItem(m.itemId);
-          return (m.shortfall > 1 ? m.shortfall + 'x ' : '') + (it ? it.name : m.itemId);
-        }).join(', ') + '.');
-      }
-      if (!canAfford) why.push('Need ' + (recipe.gold - Game.Character.goldTotalAsGold(c)) + 'g more.');
-
-      var row = el('div', { class: 'stat-row wrap-row alt' + (idx % 2) }, [
-        el('span', { style: 'display:flex; flex-wrap:wrap;' }, inputSpans),
-        el('span', { class: 'tinyfont', style: 'display:inline-flex; align-items:center; gap:3px;' }, [
-          ' -> ', Game.UI.icon(recipe.output, 48), (outputItem ? outputItem.name : recipe.output) + ' (' + recipe.gold + 'g) '
-        ]),
-        outputItem && outputItem.oil ? S.actionInfoGlyph(function () { Game.Infobox.open(outputItem, c); }, 'About ' + outputItem.name) : null,
-        el('button', {
-          class: 'button',
-          disabled: canMake ? null : 'disabled',
-          onclick: function () {
-            var res = Game.World.synthesize(recipe.id);
-            if (!res.ok) notify(res.message);
-            refreshTownScreen();
-          }
-        }, ['Synthesize']),
-        why.length ? el('span', { class: 'tinyfont why-not' }, [why.join(' ')]) : null
+  // "What you need": one chunk per distinct ingredient, with the real count in the backpack.
+  function recipeNeeds(c, recipe) {
+    var need = {};
+    recipe.inputs.forEach(function (id) { need[id] = (need[id] || 0) + 1; });
+    return el('div', { class: 'recipe-needs' }, Object.keys(need).map(function (id) {
+      var item = Game.Inventory.getItem(id);
+      var have = c.inventory.filter(function (x) { return x === id; }).length;
+      return el('span', { class: 'recipe-need' + (have < need[id] ? ' req-bad' : '') }, [
+        Game.UI.icon(id, 24),
+        el('span', {}, [(item ? item.name : id) + ' ' + have + '/' + need[id]])
       ]);
-      body.appendChild(row);
+    }));
+  }
+
+  function recipeRow(c, entry, idx) {
+    var recipe = entry.recipe, item = entry.item;
+    var why = [];
+    if (entry.missing) why.push('Missing ingredients.');
+    if (entry.short > 0) why.push('Need ' + entry.short + 'g more.');
+    var actions = [
+      el('span', { class: 'tinyfont' }, [recipe.gold + 'g']),
+      entry.short > 0 ? el('span', { class: 'tinyfont req-bad' }, ['Need ' + entry.short + 'g more']) : null,
+      itemButton('Synthesize', function () {
+        var res = Game.World.synthesize(recipe.id);
+        if (!res.ok) notify(res.message);
+        refreshTownScreen();
+      }, { disabled: why.length ? 'disabled' : null, title: why.join(' ') || null }),
+      itemButton('Info', function () { Game.Infobox.open(item, c); })
+    ];
+    var row = itemRow({ item: item, count: 1 }, idx, '', null, actions);
+    row.className += ' recipe-row';
+    row.setAttribute('data-recipe', recipe.id);
+    if (item.levelReq) {
+      row.children[1].appendChild(el('span', {
+        class: 'tinyfont item-level' + (c.level < item.levelReq ? ' req-bad' : '')
+      }, [' Lv ' + item.levelReq]));
+    }
+    row.children[1].appendChild(recipeNeeds(c, recipe));
+    return row;
+  }
+
+  function renderSynthesisPanel(body, c) {
+    var entries = (Game.Data.recipes || []).map(function (recipe) {
+      var item = Game.Inventory.getItem(recipe.output);
+      var missing = Game.World.missingInputs(c, recipe).length > 0;
+      var short = recipe.gold - Game.Character.goldTotalAsGold(c);
+      return { recipe: recipe, item: item, group: synthGroup(item), missing: missing, short: short,
+        ready: !missing && short <= 0 };
+    });
+    function matching(filter) {
+      return entries.filter(function (e) {
+        return filter === 'all' || (filter === 'ready' ? e.ready : e.group === filter);
+      });
+    }
+
+    var bar = el('div', { class: 'itemlist-bar' });
+    [['all', 'All'], ['ready', 'Can make now']].concat(SYNTH_GROUPS).forEach(function (tab) {
+      var n = matching(tab[0]).length;
+      if (!n && tab[0] !== 'ready') return;
+      bar.appendChild(el('span', {
+        class: 'infobox-tab' + (synthFilter === tab[0] ? ' active' : ''),
+        onclick: function () { synthFilter = tab[0]; refreshTownScreen(); }
+      }, [tab[1] + ' (' + n + ')']));
+    });
+    body.appendChild(bar);
+
+    var shown = matching(synthFilter);
+    if (!shown.length) {
+      body.appendChild(el('div', { class: 'smallfont mt4' }, [
+        'You don\'t have the ingredients and gold for any recipe right now.'
+      ]));
+    }
+    var idx = 0;
+    SYNTH_GROUPS.forEach(function (group) {
+      var members = shown.filter(function (e) { return e.group === group[0]; });
+      if (!members.length) return;
+      if (synthFilter === 'all' || synthFilter === 'ready') {
+        body.appendChild(el('div', { class: 'itemlist-group' }, [group[1]]));
+      }
+      members.forEach(function (e) { body.appendChild(recipeRow(c, e, idx++)); });
     });
   }
 

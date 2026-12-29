@@ -570,6 +570,9 @@ class-levels-buy-abilities idea carry over):
   archived "over 20", `Version_2.1_Changes.md`; takes **Cursed** items off for a value-based fee and
   cleanses **Haunting** — `Cursed.md`. **[invented]** (`docs/SPEC-CURSED-QUESTS.md`): the fee is half the item's
   value, and here a cursed item's finished quest purifies it).
+- **Synthesis Shop page** (v1.37, **[invented]**, user-directed): each recipe leads with the item it makes, in the groups Weapons,
+  Armor, Potions & Crystals, Weapon Oils and Essences. A filter bar shows one group, or "Can make now": every ingredient
+  carried and enough gold. Ingredients show carried/needed.
 - Camping in hunting areas: partial HP restore, scaled by tent quality; tents sold in shops.
   - **v1.6 — Economy re-tune (P3, `SPEC-V1.6-REBALANCE.md` §3/§6, playtest triage
     `REVIEW-2026-07-16.md` EI-1..EI-7).** Gold flowed too fast and bought too much too soon; the

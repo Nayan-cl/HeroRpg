@@ -483,6 +483,17 @@ body {
   gap: 4px;
   margin-left: auto;
 }
+/* Synthesis Shop: the ingredients sit under the name of what they make [invented] */
+.item-row.recipe-row .item-name { flex-basis: 180px; font-size: max(12px, 1em); }
+.recipe-needs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  font-size: 11px;
+  font-weight: normal;
+}
+.recipe-need { display: inline-flex; align-items: center; gap: 3px; }
+.recipe-need .icon32 { flex: none; width: 24px; height: 24px; }
 .itemlist-bar {
   display: flex;
   flex-wrap: wrap;

@@ -136,8 +136,7 @@ for (const town of having('exchange')) {
 }
 
 for (const town of having('synthesis')) {
-  const rowOf = (game, recipe) => game.main.locator('.wrap-row')
-    .filter({ hasText: '-> ' + item(recipe.output).name + ' (' + recipe.gold + 'g)' });
+  const rowOf = (game, recipe) => game.main.locator('.recipe-row[data-recipe="' + recipe.id + '"]');
 
   test(town.name + ' Synthesis Shop: every recipe can be made', async ({ game }) => {
     await enter(game, town, 'synthesis', { items: Data.recipes.flatMap(r => r.inputs) });
@@ -147,6 +146,8 @@ for (const town of having('synthesis')) {
       const before = (await game.stats()).inventory;
       const gold = await goldShown(game);
       const button = game.button('Synthesize', rowOf(game, recipe));
+      await expect(rowOf(game, recipe).locator('.item-name'), 'recipe for ' + name).toContainText(name);
+      await expect(rowOf(game, recipe).locator('.item-actions'), 'price of ' + name).toContainText(recipe.gold + 'g');
       await expect(button, 'recipe for ' + name).toBeEnabled();
       await button.dispatchEvent('click');
       const after = (await game.stats()).inventory;
@@ -162,12 +163,34 @@ for (const town of having('synthesis')) {
     for (const recipe of Data.recipes) {
       const name = item(recipe.output).name;
       await expect(game.button('Synthesize', rowOf(game, recipe)), name).toBeDisabled();
-      await expect(rowOf(game, recipe), name).toContainText('Missing');
+      for (const id of new Set(recipe.inputs)) {
+        const need = recipe.inputs.filter(x => x === id).length;
+        await expect(rowOf(game, recipe).locator('.recipe-need.req-bad').filter({ hasText: item(id).name + ' 0/' + need }), name).toHaveCount(1);
+      }
     }
     await enter(game, town, 'synthesis', { gold: 0, items: Data.recipes.flatMap(r => r.inputs) });
     for (const recipe of Data.recipes.filter(r => r.gold > 0)) {
       await expect(rowOf(game, recipe), item(recipe.output).name + ' with no gold').toContainText('Need ' + recipe.gold + 'g more');
     }
+  });
+
+  test(town.name + ' Synthesis Shop: "Can make now" lists what can be made and shrinks', async ({ game }) => {
+    const [blade, potion] = ['synth_soldiers_blade', 'synth_healing_potion'].map(id => Data.recipes.find(r => r.id === id));
+    await enter(game, town, 'synthesis', { items: blade.inputs.concat(potion.inputs, potion.inputs) });
+    const tab = name => game.main.locator('.itemlist-bar .infobox-tab', { hasText: name });
+    const rows = game.main.locator('.recipe-row');
+    await expect(rows).toHaveCount(Data.recipes.length);
+    await tab('Can make now (2)').click();
+    await expect(rows).toHaveCount(2);
+    await game.button('Synthesize', rowOf(game, blade)).click();
+    await expect(rows).toHaveCount(1);
+    await game.button('Synthesize', rowOf(game, potion)).click();
+    await expect(rows).toHaveCount(1);
+    await game.button('Synthesize', rowOf(game, potion)).click();
+    await expect(rows).toHaveCount(0);
+    await expect(tab('Can make now (0)')).toHaveClass(/active/);
+    await expect(game.main).toContainText('for any recipe right now');
+    await game.checkScreen('Synthesis Shop, Can make now');
   });
 }
 

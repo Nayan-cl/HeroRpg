@@ -225,7 +225,9 @@ assert(lastWindow().indexOf('Strengthfull') !== -1, 'a brewed oil is full streng
 Game.Infobox.open(Game.Inventory.getItem('essence_water'), c);
 assert(lastWindow().indexOf('Used forWater Oil') !== -1, 'essence information says what it is for');
 Game.Screens.openTownFacility('synthesis');
-assert(has('Weapon Oils') && has('2x Fire Essence') && has('Fire Oil (' + BALANCE.FULL_OIL_GOLD + 'g)'), 'the Synthesis Shop lists the oils');
+var fireOil = rows('recipe-row').filter(function (r) { return r.getAttribute('data-recipe') === 'synth_oil_fire'; })[0];
+assert(has('Weapon Oils') && /Fire Essence \d+\/2/.test(fireOil.textContent) && fireOil.textContent.indexOf('Fire Oil') === 0 &&
+  fireOil.textContent.indexOf(BALANCE.FULL_OIL_GOLD + 'g') !== -1, 'the Synthesis Shop lists the oils');
 
 // ---- Inventory categories ----
 c.inventory = ['oil_fire', 'essence_fire', 'essence_water', 'essence_dark', 'crystal_pure_anima', 'oil_dark'];

@@ -359,6 +359,71 @@ assert(text().indexOf('Make room') === -1 && text().indexOf('Drop at least') ===
 Game.Inventory.carryCapacity = realCapacity;
 Game.Battle.endBattle();
 
+// ================= Synthesis Shop =================
+var recipes = Game.Data.recipes;
+function recipeRows() { return mc.queryAllByClass('recipe-row'); }
+function recipeIds() { return recipeRows().map(function (r) { return r.getAttribute('data-recipe'); }); }
+function recipeRow(id) { return recipeRows().filter(function (r) { return r.getAttribute('data-recipe') === id; })[0]; }
+function groups() { return mc.queryAllByClass('itemlist-group').map(function (g) { return g.textContent; }); }
+function needs(id) { return recipeRow(id).queryAllByClass('recipe-need'); }
+
+c = makeCharacter([]);
+c.gold = 0;
+Game.Screens.openTownFacility('synthesis');
+assert(groups().join() === 'Weapons,Armor,Potions & Crystals,Weapon Oils,Essences', 'recipe groups in order: ' + groups());
+assert(recipeIds().slice().sort().join() === recipes.map(function (r) { return r.id; }).sort().join(),
+  'every recipe is shown exactly once under All');
+assert(tab('All').textContent === 'All (' + recipes.length + ')' && tab('All').className.indexOf('active') !== -1, 'All is chosen');
+assert(tab('Can make now').textContent === 'Can make now (0)', 'Can make now is shown at 0');
+var groupTotal = 0;
+['Weapons', 'Armor', 'Potions & Crystals', 'Weapon Oils', 'Essences'].forEach(function (label) {
+  var expected = Number(/\((\d+)\)/.exec(tab(label).textContent)[1]);
+  tab(label).click();
+  assert(recipeRows().length === expected && groups().length === 0, label + ' shows its ' + expected + ' recipes, no heading');
+  groupTotal += expected;
+});
+assert(groupTotal === recipes.length, 'the group counts add up');
+tab('Can make now').click();
+assert(recipeRows().length === 0 &&
+  mc.textContent.indexOf("You don't have the ingredients and gold for any recipe right now.") !== -1, 'the empty line');
+tab('All').click();
+
+// Counts, the gold shortfall and the information window.
+var BLADE = 'sword_rusty_shortblade';
+c = makeCharacter([BLADE, BLADE, BLADE, P]);
+c.gold = 10;
+Game.Screens.openTownFacility('synthesis');
+var bladeNeed = needs('synth_soldiers_blade');
+assert(bladeNeed.length === 1 && bladeNeed[0].textContent === Game.Inventory.getItem(BLADE).name + ' 3/2' &&
+  bladeNeed[0].className.indexOf('req-bad') === -1, 'the real count is shown, also above the need');
+var potionNeed = needs('synth_healing_potion')[0];
+assert(potionNeed.textContent === potion.name + ' 1/3' && potionNeed.className.indexOf('req-bad') !== -1, 'a short ingredient is marked');
+var blade = recipeRow('synth_soldiers_blade');
+assert(blade.textContent.indexOf('Need 30g more') !== -1, 'the gold shortfall is visible text');
+assert(button(blade, 'Synthesize').disabled && button(blade, 'Synthesize').title === 'Need 30g more.', 'and disables the button');
+var realOpen = Game.Infobox.open;
+var opened = [];
+Game.Infobox.open = function (item) { opened.push(item.id); };
+recipeRows().forEach(function (r) { button(r, 'Info').click(); });
+Game.Infobox.open = realOpen;
+assert(opened.length === recipes.length && recipeIds().every(function (id, i) {
+  return recipes.filter(function (r) { return r.id === id; })[0].output === opened[i];
+}), "every recipe's Info opens the window of what it makes");
+
+// Can make now: only what can be made, and it stays chosen after crafting.
+c = makeCharacter([BLADE, BLADE, P, P, P]);
+c.gold = 1000;
+Game.Screens.openTownFacility('synthesis');
+assert(tab('Can make now').textContent === 'Can make now (2)', 'two recipes can be made');
+tab('Can make now').click();
+assert(recipeIds().join() === 'synth_soldiers_blade,synth_healing_potion', 'only those are shown: ' + recipeIds());
+assert(groups().join() === 'Weapons,Potions & Crystals', 'with their headings');
+button(recipeRow('synth_soldiers_blade'), 'Synthesize').click();
+assert(countOf(c.inventory, 'sword_soldiers_blade') === 1, 'the blade is made');
+assert(recipeIds().join() === 'synth_healing_potion' && tab('Can make now').className.indexOf('active') !== -1,
+  'the filter stays and the list shrinks');
+tab('All').click();
+
 // ================= done =================
 finished = true;
 if (failures) { console.error(failures + ' failure(s)'); process.exit(1); }
