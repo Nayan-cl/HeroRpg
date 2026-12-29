@@ -318,6 +318,20 @@ test('stat points are spent with the + buttons', async ({ game }) => {
   await expect(game.button('+')).toHaveCount(0);
 });
 
+test('the Status screen shows the hero beside the text, whatever the class', { tag: '@phone' }, async ({ game }) => {
+  const lines = Data.classes.filter(c => c.tier === 3).map(third => {
+    const second = Data.classes.find(c => c.id === third.baseClass);
+    return [second.baseClass, second.id, third.id];
+  });
+  for (const classes of [[]].concat(lines)) {
+    await game.hero({ level: 100, race: 'Arkan', gender: 'Female', classes, more: { statPoints: 5, honor: 900, ascensionHigh: 9, legendaryClass: 'vaultbreaker' } });
+    await expect(game.main.locator('.status-hero')).toBeVisible();
+    await game.checkScreen('Status, ' + classes.join(' / '));
+    const cut = await game.main.locator('.status-top .scroll-x').evaluate(n => n.scrollWidth - n.clientWidth);
+    expect(cut, 'text cut off beside ' + classes.join(' / ')).toBeLessThanOrEqual(0);
+  }
+});
+
 test('every information button on the Status screen opens', async ({ game }) => {
   // Gear and blessings so that every combat stat is listed.
   const wear = Object.keys(SLOTS).map(slot => wearable.filter(i => i.slot === slot && !cursed(i))
