@@ -12,7 +12,7 @@ Game.Data = Game.Data || {};
 Game.Data.changelog = [
 
   {
-    version: 'v1.34.0',
+    version: 'v1.35.0',
     date: '2026-12-29',
     title: 'Face of a Hero',
     saveVersion: 18,
