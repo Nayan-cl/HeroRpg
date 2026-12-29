@@ -618,6 +618,20 @@ Game.Screens.navigate('town');
 maincontent.queryAllByClass('stat-row')[0].click();
 assert(byClass('town-view').length === 0, 'an open facility gets the room');
 
+// ---------- The hero on the Status screen ----------
+function portrait(over) {
+  Game.state = { character: hero(over) };
+  Game.Screens.navigate('status');
+  return byClass('status-hero').map(function (n) { return n.queryAllByClass('company-sprite').map(function (i) { return i.src; }).join(); }).join('|');
+}
+assert(portrait({ lineage: {} }) === 'assets/scenes/hero_human_female.png', 'a hero without a class has a picture');
+assert(portrait({ race: 'Arkan', gender: 'Female', lineage: { tier1: 'magician' } }) === 'assets/scenes/hero_arkan_female_magician.png',
+  'the picture follows race, gender and class');
+assert(portrait({ lineage: { tier1: 'warrior', tier2: 'crusader', tier3: 'paladin' }, legendaryClass: 'vaultbreaker' }) ===
+  'assets/scenes/legend_vaultbreaker.png,assets/scenes/hero_human_female_paladin.png', 'the highest class counts, with the Legendary detail');
+byClass('company-sprite')[1].onerror();
+assert(byClass('status-hero').length === 0, 'a hero picture that fails goes away');
+
 // ---------- Single-file build ----------
 childProcess.execFileSync(process.execPath, [path.join(repoRoot, 'tools', 'build_artifact.js')], { stdio: 'pipe' });
 var out = fs.readFileSync(path.join(repoRoot, 'tools', 'herorpg_artifact.html'), 'utf8');

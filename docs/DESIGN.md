@@ -556,7 +556,8 @@ class-levels-buy-abilities idea carry over):
   bought, never what it does — no combat math changes, so no sim gate is owed — and it is
   **legacy-safe**: a tech already known is untouched wherever the player stands.
   Each academy also carries a `specialty` school list (`js/data/areas.js`), which is **flavour
-  only**: home schools sort first and name the town's tradition. It grants no discount and blocks
+  only**: home schools sort first and name the town's tradition. The list is grouped by governing skill, and can be
+  narrowed to one skill as well as to one type of effect. It grants no discount and blocks
   nothing, so a build can never be walled by standing in the "wrong" town.
 
 ## 6. Economy & towns — [archived] 
@@ -570,6 +571,9 @@ class-levels-buy-abilities idea carry over):
   archived "over 20", `Version_2.1_Changes.md`; takes **Cursed** items off for a value-based fee and
   cleanses **Haunting** — `Cursed.md`. **[invented]** (`docs/SPEC-CURSED-QUESTS.md`): the fee is half the item's
   value, and here a cursed item's finished quest purifies it).
+- **Synthesis Shop page** (v1.37, **[invented]**, user-directed): each recipe leads with the item it makes, in the groups Weapons,
+  Armor, Potions & Crystals, Weapon Oils and Essences. A filter bar shows one group, or "Can make now": every ingredient
+  carried and enough gold. Ingredients show carried/needed.
 - Camping in hunting areas: partial HP restore, scaled by tent quality; tents sold in shops.
   - **v1.6 — Economy re-tune (P3, `SPEC-V1.6-REBALANCE.md` §3/§6, playtest triage
     `REVIEW-2026-07-16.md` EI-1..EI-7).** Gold flowed too fast and bought too much too soon; the

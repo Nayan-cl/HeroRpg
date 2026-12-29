@@ -178,6 +178,7 @@ var Game = window.Game || {};
 
   S.isSpentQuestMaterial = isSpentQuestMaterial;
   S.formatMoney = formatMoney;
+  S.itemCategory = itemCategory;
   S.stackItems = stackItems;
   S.sortStacks = sortStacks;
   S.itemListView = itemListView;

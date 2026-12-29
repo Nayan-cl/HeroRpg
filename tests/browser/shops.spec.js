@@ -136,8 +136,7 @@ for (const town of having('exchange')) {
 }
 
 for (const town of having('synthesis')) {
-  const rowOf = (game, recipe) => game.main.locator('.wrap-row')
-    .filter({ hasText: '-> ' + item(recipe.output).name + ' (' + recipe.gold + 'g)' });
+  const rowOf = (game, recipe) => game.main.locator('.recipe-row[data-recipe="' + recipe.id + '"]');
 
   test(town.name + ' Synthesis Shop: every recipe can be made', async ({ game }) => {
     await enter(game, town, 'synthesis', { items: Data.recipes.flatMap(r => r.inputs) });
@@ -147,6 +146,8 @@ for (const town of having('synthesis')) {
       const before = (await game.stats()).inventory;
       const gold = await goldShown(game);
       const button = game.button('Synthesize', rowOf(game, recipe));
+      await expect(rowOf(game, recipe).locator('.item-name'), 'recipe for ' + name).toContainText(name);
+      await expect(rowOf(game, recipe).locator('.item-actions'), 'price of ' + name).toContainText(recipe.gold + 'g');
       await expect(button, 'recipe for ' + name).toBeEnabled();
       await button.dispatchEvent('click');
       const after = (await game.stats()).inventory;
@@ -162,12 +163,34 @@ for (const town of having('synthesis')) {
     for (const recipe of Data.recipes) {
       const name = item(recipe.output).name;
       await expect(game.button('Synthesize', rowOf(game, recipe)), name).toBeDisabled();
-      await expect(rowOf(game, recipe), name).toContainText('Missing');
+      for (const id of new Set(recipe.inputs)) {
+        const need = recipe.inputs.filter(x => x === id).length;
+        await expect(rowOf(game, recipe).locator('.recipe-need.req-bad').filter({ hasText: item(id).name + ' 0/' + need }), name).toHaveCount(1);
+      }
     }
     await enter(game, town, 'synthesis', { gold: 0, items: Data.recipes.flatMap(r => r.inputs) });
     for (const recipe of Data.recipes.filter(r => r.gold > 0)) {
       await expect(rowOf(game, recipe), item(recipe.output).name + ' with no gold').toContainText('Need ' + recipe.gold + 'g more');
     }
+  });
+
+  test(town.name + ' Synthesis Shop: "Can make now" lists what can be made and shrinks', async ({ game }) => {
+    const [blade, potion] = ['synth_soldiers_blade', 'synth_healing_potion'].map(id => Data.recipes.find(r => r.id === id));
+    await enter(game, town, 'synthesis', { items: blade.inputs.concat(potion.inputs, potion.inputs) });
+    const tab = name => game.main.locator('.itemlist-bar .infobox-tab', { hasText: name });
+    const rows = game.main.locator('.recipe-row');
+    await expect(rows).toHaveCount(Data.recipes.length);
+    await tab('Can make now (2)').click();
+    await expect(rows).toHaveCount(2);
+    await game.button('Synthesize', rowOf(game, blade)).click();
+    await expect(rows).toHaveCount(1);
+    await game.button('Synthesize', rowOf(game, potion)).click();
+    await expect(rows).toHaveCount(1);
+    await game.button('Synthesize', rowOf(game, potion)).click();
+    await expect(rows).toHaveCount(0);
+    await expect(tab('Can make now (0)')).toHaveClass(/active/);
+    await expect(game.main).toContainText('for any recipe right now');
+    await game.checkScreen('Synthesis Shop, Can make now');
   });
 }
 
@@ -246,9 +269,85 @@ for (const town of having('vault')) {
 
 const lastAcademy = having('academy')[having('academy').length - 1];
 
+test('An Academy list is grouped by skill and can show one skill', { tag: '@phone' }, async ({ game }) => {
+  await enter(game, towns.find(t => t.id === 'eldor'), 'academy', { skills: { Swords: 3 } });
+  const headings = () => game.main.locator('.tech-skill').evaluateAll(list => Array.from(new Set(list.map(h => h.firstChild.textContent))));
+  const all = Array.from(new Set(learnable.map(t => t.skill)));
+  expect((await headings()).sort()).toEqual(all.slice().sort());
+  // Every technique stands under the heading of its own skill.
+  const placed = await game.page.evaluate(() => {
+    let skill = '';
+    const wrong = [];
+    document.querySelectorAll('#maincontent .tech-skill, #maincontent .stat-row').forEach(node => {
+      if (node.classList.contains('tech-skill')) { skill = node.firstChild.textContent; return; }
+      if (!node.querySelector('.info-btn')) return;
+      const text = node.querySelector('.stat-name').textContent;
+      const tech = window.Game.Data.techs.find(t => t.chain && text.endsWith('(' + t.chain + ' ' + t.rank + ')'));
+      if (tech && tech.skill !== skill) wrong.push(text + ' under ' + skill);
+    });
+    return wrong;
+  });
+  expect(placed).toEqual([]);
+
+  const rows = game.main.locator('.stat-row', { has: game.page.locator('.info-btn') });
+  const choice = game.main.getByLabel('Skill', { exact: true });
+  for (const skill of all) {
+    await choice.selectOption(skill);
+    expect(await headings()).toEqual([skill]);
+    await expect(rows, skill).toHaveCount(learnable.filter(t => t.skill === skill).length);
+  }
+  // Skill and type together, also when nothing fits both.
+  await choice.selectOption('Swords');
+  await game.main.locator('.infobox-tab', { hasText: 'Debuff' }).click();
+  await expect(rows).toHaveCount(learnable.filter(t => t.skill === 'Swords' && t.effect === 'debuff').length);
+  await game.main.locator('.infobox-tab', { hasText: 'Heal' }).click();
+  await expect(rows).toHaveCount(0);
+  await expect(game.main).toContainText('There are no techniques of this type for this skill.');
+  await game.checkScreen('Academy with one skill');
+  await choice.selectOption('all');
+  await game.main.locator('.infobox-tab', { hasText: 'All' }).click();
+  await expect(rows).toHaveCount(learnable.length);
+});
+
+test('the Techs screen is grouped by skill and class and can show one of them', { tag: '@phone' }, async ({ game }) => {
+  const own = Data.techs.filter(t => t.classOnly && !t.monsterOnly && !t.skill)[0];
+  const known = learnable.filter(t => t.rank === 1);
+  await game.hero({ level: 40, techs: known.map(t => t.id).concat(own.id) });
+  await game.go('Techs');
+  const hero = await game.stats();
+  const all = learnable.filter(t => hero.techs.includes(t.id));
+  const rows = game.main.locator('.tech-row');
+  const headings = game.main.locator('.tech-skill');
+  await expect(rows).toHaveCount(all.length + 1);
+  await expect(headings).toHaveCount(new Set(all.map(t => t.skill)).size + 1);
+  await expect(headings.last(), 'a class technique stands under its class').not.toContainText('skill level');
+
+  const choice = game.main.getByLabel('Skill', { exact: true });
+  await choice.selectOption('Swords');
+  await expect(rows).toHaveCount(all.filter(t => t.skill === 'Swords').length);
+  await expect(headings).toHaveText(/^Swords — your skill level: \d+$/);
+  await rows.first().click();
+  await expect(game.main.locator('.tech-row.selected')).toHaveCount(1);
+  await game.main.locator('.infobox-tab', { hasText: 'Heal' }).click();
+  await expect(rows).toHaveCount(0);
+  await expect(game.main).toContainText('You know no techniques of this type for this skill.');
+  await game.checkScreen('Techs with one skill');
+
+  // Another hero without that skill sees the whole list again.
+  await game.main.locator('.infobox-tab', { hasText: 'All' }).click();
+  await game.hero({ techs: ['tech_firebolt_1'], skills: { Evocation: 3 } });
+  await change(game, () => { window.Game.state.character.techs = ['tech_firebolt_1']; });
+  await game.go('Techs');
+  await expect(rows).toHaveCount(1);
+});
+
 for (const town of having('academy')) {
   test(town.name + ' Academy: learn everything it teaches, and a class ability', async ({ game }) => {
     await enter(game, town, 'academy', { tp: 100000, skills, classes: ['warrior'] });
+    // One row per technique: no loose text between the rows.
+    const loose = () => game.page.evaluate(() => Array.from(document.querySelectorAll('#maincontent .stat-row + .tinyfont'))
+      .filter(line => line.previousElementSibling.querySelector('.info-btn') && !line.querySelector('b')).map(line => line.textContent));
+    expect(await loose(), town.name + ': text between the techniques').toEqual([]);
     const before = await game.stats();
     await game.button('Learn').first().click();
     // Each lesson opens the next rank, so keep pressing until no Learn button is left.

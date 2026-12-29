@@ -228,7 +228,11 @@ test('items can be dragged onto Auto-Equip, Unequip, Discard and their slot', as
 
 // ---------- Techs ----------
 
-const techs = Data.techs.filter(tech => !tech.monsterOnly);
+// In the order of the screen: by skill, and class techniques after them by class.
+const source = tech => tech.skill || Data.classes.filter(c => c.abilities.some(a => a.techId === tech.id || (a.techIds || []).includes(tech.id))).map(c => c.name).join(', ');
+const everyTech = Data.techs.filter(tech => !tech.monsterOnly);
+const sources = Array.from(new Set(Object.keys(Data.skillInfo).concat(everyTech.map(source))));
+const techs = sources.flatMap(name => everyTech.filter(tech => source(tech) === name));
 
 async function scholar(game) {
   await game.hero({ level: 100, stats: 5000, more: { techs: techs.map(t => t.id), techSets: [0, 1, 2].map(() => Array(8).fill(null)) } });
@@ -316,6 +320,37 @@ test('stat points are spent with the + buttons', async ({ game }) => {
   }
   await expect(game.main).toContainText('Stat Points available: 0');
   await expect(game.button('+')).toHaveCount(0);
+});
+
+test('the Status screen shows the hero beside the text, whatever the class', { tag: '@phone' }, async ({ game }) => {
+  const lines = Data.classes.filter(c => c.tier === 3).map(third => {
+    const second = Data.classes.find(c => c.id === third.baseClass);
+    return [second.baseClass, second.id, third.id];
+  });
+  for (const classes of [[]].concat(lines)) {
+    await game.hero({ level: 100, race: 'Arkan', gender: 'Female', classes, more: { statPoints: 5, honor: 900, ascensionHigh: 9, legendaryClass: 'vaultbreaker' } });
+    await expect(game.main.locator('.status-hero')).toBeVisible();
+    await game.checkScreen('Status, ' + classes.join(' / '));
+    const cut = await game.main.locator('.status-top .scroll-x').evaluate(n => n.scrollWidth - n.clientWidth);
+    expect(cut, 'text cut off beside ' + classes.join(' / ')).toBeLessThanOrEqual(0);
+  }
+});
+
+test('the hero picture does not make the Status panel higher on a computer', async ({ game, page }) => {
+  for (const width of [1920, 1280, 900, 700]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const more of [{}, { statPoints: 5 }, { legendaryClass: 'vaultbreaker' }]) {
+      for (const classes of [[], ['warrior', 'crusader', 'paladin']]) {
+        await game.hero({ level: 70, classes, more });
+        const [withHero, without] = await page.evaluate(() => {
+          const top = document.querySelector('.status-top'), high = top.offsetHeight;
+          document.querySelector('.status-hero').remove();
+          return [high, top.offsetHeight];
+        });
+        expect(withHero, width + ' wide, ' + JSON.stringify(more)).toBe(without);
+      }
+    }
+  }
 });
 
 test('every information button on the Status screen opens', async ({ game }) => {

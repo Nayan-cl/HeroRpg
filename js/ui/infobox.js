@@ -405,6 +405,12 @@ Game.Infobox = (function () {
       case 'intelligence':
       case 'endurance':
         return String(c[statKey]);
+      case 'damage':
+        return String(Game.Character.getDamage(c));
+      case 'armor':
+        return String(Game.Character.getArmor(c));
+      case 'magicArmor':
+        return String(Game.Character.getMagicArmor(c));
       case 'hitPoints':
         return c.hitPoints + ' / ' + c.hitPointsMax;
       case 'energy':

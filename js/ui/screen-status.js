@@ -33,6 +33,32 @@ var Game = window.Game || {};
     return names.length ? names.join(' / ') : 'None';
   }
 
+  // The hero as in battle, in the free space on the right of the top panel (docs/SPEC-BATTLE-SCENE.md,
+  // "The hero on the Status screen"). css/theme.css sets the size of an art pixel, --s.
+  function heroPortrait(c) {
+    var scene = Game.UI.BattleScene;
+    if (!scene || !scene.heroPicture) return null;
+    var hero = scene.heroPicture(c), legend = scene.legendPicture(c);
+    // Art pixels: how far the picture reaches to the left of the feet and above the ground.
+    var reach = Math.max(hero.feet, legend ? -legend.at[0] : 0);
+    var tall = Math.max(hero.size[1], legend ? legend.at[1] + legend.size[1] : 0);
+
+    function art(n) { return 'calc(var(--s) * ' + n + 'px)'; }
+    var frame = el('div', { class: 'status-hero',
+      style: 'width: ' + art(reach + hero.size[0] - hero.feet) + '; height: ' + art(tall) + ';' });
+    function sprite(file, x, up, size, alt) {
+      var img = el('img', { class: 'company-sprite', alt: alt,
+        style: 'left: ' + art(reach + x) + '; width: ' + art(size[0]) + '; height: ' + art(size[1]) + '; margin-bottom: ' + art(up) + ';' });
+      img.onerror = function () { frame.className = 'bscene-off'; };
+      img.src = Game.UI.sceneSrc(file);
+      frame.appendChild(img);
+    }
+    frame.appendChild(el('div', { class: 'company-shadow', style: 'left: ' + art(reach - 15) + '; width: ' + art(30) + ';' }));
+    if (legend) sprite(legend.file, legend.at[0], legend.at[1], legend.size, '');
+    sprite(hero.file, -hero.feet, 0, hero.size, 'Picture of ' + c.name);
+    return frame;
+  }
+
   function renderStatus(root) {
     root.innerHTML = '';
     var c = Game.state.character;
@@ -53,7 +79,9 @@ var Game = window.Game || {};
       return;
     }
 
-    var top = el('div', { class: 'panel mt8' });
+    var top = el('div', { class: 'panel mt8 status-top' });
+    var portrait = heroPortrait(c);
+    if (portrait) top.appendChild(portrait);
 
     var identity = el('div', { class: 'mt4' }, [
       el('b', {}, [c.name]), ' the ', c.race, ' (', c.gender, ')'
@@ -89,7 +117,7 @@ var Game = window.Game || {};
     var atCap = c.level >= BALANCE.LEVEL_CAP;
     var xpPct = atCap ? 100 : Math.max(0, Math.min(100, Math.round((xpInto / xpNeeded) * 100)));
     top.appendChild(el('div', { class: 'mt8' }, [el('b', {}, ['Level Progress'])]));
-    top.appendChild(el('div', { class: 'statbar-track', style: 'width:300px;' }, [
+    top.appendChild(el('div', { class: 'statbar-track status-xp' }, [
       el('div', { class: 'statbar-fill xp', style: 'width:' + xpPct + '%;' }),
       el('div', { class: 'statbar-text' }, [atCap ? 'MAX LEVEL' : (xpInto + ' / ' + xpNeeded + ' XP')])
     ]));
@@ -139,7 +167,7 @@ var Game = window.Game || {};
       }, ['ⓘ']);
     }
 
-    // ---- Two-column reflow: left = primary stats + derived stats, right = skills ----
+    // ---- Two-column reflow: left = primary stats + combat stats, right = skills ----
     // (v1.4 UX transparency pass; collapses to a single column at <=640px, see css/theme.css
     // .status-columns — matches the existing Mobile M1 640px breakpoint.)
     var columns = el('div', { class: 'status-columns' });
@@ -179,62 +207,41 @@ var Game = window.Game || {};
     statsPanel.appendChild(statsBlock);
     leftCol.appendChild(statsPanel);
 
-    leftCol.appendChild(el('div', { class: 'tcat mt8' }, ['Derived Stats']));
-    var derivedPanel = el('div', { class: 'panel' });
-    var derivedBlock = el('div', { class: 'mt4' });
-    derivedBlock.appendChild(el('div', { class: 'stat-row' }, [
-      el('span', { class: 'stat-name' }, ['Damage']),
-      el('span', { class: 'stat-value' }, [String(Game.Character.getDamage(c))])
-    ]));
-    derivedBlock.appendChild(el('div', { class: 'stat-row' }, [
-      el('span', { class: 'stat-name' }, ['Armor']),
-      el('span', { class: 'stat-value' }, [String(Game.Character.getArmor(c))])
-    ]));
-    derivedBlock.appendChild(el('div', { class: 'stat-row' }, [
-      el('span', { class: 'stat-name' }, ['Magic Armor']),
-      el('span', { class: 'stat-value' }, [String(Game.Character.getMagicArmor(c))])
-    ]));
-    derivedBlock.appendChild(el('div', { class: 'stat-row' }, [
-      el('span', { class: 'stat-name' }, ['Hit Points']),
-      el('span', { class: 'stat-value' }, [c.hitPoints + ' / ' + c.hitPointsMax]),
-      statInfoGlyph('hitPoints', 'Hit Points')
-    ]));
-    derivedBlock.appendChild(el('div', { class: 'stat-row' }, [
-      el('span', { class: 'stat-name' }, ['Energy']),
-      el('span', { class: 'stat-value' }, [c.energy + ' / ' + c.energyMax]),
-      statInfoGlyph('energy', 'Energy')
-    ]));
-    derivedPanel.appendChild(derivedBlock);
-    leftCol.appendChild(derivedPanel);
-
-    // docs/SPEC-SECONDARY-STATS.md §2.11: "Combat Stats" block — critChance/critDamage always
-    // show (base 5%/50% even on a fresh character); every other secondary stat only shows once it
-    // has a nonzero (gear/class/shrine) source, so a new character doesn't see a wall of zeros.
-    // Shown value is the UNSCALED aggregator (no Fear scaling outside battle, per §2.1).
     leftCol.appendChild(el('div', { class: 'tcat mt8' }, ['Combat Stats']));
     var combatPanel = el('div', { class: 'panel' });
-    var combatBlock = el('div', { class: 'mt4' });
-    var SECONDARY_STAT_ROWS = [
-      ['critChance', 'Critical Strike Chance', 'pct'],
-      ['critDamage', 'Critical Strike Damage', 'pct'],
-      ['accuracy', 'Accuracy', 'pct'],
-      ['armorPen', 'Armor Penetration', 'pct'],
-      ['block', 'Block Chance', 'blockpct'],
-      ['spellPower', 'Spell Power', 'flat'],
-      ['luck', 'Luck', 'flat']
-    ];
-    SECONDARY_STAT_ROWS.forEach(function (row) {
-      var key = row[0], label = row[1], fmt = row[2];
-      var value = (fmt === 'blockpct') ? Game.Character.getBlockChance(c) : Game.Character.getSecondaryStat(c, key);
-      var alwaysShow = (key === 'critChance' || key === 'critDamage');
-      if (!alwaysShow && !value) return;
-      var display = (fmt === 'flat') ? String(value) : (Math.round(value * 1000) / 10) + '%';
-      combatBlock.appendChild(el('div', { class: 'stat-row' }, [
+    var combatBlock = el('div', { class: 'mt4 combat-stats' });
+    // docs/SPEC-SECONDARY-STATS.md §2.11. Every stat always shows, also at 0, so a player sees what
+    // gear, classes and blessings can raise. The secondary stats are the UNSCALED aggregator (no Fear
+    // scaling outside battle, per §2.1).
+    function statRow(label, value, infoKey) {
+      return el('div', { class: 'stat-row' }, [
         el('span', { class: 'stat-name' }, [label]),
-        el('span', { class: 'stat-value' }, [display]),
-        statInfoGlyph(key, label)
-      ]));
-    });
+        el('span', { class: 'stat-value' }, [String(value)]),
+        statInfoGlyph(infoKey, label)
+      ]);
+    }
+    function percent(value) { return (Math.round(value * 1000) / 10) + '%'; }
+    function secondary(key) { return Game.Character.getSecondaryStat(c, key); }
+    var baseStats = el('div', {}, [
+      statRow('Damage', Game.Character.getDamage(c), 'damage'),
+      statRow('Accuracy', percent(secondary('accuracy')), 'accuracy'),
+      statRow('Armor', Game.Character.getArmor(c), 'armor'),
+      statRow('Magic Armor', Game.Character.getMagicArmor(c), 'magicArmor'),
+      statRow('Block Chance', percent(Game.Character.getBlockChance(c)), 'block'),
+      statRow('Hit Points', c.hitPoints + ' / ' + c.hitPointsMax, 'hitPoints'),
+      statRow('Energy', c.energy + ' / ' + c.energyMax, 'energy')
+    ]);
+    var secondaryStats = el('div', {}, [
+      statRow('Critical Strike Chance', percent(secondary('critChance')), 'critChance'),
+      statRow('Critical Strike Damage', percent(secondary('critDamage')), 'critDamage'),
+      // The chance a basic attack rolls against, not a gear stat.
+      statRow('Double Attack Chance', percent(Game.Battle ? Game.Battle.playerDoubleAttackChance(c) : 0), 'doubleAttack'),
+      statRow('Armor Penetration', percent(secondary('armorPen')), 'armorPen'),
+      statRow('Spell Power', secondary('spellPower'), 'spellPower'),
+      statRow('Luck', secondary('luck'), 'luck')
+    ]);
+    combatBlock.appendChild(baseStats);
+    combatBlock.appendChild(secondaryStats);
     combatPanel.appendChild(combatBlock);
     leftCol.appendChild(combatPanel);
 
@@ -497,7 +504,7 @@ var Game = window.Game || {};
       return Math.round(Game.Battle.playerDodgeChance(c) * 100) + '% Dodge chance';
     }
     if (skillName === 'Double Attack' && Game.Battle && Game.Battle.playerDoubleAttackChance) {
-      return Math.round(Game.Battle.playerDoubleAttackChance(c) * 100) + '% Double Attack chance';
+      return (Math.round(Game.Battle.playerDoubleAttackChance(c) * 1000) / 10) + '% Double Attack chance';
     }
     if (skillName === 'Thievery') {
       var goldPct = Math.min(BALANCE.THIEVERY_GOLD_PER_LEVEL * lvl, BALANCE.THIEVERY_GOLD_CAP);

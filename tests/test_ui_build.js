@@ -192,12 +192,74 @@ q = confirms[confirms.length - 1];
 assert(q.indexOf('Already active (2 battles left)') !== -1 && q.indexOf('does not stack') !== -1, 're-buy is explained');
 assert(hero.shrineBuffs.length === 1 && hero.shrineBuffs[0].battlesLeft === buff.battles, 're-buy resets, as said');
 
-var synth = openFacility('synthesis');
-assert(synth.indexOf('Missing 2x ' + Game.Inventory.getItem('sword_rusty_shortblade').name) !== -1 ||
-  synth.indexOf('Missing ' + Game.Inventory.getItem('sword_rusty_shortblade').name) !== -1, 'synthesis says what is missing');
-assert(synth.indexOf('Need 40g more.') !== -1, 'synthesis says how much gold is missing');
+openFacility('synthesis');
+var blade = body.queryAllByClass('recipe-row').filter(function (r) {
+  return r.getAttribute('data-recipe') === 'synth_soldiers_blade';
+})[0];
+var carried = hero.inventory.filter(function (id) { return id === 'sword_rusty_shortblade'; }).length;
+var need = blade.queryAllByClass('recipe-need')[0];
+assert(carried < 2 && need.textContent === Game.Inventory.getItem('sword_rusty_shortblade').name + ' ' + carried + '/2' &&
+  need.className.indexOf('req-bad') !== -1, 'synthesis says what is missing');
+assert(blade.textContent.indexOf('Need 40g more') !== -1, 'synthesis says how much gold is missing');
+assert(buttons('Synthesize', blade)[0].disabled, 'and Synthesize is disabled');
 
 document.registerId('maincontent', maincontent);
+
+// ---------------------------------------------------------------------------
+console.log('\n=== Status: Double Attack chance among the combat stats ===');
+
+function combatStat(label) {
+  Game.Screens.navigate('status');
+  var row = maincontent.queryAllByClass('stat-row').filter(function (r) { return r.textContent.indexOf(label) === 0; })[0];
+  return row ? row.queryAllByClass('stat-value')[0].textContent : null;
+}
+var statDex = hero.dexterity, statSkill = hero.skills['Double Attack'].level, statBonus = Game.Classes.classBonus;
+hero.dexterity = 12;
+hero.skills['Double Attack'].level = 3;
+Game.Classes.classBonus = function () { return 0; };
+assert(combatStat('Double Attack Chance') === '6.6%', 'Dexterity 12 and skill 3 show 6.6%, got ' + combatStat('Double Attack Chance'));
+assert(text().indexOf('6.6% Double Attack chance') !== -1, 'the skill list shows the same number');
+Game.Classes.classBonus = function (c, effect) { return effect === 'double_attack_flat' ? 0.1 : 0; };
+assert(combatStat('Double Attack Chance') === '16.6%', 'class abilities count, got ' + combatStat('Double Attack Chance'));
+hero.dexterity = 500;
+assert(combatStat('Double Attack Chance') === '35%', 'the shown chance stops at the cap, got ' + combatStat('Double Attack Chance'));
+assert(!!Game.Data.statInfo.doubleAttack, 'the row has an information window');
+var heads = maincontent.queryAllByClass('tcat').map(function (n) { return n.textContent; });
+assert(heads.filter(function (h) { return h === 'Combat Stats'; }).length === 1 && heads.indexOf('Derived Stats') === -1,
+  'one Combat Stats panel, no Derived Stats: ' + heads.join(', '));
+['Damage', 'Armor', 'Magic Armor', 'Hit Points', 'Energy', 'Critical Strike Chance'].forEach(function (label) {
+  assert(combatStat(label) !== null, 'the status page shows ' + label);
+});
+var keepStat = Game.Character.getSecondaryStat, keepBlock = Game.Character.getBlockChance;
+Game.Character.getSecondaryStat = Game.Character.getBlockChance = function () { return 0; };
+[['Accuracy', '0%'], ['Armor Penetration', '0%'], ['Block Chance', '0%'], ['Spell Power', '0'], ['Luck', '0']].forEach(function (row) {
+  assert(combatStat(row[0]) === row[1], row[0] + ' shows at ' + row[1] + ', got ' + combatStat(row[0]));
+});
+Game.Character.getSecondaryStat = keepStat;
+Game.Character.getBlockChance = keepBlock;
+var statColumns = maincontent.queryAllByClass('combat-stats')[0].children;
+maincontent.queryAllByClass('combat-stats')[0].queryAllByClass('stat-row').forEach(function (row) {
+  var label = row.queryAllByClass('stat-name')[0].textContent;
+  var opened = null;
+  var body = document.body;
+  document.body = { appendChild: function (n) { opened = n; return n; }, removeChild: function () {} };
+  row.queryAllByClass('info-btn')[0].click();
+  document.body = body;
+  assert(!!opened && opened.textContent.indexOf(label) === 0, label + ' opens its information window');
+  if (/^(Damage|Armor|Magic Armor)$/.test(label)) {
+    assert(opened.textContent.indexOf('Current' + row.queryAllByClass('stat-value')[0].textContent) !== -1, label + ' window shows the current value');
+  }
+});
+var columnNames = statColumns.map(function (col) {
+  return col.queryAllByClass('stat-name').map(function (n) { return n.textContent; }).join(', ');
+});
+assert(columnNames.length === 2 && columnNames[0] === 'Damage, Accuracy, Armor, Magic Armor, Block Chance, Hit Points, Energy',
+  'left column: ' + columnNames[0]);
+assert(columnNames[1] === 'Critical Strike Chance, Critical Strike Damage, Double Attack Chance, Armor Penetration, Spell Power, Luck',
+  'right column: ' + columnNames[1]);
+hero.dexterity = statDex;
+hero.skills['Double Attack'].level = statSkill;
+Game.Classes.classBonus = statBonus;
 
 // ---------------------------------------------------------------------------
 console.log('\n=== Class technique labels, wiki, data text ===');
@@ -205,7 +267,7 @@ console.log('\n=== Class technique labels, wiki, data text ===');
 hero.techs = ['tech_crushing_blow'];
 hero.techSets[0] = [null, null, null, null, null, null, null, null];
 Game.Screens.navigate('techs');
-assert(maincontent.queryAllByClass('tech-row')[0].textContent.indexOf('(Warrior, ') !== -1, 'class tech names its class');
+assert(maincontent.queryAllByClass('tech-skill').some(function (h) { return h.textContent === 'Warrior'; }), 'class tech stands under its class');
 Game.Data.techs.filter(function (t) { return t.classOnly; }).forEach(function (t) {
   var label = Game.UI.techSkillLabel(t);
   if (!label || label === '?' || label === 'Class technique') assert(false, 'no class found for ' + t.id);

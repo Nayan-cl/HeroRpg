@@ -483,6 +483,17 @@ body {
   gap: 4px;
   margin-left: auto;
 }
+/* Synthesis Shop: the ingredients sit under the name of what they make [invented] */
+.item-row.recipe-row .item-name { flex-basis: 180px; font-size: max(12px, 1em); }
+.recipe-needs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  font-size: 11px;
+  font-weight: normal;
+}
+.recipe-need { display: inline-flex; align-items: center; gap: 3px; }
+.recipe-need .icon32 { flex: none; width: 24px; height: 24px; }
 .itemlist-bar {
   display: flex;
   flex-wrap: wrap;
@@ -498,6 +509,7 @@ body {
   border-bottom: 1px solid #313131;
   padding: 6px 0 2px;
 }
+.academy-town { margin-top: 12px; padding: 3px 6px; background: #3c4a56; color: #d5dbde; }
 @media (pointer: coarse) {
   .itemlist-bar .infobox-tab { padding: 10px; }
   .itemlist-sort { min-height: 38px; }
@@ -1205,7 +1217,7 @@ button, a { touch-action: manipulation; } /* kill the 300ms tap delay / double-t
   font-weight: bold;
 }
 
-/* Status screen: left column (Primary + Derived Stats) / right column (Skills). Collapses to a
+/* Status screen: left column (Primary + Combat Stats) / right column (Skills). Collapses to a
    single stacked column at the same 640px breakpoint the rest of the mobile layout already uses
    (SPEC-MOBILE-UI.md §3/§4), so this reads as "just another panel" on phones rather than a
    cramped two-up squeeze. */
@@ -1225,6 +1237,22 @@ button, a { touch-action: manipulation; } /* kill the 300ms tap delay / double-t
     flex-direction: column;
   }
 }
+
+/* Combat Stats: base stats left, the other stats right; one column where two do not fit. */
+.combat-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); column-gap: 16px; }
+.combat-stats .stat-name { flex: 1 1 0; width: auto; min-width: 0; }
+.combat-stats .stat-value { flex: none; width: auto; white-space: nowrap; }
+
+/* The hero in the top panel of the Status screen. On a wide window it stays lower than the text, so the panel keeps the
+   height it has without the picture (user-directed 2026-12-29). */
+.status-top { display: flow-root; }
+.status-hero { --s: 2.5; --ground: 0px; position: relative; float: right; margin: 2px 16px 0 12px;
+  transform: scaleX(-1); } /* looks at the text (user-directed 2026-12-29) */
+.status-xp { width: 300px; max-width: 100%; box-sizing: border-box; }
+.status-top .levelup-hint { overflow: hidden; } /* keeps its box beside the hero */
+@media (max-width: 1000px) { .status-hero { --s: 2; margin-right: 12px; } }
+@media (max-width: 640px) { .status-hero { --s: 2; margin: 2px 2px 6px 6px; } }
+@media (max-width: 380px) { .status-hero { --s: 1.5; } } /* long class names still fit beside it */
 
 /* ===== Explore: pictures of places (docs/SPEC-EXPLORE-PREVIEWS.md) ===== */
 .place-frame {
