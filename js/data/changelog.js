@@ -12,6 +12,17 @@ Game.Data = Game.Data || {};
 Game.Data.changelog = [
 
   {
+    version: 'v1.37.1',
+    date: '2026-12-29',
+    title: 'Back to the Square',
+    saveVersion: 18,
+    highlights: [
+      'The Town button in the menu always opens the town itself, with its picture and all its places. It no longer returns to the Shop, Academy or other place you opened last.',
+      'Pressing the picture of your town on the Explore screen does the same.'
+    ]
+  },
+
+  {
     version: 'v1.37.0',
     date: '2026-12-29',
     title: 'Order at the Workbench',
