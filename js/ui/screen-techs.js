@@ -123,11 +123,6 @@ var Game = window.Game || {};
           }, ['Info'])
         ]);
         listPanel.appendChild(row);
-        // v1.8 P4 (Task A): second line naming the tech's buff/debuff/gate/goldSteal fields.
-        var summary = techEffectSummary(tech);
-        if (summary) {
-          listPanel.appendChild(el('div', { class: 'tinyfont mt2', style: 'padding-left:38px;' }, [summary]));
-        }
       });
     }
     root.appendChild(listPanel);
@@ -203,7 +198,7 @@ var Game = window.Game || {};
   // independent rather than reading them off Game.Battle — js/core/battle.js is DOM-free per
   // CLAUDE.md and out of scope for this phase; the engine's own battle-log lines (useTech) remain
   // the single source of truth for what actually happens in a fight. This is purely how a tech's
-  // details render BEFORE it's cast (Academy list, Techs screen, battle grid, infobox), and is
+  // details render BEFORE it's cast (battle grid, infobox), and is
   // deliberately data-driven off the tech object's own fields — never a hardcoded id/count, so the
   // concurrent P3 agent's 72 new techs (js/data/techs.js) render correctly with zero changes here.
   var UI_STAT_KIND_LABEL = { armor: 'Armor', dodge: 'Dodge', double_attack: 'Double Attack', spellpower: 'Spell Power' };
@@ -221,8 +216,7 @@ var Game = window.Game || {};
 
   // One-line plain-English summary of a tech's v1.8 P1 fields (statKind buff / debuff / equipment
   // gates / goldSteal) — empty string for techs that carry none (every pre-v1.8 tech). Used
-  // wherever a tech's details render outside the full infobox (Academy learn list, Techs screen
-  // known-list, battle tech-slot tooltip).
+  // in the battle tech-slot tooltip; the lists leave it to the information window.
   function techEffectSummary(tech) {
     if (!tech) return '';
     var parts = [];

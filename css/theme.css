@@ -498,6 +498,7 @@ body {
   border-bottom: 1px solid #313131;
   padding: 6px 0 2px;
 }
+.academy-town { margin-top: 12px; padding: 3px 6px; background: #3c4a56; color: #d5dbde; }
 @media (pointer: coarse) {
   .itemlist-bar .infobox-tab { padding: 10px; }
   .itemlist-sort { min-height: 38px; }

@@ -246,9 +246,53 @@ for (const town of having('vault')) {
 
 const lastAcademy = having('academy')[having('academy').length - 1];
 
+test('An Academy list is grouped by skill and can show one skill', { tag: '@phone' }, async ({ game }) => {
+  await enter(game, towns.find(t => t.id === 'eldor'), 'academy', { skills: { Swords: 3 } });
+  const headings = () => game.main.locator('.tech-skill').evaluateAll(list => Array.from(new Set(list.map(h => h.firstChild.textContent))));
+  const all = Array.from(new Set(learnable.map(t => t.skill)));
+  expect((await headings()).sort()).toEqual(all.slice().sort());
+  // Every technique stands under the heading of its own skill.
+  const placed = await game.page.evaluate(() => {
+    let skill = '';
+    const wrong = [];
+    document.querySelectorAll('#maincontent .tech-skill, #maincontent .stat-row').forEach(node => {
+      if (node.classList.contains('tech-skill')) { skill = node.firstChild.textContent; return; }
+      if (!node.querySelector('.info-btn')) return;
+      const text = node.querySelector('.stat-name').textContent;
+      const tech = window.Game.Data.techs.find(t => t.chain && text.endsWith('(' + t.chain + ' ' + t.rank + ')'));
+      if (tech && tech.skill !== skill) wrong.push(text + ' under ' + skill);
+    });
+    return wrong;
+  });
+  expect(placed).toEqual([]);
+
+  const rows = game.main.locator('.stat-row', { has: game.page.locator('.info-btn') });
+  const choice = game.main.getByLabel('Skill', { exact: true });
+  for (const skill of all) {
+    await choice.selectOption(skill);
+    expect(await headings()).toEqual([skill]);
+    await expect(rows, skill).toHaveCount(learnable.filter(t => t.skill === skill).length);
+  }
+  // Skill and type together, also when nothing fits both.
+  await choice.selectOption('Swords');
+  await game.main.locator('.infobox-tab', { hasText: 'Debuff' }).click();
+  await expect(rows).toHaveCount(learnable.filter(t => t.skill === 'Swords' && t.effect === 'debuff').length);
+  await game.main.locator('.infobox-tab', { hasText: 'Heal' }).click();
+  await expect(rows).toHaveCount(0);
+  await expect(game.main).toContainText('There are no techniques of this type for this skill.');
+  await game.checkScreen('Academy with one skill');
+  await choice.selectOption('all');
+  await game.main.locator('.infobox-tab', { hasText: 'All' }).click();
+  await expect(rows).toHaveCount(learnable.length);
+});
+
 for (const town of having('academy')) {
   test(town.name + ' Academy: learn everything it teaches, and a class ability', async ({ game }) => {
     await enter(game, town, 'academy', { tp: 100000, skills, classes: ['warrior'] });
+    // One row per technique: no loose text between the rows.
+    const loose = () => game.page.evaluate(() => Array.from(document.querySelectorAll('#maincontent .stat-row + .tinyfont'))
+      .filter(line => line.previousElementSibling.querySelector('.info-btn') && !line.querySelector('b')).map(line => line.textContent));
+    expect(await loose(), town.name + ': text between the techniques').toEqual([]);
     const before = await game.stats();
     await game.button('Learn').first().click();
     // Each lesson opens the next rank, so keep pressing until no Learn button is left.
