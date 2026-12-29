@@ -2,7 +2,7 @@
 
 Single-player browser remake of **herorpg.net** (2004–2008, dead), reconstructed from Wayback
 Machine scrapes. Static HTML/CSS/JS, no build step, no dependencies — open `index.html` via
-`file://`. **Shipped: v1.31.2 (save version 17), on GitHub Pages since 2026-12-28; v1.32.0 (save 18) is
+`file://`. **Shipped: v1.32.0 (save version 18), on GitHub Pages since 2026-12-28; v1.32.1 (save 18) is
 next.** The older Strato site has v1.13.0.
 v1.4 gameplay + mobile, v1.4.1/.2 UX info passes, v1.5 (reactive monsters + Tier-3
 branching/24-class roster + the Conjurer summoner), v1.6 (a full balance & progression rebalance
@@ -219,7 +219,12 @@ re-enable it. If the artifact goes stale, check `git config core.hooksPath` firs
 this clone until 2026-10-28, which is why the hook "didn't fire" on the v1.9 merges. Never
 build/ship from a tree with red suites.
 
-## Next (2026-12-28) — v1.32.0 "Broken Curses" (save 18)
+## Next (2026-12-29) — v1.32.1 "Open Schools" (save 18)
+
+Lifetap I and Shadowlash I need skill level 0, was 4 (DESIGN §5, "No locked schools"). No save change.
+- A magic school grows only by casting its techniques, so each school needs a rank I at skill level 0 (`tests/test_academy.js`, Test 7).
+
+## Released (2026-12-28) — v1.32.0 "Broken Curses" (save 18)
 
 Cursed items with quests, `docs/SPEC-CURSED-QUESTS.md`: data in `js/data/curses.js`, rules in `js/core/curses.js` (`Game.Curses`).
 - Every item tagged `cursed` needs an entry in `curses.js` and a purified version (`tests/test_curses.js`, `tests/test_p6b_content.js`).
