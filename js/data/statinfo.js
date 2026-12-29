@@ -114,6 +114,49 @@ Game.Data.statInfo = {
     cite: 'archived: reference/manual/Energy.md; reference/site/homepage_2007.md'
   },
 
+  // archived: reference/manual/Damage.md (which stat feeds which weapon), Recent_Updates.md 2007-04-06
+  // (Strength's 2.5:1). Mirrors js/core/character.js getDamage; variance and glancing: js/core/battle.js.
+  damage: {
+    name: 'Damage',
+    summary: 'How hard you hit with your weapon.',
+    effects: [
+      'Comes from your weapon plus 1 for every ' + BALANCE.STRENGTH_DAMAGE_RATIO + ' points of its attribute: Strength for Swords, Polearms and Hand to Hand, Dexterity for Knives, Intelligence for Rods.',
+      'Your skill with that weapon and some class abilities raise it by a percentage.',
+      'Used by normal attacks and weapon techniques. Spells use Intelligence and Spell Power instead.',
+      'Each hit varies by up to ' + Math.round(BALANCE.DAMAGE_VARIANCE * 100) + '% either way, and the enemy\'s Armor is taken off.',
+      'Fades the further below the enemy\'s level you are (Fear).'
+    ],
+    cite: 'archived: reference/manual/Damage.md; DESIGN.md §3'
+  },
+
+  // archived: reference/manual/Armor.md (equipment + Endurance). Mirrors getArmor and monsterAct.
+  armor: {
+    name: 'Armor',
+    summary: 'Takes damage off physical hits.',
+    effects: [
+      'Comes from the armor and shield you wear, plus ' + BALANCE.ENDURANCE_ARMOR_RATIO + ' for every point of Endurance.',
+      'Your skill with each kind of armor makes those pieces stronger. Some class abilities and Spirit Shrine blessings add to it.',
+      'Each point takes 1 damage off a physical hit. Against elemental techniques it counts for half, on top of Magic Armor.',
+      'A hit always deals at least ' + Math.round(BALANCE.DAMAGE_PENETRATION_FLOOR * 100) + '% of its damage, however high your Armor is, before Block, Defend and the softening of Medium and Heavy Armor.',
+      'Fades the further below the enemy\'s level you are (Fear).'
+    ],
+    cite: 'archived: reference/manual/Armor.md; numbers invented: js/balance.js'
+  },
+
+  // Intelligence role: DESIGN.md §3. Mirrors getMagicArmor and monsterAct.
+  magicArmor: {
+    name: 'Magic Armor',
+    summary: 'Takes damage off elemental techniques.',
+    effects: [
+      'Comes from the gear you wear, plus ' + BALANCE.INT_MAGIC_ARMOR_RATIO + ' for every point of Intelligence.',
+      'Some class abilities and Spirit Shrine blessings add to it.',
+      'Each point takes 1 damage off an elemental technique, and half of your Armor helps too. It does nothing against physical hits.',
+      'A technique always deals at least ' + Math.round(BALANCE.DAMAGE_PENETRATION_FLOOR * 100) + '% of its damage, however high your Magic Armor is, before Block, Defend and the softening of Medium and Heavy Armor.',
+      'Fades the further below the enemy\'s level you are (Fear).'
+    ],
+    cite: 'DESIGN.md §3; numbers invented: js/balance.js'
+  },
+
   // docs/SPEC-SECONDARY-STATS.md §2.1/§2.2/§2.11: no crit mechanic survived the archive at all —
   // fully [invented], within the intent the remake's own class data already promises (Rogue
   // "crits/dodge", Assassin "burst crit" — js/data/classes.js).

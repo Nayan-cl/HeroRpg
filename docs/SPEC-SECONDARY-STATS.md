@@ -330,6 +330,7 @@ picks while it lasts, and foraging does not use up its charges.
   `Game.Battle.playerDoubleAttackChance` (user-directed, 2026-12-29). It is no gear stat and Fear does not touch it.
   The former Derived Stats (Damage, Armor, Magic Armor, Hit Points, Energy) are the left column of the same panel, with
   Accuracy under Damage and Block Chance under Magic Armor. The other stats are the right one (`.combat-stats`), or one column where two do not fit.
+  Every row has an ⓘ window, Damage, Armor and Magic Armor included.
 - The item info box shows the `bonuses` lines.
 - Changes to the Wiki page (`wiki.html`, `tests/test_wiki.js`) only if that page lists stats.
   The implementer checks.

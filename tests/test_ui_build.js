@@ -232,6 +232,18 @@ Game.Character.getSecondaryStat = Game.Character.getBlockChance = function () { 
 Game.Character.getSecondaryStat = keepStat;
 Game.Character.getBlockChance = keepBlock;
 var statColumns = maincontent.queryAllByClass('combat-stats')[0].children;
+maincontent.queryAllByClass('combat-stats')[0].queryAllByClass('stat-row').forEach(function (row) {
+  var label = row.queryAllByClass('stat-name')[0].textContent;
+  var opened = null;
+  var body = document.body;
+  document.body = { appendChild: function (n) { opened = n; return n; }, removeChild: function () {} };
+  row.queryAllByClass('info-btn')[0].click();
+  document.body = body;
+  assert(!!opened && opened.textContent.indexOf(label) === 0, label + ' opens its information window');
+  if (/^(Damage|Armor|Magic Armor)$/.test(label)) {
+    assert(opened.textContent.indexOf('Current' + row.queryAllByClass('stat-value')[0].textContent) !== -1, label + ' window shows the current value');
+  }
+});
 var columnNames = statColumns.map(function (col) {
   return col.queryAllByClass('stat-name').map(function (n) { return n.textContent; }).join(', ');
 });

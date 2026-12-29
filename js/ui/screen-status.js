@@ -187,16 +187,16 @@ var Game = window.Game || {};
       return el('div', { class: 'stat-row' }, [
         el('span', { class: 'stat-name' }, [label]),
         el('span', { class: 'stat-value' }, [String(value)]),
-        infoKey ? statInfoGlyph(infoKey, label) : null
+        statInfoGlyph(infoKey, label)
       ]);
     }
     function percent(value) { return (Math.round(value * 1000) / 10) + '%'; }
     function secondary(key) { return Game.Character.getSecondaryStat(c, key); }
     var baseStats = el('div', {}, [
-      statRow('Damage', Game.Character.getDamage(c)),
+      statRow('Damage', Game.Character.getDamage(c), 'damage'),
       statRow('Accuracy', percent(secondary('accuracy')), 'accuracy'),
-      statRow('Armor', Game.Character.getArmor(c)),
-      statRow('Magic Armor', Game.Character.getMagicArmor(c)),
+      statRow('Armor', Game.Character.getArmor(c), 'armor'),
+      statRow('Magic Armor', Game.Character.getMagicArmor(c), 'magicArmor'),
       statRow('Block Chance', percent(Game.Character.getBlockChance(c)), 'block'),
       statRow('Hit Points', c.hitPoints + ' / ' + c.hitPointsMax, 'hitPoints'),
       statRow('Energy', c.energy + ' / ' + c.energyMax, 'energy')
