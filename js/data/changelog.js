@@ -12,6 +12,18 @@ Game.Data = Game.Data || {};
 Game.Data.changelog = [
 
   {
+    version: 'v1.36.0',
+    date: '2026-12-29',
+    title: 'Room to Breathe',
+    saveVersion: 18,
+    highlights: [
+      'On a wide computer window, the empty space beside the game is now used. Your HP, Energy, XP, weight and gold stand on the right, the menu stands on the left, and both stay in sight while you scroll.',
+      'The menu is larger there, and opens Stats & Skills, Classes, Active Quests, Completed Quests and Story directly.',
+      'The screen in the middle starts at the top of the window and is wider than before. Phones, tablets and smaller windows look the same as they did.'
+    ]
+  },
+
+  {
     version: 'v1.32.1',
     date: '2026-12-29',
     title: 'Open Schools',

@@ -153,6 +153,16 @@ Game.Screens = (function () {
     navigate('town');
   }
 
+  // Tabs that also have their own entry in the wide-window menu (docs/SPEC-WIDE-LAYOUT.md). A screen file fills in
+  // S.menuTabs[screen] = { list: [[key, label], ...], get: function, set: function }.
+  S.menuTabs = {};
+
+  function openTab(screenName, tab) {
+    S.menuTabs[screenName].set(tab);
+    navigate(screenName);
+  }
+
+  S.openTab = openTab;
   S.el = el;
   S.scrollX = scrollX;
   S.notify = notify;
@@ -168,6 +178,8 @@ Game.Screens = (function () {
     resetWizard: function () { S.resetWizard(); },
     performHunt: function () { S.performHunt(); },
     openTownFacility: openTownFacility,
+    openTab: openTab,
+    menuTabs: function (screenName) { return S.menuTabs[screenName] || null; },
     el: el
   };
 })();
