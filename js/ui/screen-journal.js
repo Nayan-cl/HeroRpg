@@ -42,7 +42,7 @@ var Game = window.Game || {};
     [['active', activeLabel], ['completed', 'Completed'], ['story', 'Story']].forEach(function (pair) {
       tabs.appendChild(el('span', {
         class: 'infobox-tab' + (journalTab === pair[0] ? ' active' : ''),
-        onclick: function () { journalTab = pair[0]; refreshJournalScreen(); }
+        onclick: function () { S.openTab('journal', pair[0]); }
       }, [pair[1]]));
     });
     panel.appendChild(tabs);
@@ -294,6 +294,11 @@ var Game = window.Game || {};
   }
 
   S.renderJournal = renderJournal;
+  S.menuTabs.journal = {
+    list: [['active', 'Active Quests'], ['completed', 'Completed Quests'], ['story', 'Story']],
+    get: function () { return journalTab; },
+    set: function (tab) { journalTab = tab; }
+  };
 })();
 
 window.Game = Game;

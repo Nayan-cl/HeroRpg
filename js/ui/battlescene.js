@@ -72,6 +72,12 @@ Game.UI.BattleScene = (function () {
     return d;
   }
 
+  // The detail of a Legendary class, or null.
+  function legendFor(data, character) {
+    var id = character.legendaryClass;
+    return id && has(data.legends, id) ? { file: 'legend_' + id + '.png', size: data.legends[id] } : null;
+  }
+
   function sceneFor(battle, character) {
     var data = Game.Data.battleScenes;
     if (!data || !battle || !battle.monster || !character) return null;
@@ -80,8 +86,7 @@ Game.UI.BattleScene = (function () {
     var area = battle.arena ? data.arena : has(data.areas, areaId) && data.areas[areaId];
     if (!area || !has(data.monsters, monsterId)) return null;
     var scene = { area: area, monster: striker(data.monsters[monsterId]), hero: heroFor(data, character) };
-    var legend = character.legendaryClass;
-    if (legend && has(data.legends, legend)) scene.legend = { file: 'legend_' + legend + '.png', size: data.legends[legend] };
+    scene.legend = legendFor(data, character);
     scene.key = scene.area.file + '|' + scene.monster.file + '|' + scene.hero.file + '|' + (scene.legend ? scene.legend.file : '');
     return scene;
   }
@@ -324,8 +329,8 @@ Game.UI.BattleScene = (function () {
     if (!data || !character || !canDraw() || !has(data.areas, character.currentLocation)) return;
     load(data.areas[character.currentLocation].file, 'preload');
     load(heroFor(data, character).file, 'preload');
-    var legend = character.legendaryClass;
-    if (legend && has(data.legends, legend)) load('legend_' + legend + '.png', 'preload');
+    var legend = legendFor(data, character);
+    if (legend) load(legend.file, 'preload');
     var ally = character.companion && allyFor(character.companion.kindId);
     if (ally) load(ally.file, 'preload');
     var area = Game.World && Game.World.getArea(character.currentLocation);
@@ -1180,8 +1185,13 @@ Game.UI.BattleScene = (function () {
 
   return {
     sceneFor: sceneFor,
-    // The standing hero, for the company picture (js/ui/eidolons.js).
+    // The standing hero, for the pictures outside a fight (js/ui/eidolons.js, townmap.js, screen-status.js).
     heroPicture: function (character) { return heroFor(Game.Data.battleScenes, character); },
+    // The Legendary detail with its left and bottom edge in art pixels from the hero's feet, or null.
+    legendPicture: function (character) {
+      var d = legendFor(Game.Data.battleScenes, character);
+      return d && { file: d.file, size: d.size, at: [LEGEND_X - (d.size[0] >> 1), LEGEND_Y - (d.size[1] >> 1)] };
+    },
     isStill: function () { return still; },
     parseLine: parseLine,
     element: element,

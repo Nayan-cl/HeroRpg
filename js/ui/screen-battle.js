@@ -1056,7 +1056,6 @@ var Game = window.Game || {};
   }
 
   S.refreshBattleScreen = refreshBattleScreen;
-  S.actionInfoGlyph = actionInfoGlyph;
   S.renderBattle = renderBattle;
   S.setBattleReturnScreen = setBattleReturnScreen;
   S.clearBattlePanel = clearBattlePanel;

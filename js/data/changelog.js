@@ -12,6 +12,64 @@ Game.Data = Game.Data || {};
 Game.Data.changelog = [
 
   {
+    version: 'v1.37.0',
+    date: '2026-12-29',
+    title: 'Order at the Workbench',
+    saveVersion: 18,
+    highlights: [
+      'The Synthesis Shop now starts each recipe with the item you get, sorted into Weapons, Armor, Potions & Crystals, Weapon Oils and Essences.',
+      'Buttons at the top show one kind at a time. \'Can make now\' lists only the recipes you have the ingredients and the gold for.',
+      'Every ingredient shows how many you carry and how many you need, and every recipe has an Info button.'
+    ]
+  },
+
+  {
+    version: 'v1.36.0',
+    date: '2026-12-29',
+    title: 'Room to Breathe',
+    saveVersion: 18,
+    highlights: [
+      'On a wide computer window, the empty space beside the game is now used. Your HP, Energy, XP, weight and gold stand on the right, the menu stands on the left, and both stay in sight while you scroll.',
+      'The menu is larger there, and opens Stats & Skills, Classes, Active Quests, Completed Quests and Story directly.',
+      'The screen in the middle starts at the top of the window and is wider than before. Phones, tablets and smaller windows look the same as they did.'
+    ]
+  },
+
+  {
+    version: 'v1.35.0',
+    date: '2026-12-29',
+    title: 'Face of a Hero',
+    saveVersion: 18,
+    highlights: [
+      'The Status screen shows a picture of your hero, the same figure that fights your battles. It follows your race, gender and class, so it changes when you take a new class.',
+      'A Legendary class shows its own detail behind the hero\'s shoulder there too.'
+    ]
+  },
+
+  {
+    version: 'v1.34.0',
+    date: '2026-12-29',
+    title: 'Lessons in Order',
+    saveVersion: 18,
+    highlights: [
+      'The Academy groups its techniques by skill, such as Swords or Evocation, and shows your level in each. Beside the types you can now choose one skill. The Techs screen does the same, with class techniques under their class.',
+      'The Academy and the Techs screen no longer show loose lines of text below some techniques, so every row looks the same. What a technique does, how long it lasts and what it requires are in its information window.'
+    ]
+  },
+
+  {
+    version: 'v1.33.0',
+    date: '2026-12-29',
+    title: 'Second Strike',
+    saveVersion: 18,
+    highlights: [
+      'The Combat Stats on your Status screen now show your Double Attack chance, with everything that counts toward it: Dexterity, your Double Attack skill and class abilities.',
+      'Derived Stats and Combat Stats now stand side by side in one panel, called Combat Stats. Every stat is always shown, also when it is 0.',
+      'Damage, Armor and Magic Armor have an information button too. It explains what they do and where they come from.'
+    ]
+  },
+
+  {
     version: 'v1.32.1',
     date: '2026-12-29',
     title: 'Open Schools',

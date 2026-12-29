@@ -14,6 +14,7 @@ var Game = window.Game || {};
   // v1.8 P4 (Task A): the "techs page" type tabs — archived precedent "Added tabs to the techs
   // page to sort techniques by type" [archived: reference/manual/Version_2.1_Changes.md].
   var techsTypeTab = 'all';
+  var techsSkill = 'all'; // the skill (or class) choice beside the type tabs
 
   function getTechById(id) {
     var list = Game.Data.techs || [];
@@ -82,24 +83,25 @@ var Game = window.Game || {};
       listPanel.appendChild(el('div', { class: 'smallfont mt8' }, ['You know no techniques yet. Visit an Academy to learn some.']));
     } else {
       var knownTechDefs = c.techs.map(getTechById).filter(function (t) { return !!t; });
-      listPanel.appendChild(techCategoryTabs(techsTypeTab, function (cat) {
-        techsTypeTab = cat;
+      // A filter whose last technique is gone (another hero, a class set aside) falls back to all.
+      if (!knownTechDefs.some(function (t) { return techSkillLabel(t) === techsSkill; })) techsSkill = 'all';
+      listPanel.appendChild(techFilterBar(techsTypeTab, techsSkill, knownTechDefs, function (type, skill) {
+        techsTypeTab = type;
+        techsSkill = skill;
         refreshTechsScreen();
-      }, knownTechDefs));
+      }));
 
-      var shownTechIds = techsTypeTab === 'all'
-        ? c.techs
-        : c.techs.filter(function (techId) {
-          var t = getTechById(techId);
-          return t && techCategory(t) === techsTypeTab;
-        });
+      var shownTechs = knownTechDefs.filter(function (t) {
+        return (techsTypeTab === 'all' || techCategory(t) === techsTypeTab) &&
+          (techsSkill === 'all' || techSkillLabel(t) === techsSkill);
+      });
 
-      if (shownTechIds.length === 0) {
-        listPanel.appendChild(el('div', { class: 'smallfont mt8' }, ['No known techniques in this category.']));
+      if (shownTechs.length === 0) {
+        listPanel.appendChild(el('div', { class: 'smallfont mt8' }, [techsSkill === 'all'
+          ? 'No known techniques in this category.' : 'You know no techniques of this type for this skill.']));
       }
-      shownTechIds.forEach(function (techId, idx) {
-        var tech = getTechById(techId);
-        if (!tech) return;
+      appendBySkill(listPanel, shownTechs, [], c, function (tech, idx) {
+        var techId = tech.id;
         var selected = techsSelectedId === techId;
         var inSet = c.techSets[techsActiveSet].indexOf(techId) !== -1;
         var row = el('div', {
@@ -115,19 +117,14 @@ var Game = window.Game || {};
           // v1.6 P1 (CB-4, SPEC-V1.6-REBALANCE.md §6): show the ACTUAL Energy cost (Rod-discounted
           // for an offensive tech while a Rod is equipped), via the same helper useTech charges
           // from, so this readout never disagrees with battle.
-          el('span', { class: 'tinyfont' }, ['(' + techSkillLabel(tech) + (tech.grade ? ', ' + tech.grade : '') + ', ' + Game.Battle.effectiveTechEnergyCost(c, tech) + ' energy)']),
+          el('span', { class: 'tinyfont' }, ['(' + (tech.grade ? tech.grade + ', ' : '') + Game.Battle.effectiveTechEnergyCost(c, tech) + ' energy)']),
           inSet ? el('span', { class: 'in-set' }, ['in set']) : null,
           el('button', {
             class: 'button',
             onclick: function (ev) { if (ev && ev.stopPropagation) ev.stopPropagation(); Game.Infobox.openTech(tech, c); }
           }, ['Info'])
         ]);
-        listPanel.appendChild(row);
-        // v1.8 P4 (Task A): second line naming the tech's buff/debuff/gate/goldSteal fields.
-        var summary = techEffectSummary(tech);
-        if (summary) {
-          listPanel.appendChild(el('div', { class: 'tinyfont mt2', style: 'padding-left:38px;' }, [summary]));
-        }
+        return row;
       });
     }
     root.appendChild(listPanel);
@@ -203,7 +200,7 @@ var Game = window.Game || {};
   // independent rather than reading them off Game.Battle — js/core/battle.js is DOM-free per
   // CLAUDE.md and out of scope for this phase; the engine's own battle-log lines (useTech) remain
   // the single source of truth for what actually happens in a fight. This is purely how a tech's
-  // details render BEFORE it's cast (Academy list, Techs screen, battle grid, infobox), and is
+  // details render BEFORE it's cast (battle grid, infobox), and is
   // deliberately data-driven off the tech object's own fields — never a hardcoded id/count, so the
   // concurrent P3 agent's 72 new techs (js/data/techs.js) render correctly with zero changes here.
   var UI_STAT_KIND_LABEL = { armor: 'Armor', dodge: 'Dodge', double_attack: 'Double Attack', spellpower: 'Spell Power' };
@@ -221,8 +218,7 @@ var Game = window.Game || {};
 
   // One-line plain-English summary of a tech's v1.8 P1 fields (statKind buff / debuff / equipment
   // gates / goldSteal) — empty string for techs that carry none (every pre-v1.8 tech). Used
-  // wherever a tech's details render outside the full infobox (Academy learn list, Techs screen
-  // known-list, battle tech-slot tooltip).
+  // in the battle tech-slot tooltip; the lists leave it to the information window.
   function techEffectSummary(tech) {
     if (!tech) return '';
     var parts = [];
@@ -279,6 +275,43 @@ var Game = window.Game || {};
     return tabsWrap;
   }
 
+  // The skills (or, for class techniques, the classes) present in a list: `first` leads, then the
+  // order of the skill list, then the classes.
+  function skillOrder(techs, first) {
+    var present = {};
+    techs.forEach(function (t) { present[techSkillLabel(t)] = true; });
+    var order = first.concat(Object.keys(Game.Data.skillInfo || {}), Object.keys(present));
+    return order.filter(function (skill, i) { return present[skill] && order.indexOf(skill) === i; });
+  }
+
+  // The bar above a technique list: type tabs, and a choice of skill. onPick(type, skill).
+  function techFilterBar(type, skill, techs, onPick) {
+    var bar = techCategoryTabs(type, function (cat) { onPick(cat, skill); }, techs);
+    bar.className += ' itemlist-bar';
+    var select = el('select', {
+      class: 'itemlist-sort',
+      'aria-label': 'Skill',
+      onchange: function (ev) { onPick(type, ev.target.value); }
+    });
+    [['all', 'All skills']].concat(skillOrder(techs, []).sort().map(function (name) { return [name, name]; }))
+      .forEach(function (opt) {
+        select.appendChild(el('option', { value: opt[0], selected: skill === opt[0] ? 'selected' : null }, [opt[1]]));
+      });
+    bar.appendChild(select);
+    return bar;
+  }
+
+  // One heading per skill with the hero's level in it (a class has none), and its rows below.
+  function appendBySkill(container, techs, first, c, buildRow) {
+    skillOrder(techs, first).forEach(function (name) {
+      container.appendChild(el('div', { class: 'itemlist-group tech-skill' }, [name,
+        c.skills[name] ? el('span', { class: 'tinyfont' }, [' — your skill level: ' + c.skills[name].level]) : null]));
+      techs.filter(function (t) { return techSkillLabel(t) === name; }).forEach(function (tech, idx) {
+        container.appendChild(buildRow(tech, idx));
+      });
+    });
+  }
+
   // Re-exported on Game.UI (established by icons.js, loaded before this file — index.html script
   // order) so js/ui/infobox.js, loaded AFTER this file, can reuse the exact same wording without
   // duplicating it a third time.
@@ -294,7 +327,8 @@ var Game = window.Game || {};
   S.techDisplayName = techDisplayName;
   S.techEffectSummary = techEffectSummary;
   S.techCategory = techCategory;
-  S.techCategoryTabs = techCategoryTabs;
+  S.techFilterBar = techFilterBar;
+  S.appendBySkill = appendBySkill;
 })();
 
 window.Game = Game;

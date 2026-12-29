@@ -21,6 +21,7 @@ for (const name of Object.keys(HEROES)) {
       await game.go(screen);
       await expect(game.main).not.toBeEmpty();
       await game.checkScreen(screen);
+      if (screen === 'Techs') await expect(game.main.locator('.tech-row + .tinyfont'), 'loose text between the techniques').toHaveCount(0);
       // The tabs of the screen, such as Classes on Status and Story in the Journal.
       const tabs = game.main.locator('.infobox-tab');
       const count = await tabs.count();
