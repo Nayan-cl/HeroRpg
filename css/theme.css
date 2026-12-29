@@ -512,7 +512,7 @@ body {
 .academy-town { margin-top: 12px; padding: 3px 6px; background: #3c4a56; color: #d5dbde; }
 @media (pointer: coarse) {
   .itemlist-bar .infobox-tab { padding: 10px; }
-  .itemlist-sort { min-height: 38px; }
+  .itemlist-sort, .tech-rank { min-height: 38px; }
 }
 
 .infobox-overlay {
@@ -668,6 +668,17 @@ body {
   border: 1px solid currentColor;
   padding: 0 3px;
   white-space: nowrap;
+}
+
+.tech-rank { flex: none; }
+.tech-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; }
+.tech-slot .slot-rank {
+  position: absolute;
+  right: 0; bottom: 0;
+  padding: 0 2px;
+  font-size: 9px;
+  color: #d5dbde;
+  background: rgba(19, 24, 29, 0.85);
 }
 
 .techset-save .unsaved {
@@ -1646,6 +1657,14 @@ button, a { touch-action: manipulation; } /* kill the 300ms tap delay / double-t
   .equip-row .stat-name { flex-basis: 56px; width: 56px; }
   .equip-row .button { padding-left: 8px; padding-right: 8px; }
   .techset-grid { max-width: 220px; }
+  /* Cost and sets under the name, so that the rank and Info stay beside it. */
+  .tech-row { display: grid; grid-template: "icon name rank info" auto "icon meta rank info" auto / auto 1fr auto auto; gap: 0 6px; }
+  .tech-row > img { grid-area: icon; }
+  .tech-row .stat-name { grid-area: name; width: auto; align-self: end; }
+  .tech-row .tech-meta { grid-area: meta; align-self: start; }
+  .tech-row .tech-rank { grid-area: rank; }
+  .tech-row > .button { grid-area: info; }
+  .tech-row .in-set { white-space: normal; }
 }
 
 /* The picture of a town on the town screen. The fixed height keeps the page from jumping while it loads. */

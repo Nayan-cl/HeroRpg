@@ -12,6 +12,18 @@ Game.Data = Game.Data || {};
 Game.Data.changelog = [
 
   {
+    version: 'v1.38.0',
+    date: '2026-12-29',
+    title: 'One of Each',
+    saveVersion: 18,
+    highlights: [
+      'The Techs screen shows each technique once. If you know several ranks of it, choose the rank on its row; the Energy cost and the Info window follow your choice.',
+      'The highest rank you know is chosen at first. Your technique sets stay as they are, and a set can still hold several ranks of one technique.',
+      'Every slot of a technique set now shows the rank of its technique.'
+    ]
+  },
+
+  {
     version: 'v1.37.1',
     date: '2026-12-29',
     title: 'Back to the Square',

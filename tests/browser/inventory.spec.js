@@ -234,6 +234,17 @@ const everyTech = Data.techs.filter(tech => !tech.monsterOnly);
 const sources = Array.from(new Set(Object.keys(Data.skillInfo).concat(everyTech.map(source))));
 const techs = sources.flatMap(name => everyTech.filter(tech => source(tech) === name));
 
+// One row per technique; a row with several known ranks has a choice of rank.
+const entryOf = tech => tech.chain || tech.id;
+const entries = Array.from(new Set(techs.map(entryOf)));
+const techRow = (game, tech) => game.main.locator('.tech-row').nth(entries.indexOf(entryOf(tech)));
+const ranked = tech => techs.filter(t => entryOf(t) === entryOf(tech)).length > 1;
+async function selectTech(game, tech) {
+  if (ranked(tech)) await techRow(game, tech).getByRole('combobox').selectOption(tech.id);
+  else await techRow(game, tech).click();
+  await expect(techRow(game, tech), tech.name).toHaveClass(/selected/);
+}
+
 async function scholar(game) {
   await game.hero({ level: 100, stats: 5000, more: { techs: techs.map(t => t.id), techSets: [0, 1, 2].map(() => Array(8).fill(null)) } });
   await game.go('Techs');
@@ -243,15 +254,13 @@ test('techniques go into all three sets, can be cleared, and are kept after a re
   await scholar(game);
   const set = n => game.main.locator('.infobox-tab', { hasText: exact('Set ' + n) });
   const slot = n => game.main.locator('.tech-slot').nth(n);
-  // By position, because two techniques may share a name.
-  const tech = n => game.main.locator('.tech-row').nth(n);
-  await expect(game.main.locator('.tech-row')).toHaveCount(techs.length);
+  await expect(game.main.locator('.tech-row')).toHaveCount(entries.length);
   await expect(game.main.locator('.tech-slot')).toHaveCount(8);
 
   for (let s = 0; s < 3; s++) {
     await set(s + 1).click();
     for (let n = 0; n < 8; n++) {
-      await tech(s * 8 + n).click();
+      await selectTech(game, techs[s * 8 + n]);
       await slot(n).click();
       await expect(slot(n), techs[s * 8 + n].name + ' in set ' + (s + 1)).toHaveAttribute('title', techs[s * 8 + n].name);
     }
@@ -275,26 +284,59 @@ test('techniques go into all three sets, can be cleared, and are kept after a re
   }
 });
 
-// Opens the window of each technique whose position is given, and returns the texts.
-async function techWindows(game, positions) {
-  return game.page.evaluate(positions => {
-    const rows = document.querySelectorAll('#maincontent .tech-row');
-    return positions.map(n => {
-      Array.from(rows[n].querySelectorAll('button')).find(b => b.textContent === 'Info').click();
+test('a technique has one row, with a choice of rank for the sets', { tag: '@phone' }, async ({ game }) => {
+  const bolts = Data.techs.filter(t => t.chain === 'Firebolt');
+  await game.hero({ level: 60, skills: { Evocation: 30 }, more: { techs: bolts.slice(0, 5).map(t => t.id).concat('tech_focus_1'), techSets: [['tech_firebolt_4'].concat(Array(7).fill(null)), Array(8).fill(null), Array(8).fill(null)] } });
+  await game.go('Techs');
+  await expect(game.main.locator('.tech-row')).toHaveCount(2);
+  const row = game.main.locator('.tech-row').filter({ hasText: 'Firebolt' });
+  const rank = row.getByRole('combobox');
+  const slot = n => game.main.locator('.tech-slot').nth(n);
+  await expect(rank, 'the highest known rank comes first').toHaveValue(bolts[4].id);
+  await expect(rank.locator('option')).toHaveText(['Rank V', 'Rank IV', 'Rank III', 'Rank II', 'Rank I']);
+  await expect(row.locator('.in-set')).toHaveText('in set: IV');
+  await expect(slot(0)).toHaveText('IV');
+
+  // Opening the choice leaves the row alone; choosing a rank selects it and shows its Energy cost.
+  await rank.click();
+  await expect(row).not.toHaveClass(/selected/);
+  await game.page.keyboard.press('Escape');
+  await rank.selectOption(bolts[1].id);
+  await expect(row).toHaveClass(/selected/);
+  await expect(row).toContainText(bolts[1].energyCost + ' energy');
+  await game.button('Info', row).click();
+  await expect(game.window).toContainText('Firebolt II');
+  await game.closeWindow();
+  await slot(1).click();
+  await expect(slot(1)).toHaveText('II');
+  await expect(row.locator('.in-set')).toHaveText('in set: II, IV');
+  await expect(rank, 'the choice stays').toHaveValue(bolts[1].id);
+  await game.checkScreen('Techs with a choice of rank');
+  expect((await game.stats()).techSets[0].slice(0, 3)).toEqual([bolts[3].id, bolts[1].id, null]);
+});
+
+// Opens the window of each technique whose position and id are given, and returns the texts.
+async function techWindows(game, wanted) {
+  return game.page.evaluate(wanted => {
+    const row = n => document.querySelectorAll('#maincontent .tech-row')[n];
+    return wanted.map(([n, id]) => {
+      const rank = row(n).querySelector('select');
+      if (rank) { rank.value = id; rank.dispatchEvent(new Event('change', { bubbles: true })); }
+      Array.from(row(n).querySelectorAll('button')).find(b => b.textContent === 'Info').click();
       const box = document.querySelector('.infobox');
       const text = box ? box.textContent : '';
       if (box) box.querySelector('.infobox-close').click();
       return text;
     });
-  }, positions);
+  }, wanted);
 }
 
 async function checkWindows(game, list) {
   await scholar(game);
-  await game.button('Info', game.main.locator('.tech-row').nth(techs.indexOf(list[0]))).click();
-  await expect(game.window).toContainText(list[0].name);
+  await game.button('Info', techRow(game, list[0])).click();
+  await expect(game.window).toContainText(entryOf(list[0]));
   await game.closeWindow();
-  const windows = await techWindows(game, list.map(tech => techs.indexOf(tech)));
+  const windows = await techWindows(game, list.map(tech => [entries.indexOf(entryOf(tech)), tech.id]));
   list.forEach((tech, n) => {
     expect(windows[n], tech.name + ': name').toContain(tech.name);
     expect(windows[n], tech.name + ': description').toContain(tech.desc);
