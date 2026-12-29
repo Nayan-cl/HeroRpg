@@ -221,5 +221,28 @@ assert(sl2host && sl2host.id === 'jumak_village', 'Shadowlash II resolves to Ju`
   assert(rank2.length === 1 && rank2[0].skillReq === 8, chain + ' II needs skill 8, got ' + (rank2[0] && rank2[0].skillReq));
 });
 
+// ---------------------------------------------------------------------------
+// 7) DESIGN.md §5 "No locked schools": a school grows only by casting, so each needs a start at 0
+// ---------------------------------------------------------------------------
+console.log('\n=== Test 7: no magic school can be locked ===');
+
+['Evocation', 'Conjuration', 'Alteration', 'Absorption', 'Abjuration'].forEach(function (school) {
+  var openers = Game.Data.techs.filter(function (t) {
+    return t.skill === school && t.rank === 1 && !t.monsterOnly && !t.classOnly && t.skillReq === 0;
+  });
+  assert(openers.length > 0, school + ' has a rank I technique at skill level 0');
+
+  var hero = Game.Character.create({ race: 'Human', name: 'Late', gender: 'Female', skillPoints: { Swords: 3 } });
+  Game.state = { character: hero };
+  hero.currentLocation = 'eldor';
+  hero.trainingPoints = 10;
+  assert(hero.skills[school].level === 0, school + ' starts at 0 for this hero');
+  var learned = openers.length > 0 && Game.World.learnTech(openers[0].id);
+  assert(!!learned && learned.ok, school + ': a hero without points learns its opener in Eldor');
+});
+['tech_lifetap_1', 'tech_shadowlash_1'].forEach(function (id) {
+  assert(techById(id).skillReq === 0 && techById(id).trainingCost === 3, id + ' needs skill level 0 and still costs 3 TP');
+});
+
 console.log('\n' + passes + ' passed, ' + failures + ' failed');
 process.exit(failures === 0 ? 0 : 1);

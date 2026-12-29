@@ -12,6 +12,17 @@ Game.Data = Game.Data || {};
 Game.Data.changelog = [
 
   {
+    version: 'v1.32.1',
+    date: '2026-12-29',
+    title: 'Open Schools',
+    saveVersion: 18,
+    highlights: [
+      'Every hero can now take up Absorption and Conjuration. Lifetap I and Shadowlash I can be learned at skill level 0. Before, they needed skill level 4, which most heroes had no way to reach.',
+      'Their Training Points cost and the higher ranks are unchanged. Heroes you already have can learn them too, at any Academy.'
+    ]
+  },
+
+  {
     version: 'v1.32.0',
     date: '2026-12-28',
     title: 'Broken Curses',
