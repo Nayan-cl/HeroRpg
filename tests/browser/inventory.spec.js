@@ -332,6 +332,23 @@ test('the Status screen shows the hero beside the text, whatever the class', { t
   }
 });
 
+test('the hero picture does not make the Status panel higher on a computer', async ({ game, page }) => {
+  for (const width of [1920, 1280, 900, 700]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const more of [{}, { statPoints: 5 }, { legendaryClass: 'vaultbreaker' }]) {
+      for (const classes of [[], ['warrior', 'crusader', 'paladin']]) {
+        await game.hero({ level: 70, classes, more });
+        const [withHero, without] = await page.evaluate(() => {
+          const top = document.querySelector('.status-top'), high = top.offsetHeight;
+          document.querySelector('.status-hero').remove();
+          return [high, top.offsetHeight];
+        });
+        expect(withHero, width + ' wide, ' + JSON.stringify(more)).toBe(without);
+      }
+    }
+  }
+});
+
 test('every information button on the Status screen opens', async ({ game }) => {
   // Gear and blessings so that every combat stat is listed.
   const wear = Object.keys(SLOTS).map(slot => wearable.filter(i => i.slot === slot && !cursed(i))
