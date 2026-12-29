@@ -179,31 +179,33 @@ var Game = window.Game || {};
 
     leftCol.appendChild(el('div', { class: 'tcat mt8' }, ['Combat Stats']));
     var combatPanel = el('div', { class: 'panel' });
-    var combatBlock = el('div', { class: 'mt4' });
-    combatBlock.appendChild(el('div', { class: 'stat-row' }, [
+    var combatBlock = el('div', { class: 'mt4 combat-stats' });
+    var baseStats = el('div');
+    var secondaryStats = el('div');
+    baseStats.appendChild(el('div', { class: 'stat-row' }, [
       el('span', { class: 'stat-name' }, ['Damage']),
       el('span', { class: 'stat-value' }, [String(Game.Character.getDamage(c))])
     ]));
-    combatBlock.appendChild(el('div', { class: 'stat-row' }, [
+    baseStats.appendChild(el('div', { class: 'stat-row' }, [
       el('span', { class: 'stat-name' }, ['Armor']),
       el('span', { class: 'stat-value' }, [String(Game.Character.getArmor(c))])
     ]));
-    combatBlock.appendChild(el('div', { class: 'stat-row' }, [
+    baseStats.appendChild(el('div', { class: 'stat-row' }, [
       el('span', { class: 'stat-name' }, ['Magic Armor']),
       el('span', { class: 'stat-value' }, [String(Game.Character.getMagicArmor(c))])
     ]));
-    combatBlock.appendChild(el('div', { class: 'stat-row' }, [
+    baseStats.appendChild(el('div', { class: 'stat-row' }, [
       el('span', { class: 'stat-name' }, ['Hit Points']),
       el('span', { class: 'stat-value' }, [c.hitPoints + ' / ' + c.hitPointsMax]),
       statInfoGlyph('hitPoints', 'Hit Points')
     ]));
-    combatBlock.appendChild(el('div', { class: 'stat-row' }, [
+    baseStats.appendChild(el('div', { class: 'stat-row' }, [
       el('span', { class: 'stat-name' }, ['Energy']),
       el('span', { class: 'stat-value' }, [c.energy + ' / ' + c.energyMax]),
       statInfoGlyph('energy', 'Energy')
     ]));
 
-    // docs/SPEC-SECONDARY-STATS.md §2.11: the secondary stats follow in the same panel — critChance/critDamage always
+    // docs/SPEC-SECONDARY-STATS.md §2.11: the secondary stats are the right column — critChance/critDamage always
     // show (base 5%/50% even on a fresh character); every other secondary stat only shows once it
     // has a nonzero (gear/class/shrine) source, so a new character doesn't see a wall of zeros.
     // Shown value is the UNSCALED aggregator (no Fear scaling outside battle, per §2.1).
@@ -226,12 +228,14 @@ var Game = window.Game || {};
       var alwaysShow = (key === 'critChance' || key === 'critDamage' || key === 'doubleAttack');
       if (!alwaysShow && !value) return;
       var display = (fmt === 'flat') ? String(value) : (Math.round(value * 1000) / 10) + '%';
-      combatBlock.appendChild(el('div', { class: 'stat-row' }, [
+      secondaryStats.appendChild(el('div', { class: 'stat-row' }, [
         el('span', { class: 'stat-name' }, [label]),
         el('span', { class: 'stat-value' }, [display]),
         statInfoGlyph(key, label)
       ]));
     });
+    combatBlock.appendChild(baseStats);
+    combatBlock.appendChild(secondaryStats);
     combatPanel.appendChild(combatBlock);
     leftCol.appendChild(combatPanel);
 

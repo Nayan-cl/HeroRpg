@@ -224,6 +224,9 @@ assert(heads.filter(function (h) { return h === 'Combat Stats'; }).length === 1 
 ['Damage', 'Armor', 'Magic Armor', 'Hit Points', 'Energy', 'Critical Strike Chance'].forEach(function (label) {
   assert(combatStat(label) !== null, 'the status page shows ' + label);
 });
+var statColumns = maincontent.queryAllByClass('combat-stats')[0].children;
+assert(statColumns.length === 2 && statColumns[0].queryAllByClass('stat-row').length === 5 &&
+  statColumns[1].textContent.indexOf('Critical Strike Chance') === 0, 'base stats left, secondary stats right');
 hero.dexterity = statDex;
 hero.skills['Double Attack'].level = statSkill;
 Game.Classes.classBonus = statBonus;
