@@ -266,6 +266,8 @@ var Game = window.Game || {};
     return min === max ? ('Lv ' + min) : ('Lv ' + min + '–' + max);
   }
 
+  S.placePicture = placePicture;
+  S.destLevelRange = destLevelRange;
   S.renderExplore = renderExplore;
   S.refreshExplore = refreshExploreScreen;
   S.performCamp = performCamp;

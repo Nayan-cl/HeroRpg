@@ -5,7 +5,7 @@ var Game = window.Game || {};
 Game.Save = (function () {
 
   var STORAGE_KEY = 'herorpg_save';
-  var CURRENT_VERSION = 19;
+  var CURRENT_VERSION = 20;
 
   // Ids removed from js/data — kept here so old saves are cleaned on load
   // (docs/SPEC-LEGACY-CONJURER-CLEANUP.md section 2.1). An explicit table, never a generic
@@ -380,6 +380,27 @@ Game.Save = (function () {
     return from.length === 1 && from[0].id === bossId && !elsewhere;
   }
 
+  // { signs: { areaId: 0..3 }, beasts: { areaId: true }, places: { areaId: [0..2] } }
+  function cleanWilds(old) {
+    var out = { signs: {}, beasts: {}, places: {} };
+    if (!isPlainObject(old)) return out;
+    function each(key, keep) {
+      if (!isPlainObject(old[key])) return;
+      Object.keys(old[key]).forEach(function (areaId) {
+        var value = keep(old[key][areaId]);
+        if (value !== null) out[key][areaId] = value;
+      });
+    }
+    each('signs', function (n) { return n > 0 && Math.floor(n) === n ? Math.min(n, BALANCE.TRIP_LEGEND_SIGNS) : null; });
+    each('beasts', function (v) { return v === true ? true : null; });
+    each('places', function (list) {
+      if (!Array.isArray(list)) return null;
+      var found = list.filter(function (i, at) { return (i === 0 || i === 1 || i === 2) && list.indexOf(i) === at; });
+      return found.length ? found : null;
+    });
+    return out;
+  }
+
   // Upgrades a payload readText has already checked; appends player-facing notes to `notes`.
   function migrate(payload, notes) {
     var state = payload.state;
@@ -706,6 +727,13 @@ Game.Save = (function () {
         }
       }
       version = 19;
+    }
+
+    // v19 -> v20: legendary beasts and places (docs/SPEC-TRIP-EXPANSION.md section 9). Adds `wilds` empty and
+    // keeps only what is well formed of one that is there.
+    if (version === 19) {
+      if (state && state.character) state.character.wilds = cleanWilds(state.character.wilds);
+      version = 20;
     }
 
     Array.prototype.push.apply(notes, sanitizeRetired(state).concat(grantAbilityTechs(state)));

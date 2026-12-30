@@ -384,6 +384,36 @@ Game.Data.recipes = [
     gold: 10,
     output: 'herb_pouch',
     desc: 'Sort two Forager’s Bundles and sew a pouch to keep them fresh.'
+  },
+  // docs/SPEC-TRIP-EXPANSION.md section 3 [invented]
+  {
+    id: 'synth_marked_bait',
+    inputs: ['hunters_bait', 'provision_foragers_bundle'],
+    gold: 10,
+    output: 'marked_bait',
+    desc: 'Rub a Hunter’s Bait with herbs from a Forager’s Bundle and tie a painted tag to it.'
+  },
+  // docs/SPEC-TRIP-EXPANSION.md section 6 [invented]: each rare herb makes one
+  {
+    id: 'synth_brew_ember_thistle',
+    inputs: ['herb_ember_thistle'],
+    gold: 10,
+    output: 'travellers_brew',
+    desc: 'Steep an Ember Thistle until the water turns bitter.'
+  },
+  {
+    id: 'synth_brew_moonleaf',
+    inputs: ['herb_moonleaf'],
+    gold: 10,
+    output: 'travellers_brew',
+    desc: 'Steep a Moonleaf until the water turns bitter.'
+  },
+  {
+    id: 'synth_brew_starroot',
+    inputs: ['herb_starroot'],
+    gold: 10,
+    output: 'travellers_brew',
+    desc: 'Steep a Starroot until the water turns bitter.'
   }
 ];
 

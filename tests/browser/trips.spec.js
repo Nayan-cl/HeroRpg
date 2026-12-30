@@ -45,8 +45,8 @@ test('a fight opens by itself and the trip goes on after it', { tag: '@phone' },
   await game.go('Explore');
   await game.button(/^Stalk/).click();
   await game.button('Set out').click();
-  await game.button(/Bait/).click();
-  await expect(game.button(/Bait/)).toContainText('3 fights left');
+  await game.button(/^Hunter/).click();
+  await expect(game.button(/^Hunter/)).toContainText('3 fights left');
   await expect(game.page.locator('.bscene')).toBeVisible({ timeout: 9000 });
   expect(await game.attackToTheEnd(8)).toBe('Victory!');
   await game.leaveBattle();
@@ -147,4 +147,166 @@ test('the game calls on another screen and in a hidden tab', { tag: '@phone' }, 
   await expect.poll(() => page.evaluate(() => window.sent)).toEqual(['Fresh tracks']);
   await hide(false);
   await expect(page).toHaveTitle(title);
+});
+
+test('a quest that begins on the road goes into the Journal', { tag: '@phone' }, async ({ game }) => {
+  const event = Data.roadEvents.find(e => e.id === 'torn_letter');
+  const q = Data.quests.find(x => x.id === event.choices[0].questId);
+  await game.hero({ level: event.levelMin, stats: 5000, at: event.areaId });
+  await game.go('Explore');
+  await game.button('Set out').click();
+  await wait(game, { kind: 'road', eventId: event.id, title: event.title });
+  await expect(waiting(game)).toContainText(event.text);
+  await game.checkScreen('road event');
+  await game.button(event.choices[0].label).click();
+  await expect(panel(game)).toContainText('Quest accepted: ' + q.name + '.');
+  await game.go('Journal');
+  await expect(game.main).toContainText(q.name);
+  await expect(game.main).toContainText(q.giver.npc);
+});
+
+test('Marked Bait brings fights with the chosen monster', { tag: '@phone' }, async ({ game }) => {
+  const monster = Data.monsters.find(m => m.id === Data.areas.find(a => a.id === place).monsters[0]);
+  await game.hero({ level: 30, stats: 5000, at: place, items: ['marked_bait', 'hunters_bait', 'herb_pouch'] });
+  await game.go('Explore');
+  await game.button('Set out').click();
+  await game.button(/^Marked Bait/).click();
+  await game.checkScreen('picking for Marked Bait');
+  await game.button(monster.name).click();
+  await expect(game.button(/^Marked Bait/)).toContainText(monster.name + ', 3 fights left');
+  await game.checkScreen('Marked Bait laid out');
+  await expect(game.page.locator('.bscene')).toBeVisible({ timeout: 9000 });
+  await expect(game.page.locator('.bscene-plate').filter({ hasText: monster.name })).toBeVisible();
+});
+
+// Lets one turn of the trip pass at once. The trip stands still before and after, so nothing else happens.
+function turn(game) {
+  return game.page.evaluate(() => {
+    const T = window.Game.Trip;
+    const t = T.get();
+    T.setPaused(false);
+    t.sinceEvent = t.progress = 0;
+    T.advance(T.turnMs(t));
+    T.setPaused(true);
+    window.Game.Screens.navigate('explore');
+  });
+}
+
+test('the merchant sells and buys', { tag: '@phone' }, async ({ game }) => {
+  await game.hero({ level: 30, stats: 5000, at: place, gold: 200, items: ['herb_ember_thistle'] });
+  await game.go('Explore');
+  await game.button('Set out').click();
+  await game.page.evaluate(() => { window.Game.Trip.get().finds = { herb_ember_thistle: 1 }; });
+  await wait(game, { kind: 'merchant', title: 'A travelling merchant', friend: false, note: '',
+    wares: [{ itemId: 'marked_bait', price: 90 }, { itemId: 'herb_pouch', price: 550 }, { itemId: 'travellers_brew', price: 120 }] });
+  await game.checkScreen('the merchant');
+  await expect(game.button(/^Herb Pouch/)).toBeDisabled();
+  await expect(game.button(/^Herb Pouch/)).toContainText('You cannot afford it.');
+  await game.button(/^Marked Bait/).click();
+  await expect(waiting(game)).toContainText('You buy Marked Bait for 90 gold.');
+  await expect(waiting(game)).toContainText('You have 110 gold');
+  await game.button(/^Sell Ember Thistle/).click();
+  await expect(waiting(game)).toContainText('You sold Ember Thistle');
+  await expect(game.button(/^Sell Ember Thistle/)).toHaveCount(0);
+  await game.button('Say goodbye').click();
+  await expect(waiting(game)).toHaveCount(0);
+  const c = await game.stats();
+  expect(c.inventory).toContain('marked_bait');
+  expect(c.inventory).not.toContain('herb_ember_thistle');
+  expect(c.gold + 100 * c.platinum).toBeGreaterThan(110);
+});
+
+test('after a thief to the hideout', { tag: '@phone' }, async ({ game }) => {
+  await game.hero({ level: 30, stats: 5000, at: place, gold: 1000 });
+  await game.go('Explore');
+  await game.button('Set out').click();
+  await game.page.evaluate(() => { const t = window.Game.Trip.get(); t.thief = { stolen: 150 }; t.merchantMet = true; window.Game.Trip.setPaused(true); });
+  await wait(game, { kind: 'robbed', title: 'The thief runs', stolen: 150 });
+  await game.checkScreen('the thief runs');
+  await game.button('Follow the trail').click();
+  await expect(panel(game)).toContainText('After the thief with your 150 gold');
+  await game.page.evaluate(() => { window.Game.Trip.get().hideout.step = 1; });
+  const before = await game.stats();
+  for (const foe of ['Road Thief', 'Thief Leader']) {
+    await turn(game);
+    await expect(waiting(game)).toContainText(foe);
+    await game.checkScreen(foe + ' in the hideout');
+    await game.button('Fight').click();
+    await expect(game.page.locator('.bscene-plate').filter({ hasText: foe })).toBeVisible();
+    await game.checkScreen('fight with the ' + foe);
+    expect(await game.attackToTheEnd(12)).toBe('Victory!');
+    await game.leaveBattle();
+    if (foe === 'Road Thief') await turn(game);
+  }
+  await expect(panel(game)).toContainText('chest in the hideout');
+  const after = await game.stats();
+  expect(after.gold + 100 * after.platinum).toBeGreaterThan(before.gold + 100 * before.platinum + 150);
+});
+
+test('a fight can be slipped past', { tag: '@phone' }, async ({ game }) => {
+  await game.hero({ level: 30, stats: 5000, at: place });
+  await game.page.evaluate(() => { window.Game.state.character.skills.Thievery.level = 20; });
+  await game.go('Explore');
+  await game.button('Set out').click();
+  await game.page.evaluate(() => { const t = window.Game.Trip.get(); t.merchantMet = true; t.bait = 1; });
+  await turn(game);
+  await game.checkScreen('slip past');
+  await game.button('Slip past').click();
+  await expect(panel(game)).toContainText('You slip past');
+  await game.page.waitForTimeout(3000);
+  await expect(game.page.locator('.bscene')).toHaveCount(0);
+});
+
+test('a place is found and kept in the Journal', { tag: '@phone' }, async ({ game }) => {
+  const plains = 'plains_of_averast';
+  await game.hero({ level: 1, at: plains });
+  await game.go('Explore');
+  await game.button('Set out').click();
+  await game.page.evaluate(() => { window.Game.Trip.get().turns = 11; });
+  await turn(game);
+  const name = (await waiting(game).locator('b').first().innerText()).trim();
+  const found = Data.places[plains].find(p => p.name === name);
+  expect(found, 'a place of the plains').toBeTruthy();
+  await expect(waiting(game)).toContainText(found.text);
+  await expect(waiting(game)).toContainText('gold.');
+  await game.checkScreen('a place');
+  await game.button('Walk on').click();
+  await game.go('Journal');
+  await game.main.locator('.infobox-tab', { hasText: 'Wilds' }).click();
+  await expect(game.main).toContainText('Places found: 1 of 66. Trophies: 0 of 10.');
+  await game.checkScreen('the Wilds');
+  await game.button(name).click();
+  await expect(game.window).toContainText(found.text);
+  await game.closeWindow();
+});
+
+test('a legend is hunted to its trophy', { tag: '@phone' }, async ({ game }) => {
+  const legend = Data.legends[0];
+  const name = Data.monsters.find(m => m.id === legend.monsterId).name;
+  await game.hero({ level: 30, stats: 5000, at: legend.areaId });
+  await game.page.evaluate(id => { window.Game.state.character.wilds.signs[id] = 3; }, legend.areaId);
+  await game.go('Explore');
+  await game.button('Set out').click();
+  await game.page.evaluate(() => { const t = window.Game.Trip.get(); t.merchantMet = t.placeMet = true; t.turns = 7; });
+  await turn(game);
+  await expect(waiting(game)).toContainText(name + ' has passed here');
+  await game.checkScreen('tracks of a legend');
+  await game.button('Follow the tracks').click();
+  await expect(panel(game)).toContainText('Following ' + name);
+  await game.page.evaluate(() => { window.Game.Trip.get().track.signs = 3; });
+  await turn(game);
+  await expect(waiting(game)).toContainText(name);
+  await game.checkScreen('the legend');
+  await game.button('Fight').click();
+  await expect(game.page.locator('.bscene-plate').filter({ hasText: name })).toBeVisible();
+  await game.checkScreen('fight with the legend');
+  expect(await game.attackToTheEnd(8)).toBe('Victory!');
+  await expect(game.log).toContainText('Trophy: ' + legend.trophy);
+  await game.leaveBattle();
+  await expect(panel(game)).toContainText('+');
+  await game.go('Journal');
+  await game.main.locator('.infobox-tab', { hasText: 'Wilds' }).click();
+  await expect(game.main).toContainText(legend.trophyText);
+  await expect(game.main).toContainText('Trophies: 1 of 10.');
+  await game.checkScreen('a trophy in the Wilds');
 });

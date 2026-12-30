@@ -39,6 +39,8 @@ loadScript('data/techs.js');
 loadScript('data/areas.js');
 loadScript('data/recipes.js');
 loadScript('data/quests.js');
+loadScript('data/roadquests.js');
+loadScript('data/knownground.js');
 loadScript('data/relics.js');
 loadScript('data/trials.js');
 loadScript('data/bounties.js');

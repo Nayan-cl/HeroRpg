@@ -12,6 +12,48 @@ Game.Data = Game.Data || {};
 Game.Data.changelog = [
 
   {
+    version: 'v1.42.0',
+    date: '2026-12-31',
+    title: 'Known Ground',
+    saveVersion: 20,
+    highlights: [
+      'Ten legendary beasts now roam the hunting areas without a Lair. Gather their signs over several trips, then follow the tracks to the fight.',
+      'Beating one for the first time wins a trophy, and every later trip starts with a little more reward.',
+      'Each hunting area hides three places to discover. Find all three and you know the ground: trips there start with more reward.',
+      'The Journal has a new tab, Wilds, with your places, trophies and Lairs.',
+      'The travelling merchant may now have a rumour about a beast or a hidden place. Special events come up a little more often.'
+    ]
+  },
+
+  {
+    version: 'v1.41.0',
+    date: '2026-12-31',
+    title: 'Skills and Strangers',
+    saveVersion: 19,
+    highlights: [
+      'Tracking, Herb Lore and Thievery now unlock new things on trips as they grow, from picking which beast you follow to slipping past a fight. Press the ⓘ beside the skill on the Status screen to see them.',
+      'Rare herbs can now be found on trips. Brew one into a Traveller’s Brew, and the danger of your trip stops growing for a while.',
+      'When a thief makes off with your gold, you can follow them to their hideout. Beat the thief and their leader to get the gold back, and a chest on top.',
+      'A travelling merchant may cross your path. Buy supplies or a rumour about a Lair, and sell what you have found.',
+      'Special events come up a little more often.'
+    ]
+  },
+
+  {
+    version: 'v1.40.0',
+    date: '2026-12-31',
+    title: 'The Road Speaks',
+    saveVersion: 19,
+    highlights: [
+      'When a quest asks for a monster of the area you are hunting in, a sign of it turns up on your trip. Follow it to find where it hunts, and most fights there are with it.',
+      'Some quests now begin on the road. In eight areas you come upon something, from a torn letter to a drowned bell, and your choice decides which quest you take. Sixteen new quests in all.',
+      'New in the shops and at the Synthesis Shop: Marked Bait. Pick a monster of the area, and your next three meetings are fights with it.',
+      'Special events come up a little more often on your trips.',
+      'Road quests are turned in through the Journal, in the town it names. No tavern offers them.'
+    ]
+  },
+
+  {
     version: 'v1.39.0',
     date: '2026-12-30',
     title: 'Into the Wild',

@@ -49,6 +49,7 @@ loadScript('data/items.js');
 loadScript('data/monsters.js');
 loadScript('data/areas.js');
 loadScript('data/quests.js');
+loadScript('data/roadquests.js');
 loadScript('data/curses.js');
 loadScript('data/recipes.js');
 loadScript('data/story.js');
@@ -102,6 +103,13 @@ Object.keys(elements.areas).forEach(function (areaId) {
   elements.areas[areaId].weathers.forEach(function (w) {
     elements.weathers[w].essence.forEach(function (g) { obtainableIds['essence_' + g.toLowerCase()] = true; });
   });
+});
+
+// docs/SPEC-TRIP-EXPANSION.md section 6: a trip finds the rare herb of the hunting area's level.
+BALANCE.TRIP_HERBS.forEach(function (herb, i) {
+  var above = i ? BALANCE.TRIP_HERBS[i - 1].upTo : 0;
+  var grows = areas.some(function (a) { return a.type === 'hunting' && a.minLevel > above && a.minLevel <= herb.upTo; });
+  if (grows) obtainableIds[herb.itemId] = true;
 });
 
 quests.forEach(function (q) {

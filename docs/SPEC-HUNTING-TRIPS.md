@@ -45,8 +45,10 @@ does not exist. The random find follows the area's own table, as in v1.4 (`docs/
 
 ## 4. Special events and items
 
-- After two ordinary turns, each turn has 16% chance of a special event, about one in eight turns. Weights: tracks 55,
-  a quest place 40, a Lair clue 30, a thief 25; what cannot happen now does not count.
+Later releases add events and items: `docs/SPEC-TRIP-EXPANSION.md`.
+
+- After two ordinary turns, each turn has a chance of a special event (16% in v1.39; now `TRIP_EVENT_CHANCE`). Weights:
+  tracks 55, a quest place 40, a Lair clue 30, a thief 25; what cannot happen now does not count.
 - Tracks and thieves come from level 5, where Fear starts too (`docs/SPEC-FIRST-LEVELS.md`).
 - **Hunter's Bait**: the next three ordinary turns bring a fight. **Herb Pouch**: the next three finds count double. Both are
   sold in towns and can be made from finds. The Pouch costs 550 gold and shops give 40 for it (`sells`), because three double
@@ -61,6 +63,8 @@ double pay as every Champion, three times the drop chance, and none of the trip'
 Because tracks give Champions, a random fight is one in 3% of the cases, not 8% (`CHAMPION_CHANCE`).
 
 ## 6. Thieves
+
+The hideout and picking a pocket: `docs/SPEC-TRIP-EXPANSION.md` sections 5 and 7.
 
 Only with gold in the pack. Confront: a fight with a thief as strong as the average monster of the area. Drop 5% of the
 gold: gone. Ignore: half the time nothing, half the time 15% is lost, the share of the archived camp robbery. A thief who
@@ -116,7 +120,7 @@ drops `weatherTurn`. Nothing else changes.
 
 - Explore shows the four stances with the chances of this area, Set out, the Lair and Camp. During a trip it shows the
   place, the hero, the bar, the weather, the last events and, when something waits, the choice with the foe in the picture.
-- A foe is seen for 0.9 seconds before its fight opens. It never opens while the player looks at something else.
+- A foe is seen for 0.9 seconds before its fight opens (2.5 when it can be slipped past, `docs/SPEC-TRIP-EXPANSION.md` section 5). It never opens while the player looks at something else.
 - **On another screen** a bar at the top says what waits, with "Go there". **In a hidden tab** the title and icon change.
 - **Browser notifications** are off until the player switches them on during a trip; the setting belongs to the browser,
   not to the save. They need a web address with https, so the single-file game does not offer them. The service worker

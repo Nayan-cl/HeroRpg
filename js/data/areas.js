@@ -48,7 +48,7 @@ Game.Data.areas = [
           // now stocked so dual-wield actually activates — appended, existing stock order unchanged.
           'knife_offhand_twinfang', 'hth_offhand_cestus',
           'oil_fire_weak', 'oil_water_weak', 'oil_earth_weak', 'oil_star_weak', 'oil_light_weak', 'oil_dark_weak',
-          'hunters_bait', 'herb_pouch'
+          'hunters_bait', 'herb_pouch', 'marked_bait'
         ]
       },
       { type: 'synthesis' },
@@ -146,7 +146,7 @@ Game.Data.areas = [
           // existing stock order unchanged.
           'knife_offhand_swiftfang', 'hth_offhand_ironknuckle',
           'oil_fire_weak', 'oil_water_weak', 'oil_earth_weak', 'oil_star_weak', 'oil_light_weak', 'oil_dark_weak',
-          'hunters_bait', 'herb_pouch'
+          'hunters_bait', 'herb_pouch', 'marked_bait'
         ]
       },
       { type: 'inn' },
@@ -171,7 +171,7 @@ Game.Data.areas = [
     // v1.4 P4 (G4): Forage table — the Majiku venom glands (Phase 5, "Eldor: Dr. Ferrier") and
     // Energy Shards already found among this area's own drops, plus one provision.
     forage: ['provision_honeyed_mead', 'provision_foragers_bundle', 'quest_majiku_venom_gland', 'crystal_energy_shard'],
-    questTokens: [{ id: 'standing_stone_kuraan', label: 'Moss-Grown Standing Stone' }],
+    questTokens: [{ id: 'standing_stone_kuraan', label: 'Moss-Grown Standing Stone' }, { id: 'hidden_supplies', label: 'Hidden Supplies' }],
     desc: 'The southern fringe of the Forests of Kuraan, where Majiku raiders range, Oruk tribesmen have been sighted of late, and stray Anima wisps drift down from the distant Skyspire.'
   },
 
@@ -213,7 +213,7 @@ Game.Data.areas = [
           // order unchanged.
           'provision_trail_rations', 'provision_honeyed_mead', 'provision_spice_tea',
           'oil_fire_weak', 'oil_water_weak', 'oil_earth_weak', 'oil_star_weak', 'oil_light_weak', 'oil_dark_weak',
-          'hunters_bait', 'herb_pouch'
+          'hunters_bait', 'herb_pouch', 'marked_bait'
         ]
       },
       // v1.4 P2 (G1): the AA Exchange — [archived] the "AA list" (reference/site/homepage_2006.md
@@ -314,7 +314,7 @@ Game.Data.areas = [
           'knife_offhand_twinfang', 'hth_offhand_cestus',
           'knife_offhand_nightedge', 'hth_offhand_stormfist',
           'oil_fire_weak', 'oil_water_weak', 'oil_earth_weak', 'oil_star_weak', 'oil_light_weak', 'oil_dark_weak',
-          'hunters_bait', 'herb_pouch'
+          'hunters_bait', 'herb_pouch', 'marked_bait'
         ]
       },
       { type: 'inn' },
@@ -382,6 +382,7 @@ Game.Data.areas = [
     type: 'hunting',
     minLevel: 13,
     fightChance: 0.60, // [invented] docs/SPEC-HUNTING-TRIPS.md section 3
+    questTokens: [{ id: 'snowed_in_shepherd', label: 'Snowed-in Shepherd' }],
     // archived geography: Averast.md "the northern border is a natural mountainous barrier that
     // Humans and Arkan have never crossed" — the foothills are as far as any hunter goes.
     monsters: ['foothills_frost_ram', 'foothills_barrier_wolf', 'foothills_stoneback_giant', 'foothills_gale_harrier', 'foothills_ridge_hound'],
@@ -406,6 +407,7 @@ Game.Data.areas = [
     type: 'hunting',
     minLevel: 19,
     fightChance: 0.45, // [invented] docs/SPEC-HUNTING-TRIPS.md section 3
+    questTokens: [{ id: 'sunken_bell_tower', label: 'Sunken Bell Tower' }, { id: 'third_map_piece', label: 'Third Piece' }],
     // archived geography: Averast.md "the western border is an inland sea that contains the isle
     // of Juneros which contains small human settlements."
     monsters: ['juneros_tidewalker', 'juneros_reefstalker', 'juneros_drowned_settler', 'juneros_riptide_hunter', 'juneros_coral_warden'],
@@ -430,6 +432,7 @@ Game.Data.areas = [
     type: 'hunting',
     minLevel: 26,
     fightChance: 0.65, // [invented] docs/SPEC-HUNTING-TRIPS.md section 3
+    questTokens: [{ id: 'second_map_piece', label: 'Second Piece' }],
     // archived: Chapter_I.md — Eidas relocated "far to the northeast" and "the Society
     // established a base of operations known as Kastengard"; chapter_2 (js/data/story.js) picks
     // up the thread of the ruins waking with restless Anima.
@@ -482,7 +485,7 @@ Game.Data.areas = [
           // appended, existing stock order unchanged.
           'knife_offhand_kingsfang', 'hth_offhand_titangrip',
           'oil_fire_weak', 'oil_water_weak', 'oil_earth_weak', 'oil_star_weak', 'oil_light_weak', 'oil_dark_weak',
-          'hunters_bait', 'herb_pouch'
+          'hunters_bait', 'herb_pouch', 'marked_bait'
         ]
       },
       { type: 'inn' },
@@ -611,7 +614,7 @@ Game.Data.areas = [
           'crystal_dclass_1', 'crystal_dclass_2', 'sphere_dclass_1', 'sphere_dclass_2',
           'stone_energy_majiku',
           'oil_fire_weak', 'oil_water_weak', 'oil_earth_weak', 'oil_star_weak', 'oil_light_weak', 'oil_dark_weak',
-          'hunters_bait', 'herb_pouch'
+          'hunters_bait', 'herb_pouch', 'marked_bait'
         ]
       },
       { type: 'inn' },
@@ -660,6 +663,7 @@ Game.Data.areas = [
     type: 'hunting',
     minLevel: 51,
     fightChance: 0.55, // [invented] docs/SPEC-HUNTING-TRIPS.md section 3
+    questTokens: [{ id: 'lancers_cairn', label: 'Lancers’ Cairn' }],
     // archived region: the Majiku's own northern tribal war-lands (DESIGN.md §2), the open
     // highland steppe north of the Forests of Kuraan the reclamation push has just cleared.
     monsters: ['majiku_steppe_lancer', 'highland_ridgehawk', 'anima_scarred_highlander'],
@@ -710,6 +714,7 @@ Game.Data.areas = [
     type: 'hunting',
     minLevel: 61,
     fightChance: 0.50, // [invented] docs/SPEC-HUNTING-TRIPS.md section 3
+    questTokens: [{ id: 'buried_cache', label: 'Buried Cache' }],
     // The open ice-fields north of the broken Majiku Highlands, where the host's own remnants
     // have scattered to survive rather than surrender.
     monsters: ['majiku_frost_exile', 'glacial_frost_stalker', 'anima_scarred_frostwalker'],
@@ -784,7 +789,7 @@ Game.Data.areas = [
           'crystal_fclass_1', 'crystal_fclass_2', 'sphere_fclass_1', 'sphere_fclass_2',
           'stone_energy_wellspring',
           'oil_fire_weak', 'oil_water_weak', 'oil_earth_weak', 'oil_star_weak', 'oil_light_weak', 'oil_dark_weak',
-          'hunters_bait', 'herb_pouch'
+          'hunters_bait', 'herb_pouch', 'marked_bait'
         ]
       },
       // v1.4 P2 (G1): the AA Exchange — [archived] the "AA list" (reference/site/homepage_2006.md
@@ -903,6 +908,7 @@ Game.Data.areas = [
     type: 'hunting',
     minLevel: 81,
     fightChance: 0.60, // [invented] docs/SPEC-HUNTING-TRIPS.md section 3
+    questTokens: [{ id: 'ward_stone', label: 'Ward-Stone' }],
     // The lowest ring of Eidas's tower, its wardens never stood down after their maker left for
     // the red moon — patrolled now by the last remnant of the Society of Modern Magic and the
     // raw-Anima horrors it never managed to fully leash.
@@ -994,7 +1000,7 @@ Game.Data.areas = [
           'crystal_hclass_1', 'crystal_hclass_2', 'sphere_hclass_1', 'sphere_hclass_2',
           'stone_energy_moonbridge',
           'oil_fire_weak', 'oil_water_weak', 'oil_earth_weak', 'oil_star_weak', 'oil_light_weak', 'oil_dark_weak',
-          'hunters_bait', 'herb_pouch'
+          'hunters_bait', 'herb_pouch', 'marked_bait'
         ]
       },
       { type: 'inn' },

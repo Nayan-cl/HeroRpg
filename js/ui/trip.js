@@ -12,6 +12,7 @@ Game.UI.Trip = (function () {
 
   var TICK_MS = 200;
   var MEET_MS = 900;          // [invented] how long a foe is seen before the fight opens
+  var SLIP_MS = 2500;         // [invented] the same, when it can be slipped past
   var FOE_HEIGHT = 66;        // [invented] art pixels
   var NOTIFY_KEY = 'herorpg_notify'; // per browser, like the permission itself, so not in the save
   var TAG = 'herorpg-trip';
@@ -32,6 +33,7 @@ Game.UI.Trip = (function () {
   var meetTimer = null;
   var called = null;          // the waiting thing the player was called for
   var ended = null;           // the finished trip, shown until the next one
+  var picking = false;        // the list of monsters for Marked Bait is open
   var bar = null;
   var pressing = false;       // a redraw between press and release would swallow the click
   var late = false;           // a redraw waits for that release
@@ -134,7 +136,7 @@ Game.UI.Trip = (function () {
       meetTimer = null;
       var t = T().get();
       if (t && t.waiting === w && S.getCurrentScreen() === 'explore' && !hidden()) reply('fight');
-    }, MEET_MS);
+    }, w.slip ? SLIP_MS : MEET_MS);
     if (meetTimer && typeof meetTimer.unref === 'function') meetTimer.unref();
   }
 
@@ -243,6 +245,7 @@ Game.UI.Trip = (function () {
     var res = T().start({ stance: stance, lair: !!toLair });
     if (!res.ok) { notify(res.message); return; }
     ended = null;
+    picking = false;
     last = Date.now();
     Game.persist();
     run();
@@ -258,11 +261,15 @@ Game.UI.Trip = (function () {
     else setOut(false);
   }
 
-  // True when the player agrees to lose the tracks, or there are none. what: 'If you go back'.
+  // True when the player agrees to lose the tracks or the thief, or there is neither. what: 'If you go back'.
   function mayLeave(what) {
     var t = T().get();
-    return !t || !t.track || T().held() || // the game itself says why not
-      window.confirm('You are following tracks. ' + what + ', you lose them. Continue?');
+    if (!t || T().held()) return true; // the game itself says why not
+    if (t.hideout) {
+      return window.confirm('You are after the thief. ' + what + ', your stolen gold is lost' +
+        (t.track ? ', and so are the tracks you follow' : '') + '. Continue?');
+    }
+    return !t.track || window.confirm('You are following tracks. ' + what + ', you lose them. Continue?');
   }
 
   function goBack() {
@@ -365,6 +372,8 @@ Game.UI.Trip = (function () {
     ]));
     box.appendChild(stanceButtons(c, here, stance, function (id) { stance = id; S.refreshExplore(); }));
     box.appendChild(odds(c, here, stance));
+    var bonus = bonusLine(c, here);
+    if (bonus) box.appendChild(bonus);
     box.appendChild(button('Set out', function () { setOut(false); }, { class: 'button trip-main', 'data-tip': 'hunt' }));
     var lair = lairRow(c, here, function () { setOut(true); });
     if (lair) box.appendChild(lair);
@@ -395,9 +404,10 @@ Game.UI.Trip = (function () {
       group.appendChild(img);
     }
     sprite(hero.file, 'left', hero.size, hero.feet, 'company-hero' + (t.phase === 'walk' && !t.paused ? ' trip-walk' : ''));
-    var foe = t.waiting && (t.waiting.kind === 'thief' ? BALANCE.TRIP_THIEF_ID
-      : ['fight', 'champion', 'lair'].indexOf(t.waiting.kind) !== -1 ? t.waiting.monsterId : null);
-    var art2 = foe && data.monsters[foe];
+    var kind = t.waiting && t.waiting.kind;
+    var foe = kind === 'thief' || kind === 'robbed' ? BALANCE.TRIP_THIEF_ID
+      : ['fight', 'champion', 'lair'].indexOf(kind) !== -1 ? t.waiting.monsterId : null;
+    var art2 = kind === 'merchant' ? data.folk.road_merchant : foe && data.monsters[foe];
     if (art2) {
       var k = Math.min(1, FOE_HEIGHT / art2.size[1]); // a giant would not fit into this low picture
       sprite(art2.file, 'right', [art2.size[0] * k, art2.size[1] * k], art2.feet * k, 'trip-foe', (art2.float || 0) * k);
@@ -427,15 +437,56 @@ Game.UI.Trip = (function () {
     ]);
   }
 
+  // Trophies and known ground: what a trip here starts with.
+  function bonusLine(c, here) {
+    var bonus = T().startBonus(c, here.id);
+    if (!bonus) return null;
+    var why = [];
+    var n = T().trophies(c).length;
+    if (n) why.push(n + (n === 1 ? ' trophy' : ' trophies'));
+    if (T().knownGround(c, here.id)) why.push('known ground');
+    return el('div', { class: 'smallfont mt4 trip-bonus' }, ['You start with +' + pct(bonus) + ' rewards: ' + why.join(', ') + '.']);
+  }
+
   function trackRow(t) {
     if (!t.track) return null;
     var marks = '';
     for (var i = 1; i <= BALANCE.TRIP_TRACK_SIGNS; i++) marks += i <= t.track.signs ? '●' : '○';
     return el('div', { class: 'trip-track smallfont' }, [
       Game.UI.icon(t.track.monsterId, 32),
-      el('span', {}, ['Following tracks ', el('span', { 'aria-label': t.track.signs + ' of ' + BALANCE.TRIP_TRACK_SIGNS + ' signs' }, [marks]),
-        '. If you stop, you lose them.'])
+      el('span', {}, [t.track.legend ? 'Following ' + monster(t.track.monsterId).name + ' ' : 'Following tracks ', el('span', { 'aria-label': t.track.signs + ' of ' + BALANCE.TRIP_TRACK_SIGNS + ' signs' }, [marks]),
+        '. If you stop, you lose them.', traitLine(t.track.affix)])
     ]);
+  }
+
+  function traitLine(affix) {
+    if (!affix || !Game.UI.Eidolons) return null;
+    var trait = Game.UI.Eidolons.trait(affix);
+    return el('span', { class: 'trip-sub' }, ['Champion trait: ' + trait.name + '. ' + trait.text]);
+  }
+
+  function hideoutRow(t) {
+    if (!t.hideout) return null;
+    return el('div', { class: 'trip-track smallfont' }, [
+      Game.UI.icon(BALANCE.TRIP_THIEF_ID, 32),
+      el('span', {}, ['After the thief with your ' + t.hideout.stolen + ' gold. If you stop, it is lost.'])
+    ]);
+  }
+
+  function trailRow(t) {
+    if (!t.trail) return null;
+    var name = monster(t.trail.monsterId).name;
+    var signs = BALANCE.TRIP_TRAIL_SIGNS;
+    var text;
+    if (t.trail.signs >= signs) {
+      text = ['Hunting ground of the ' + name + ': most fights here are with it.'];
+    } else {
+      var marks = '';
+      for (var i = 1; i <= signs; i++) marks += i <= t.trail.signs ? '●' : '○';
+      text = ['On the trail of ' + Game.Battle.withA(name, true) + ' ',
+        el('span', { 'aria-label': t.trail.signs + ' of ' + signs + ' signs' }, [marks])];
+    }
+    return el('div', { class: 'trip-track trip-trail smallfont' }, [Game.UI.icon(t.trail.monsterId, 32), el('span', {}, text)]);
   }
 
   function runningPanel(t, here) {
@@ -449,8 +500,7 @@ Game.UI.Trip = (function () {
     if (weather) panel.appendChild(weather);
     if (t.phase === 'choice') panel.appendChild(choicePanel(t, here));
     panel.appendChild(counters(t));
-    var track = trackRow(t);
-    if (track) panel.appendChild(track);
+    [hideoutRow(t), trackRow(t), trailRow(t)].forEach(function (row) { if (row) panel.appendChild(row); });
     if (t.lairWalk) {
       panel.appendChild(el('div', { class: 'trip-track smallfont' }, [Game.UI.icon(here.lair.monsterId, 32),
         el('span', {}, ['On the way to ' + here.lair.name + ': ' + t.lairWalk + (t.lairWalk === 1 ? ' turn' : ' turns') + ' to go.'])]));
@@ -464,7 +514,11 @@ Game.UI.Trip = (function () {
       S.refreshExplore();
     }));
     panel.appendChild(odds(c, here, t.stance));
-    panel.appendChild(el('div', { class: 'trip-row' }, [itemButton(t, 'hunters_bait', 'fights'), itemButton(t, 'herb_pouch', 'double finds')]));
+    var items = [itemButton(t, 'hunters_bait', 'fights'), itemButton(t, 'herb_pouch', 'double finds'), markedButton(t)];
+    // Only there for a hero who has one, so that the row stays small.
+    if (t.brew || carriedCount(t, 'travellers_brew')) items.push(itemButton(t, 'travellers_brew', 'calm turns'));
+    panel.appendChild(el('div', { class: 'trip-row trip-items' }, items));
+    if (picking) panel.appendChild(markList(t, here));
     panel.appendChild(el('ul', { class: 'trip-log smallfont', 'aria-live': 'polite' }, t.log.slice(0, 5).map(function (line) { return el('li', {}, [line]); })));
     panel.appendChild(el('div', { class: 'trip-row' }, [
       button(t.paused ? 'Continue' : 'Pause', function () {
@@ -489,18 +543,52 @@ Game.UI.Trip = (function () {
     return panel;
   }
 
+  function carriedCount(t, itemId) {
+    return t.hero.inventory.filter(function (id) { return id === itemId; }).length;
+  }
+
+  function use(itemId, monsterId) {
+    var res = T().useItem(itemId, monsterId);
+    if (!res.ok) notify(res.message);
+    picking = false;
+    S.refreshExplore();
+  }
+
   function itemButton(t, itemId, what) {
     var item = Game.Inventory.getItem(itemId);
-    var have = t.hero.inventory.filter(function (id) { return id === itemId; }).length;
+    var have = carriedCount(t, itemId);
     var left = t[item.trip];
+    var other = item.trip === 'bait' && t.marked; // the two baits do not work at the same time
     return button([Game.UI.icon(itemId, 32), el('span', {}, [
       item.name + ' ×' + have,
-      el('span', { class: 'trip-sub' }, [left ? left + ' ' + what + ' left' : 'Next ' + BALANCE.TRIP_ITEM_USES + ': ' + what])
+      el('span', { class: 'trip-sub' }, [left ? left + ' ' + what + ' left' : 'Next ' + T().uses(t.hero, item) + ': ' + what])
+    ])], function () { use(itemId); },
+    { 'data-trip': itemId, class: 'button trip-item', disabled: !have || left || other ? 'disabled' : null });
+  }
+
+  function markedButton(t) {
+    var item = Game.Inventory.getItem('marked_bait');
+    var have = carriedCount(t, item.id);
+    var works = t.marked;
+    return button([Game.UI.icon(item.id, 32), el('span', {}, [
+      item.name + ' ×' + have,
+      el('span', { class: 'trip-sub' }, [works
+        ? monster(works.monsterId).name + ', ' + works.left + (works.left === 1 ? ' fight' : ' fights') + ' left'
+        : 'Next ' + BALANCE.TRIP_ITEM_USES + ': fights with one kind'])
     ])], function () {
-      var res = T().useItem(itemId);
-      if (!res.ok) notify(res.message);
+      picking = !picking;
       S.refreshExplore();
-    }, { 'data-trip': itemId, class: 'button trip-item', disabled: !have || left ? 'disabled' : null });
+    }, { 'data-trip': item.id, class: 'button trip-item', 'aria-expanded': picking ? 'true' : 'false',
+      disabled: !have || works || t.bait > 0 ? 'disabled' : null });
+  }
+
+  // The monsters of the area, to pick one for Marked Bait.
+  function markList(t, here) {
+    var seen = Game.World.nonBossPool(here).filter(function (id, i, all) { return all.indexOf(id) === i; });
+    return el('div', { class: 'trip-marks', role: 'group', 'aria-label': 'Marked Bait: pick a monster' }, seen.map(function (id) {
+      return button([Game.UI.icon(id, 32), el('span', {}, [monster(id).name])], function () { use('marked_bait', id); },
+        { 'data-trip': 'mark-' + id, class: 'button trip-item' });
+    }));
   }
 
   // ---------------- What waits for an answer ----------------
@@ -510,37 +598,96 @@ Game.UI.Trip = (function () {
   }
 
   var CHOICES = {
-    fight: function (w) {
+    fight: function (w, here) {
       var m = monster(w.monsterId);
+      if (w.fight === 'hideout' || w.fight === 'leader') {
+        var lv = ' Lv ' + T().thiefStats(here).level + '.';
+        return {
+          text: (w.fight === 'hideout' ? 'The thief turns to face you.' : 'The leader of the thieves stands up from beside a chest.') + lv,
+          answers: [['fight', 'Fight']]
+        };
+      }
+      if (w.fight === 'legend') {
+        return { text: 'The tracks end here. ' + m.name + ', Lv ' + m.level + ', stands before you.', answers: [['fight', 'Fight']] };
+      }
       return {
         text: w.fight === 'beast' ? 'The tracks end here. This is what you were following, Lv ' + m.level + '.'
           : 'It has seen you. Lv ' + m.level + '.',
-        answers: [['fight', 'Fight']]
+        answers: w.slip ? [['fight', 'Fight'], ['slip', 'Slip past']] : [['fight', 'Fight']]
       };
     },
     track: function (w) {
+      if (w.legend) {
+        return {
+          text: 'You know these signs. ' + monster(w.monsterId).name + ' has passed here.' + above(w.above) +
+            ' Two more signs lead you to it. It is far stronger than its neighbours.',
+          icon: w.monsterId,
+          answers: [['follow', 'Follow the tracks'], ['leave', 'Leave them']]
+        };
+      }
+      var rest = above(w.above) + ' Two more signs lead you to it. It pays double, and its chance of an item is three times as high.';
+      if (w.choice) {
+        return {
+          text: 'A Champion passed here. You read the tracks well enough to pick which one you follow. The strongest comes first.' + rest,
+          affix: w.affix, pick: w.choice, answers: [['leave', 'Leave them']]
+        };
+      }
       return {
-        text: 'A ' + monster(w.monsterId).name + ' passed here, and this one is a Champion.' + above(w.above) +
-          ' Two more signs lead you to it. It pays double, and its chance of an item is three times as high.',
+        text: 'A ' + monster(w.monsterId).name + ' passed here, and this one is a Champion.' + rest,
         icon: w.monsterId,
+        affix: w.affix,
         answers: [['follow', 'Follow the tracks'], ['leave', 'Leave them']]
       };
     },
-    thief: function (w) {
+    thief: function (w, here, c) {
+      var pocket = T().unlocked(c, 'pickPocket')
+        ? [['pocket', 'Pick their pocket (' + pct(BALANCE.TRIP_POCKET_CHANCE) + ', or you fight)']] : [];
       if (w.stolen) {
         return {
           text: 'You see the thief who robbed you, counting your ' + w.stolen + ' gold. If you win, you get it back.',
-          answers: [['confront', 'Confront the thief'], ['ignore', 'Let it go']]
+          answers: [['confront', 'Confront the thief']].concat(pocket, [['ignore', 'Let it go']])
         };
       }
       return {
         text: 'A thief has seen the gold you carry. Gold in your Vault is safe.',
-        answers: [['confront', 'Confront the thief'], ['toll', 'Drop ' + w.toll + ' gold and get away'],
-          ['ignore', 'Ignore it (half the time you lose ' + w.loss + ' gold)']]
+        answers: [['confront', 'Confront the thief']].concat(pocket, [['toll', 'Drop ' + w.toll + ' gold and get away'],
+          ['ignore', 'Ignore it (half the time you lose ' + w.loss + ' gold)']])
+      };
+    },
+    robbed: function (w) {
+      return {
+        text: 'The thief runs off with your ' + w.stolen + ' gold, and leaves a clear trail. Follow it to their hideout, ' +
+          'where two fights wait: the thief, then the leader. Win both for your gold and a chest.',
+        answers: [['follow', 'Follow the trail'], ['letgo', 'Let them go']]
       };
     },
     touch: function (w) {
-      return { text: 'Your quest speaks of this place: ' + w.touch.name + '.', answers: [['touch', 'Touch it'], ['leave', 'Walk on']] };
+      return { text: 'Your quest speaks of this place: ' + w.touch.name + '.',
+        answers: [['touch', w.touch.verb || 'Touch it'], ['leave', 'Walk on']] };
+    },
+    trail: function (w) {
+      return {
+        text: Game.Battle.withA(monster(w.monsterId).name) + ' passed here. Your quest "' + w.name + '" needs it. ' +
+          'Follow the trail to find where it hunts.',
+        icon: w.monsterId,
+        answers: [['follow', 'Follow the trail'], ['leave', 'Leave it']]
+      };
+    },
+    road: function (w, here, c) {
+      var event = Game.Data.roadEvents.filter(function (e) { return e.id === w.eventId; })[0];
+      var missing = [];
+      var answers = event.choices.map(function (choice) {
+        if (!choice.needs) return [choice.questId, choice.label];
+        var id = T().carried(c, choice.needs);
+        if (id) return [choice.questId, choice.label + ' (hand over ' + Game.Inventory.getItem(id).name + ')'];
+        var healing = choice.needs.every(function (n) { return Game.Inventory.getItem(n).heal; });
+        missing.push('You carry no ' + (healing ? 'healing potion' : Game.Inventory.getItem(choice.needs[0]).name) + '.');
+        return [choice.questId, choice.label, true];
+      });
+      return { text: event.text, note: missing.join(' '), answers: answers.concat([['leave', 'Walk on']]) };
+    },
+    place: function (w) {
+      return { text: w.text, gain: w.found, answers: [['leave', 'Walk on']] };
     },
     found: function (w) {
       var m = monster(w.monsterId);
@@ -567,14 +714,60 @@ Game.UI.Trip = (function () {
       box.appendChild(Game.UI.Eidolons.huntPanel(w, reply));
       return box;
     }
-    var view = CHOICES[w.kind](w, here);
+    if (w.kind === 'merchant') return merchantPanel(t, here, box, w);
+    var view = CHOICES[w.kind](w, here, t.hero);
     box.appendChild(el('div', { class: 'trip-choice-head' }, [
       view.icon ? Game.UI.icon(view.icon, 48) : null,
-      el('div', {}, [el('b', {}, [w.title]), el('div', { class: 'smallfont mt4' }, [view.text])])
+      el('div', {}, [el('b', {}, [w.title]), el('div', { class: 'smallfont mt4' }, [view.text]), traitLine(view.affix),
+        view.gain ? el('div', { class: 'smallfont mt4 trip-gain' }, [view.gain]) : null])
     ]));
+    if (view.pick) {
+      box.appendChild(el('div', { class: 'trip-marks', role: 'group', 'aria-label': 'Pick the beast to follow' }, view.pick.map(function (id) {
+        var m = monster(id);
+        return button([Game.UI.icon(id, 32), el('span', {}, [m.name + ', Lv ' + m.level])], function () { reply(id); },
+          { 'data-trip': id, class: 'button trip-item' });
+      })));
+    }
     view.answers.forEach(function (a) {
-      box.appendChild(button(a[1], function () { reply(a[0]); }, { 'data-trip': a[0] }));
+      box.appendChild(button(a[1], function () { reply(a[0]); }, { 'data-trip': a[0], disabled: a[2] ? 'disabled' : null }));
     });
+    if (view.note) box.appendChild(el('div', { class: 'smallfont' }, [view.note]));
+    return box;
+  }
+
+  var RUMOURS = {
+    lair: { name: 'A rumour about a Lair', icon: function (here) { return here.lair.monsterId; } },
+    legend: { name: 'A rumour about a legend', icon: function (here) { return T().legendOf(here.id).monsterId; } },
+    place: { name: 'A rumour about a hidden place', icon: function () { return null; } }
+  };
+
+  function merchantPanel(t, here, box, w) {
+    var gold = Game.Character.goldTotalAsGold(t.hero);
+    box.appendChild(el('div', {}, [el('b', {}, [w.title]), el('div', { class: 'smallfont mt4' }, [w.friend
+      ? 'Maren waves you over. "You helped me once. For you, a better price."'
+      : 'A merchant sets down a heavy pack. "Buying or selling?"'])]));
+    box.appendChild(el('div', { class: 'smallfont' }, ['You have ', el('b', {}, [gold + ' gold']), '.']));
+    if (w.note) box.appendChild(el('div', { class: 'smallfont trip-note' }, [w.note]));
+    function row(key, icon, name, note, disabled) {
+      return button([icon ? Game.UI.icon(icon, 32) : null, el('span', {}, [name, el('span', { class: 'trip-sub' }, [note])])],
+        function () { reply(key); }, { 'data-trip': key, class: 'button trip-item', disabled: disabled ? 'disabled' : null });
+    }
+    w.wares.forEach(function (ware, i) {
+      var rumour = ware.rumour && RUMOURS[ware.about];
+      var name = rumour ? rumour.name : Game.Inventory.getItem(ware.itemId).name;
+      var short = gold < ware.price;
+      var note = ware.sold ? 'Sold' : ware.price + ' gold' + (short ? '. You cannot afford it.' : '');
+      box.appendChild(row('buy:' + i, rumour ? rumour.icon(here) : ware.itemId, name, note, ware.sold || short));
+    });
+    var finds = T().sellable(t);
+    if (finds.length) {
+      box.appendChild(el('b', { class: 'smallfont mt4' }, ['Sell from this trip:']));
+      finds.forEach(function (s) {
+        box.appendChild(row('sell:' + s.itemId, s.itemId,
+          'Sell ' + Game.Inventory.getItem(s.itemId).name + (s.count > 1 ? ' (' + s.count + ')' : ''), s.price + ' gold each', false));
+      });
+    }
+    box.appendChild(button('Say goodbye', function () { reply('leave'); }, { 'data-trip': 'leave' }));
     return box;
   }
 

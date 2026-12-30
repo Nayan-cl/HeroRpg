@@ -79,7 +79,7 @@ async function doStep(game, step, rules) {
         G.Screens.navigate('explore');
       });
       await expect(game.main.locator('#huntwaiting'), token.label).toContainText(token.label);
-      await game.button('Touch it').click();
+      await game.button(token.verb || 'Touch it').click();
       await expect(game.main.locator('#huntwaiting'), token.label + ' touched').toHaveCount(0);
       await game.button('Go back').click();
     }

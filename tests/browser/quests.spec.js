@@ -32,6 +32,34 @@ function classChoices(q) {
   return choice || [];
 }
 
+// A quest of a road event is taken on a hunting trip, with the event's choice.
+async function takeOnTheRoad(game, q) {
+  const event = Data.roadEvents.find(e => e.id === q.road);
+  const choice = event.choices.find(c => c.questId === q.id);
+  await game.page.evaluate(({ at, needs }) => {
+    const c = window.Game.state.character;
+    c.currentLocation = at;
+    if (needs) c.inventory.push(needs[0]);
+  }, { at: event.areaId, needs: choice.needs });
+  await game.go('Explore');
+  await game.button('Set out').click();
+  // It comes by the tenth turn; here without the waiting.
+  await game.page.evaluate(() => {
+    const G = window.Game;
+    const t = G.Trip.get();
+    t.turns = 20;
+    t.sinceEvent = 0;
+    G.Trip.advance(G.Trip.turnMs(t));
+    G.Screens.navigate('explore');
+  });
+  await expect(game.main.locator('#huntwaiting'), q.name).toContainText(event.text);
+  await game.button(new RegExp('^' + choice.label)).click();
+  await expect(game.main.locator('.trip-log'), q.name + ': the story in the log').toContainText(q.intro);
+  await expect(game.main.locator('.trip-log')).toContainText('Quest accepted: ' + q.name + '.');
+  await game.button('Go back').click();
+  await goTo(game, q.giver.areaId);
+}
+
 async function turnIn(game, q) {
   const classes = classChoices(q);
   const items = q.rewards.itemChoice || [];
@@ -58,11 +86,15 @@ for (const q of Data.quests) {
     const race = q.requiresRace || 'Human';
     const own = (q.byRace && q.byRace[race]) || {};
     await game.hero(heroFor(q));
-    await openTavern(game);
-    await expect(block(game, q), q.name + ': the story in the Tavern').toContainText(own.intro || q.intro);
-    await game.button('Accept', block(game, q)).click();
-    await expect(game.toast).toContainText('Quest accepted: ' + q.name + '.');
-    await expect(block(game, q)).toContainText('Already accepted');
+    if (q.road) {
+      await takeOnTheRoad(game, q);
+    } else {
+      await openTavern(game);
+      await expect(block(game, q), q.name + ': the story in the Tavern').toContainText(own.intro || q.intro);
+      await game.button('Accept', block(game, q)).click();
+      await expect(game.toast).toContainText('Quest accepted: ' + q.name + '.');
+      await expect(block(game, q)).toContainText('Already accepted');
+    }
 
     await game.go('Journal');
     for (const step of q.steps) {
@@ -124,7 +156,7 @@ test('a quest can be cancelled after asking', async ({ game }) => {
 
 test('no more than three quests can be active', async ({ game }) => {
   // Two quests of other towns are running; this town has at least two more to offer.
-  const open = Data.quests.filter(q => !q.requiresQuest && !q.requiresRace && !q.requiresBaseClass && !q.requiresAdvancedClass);
+  const open = Data.quests.filter(q => !q.road && !q.requiresQuest && !q.requiresRace && !q.requiresBaseClass && !q.requiresAdvancedClass);
   const town = open.map(q => q.giver.areaId).find(id => open.filter(q => q.giver.areaId === id).length > 1);
   const [third, fourth] = open.filter(q => q.giver.areaId === town);
   const running = Data.quests.filter(q => q.giver.areaId !== town).slice(0, 2);

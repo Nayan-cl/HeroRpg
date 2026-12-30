@@ -70,6 +70,17 @@ Game.Data.battleScenes = {
     gares_river_stalker: { file: 'gares_river_stalker.png', size: [51, 32], feet: 26, eye: [8, 14], hit: [26, 16], numUp: 18, waist: 16, blow: [-10, 0, 22, 0] },
     gares_majiku_raider: { file: 'gares_majiku_raider.png', size: [60, 53], feet: 35, eye: [27, 15], hit: [35, 26], numUp: 29, waist: 26, blow: [-7, 0, 29, 0] },
     road_thief: { file: 'road_thief.png', size: [50, 48], feet: 28, eye: [13, 13], hit: [28, 24], numUp: 26, waist: 24, blow: [-14, 0, 26, 0] },
+    road_thief_leader: { file: 'road_thief_leader.png', size: [57, 57], feet: 28, eye: [23, 9], hit: [28, 28], numUp: 31, waist: 28, blow: [-12, 0, 30, 0] },
+    legend_greytusk: { file: 'legend_greytusk.png', size: [78, 48], feet: 42, eye: [21, 30], hit: [42, 24], numUp: 26, waist: 24, blow: [-34, 0, 30, 0] },
+    legend_runaway: { file: 'legend_runaway.png', size: [84, 68], feet: 40, eye: [33, 14], hit: [40, 34], numUp: 34, waist: 34, eyeGlow: true, blow: [-43, 0, 37, 0] },
+    legend_pale_prowler: { file: 'legend_pale_prowler.png', size: [73, 42], feet: 34, eye: [7, 23], hit: [34, 21], numUp: 23, waist: 21, blow: [-43, 0, 16, 0] },
+    legend_reed_mother: { file: 'legend_reed_mother.png', size: [83, 80], feet: 41, eye: [37, 22], hit: [41, 40], numUp: 34, waist: 40, blow: [-29, 0, 41, 0] },
+    legend_briarback: { file: 'legend_briarback.png', size: [66, 52], feet: 31, eye: [9, 34], hit: [31, 26], numUp: 28, waist: 26, blow: [-19, 0, 13, 0] },
+    legend_stormcrest: { file: 'legend_stormcrest.png', size: [91, 74], feet: 45, eye: [33, 28], hit: [45, 37], numUp: 34, waist: 0, float: 14, blow: [-3, 0, 27, 14] },
+    legend_whitemaw: { file: 'legend_whitemaw.png', size: [91, 60], feet: 43, eye: [18, 25], hit: [43, 30], numUp: 32, waist: 30, eyeGlow: true, blow: [-21, 0, 18, 0] },
+    legend_unsealed: { file: 'legend_unsealed.png', size: [97, 83], feet: 45, eye: [48, 13], hit: [45, 41], numUp: 34, waist: 41, eyeGlow: true, blow: [-37, 0, 40, 0] },
+    legend_subject_nine: { file: 'legend_subject_nine.png', size: [103, 84], feet: 48, eye: [33, 23], hit: [48, 42], numUp: 34, waist: 42, eyeGlow: true, blow: [-32, 0, 26, 0] },
+    legend_first_initiate: { file: 'legend_first_initiate.png', size: [53, 90], feet: 26, eye: [25, 25], hit: [26, 45], numUp: 34, waist: 45, eyeGlow: true, blow: [-42, 0, 38, 0] },
     gares_anima_touched_heron: { file: 'gares_anima_touched_heron.png', size: [62, 61], feet: 24, eye: [16, 9], hit: [24, 30], numUp: 33, waist: 30, eyeGlow: true, blow: [-22, 0, 29, 0] },
     gares_current_wraith: { file: 'gares_current_wraith.png', size: [60, 52], feet: 33, eye: [18, 12], hit: [33, 26], numUp: 28, waist: 0, float: 7, eyeGlow: true, blow: [0, 0, 29, 7] },
     gares_bog_adder: { file: 'gares_bog_adder.png', size: [41, 38], feet: 20, eye: [12, 6], hit: [20, 19], numUp: 21, waist: 19, blow: [-14, 0, 14, 0] },
@@ -138,6 +149,10 @@ Game.Data.battleScenes = {
     estari_warden_prime: { file: 'estari_warden_prime.png', size: [228, 207], feet: 102, eye: [94, 57], hit: [94, 55], numUp: 34, waist: 103, boss: true, eyeGlow: true, blow: [-31, 0, 5, 0] },
     society_anima_horror: { file: 'society_anima_horror.png', size: [186, 192], feet: 99, eye: [41, 38], hit: [91, 55], numUp: 34, waist: 96, boss: true, eyeGlow: true, blow: [-39, 0, 26, 0] },
     eidas_ascendant: { file: 'eidas_ascendant.png', size: [195, 187], feet: 98, eye: [95, 38], hit: [90, 55], numUp: 34, waist: 0, boss: true, float: 3, eyeGlow: true, blow: [-29, 0, 13, 3] }
+  },
+  // People met on a hunting trip who are not fought (docs/SPEC-TRIP-EXPANSION.md section 8).
+  folk: {
+    road_merchant: { file: 'road_merchant.png', size: [58, 70], feet: 26 }
   },
   arena: { file: 'colosseum.webp', light: [836, 130], centre: 836 },
   towns: {

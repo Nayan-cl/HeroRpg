@@ -309,6 +309,45 @@ Game.World = (function () {
     addForageYield(c, 'essence_' + el.toLowerCase(), bag);
   }
 
+  function questNeeds(c, itemId) {
+    return !!Game.Quests && (Game.Data.quests || []).some(function (quest) {
+      var entry = Game.Quests.entry(c, quest.id);
+      return !!entry && entry.status === 'active' && quest.steps.some(function (step) {
+        return step.kind === 'collect' && step.itemId === itemId && !Game.Quests.stepSatisfied(c, entry, step);
+      });
+    });
+  }
+
+  // The one an active quest still needs, else the one of the higher value; the first on a tie.
+  function betterFind(c, a, b) {
+    var needA = questNeeds(c, a), needB = questNeeds(c, b);
+    if (needA !== needB) return needA ? a : b;
+    var itemA = Game.Inventory.getItem(a), itemB = Game.Inventory.getItem(b);
+    return ((itemB && itemB.value) || 0) > ((itemA && itemA.value) || 0) ? b : a;
+  }
+
+  // The first item of a find. options: herb = id of the rare herb that may take its place, best = drawn twice
+  // (docs/SPEC-TRIP-EXPANSION.md section 5). Without them no extra draw.
+  function drawFind(c, table, options) {
+    if (options && options.herb && rng() < BALANCE.TRIP_HERB_CHANCE) return options.herb;
+    var id = pickForageItem(c, table);
+    return options && options.best ? betterFind(c, id, pickForageItem(c, table)) : id;
+  }
+
+  // The one find in a thief's chest (section 7); the fight it ends is still on screen. options as drawFind.
+  // Returns { items: ids that reached the pack or the Vault, message }.
+  function chestFind(options) {
+    var c = Game.state.character;
+    var area = currentArea();
+    var table = (area && area.forage) || [];
+    var bag = { items: [], pack: [], left: [], vault: [] };
+    if (table.length) addForageYield(c, drawFind(c, table, options), bag);
+    var message = bag.pack.length ? 'You find: ' + bag.pack.join(', ') + '.' : '';
+    if (bag.vault.length) message = bag.vault.join(', ') + ' went to your Vault.';
+    if (bag.left.length) message = 'You cannot carry ' + bag.left.join(', ') + ', so it stays behind.';
+    return { items: bag.items, message: message };
+  }
+
   // One find of a hunting trip (docs/SPEC-HUNTING-TRIPS.md section 3); always at least one item.
   // options: second = more chance of a second item, twice = every item found counts double (Herb Pouch).
   // Returns { ok, message, items: ids that reached the pack or the Vault }.
@@ -326,12 +365,12 @@ Game.World = (function () {
     var heavy = Game.Inventory.currentWeight(c) / Game.Inventory.carryCapacity(c);
     var times = options && options.twice ? 2 : 1;
     var found = 0;
-    function take() {
-      var id = pickForageItem(c, table);
+    function take(first) {
+      var id = first ? drawFind(c, table, options) : pickForageItem(c, table);
       if (Game.Inventory.getItem(id)) found += 1;
       for (var i = 0; i < times; i++) addForageYield(c, id, bag);
     }
-    if (table.length > 0) take();
+    if (table.length > 0) take(true);
     if (rng() < BALANCE.FORAGE_SECOND_ITEM + gift(c, 'forageSecond') + ((options && options.second) || 0) && table.length > 0) {
       take();
       var third = gift(c, 'forageThird'); // drawn only when the gift is there
@@ -870,6 +909,7 @@ Game.World = (function () {
     buy: buy,
     sell: sell,
     sellValue: sellValue,
+    chestFind: chestFind,
     exchangeStock: exchangeStock,
     buyAp: buyAp,
     depositGold: depositGold,

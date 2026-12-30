@@ -890,8 +890,12 @@ var BALANCE = {
   TRIP_DANGER_PER_TURN: 0.01, // [invented] section 2: monster HP and damage
   TRIP_DANGER_CAP: 0.30, // [invented] section 2
   TRIP_EVENT_GAP: 2, // [invented] section 4: ordinary turns between special events
-  TRIP_EVENT_CHANCE: 0.16, // [invented] section 4: after the gap; about one turn in eight
-  TRIP_EVENT_WEIGHTS: { track: 55, thief: 25, touch: 40, clue: 30 }, // [invented] section 4
+  TRIP_EVENT_CHANCE: 0.22, // [invented] docs/SPEC-TRIP-EXPANSION.md releases 1 to 3: after the gap; was 0.16, 0.18, 0.20
+  TRIP_EVENT_WEIGHTS: { track: 55, thief: 25, touch: 40, clue: 30, trail: 40, road: 30, merchant: 12, legend: 30, place: 35 }, // [invented] section 4; trail to place: docs/SPEC-TRIP-EXPANSION.md
+  TRIP_TRAIL_BY_TURN: 6, // [invented] docs/SPEC-TRIP-EXPANSION.md section 1: a wanted monster shows a sign by then
+  TRIP_TRAIL_SIGNS: 2, // [invented] docs/SPEC-TRIP-EXPANSION.md section 1: the second sign is the hunting spot
+  TRIP_TRAIL_SHARE: 0.75, // [invented] docs/SPEC-TRIP-EXPANSION.md section 1: fights at the spot that are with it
+  TRIP_ROAD_BY_TURN: 10, // [invented] docs/SPEC-TRIP-EXPANSION.md section 2: an open road event comes by then
   TRIP_EVENTS_MIN_LEVEL: 5, // [invented] section 4: tracks and thieves; the level Fear starts
   TRIP_TRACK_SIGNS: 3, // [invented] section 5: the first sign and two more
   TRIP_SIGN_CHANCE: 0.5, // [invented] section 5: each turn while following
@@ -904,6 +908,48 @@ var BALANCE = {
   TRIP_LAIR_CLUES: 3, // [invented] section 9
   TRIP_LAIR_WALK: 5, // [invented] section 9: turns from heading there to the entrance
   TRIP_ITEM_USES: 3, // [invented] section 4: turns one Bait or Herb Pouch works
+  // docs/SPEC-TRIP-EXPANSION.md sections 5-8. An unlock counts by the level of its skill, whatever the stance.
+  TRIP_UNLOCKS: { // [invented] section 5
+    pickBeast: { skill: 'Tracking', level: 10 }, seeTrait: { skill: 'Tracking', level: 25 }, nextTrack: { skill: 'Tracking', level: 50 },
+    rareHerbs: { skill: 'Herb Lore', level: 10 }, bestFind: { skill: 'Herb Lore', level: 25 }, longPouch: { skill: 'Herb Lore', level: 50 },
+    pickPocket: { skill: 'Thievery', level: 10 }, slipPast: { skill: 'Thievery', level: 20 }
+  },
+  TRIP_NEXT_TRACK: 6, // [invented] section 5: turns after a beaten beast until the next first sign, at the latest
+  TRIP_HERB_CHANCE: 0.10, // [invented] section 5: share of finds that are the rare herb
+  TRIP_HERBS: [ // [invented] section 6: the rare herb of an area, by the area's level
+    { upTo: 35, itemId: 'herb_ember_thistle' }, { upTo: 70, itemId: 'herb_moonleaf' }, { upTo: 100, itemId: 'herb_starroot' }
+  ],
+  TRIP_POUCH_LONG: 5, // [invented] section 5: finds a Herb Pouch works with `longPouch`
+  TRIP_POCKET_CHANCE: 0.60, // [invented] section 5: chance to pick a thief's pocket
+  TRIP_SLIP_TURNS: 5, // [invented] section 5: turns between two fights slipped past
+  TRIP_BREW_TURNS: 5, // [invented] section 6: turns a Traveller's Brew holds the danger level
+  TRIP_LEADER_ID: 'road_thief_leader', // [invented] section 7
+  TRIP_LEADER_MULT: 1.25, // [invented] section 7: the leader's HP and damage against the thief's
+  TRIP_CHEST_FIGHTS: 3, // [invented] section 7: gold in the chest, in average fights of the area
+  TRIP_RUMOUR_FIGHTS: 6, // [invented] section 8: price of a rumour, in average fights of the area
+  TRIP_FRIEND_DISCOUNT: 0.10, // [invented] section 8: after `road_trader_help`
+  TRIP_MERCHANT_SUPPLIES: ['marked_bait', 'herb_pouch', 'travellers_brew', 'oil'], // [invented] section 8: 'oil': of a drawn element
+  TRIP_MERCHANT_HERB: 0.5, // [invented] section 8: chance that the second ware is the rare herb
+  // [invented] docs/SPEC-TRIP-EXPANSION.md section 9: HP and damage against the area's strongest monster, simulated for each
+  LEGEND_STRENGTH: {
+    legend_greytusk: [4, 2.9],
+    legend_runaway: [4, 2],
+    legend_pale_prowler: [2.5, 1.6],
+    legend_reed_mother: [1.7, 1.6],
+    legend_briarback: [2.8, 1.6],
+    legend_stormcrest: [2.5, 1.55],
+    legend_whitemaw: [3, 1.95],
+    legend_unsealed: [3, 1.85],
+    legend_subject_nine: [3, 1.85],
+    legend_first_initiate: [3, 1.9]
+  },
+  TRIP_LEGEND_SIGNS: 3, // [invented] docs/SPEC-TRIP-EXPANSION.md section 9: signs until its track is known
+  TRIP_LEGEND_BY_TURN: 9, // [invented] docs/SPEC-TRIP-EXPANSION.md section 9: a sign comes by then
+  TRIP_LEGEND_TRACK_BY: 8, // [invented] docs/SPEC-TRIP-EXPANSION.md section 9: its track comes by then
+  TRIP_TROPHY_REWARD: 0.01, // [invented] docs/SPEC-TRIP-EXPANSION.md section 9: start bonus per trophy
+  TRIP_PLACE_BY_TURN: 12, // [invented] docs/SPEC-TRIP-EXPANSION.md section 10: a new place comes by then
+  TRIP_PLACE_FIGHTS: 2, // [invented] docs/SPEC-TRIP-EXPANSION.md section 10: gold of a place, in average fights
+  TRIP_KNOWN_REWARD: 0.06, // [invented] docs/SPEC-TRIP-EXPANSION.md section 10: start bonus of known ground
 
   // ==================== Weapon oils and weather (docs/SPEC-OILS-WEATHER.md) ====================
   WEAK_OIL_PRICE: 20, // [invented] docs/SPEC-OILS-WEATHER.md section 3; prices and supply simulated in section 9

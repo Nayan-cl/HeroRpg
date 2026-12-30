@@ -295,4 +295,17 @@ Game.Data.skillInfo = {
   'Herb Lore': { group: 'Travel', summary: 'More and better finds while you gather.', stat: '' }
 };
 
+// What the travel skills unlock on hunting trips (docs/SPEC-TRIP-EXPANSION.md section 5); the levels are in
+// BALANCE.TRIP_UNLOCKS.
+Game.Data.tripUnlocks = {
+  pickBeast: 'At a beast’s first sign you pick which monster it is.',
+  seeTrait: 'Tracks show the beast’s Champion trait from the start.',
+  nextTrack: 'After you beat a beast, new tracks come within 6 turns.',
+  rareHerbs: 'Some finds are rare herbs.',
+  bestFind: 'The first item of a find is drawn twice, and you keep the better one.',
+  longPouch: 'A Herb Pouch works for 5 finds.',
+  pickPocket: 'You can try to pick a thief’s pocket.',
+  slipPast: 'Every 5 turns you can slip past a fight.'
+};
+
 window.Game = Game;

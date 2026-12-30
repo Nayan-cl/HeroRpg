@@ -15,7 +15,7 @@ var Game = window.Game || {};
   // Journal works' / 'Quests can now be canceled via the Journal'; Story tab invented as the
   // reader for the archived Prelude/Chapter I prose + invented Chapter II) ----------
 
-  var journalTab = 'active'; // 'active' | 'completed' | 'story'
+  var journalTab = 'active'; // 'active' | 'completed' | 'story' | 'wilds'
   var journalStoryChapter = null; // chapter id currently open in the Story tab
 
   function refreshJournalScreen() {
@@ -39,7 +39,7 @@ var Game = window.Game || {};
     // BALANCE.MAX_ACTIVE_QUESTS (never hardcode the 3).
     var activeLabel = 'Active (' + Game.Quests.activeQuestCount(c) + '/' + BALANCE.MAX_ACTIVE_QUESTS + ')';
     var tabs = el('div', { class: 'techset-tabs' });
-    [['active', activeLabel], ['completed', 'Completed'], ['story', 'Story']].forEach(function (pair) {
+    [['active', activeLabel], ['completed', 'Completed'], ['story', 'Story'], ['wilds', 'Wilds']].forEach(function (pair) {
       tabs.appendChild(el('span', {
         class: 'infobox-tab' + (journalTab === pair[0] ? ' active' : ''),
         onclick: function () { S.openTab('journal', pair[0]); }
@@ -50,7 +50,8 @@ var Game = window.Game || {};
     var body = el('div', { class: 'mt8' });
     if (journalTab === 'active') renderJournalActive(body, c);
     else if (journalTab === 'completed') renderJournalCompleted(body, c);
-    else renderJournalStory(body);
+    else if (journalTab === 'story') renderJournalStory(body);
+    else renderJournalWilds(body, c);
     panel.appendChild(scrollX(body)); // v1.4 Mobile M2 (audit A9): wide quest rows scroll-x
 
     root.appendChild(panel);
@@ -89,7 +90,7 @@ var Game = window.Game || {};
     var active = questsByStatus(c, 'active');
     var cursed = Game.Curses ? Game.Curses.visible(c) : [];
     if (!active.length && !cursed.length) {
-      body.appendChild(el('div', { class: 'smallfont' }, ['No active quests. Visit a town Tavern to find work.']));
+      body.appendChild(el('div', { class: 'smallfont' }, ['No active quests. Visit a town Tavern to find work. Some quests begin on hunting trips.']));
       return;
     }
     active.forEach(function (quest, idx) {
@@ -179,7 +180,8 @@ var Game = window.Game || {};
 
       // Cancel via the Journal (archived). The Standing Stones cancel confirm carries the
       // archived reset warning (Recent_Updates.md 2007-05-09); other quests get a plain confirm.
-      var hasTouchStep = quest.steps.some(function (s) { return s.kind === 'touch'; });
+      // A road quest's places are no stones: plain warning (docs/SPEC-TRIP-EXPANSION.md section 2).
+      var hasTouchStep = !quest.road && quest.steps.some(function (s) { return s.kind === 'touch'; });
       buttons.appendChild(el('button', {
         class: 'button',
         onclick: function () {
@@ -293,9 +295,82 @@ var Game = window.Game || {};
     });
   }
 
+  // ---------- Wilds: places, legends and Lairs (docs/SPEC-TRIP-EXPANSION.md section 11) [invented] ----------
+
+  function renderJournalWilds(body, c) {
+    var T = Game.Trip;
+    var areas = Game.Data.areas.filter(function (a) { return a.type === 'hunting'; });
+    var found = 0;
+    var total = 0;
+    areas.forEach(function (a) {
+      T.placesOf(c, a.id).forEach(function (p) { total += 1; if (p.found) found += 1; });
+    });
+    body.appendChild(el('div', { class: 'smallfont' }, [
+      el('b', {}, ['Places found: ' + found + ' of ' + total + '. Trophies: ' + T.trophies(c).length + ' of ' + Game.Data.legends.length + '.'])
+    ]));
+    body.appendChild(el('div', { class: 'smallfont mt4' }, [
+      'Each trophy adds ' + Math.round(BALANCE.TRIP_TROPHY_REWARD * 100) + '% to the rewards every trip starts with. All three places of an area add ' +
+      Math.round(BALANCE.TRIP_KNOWN_REWARD * 100) + '% there.'
+    ]));
+    var open = areas.filter(function (a) { return a.minLevel <= c.level; })
+      .sort(function (a, b) { return b.minLevel - a.minLevel; });
+    open.forEach(function (area) { body.appendChild(wildRow(c, area)); });
+    var ahead = areas.length - open.length;
+    if (ahead) {
+      body.appendChild(el('div', { class: 'smallfont mt8' }, [ahead + (ahead === 1 ? ' more area lies' : ' more areas lie') + ' ahead of you.']));
+    }
+  }
+
+  function wildRow(c, area) {
+    var T = Game.Trip;
+    var levels = S.destLevelRange(area);
+    var text = el('div', { class: 'wild-text' }, [
+      el('div', {}, [el('b', {}, [area.name]), el('span', { class: 'tinyfont' }, [levels ? '  ' + levels : ''])]),
+      T.knownGround(c, area.id) ? el('div', { class: 'smallfont wild-known' }, [el('b', {}, ['Known ground'])]) : null
+    ]);
+    text.appendChild(el('div', { class: 'wild-places' }, T.placesOf(c, area.id).map(function (place) {
+      if (!place.found) return el('span', { class: 'smallfont wild-unknown' }, ['Not found yet']);
+      return el('button', {
+        class: 'button wild-place',
+        onclick: function () {
+          Game.Infobox.openPanel(place.name, function (box) { box.appendChild(el('div', { class: 'smallfont mt4' }, [place.text])); });
+        }
+      }, [place.name]);
+    })));
+    var secret = legendLine(c, area) || lairLine(c, area);
+    if (secret) text.appendChild(secret);
+    var picture = S.placePicture(area);
+    return el('div', { class: 'wild-row' }, [
+      picture ? el('div', { class: 'wild-picture' }, [picture]) : null,
+      text
+    ]);
+  }
+
+  function legendLine(c, area) {
+    var legend = Game.Trip.legendOf(area.id);
+    if (!legend) return null;
+    if (Game.Trip.trophies(c).indexOf(area.id) !== -1) {
+      return el('div', { class: 'wild-trophy smallfont' }, [
+        Game.UI.icon(legend.monsterId, 48),
+        el('div', {}, [el('b', {}, [legend.trophy]), el('div', {}, ['From ' + Game.Battle.getMonsterDef(legend.monsterId).name + '.']),
+          el('div', {}, [legend.trophyText])])
+      ]);
+    }
+    var signs = Game.Trip.signsOf(c, area.id);
+    return el('div', { class: 'smallfont mt4' }, [signs >= BALANCE.TRIP_LEGEND_SIGNS
+      ? 'A legend: its track is known.' : 'A legend: signs ' + signs + ' of ' + BALANCE.TRIP_LEGEND_SIGNS + '.']);
+  }
+
+  function lairLine(c, area) {
+    if (!area.lair) return null;
+    return el('div', { class: 'smallfont mt4' }, [Game.Trip.lairFound(c, area.id)
+      ? 'Lair known: ' + area.lair.name + '.'
+      : 'A Lair: clues ' + Game.Trip.clues(c, area.id) + ' of ' + BALANCE.TRIP_LAIR_CLUES + '.']);
+  }
+
   S.renderJournal = renderJournal;
   S.menuTabs.journal = {
-    list: [['active', 'Active Quests'], ['completed', 'Completed Quests'], ['story', 'Story']],
+    list: [['active', 'Active Quests'], ['completed', 'Completed Quests'], ['story', 'Story'], ['wilds', 'Wilds']],
     get: function () { return journalTab; },
     set: function (tab) { journalTab = tab; }
   };

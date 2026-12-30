@@ -68,13 +68,26 @@ Game.Wiki = (function () {
   // quest rewards, quest hand-outs, recipe outputs, and AA-Exchange stock. All read straight from
   // Game.Data at render time, same discipline as itemShopSources/itemDropSources above.
 
+  function herbOf(level) {
+    var herb = BALANCE.TRIP_HERBS.filter(function (h) { return level <= h.upTo; })[0];
+    return herb ? herb.itemId : null;
+  }
+
   // Every area whose forage[] table (js/data/areas.js) contains itemId.
   function itemForageSources(itemId) {
     var out = [];
     (Game.Data.areas || []).forEach(function (area) {
       if ((area.forage || []).indexOf(itemId) !== -1) out.push(area.name);
+      // docs/SPEC-TRIP-EXPANSION.md section 6: the rare herb of the area's level.
+      else if (area.type === 'hunting' && herbOf(area.minLevel) === itemId) {
+        out.push(area.name + ' (rare, Herb Lore ' + BALANCE.TRIP_UNLOCKS.rareHerbs.level + ')');
+      }
     });
     return out;
+  }
+
+  function unique(list) {
+    return list.filter(function (x, i) { return list.indexOf(x) === i; });
   }
 
   // Every quest whose rewards.items[] or rewards.itemChoice[] (js/data/quests.js) contains itemId — a turn-in reward.
@@ -84,7 +97,7 @@ Game.Wiki = (function () {
       var r = q.rewards || {}; // itemChoice: invented, docs/SPEC-ARKAN-STORYLINE.md
       if ((r.items || []).indexOf(itemId) !== -1 || (r.itemChoice || []).indexOf(itemId) !== -1) out.push(q.name);
     });
-    return out;
+    return unique(out); // two quests of a road event share their name
   }
 
   // Cursed item quests (js/data/curses.js) that turn something into itemId.
@@ -101,7 +114,7 @@ Game.Wiki = (function () {
     (Game.Data.quests || []).forEach(function (q) {
       if ((q.acceptItems || []).indexOf(itemId) !== -1) out.push(q.name);
     });
-    return out;
+    return unique(out); // two quests of a road event share their name
   }
 
   // Every recipe whose output === itemId (js/data/recipes.js) — a synthesized item.
@@ -179,12 +192,19 @@ Game.Wiki = (function () {
         if (step.kind === 'collect' && step.itemId === itemId) out.push(q.name);
       });
     });
-    return out;
+    return unique(out); // two quests of a road event share their name
   }
 
   // Every area whose hunt list or lair carries monsterId.
   function monsterLocations(monsterId) {
     var out = [];
+    // A legendary beast is met on hunting trips only (docs/SPEC-TRIP-EXPANSION.md section 9).
+    (Game.Data.legends || []).forEach(function (legend) {
+      if (legend.monsterId !== monsterId) return;
+      (Game.Data.areas || []).forEach(function (area) {
+        if (area.id === legend.areaId) out.push({ areaId: area.id, areaName: area.name, kind: 'legend' });
+      });
+    });
     (Game.Data.areas || []).forEach(function (area) {
       if ((area.monsters || []).indexOf(monsterId) !== -1) {
         out.push({ areaId: area.id, areaName: area.name, kind: 'hunt' });
@@ -468,9 +488,10 @@ Game.Wiki = (function () {
         ? r.drops.map(function (d) { return d.itemName + ' (' + d.pct + '%)'; }).join(', ')
         : '—';
       // A thief of a hunting trip is as strong as the area (docs/SPEC-HUNTING-TRIPS.md section 6).
-      function number(value) { return el('td', { class: 'tinyfont right' }, [m.roaming ? 'as its area' : String(value)]); }
-      var locText = m.roaming ? 'Hunting trips, from level ' + BALANCE.TRIP_EVENTS_MIN_LEVEL : r.locations.length
-        ? r.locations.map(function (l) { return l.kind === 'lair' ? (l.areaName + ' [Lair: ' + l.lairName + ']') : l.areaName; }).join(', ')
+      var thief = m.roaming && !m.legend;
+      function number(value) { return el('td', { class: 'tinyfont right' }, [thief ? 'as its area' : String(value)]); }
+      var locText = thief ? 'Hunting trips, from level ' + BALANCE.TRIP_EVENTS_MIN_LEVEL : r.locations.length
+        ? r.locations.map(function (l) { return l.kind === 'legend' ? 'Hunting trips in ' + l.areaName : l.kind === 'lair' ? (l.areaName + ' [Lair: ' + l.lairName + ']') : l.areaName; }).join(', ')
         : '—';
       // Guarded like monsterBasicPower below, for a browser that still holds an older battle.js.
       var traits = (Game.Battle && Game.Battle.elementTraits) ? Game.Battle.elementTraits(m) : { weak: [], resists: [] };

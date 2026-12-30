@@ -19,7 +19,7 @@ global.window = {
 };
 
 ['balance.js', 'data/items.js', 'data/monsters.js', 'data/techs.js', 'data/areas.js', 'data/shrine.js',
-  'data/recipes.js', 'data/quests.js', 'data/classes.js', 'data/statinfo.js', 'data/companions.js',
+  'data/recipes.js', 'data/quests.js', 'data/roadquests.js', 'data/classes.js', 'data/statinfo.js', 'data/companions.js',
   'data/relics.js', 'data/trials.js', 'data/bounties.js', 'data/codex.js', 'data/eidolons.js', 'core/character.js',
   'core/inventory.js', 'core/battle.js', 'core/companion.js', 'core/world.js', 'core/trip.js', 'core/quests.js',
   'core/classes.js', 'core/relics.js', 'core/bounties.js', 'core/codex.js', 'core/arena.js', 'core/eidolons.js',
@@ -851,7 +851,7 @@ function trace(prepare) {
   var chain = Game.Save.load();
   assert(chain && JSON.stringify(chain.character.eidolons) === empty && chain.character.codex.length === 0, 'full v1 -> v16 chain');
   Game.Save.save(chain);
-  assert(JSON.parse(store.herorpg_save).version === 19, 'resaves as 19');
+  assert(JSON.parse(store.herorpg_save).version === 20, 'resaves as 20');
   chain.character.eidolons.owned.eidolon_dryad = { rank: 2, name: 'Moss', deed: 1, seen: [], memories: [] };
   Game.Save.save(chain);
   assert(Game.Save.load().character.eidolons.owned.eidolon_dryad.name === 'Moss', 'round trip');

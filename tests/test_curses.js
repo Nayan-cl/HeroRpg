@@ -19,7 +19,7 @@ global.window = {
 };
 
 ['balance.js', 'data/items.js', 'data/monsters.js', 'data/techs.js', 'data/areas.js', 'data/shrine.js',
-  'data/recipes.js', 'data/quests.js', 'data/curses.js', 'data/classes.js', 'data/statinfo.js', 'data/companions.js',
+  'data/recipes.js', 'data/quests.js', 'data/roadquests.js', 'data/curses.js', 'data/classes.js', 'data/statinfo.js', 'data/companions.js',
   'data/relics.js', 'data/trials.js', 'data/bounties.js', 'data/codex.js', 'data/eidolons.js', 'core/character.js',
   'core/inventory.js', 'core/battle.js', 'core/companion.js', 'core/world.js', 'core/trip.js', 'core/quests.js', 'core/curses.js',
   'core/classes.js', 'core/relics.js', 'core/bounties.js', 'core/codex.js', 'core/arena.js', 'core/eidolons.js',
@@ -280,7 +280,7 @@ var chain = Game.Save.load();
 assert(chain && JSON.stringify(chain.character.curses) === '{}' && chain.character.hitPointsMax === 50, 'full v1 -> v18 chain');
 Game.state = chain;
 Game.Save.save(chain);
-assert(JSON.parse(store.herorpg_save).version === 19, 'resaves as 19');
+assert(JSON.parse(store.herorpg_save).version === 20, 'resaves as 20');
 
 assert(draws > 0, 'sanity: the battles above drew');
 var drawn = draws;

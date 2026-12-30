@@ -82,7 +82,7 @@ Game.Quests = (function () {
     var atCap = activeQuestCount(c) >= BALANCE.MAX_ACTIVE_QUESTS;
     for (var i = 0; i < list.length; i++) {
       var q = list[i];
-      if (q.giver.areaId !== areaId) continue;
+      if (q.giver.areaId !== areaId || q.road) continue; // road quests begin on a hunting trip
       if (c.quests[q.id]) continue; // already active or completed
       // Chain gating (NEW, v1.4 P1): hidden entirely until every prerequisite is completed.
       if (!prerequisitesDone(c, q) || isOtherRaceChain(c, q)) continue;
@@ -140,13 +140,15 @@ Game.Quests = (function () {
 
   // ---------------- Accept ----------------
 
-  function accept(questId) {
+  // options.road: a quest of a road event (docs/SPEC-TRIP-EXPANSION.md section 2) [invented].
+  function accept(questId, options) {
     var c = Game.state.character;
     if (!c) return { ok: false, message: 'No character.' };
     var quest = getQuest(questId);
     if (!quest) return { ok: false, message: 'Unknown quest.' };
     if (!c.quests) c.quests = {};
     if (c.quests[questId]) return { ok: false, message: 'You have already accepted or completed this quest.' };
+    if (quest.road && !(options && options.road)) return { ok: false, message: 'This task begins on a hunting trip.' };
 
     // NEW (v1.4 P1, G5 active-quest cap, docs/SPEC-V1.4-GAMEPLAY.md §2): checked right after the
     // already-accepted check and BEFORE the location/level checks below — a full journal is the
@@ -158,7 +160,7 @@ Game.Quests = (function () {
       return { ok: false, message: 'Your journal is full — finish or abandon a quest first.' };
     }
 
-    if (c.currentLocation !== quest.giver.areaId) {
+    if (!quest.road && c.currentLocation !== quest.giver.areaId) {
       var giverArea = Game.World.getArea(quest.giver.areaId);
       return { ok: false, message: 'You must be with ' + quest.giver.npc + ' in ' + (giverArea ? giverArea.name : quest.giver.areaId) + ' to accept this quest.' };
     }
@@ -338,7 +340,7 @@ Game.Quests = (function () {
     }
     e.progress.touched[token.areaId] = true;
     if (Game.persist) Game.persist();
-    return { ok: true, message: 'You touch the ' + token.label + '. It hums faintly beneath your hand.' };
+    return { ok: true, message: token.text || 'You touch the ' + token.label + '. It hums faintly beneath your hand.' };
   }
 
   // ---------------- Step / turn-in checks ----------------
