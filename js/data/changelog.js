@@ -12,6 +12,20 @@ Game.Data = Game.Data || {};
 Game.Data.changelog = [
 
   {
+    version: 'v1.40.0',
+    date: '2026-12-31',
+    title: 'The Road Speaks',
+    saveVersion: 19,
+    highlights: [
+      'When a quest asks for a monster of the area you are hunting in, a sign of it turns up on your trip. Follow it to find where it hunts, and most fights there are with it.',
+      'Some quests now begin on the road. In eight areas you come upon something, from a torn letter to a drowned bell, and your choice decides which quest you take. Sixteen new quests in all.',
+      'New in the shops and at the Synthesis Shop: Marked Bait. Pick a monster of the area, and your next three meetings are fights with it.',
+      'Special events come up a little more often on your trips.',
+      'Road quests are turned in through the Journal, in the town it names. No tavern offers them.'
+    ]
+  },
+
+  {
     version: 'v1.39.0',
     date: '2026-12-30',
     title: 'Into the Wild',

@@ -5048,6 +5048,19 @@ Game.Data.items = [
     tags: [],
     trip: 'pouch',
     desc: 'A linen pouch to keep fresh herbs apart. Open it on a hunting trip, and your next three finds count double.'
+  },
+  // docs/SPEC-TRIP-EXPANSION.md section 3 [invented]
+  {
+    id: 'marked_bait',
+    name: 'Marked Bait',
+    slot: 'none',
+    skill: null,
+    weight: 1,
+    levelReq: 0,
+    value: 90,
+    tags: [],
+    trip: 'marked',
+    desc: 'Raw meat on a hook with a painted tag. Pick one kind of monster of the area, and your next three ordinary meetings on a hunting trip are fights with it.'
   }
 ];
 

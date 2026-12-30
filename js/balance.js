@@ -890,8 +890,12 @@ var BALANCE = {
   TRIP_DANGER_PER_TURN: 0.01, // [invented] section 2: monster HP and damage
   TRIP_DANGER_CAP: 0.30, // [invented] section 2
   TRIP_EVENT_GAP: 2, // [invented] section 4: ordinary turns between special events
-  TRIP_EVENT_CHANCE: 0.16, // [invented] section 4: after the gap; about one turn in eight
-  TRIP_EVENT_WEIGHTS: { track: 55, thief: 25, touch: 40, clue: 30 }, // [invented] section 4
+  TRIP_EVENT_CHANCE: 0.18, // [invented] docs/SPEC-TRIP-EXPANSION.md section 4: after the gap; was 0.16
+  TRIP_EVENT_WEIGHTS: { track: 55, thief: 25, touch: 40, clue: 30, trail: 40, road: 30 }, // [invented] section 4; trail, road: docs/SPEC-TRIP-EXPANSION.md
+  TRIP_TRAIL_BY_TURN: 6, // [invented] docs/SPEC-TRIP-EXPANSION.md section 1: a wanted monster shows a sign by then
+  TRIP_TRAIL_SIGNS: 2, // [invented] docs/SPEC-TRIP-EXPANSION.md section 1: the second sign is the hunting spot
+  TRIP_TRAIL_SHARE: 0.75, // [invented] docs/SPEC-TRIP-EXPANSION.md section 1: fights at the spot that are with it
+  TRIP_ROAD_BY_TURN: 10, // [invented] docs/SPEC-TRIP-EXPANSION.md section 2: an open road event comes by then
   TRIP_EVENTS_MIN_LEVEL: 5, // [invented] section 4: tracks and thieves; the level Fear starts
   TRIP_TRACK_SIGNS: 3, // [invented] section 5: the first sign and two more
   TRIP_SIGN_CHANCE: 0.5, // [invented] section 5: each turn while following

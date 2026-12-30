@@ -89,7 +89,7 @@ var Game = window.Game || {};
     var active = questsByStatus(c, 'active');
     var cursed = Game.Curses ? Game.Curses.visible(c) : [];
     if (!active.length && !cursed.length) {
-      body.appendChild(el('div', { class: 'smallfont' }, ['No active quests. Visit a town Tavern to find work.']));
+      body.appendChild(el('div', { class: 'smallfont' }, ['No active quests. Visit a town Tavern to find work. Some quests begin on hunting trips.']));
       return;
     }
     active.forEach(function (quest, idx) {
@@ -179,7 +179,8 @@ var Game = window.Game || {};
 
       // Cancel via the Journal (archived). The Standing Stones cancel confirm carries the
       // archived reset warning (Recent_Updates.md 2007-05-09); other quests get a plain confirm.
-      var hasTouchStep = quest.steps.some(function (s) { return s.kind === 'touch'; });
+      // A road quest's places are no stones: plain warning (docs/SPEC-TRIP-EXPANSION.md section 2).
+      var hasTouchStep = !quest.road && quest.steps.some(function (s) { return s.kind === 'touch'; });
       buttons.appendChild(el('button', {
         class: 'button',
         onclick: function () {

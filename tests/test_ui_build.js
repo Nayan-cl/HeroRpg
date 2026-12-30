@@ -34,7 +34,7 @@ process.on('exit', function () {
 });
 
 ['balance.js', 'data/items.js', 'data/monsters.js', 'data/techs.js', 'data/areas.js',
-  'data/changelog.js', 'data/recipes.js', 'data/quests.js', 'data/curses.js', 'data/story.js', 'data/classes.js',
+  'data/changelog.js', 'data/recipes.js', 'data/quests.js', 'data/roadquests.js', 'data/curses.js', 'data/story.js', 'data/classes.js',
   'data/statinfo.js', 'data/companions.js', 'data/shrine.js', 'core/character.js',
   'core/inventory.js', 'core/battle.js', 'core/companion.js', 'core/classes.js', 'core/quests.js', 'core/curses.js',
   'core/world.js', 'core/trip.js', 'core/save.js', 'ui/icons.js'].concat(require('./screen_files.js'), ['ui/infobox.js', 'ui/wiki.js'

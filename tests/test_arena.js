@@ -19,7 +19,7 @@ global.window = {
 };
 
 ['balance.js', 'data/items.js', 'data/monsters.js', 'data/techs.js', 'data/areas.js', 'data/shrine.js',
-  'data/recipes.js', 'data/quests.js', 'data/classes.js', 'data/statinfo.js', 'data/companions.js',
+  'data/recipes.js', 'data/quests.js', 'data/roadquests.js', 'data/classes.js', 'data/statinfo.js', 'data/companions.js',
   'data/relics.js', 'data/trials.js', 'data/bounties.js', 'data/codex.js', 'core/character.js', 'core/inventory.js', 'core/battle.js', 'core/companion.js',
   'core/world.js', 'core/trip.js', 'core/quests.js', 'core/classes.js', 'core/relics.js', 'core/bounties.js', 'core/codex.js', 'core/arena.js', 'core/save.js'
 ].forEach(function (f) { vm.runInThisContext(fs.readFileSync(path.join(base, f), 'utf8'), { filename: f }); });

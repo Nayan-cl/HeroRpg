@@ -19,7 +19,7 @@ global.window = {
 };
 
 ['balance.js', 'data/items.js', 'data/monsters.js', 'data/techs.js', 'data/areas.js', 'data/shrine.js',
-  'data/recipes.js', 'data/quests.js', 'data/classes.js', 'data/statinfo.js', 'data/companions.js',
+  'data/recipes.js', 'data/quests.js', 'data/roadquests.js', 'data/classes.js', 'data/statinfo.js', 'data/companions.js',
   'data/relics.js', 'data/trials.js', 'data/bounties.js', 'data/codex.js', 'data/eidolons.js', 'data/elements.js', 'data/curses.js',
   'core/character.js', 'core/inventory.js', 'core/battle.js', 'core/companion.js', 'core/world.js', 'core/trip.js',
   'core/quests.js', 'core/curses.js', 'core/classes.js', 'core/relics.js', 'core/bounties.js', 'core/codex.js', 'core/arena.js',
@@ -69,6 +69,10 @@ function hero(level, areaId) {
   c.hitPointsMax = c.hitPoints = 1000;
   c.energyMax = c.energy = 1000;
   c.currentLocation = areaId || WOODS;
+  // Road events are tested on their own (roadEvents below); here their quests are done.
+  Game.Data.quests.forEach(function (q) {
+    if (q.road) c.quests[q.id] = { status: 'completed', progress: {} };
+  });
   return c;
 }
 function start(stance) {
@@ -106,7 +110,7 @@ function area(id) { return W.getArea(id); }
     assert(a.forage && a.forage.length > 0, a.id + ': has finds');
     assert(!!T.beastId(a), a.id + ': has a beast');
   });
-  ['hunters_bait', 'herb_pouch'].forEach(function (id) {
+  ['hunters_bait', 'herb_pouch', 'marked_bait'].forEach(function (id) {
     assert(!!Game.Inventory.getItem(id).trip, id + ' is used on a trip');
     assert(Game.Data.areas.some(function (a) {
       return a.type === 'town' && a.facilities.some(function (f) { return f.type === 'shop' && f.stock.indexOf(id) !== -1; });
@@ -341,7 +345,7 @@ function area(id) { return W.getArea(id); }
   eq(turn([0.15, 0]).kind, 'track', 'after the gap');
   t = start();
   t.sinceEvent = 2;
-  eq(turn([0.17]), null, 'not above the chance');
+  eq(turn([0.19]), null, 'not above the chance');
   c.level = 4;
   t = start();
   t.sinceEvent = 9;
@@ -506,6 +510,297 @@ function area(id) { return W.getArea(id); }
   assert(T.get().waiting.rested, 'no second rest on this trip');
   T.answer('leave');
   eq([T.get().phase, T.get().lairWalk], ['walk', null], 'turning away');
+})();
+
+// ---------------- Quest trails (docs/SPEC-TRIP-EXPANSION.md section 1) ----------------
+
+function active(c, id, progress) {
+  c.quests[id] = { status: 'active', progress: progress || { kills: {}, touched: {}, visited: {} } };
+}
+// A quest of the test, in front of the list so that it counts first.
+function testQuest(id, steps) {
+  var q = { id: id, name: id, giver: { areaId: 'eldor', npc: 'x' }, steps: steps, rewards: {} };
+  Game.Data.quests.unshift(q);
+  return q;
+}
+
+(function wantedMonsters() {
+  var here = area(WOODS);
+  var pool = W.nonBossPool(here);
+  var c = hero(30);
+  eq(T.wanted(c, WOODS), null, 'no quest, no wanted monster');
+  testQuest('t_kill', [{ kind: 'kill', monsterId: pool[1], count: 2 }]);
+  active(c, 't_kill');
+  eq(T.wanted(c, WOODS), pool[1], 'a kill step');
+  c.quests.t_kill.progress.kills[pool[1]] = 2;
+  eq(T.wanted(c, WOODS), null, 'not once the count is reached');
+  Game.Data.quests.shift();
+
+  var boss = Game.Data.areas.filter(function (a) { return a.lair; })[0];
+  var h = hero(30, boss.id);
+  testQuest('t_boss', [{ kind: 'kill', monsterId: boss.lair.monsterId, count: 1 }]);
+  active(h, 't_boss');
+  eq(T.wanted(h, boss.id), null, 'a boss is never wanted');
+  Game.Data.quests.shift();
+
+  c = hero(30);
+  var dropper = pool.filter(function (id) { return (Bt.getMonsterDef(id).drops || []).length > 0; })[0];
+  var item = Bt.getMonsterDef(dropper).drops[0].itemId;
+  testQuest('t_collect', [{ kind: 'collect', itemId: item, count: 1 }]);
+  active(c, 't_collect');
+  var first = pool.filter(function (id) { return (Bt.getMonsterDef(id).drops || []).some(function (d) { return d.itemId === item; }); })[0];
+  eq(T.wanted(c, WOODS), first, 'a collect step: a monster that drops the item');
+  c.inventory.push(item);
+  eq(T.wanted(c, WOODS), null, 'not once the hero has enough');
+  Game.Data.quests.shift();
+})();
+
+(function trails() {
+  var pool = W.nonBossPool(area(WOODS));
+  var id = pool[1];
+  var c = hero(3, WOODS);
+  c.level = 30;
+  testQuest('t_kill', [{ kind: 'kill', monsterId: id, count: 2 }]);
+  active(c, 't_kill');
+  var t = start();
+  for (var i = 1; i <= 5; i++) { t.sinceEvent = 0; eq(turn(), null, 'no sign yet on turn ' + i); }
+  t.sinceEvent = 0;
+  var w = turn();
+  eq([w && w.kind, w && w.monsterId, t.turns], ['trail', id, 6], 'a sign by the sixth turn');
+  T.answer('leave');
+  eq([t.trail, t.sinceTrail], [null, 0], 'left: the count starts again');
+  for (i = 0; i < 5; i++) { t.sinceEvent = 0; eq(turn(), null, 'and counts again'); }
+  t.sinceEvent = 0;
+  eq(turn().kind, 'trail', 'the sign returns');
+  T.answer('follow');
+  eq(t.trail, { monsterId: id, signs: 1, name: 't_kill' }, 'followed');
+  t.track = null;
+  turn([0.5, 0.98]);
+  eq(t.trail.signs, 1, 'not every turn has a sign');
+  turn([0.49]);
+  eq([t.trail.signs, t.phase], [2, 'walk'], 'the second sign is a quiet turn');
+  assert(/hunts/.test(t.log[0]), 'and says so');
+
+  // the spot: 75% with the monster
+  t.sinceEvent = 0;
+  w = turn([0, 0.74, 0.99]);
+  eq([w.kind, w.monsterId, w.champion], ['fight', id, false], 'below the share: the wanted monster');
+  t.phase = 'walk'; t.waiting = null; t.sinceEvent = 0;
+  w = turn([0, 0.76, 0, 0.99]);
+  eq(w.monsterId, pool[0], 'above it: the usual draw');
+  t.phase = 'walk'; t.waiting = null;
+
+  // tracks stay their own
+  t.track = { monsterId: T.beastId(area(WOODS)), signs: 1 };
+  t.trail.signs = 1;
+  t.sinceEvent = 0;
+  turn([0.49]);
+  eq([t.track.signs, t.trail.signs], [2, 1], 'the tracks of the beast go first');
+  t.sinceEvent = 0;
+  turn([0.6, 0.49]);
+  eq([t.track.signs, t.trail.signs], [2, 2], 'both can run');
+  t.track = null;
+
+  c.quests.t_kill.progress.kills[id] = 2;
+  t.sinceEvent = 0;
+  turn();
+  eq(t.trail, null, 'the trail closes when the step is done');
+  assert(t.log.join('|').indexOf('leave its trail') !== -1, 'with a line in the log');
+  Game.Data.quests.shift();
+
+  // signSooner finds the spot at once
+  c = hero(30);
+  testQuest('t_kill', [{ kind: 'kill', monsterId: id, count: 2 }]);
+  active(c, 't_kill');
+  var real = Game.Eidolons.gift;
+  Game.Eidolons.gift = function (who, effect) { return effect === 'signSooner' ? 1 : 0; };
+  start();
+  waitFor({ kind: 'trail', monsterId: id, name: 't_kill' });
+  T.answer('follow');
+  eq(T.get().trail.signs, 2, 'the spot at once');
+  Game.Eidolons.gift = real;
+  Game.Data.quests.shift();
+
+  // no extra draw without a trail: an ordinary fight takes the same draws with and without the quest
+  function fightDraws() {
+    var h = hero(30);
+    start();
+    draws = 0;
+    turn([0, 0, 0.99]);
+    return [draws, h];
+  }
+  var plain = fightDraws()[0];
+  testQuest('t_kill', [{ kind: 'kill', monsterId: id, count: 2 }]);
+  var h2 = hero(30);
+  active(h2, 't_kill');
+  start();
+  draws = 0;
+  turn([0, 0, 0.99]);
+  eq(draws, plain, 'no extra draw without a trail');
+  Game.Data.quests.shift();
+})();
+
+// ---------------- Road events (section 2) ----------------
+
+function roadHero(level, areaId) {
+  var c = hero(level, areaId);
+  c.quests = {};
+  return c;
+}
+
+(function roadData() {
+  var events = Game.Data.roadEvents;
+  eq(events.length, 8, 'eight events');
+  eq(Game.Data.quests.filter(function (q) { return q.road; }).length, 16, 'sixteen quests');
+  var seen = {};
+  events.forEach(function (event) {
+    var here = area(event.areaId);
+    assert(here && here.type === 'hunting' && here.minLevel <= event.levelMin, event.id + ': an area of its level');
+    eq(event.choices.length, 2, event.id + ': two choices');
+    var pair = event.choices.map(function (ch) {
+      (ch.needs || []).forEach(function (i) { assert(!!Game.Inventory.getItem(i), 'item ' + i); });
+      return Game.Quests.getQuest(ch.questId);
+    });
+    pair.forEach(function (q) {
+      seen[q.id] = true;
+      assert(q.road === event.id && q.levelMin === event.levelMin, q.id + ': belongs to its event');
+      assert(!q.rewards.trainingPoints && !q.rewards.classChoice && !q.rewards.itemChoice, q.id + ': no training, no choice');
+      (q.rewards.items || []).forEach(function (i) { assert(Game.Inventory.getItem(i).slot === 'none', q.id + ': no equipment'); });
+      assert(!!W.getFacility(area(q.giver.areaId), 'tavern') || area(q.giver.areaId).type === 'town', q.id + ': turned in at a town');
+      q.steps.forEach(function (step) {
+        if (step.kind === 'kill') {
+          assert(Game.Data.areas.some(function (a) {
+            return a.type === 'hunting' && a.minLevel <= q.levelMin && a.monsters.indexOf(step.monsterId) !== -1;
+          }) && !Bt.getMonsterDef(step.monsterId).boss, q.id + ': a regular monster within reach: ' + step.monsterId);
+        }
+        (step.tokens || []).forEach(function (token) {
+          assert(area(token.areaId).type === 'hunting' && area(token.areaId).minLevel <= q.levelMin, q.id + ': place within reach: ' + token.label);
+          assert(!!token.verb && !!token.text, q.id + ': own words for ' + token.label);
+        });
+        if (step.kind === 'visit') assert(area(step.areaId).minLevel <= q.levelMin, q.id + ': visit within reach');
+      });
+    });
+    eq(pair[0].rewards, pair[1].rewards, event.id + ': the same reward');
+  });
+  eq(Object.keys(seen).length, 16, 'every road quest has its choice');
+})();
+
+(function roadEvents() {
+  var event = Game.Data.roadEvents[0];
+  var first = event.choices[0].questId, second = event.choices[1].questId;
+  var c = roadHero(event.levelMin - 1, event.areaId);
+  eq(T.openRoad(c, event.areaId), null, 'not below its level');
+  c.level = event.levelMin;
+  eq(T.openRoad(c, event.areaId).id, event.id, 'open');
+  eq(T.openRoad(c, PLAINS), null, 'only in its area');
+  ['a', 'b', 'c'].forEach(function (k) { active(c, k); });
+  eq(T.openRoad(c, event.areaId), null, 'not with a full Journal');
+  c.quests = {};
+  c.quests[second] = { status: 'completed', progress: {} };
+  eq(T.openRoad(c, event.areaId), null, 'not once one of its quests is taken');
+  c.quests = {};
+
+  c.currentLocation = event.areaId;
+  assert(!Game.Quests.accept(first).ok, 'refused outside a trip');
+  c.currentLocation = Game.Quests.getQuest(first).giver.areaId;
+  assert(!Game.Quests.accept(first).ok, 'also at the giver');
+  eq(Game.Quests.availableAt(c.currentLocation).filter(function (r) { return r.quest.road; }), [], 'no tavern lists it');
+  c.currentLocation = event.areaId;
+
+  var t = start();
+  c.gold = 0;
+  for (var i = 1; i <= 9; i++) { t.sinceEvent = 0; eq(turn(), null, 'no event yet on turn ' + i); }
+  t.sinceEvent = 0;
+  var w = turn();
+  eq([w.kind, w.eventId, t.turns], ['road', event.id, 10], 'at the latest on turn 10');
+  assert(!T.answer('x').ok, 'no other answer');
+  assert(T.answer('leave').ok, 'walk on');
+  for (i = 0; i < 5; i++) { t.sinceEvent = 9; turn([0, 0, 0.99]); if (t.waiting) { assert(t.waiting.kind !== 'road', 'not twice on a trip'); t.phase = 'walk'; t.waiting = null; } }
+  T.stop();
+  start().turns = 20;
+  turn();
+  eq(T.get().waiting.kind, 'road', 'but on a later trip');
+  T.answer(first);
+  eq([c.quests[first].status, T.get().phase], ['active', 'walk'], 'taken');
+  assert(Game.Quests.cancel(first).ok && T.openRoad(c, event.areaId).id === event.id, 'cancelling opens it again');
+
+  // a special event below turn 10
+  t = start();
+  t.sinceEvent = 9;
+  c.level = event.levelMin;
+  c.gold = 0;
+  w = turn([0, 0.999]);
+  eq(w && w.kind, 'road', 'also as a special event');
+})();
+
+(function roadNeeds() {
+  var event = Game.Data.roadEvents.filter(function (e) { return e.id === 'wounded_trader'; })[0];
+  var help = event.choices[0];
+  var c = roadHero(event.levelMin, event.areaId);
+  start();
+  c.inventory = [];
+  waitFor({ kind: 'road', eventId: event.id, title: event.title });
+  assert(!T.answer(help.questId).ok && !c.quests[help.questId], 'refused without the item');
+  c.inventory = ['potion_healing', 'potion_minor_healing'];
+  ['a', 'b', 'c'].forEach(function (k) {
+    testQuest(k, []);
+    active(c, k);
+  });
+  assert(!T.answer(help.questId).ok, 'a full Journal refuses');
+  eq(c.inventory.length, 2, 'and costs nothing');
+  c.quests = {};
+  Game.Data.quests.splice(0, 3);
+  assert(T.answer(help.questId).ok, 'given');
+  eq([c.inventory, c.quests[help.questId].status], [['potion_healing'], 'active'], 'the first of the list is taken');
+})();
+
+(function roadTurnIns() {
+  Game.Data.quests.filter(function (q) { return q.road; }).forEach(function (q) {
+    var c = roadHero(q.levelMin, q.giver.areaId);
+    assert(Game.Quests.accept(q.id, { road: true }).ok, q.id + ': accepted');
+    q.steps.forEach(function (step) {
+      if (step.kind === 'kill') for (var i = 0; i < step.count; i++) Game.Quests.recordKill(step.monsterId);
+      if (step.kind === 'visit') c.quests[q.id].progress.visited[step.areaId] = true;
+      (step.tokens || []).forEach(function (token, n) {
+        c.currentLocation = token.areaId;
+        var res = Game.Quests.touch(q.id, n);
+        eq(res.message, token.text, q.id + ': the words of ' + token.label);
+      });
+    });
+    c.currentLocation = q.giver.areaId;
+    var res = Game.Quests.turnIn(q.id);
+    assert(res.ok && c.quests[q.id].status === 'completed', q.id + ': turned in: ' + res.message);
+  });
+  // the places turn up on a trip with their own button
+  var c = roadHero(8, WOODS);
+  active(c, 'road_letter_read');
+  eq(T.openTouch(c, WOODS).verb, 'Open it', 'the verb of the place');
+})();
+
+// ---------------- Marked Bait (section 3) ----------------
+
+(function marked() {
+  var pool = W.nonBossPool(area(WOODS));
+  var id = pool[0];
+  var c = hero(30);
+  var t = start();
+  assert(!T.useItem('marked_bait', id).ok, 'not without one');
+  c.inventory = ['marked_bait', 'marked_bait', 'hunters_bait'];
+  assert(!T.useItem('marked_bait').ok && !T.useItem('marked_bait', 'nobody').ok &&
+    !T.useItem('marked_bait', 'estari_ruin_warden').ok && !T.useItem('marked_bait', 'road_thief').ok, 'a monster of this area only');
+  eq(c.inventory.length, 3, 'and nothing is lost');
+  assert(T.useItem('marked_bait', id).ok, 'laid out');
+  eq(t.marked, { monsterId: id, left: 3 }, 'three turns');
+  assert(!T.useItem('marked_bait', id).ok && !T.useItem('hunters_bait').ok && c.inventory.length === 2, 'no second bait');
+  for (var i = 0; i < 3; i++) {
+    t.sinceEvent = 0;
+    draws = 0;
+    var w = turn([0, 0, 0]);
+    eq([w.kind, w.monsterId, w.champion, draws], ['fight', id, false, 0], 'a fight with it, never a Champion');
+    t.phase = 'walk'; t.waiting = null;
+  }
+  eq(t.marked, null, 'used up');
+  assert(T.useItem('hunters_bait').ok && !T.useItem('marked_bait', id).ok, 'nor while the other bait works');
 })();
 
 // ---------------- How often ----------------

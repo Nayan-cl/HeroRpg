@@ -66,6 +66,7 @@ loadScript('data/recipes.js');
 // world.js (recordKill/recordVisit) become real calls but still no-op immediately on an empty
 // quest map, same as when Game.Quests was absent.
 loadScript('data/quests.js');
+loadScript('data/roadquests.js');
 loadScript('data/classes.js');
 loadScript('data/statinfo.js');
 loadScript('core/character.js');

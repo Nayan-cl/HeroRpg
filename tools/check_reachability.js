@@ -49,6 +49,7 @@ loadScript('data/items.js');
 loadScript('data/monsters.js');
 loadScript('data/areas.js');
 loadScript('data/quests.js');
+loadScript('data/roadquests.js');
 loadScript('data/curses.js');
 loadScript('data/recipes.js');
 loadScript('data/story.js');

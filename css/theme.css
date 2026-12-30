@@ -1902,6 +1902,10 @@ button, a { touch-action: manipulation; } /* kill the 300ms tap delay / double-t
 .trip-row { display: flex; gap: 6px; margin-top: 8px; }
 .trip-row > .button { font-size: 12px; flex: 1 1 0; min-width: 0; min-height: 34px; white-space: normal; }
 .button.trip-item { display: flex; align-items: center; gap: 6px; text-align: left; }
+.trip-items { flex-wrap: wrap; }
+.trip-items > .button { flex: 1 1 140px; }
+.trip-marks { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; margin-top: 6px; }
+.trip-marks > .button { font-size: 12px; min-height: 40px; white-space: normal; }
 .trip-lair .button { flex: 0 0 auto; }
 .trip-lair-text { flex: 1 1 auto; min-width: 0; }
 .trip-ended { border: 1px solid #a8834a; padding: 8px; margin-top: 8px; }

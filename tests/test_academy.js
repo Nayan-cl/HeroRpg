@@ -39,6 +39,7 @@ loadScript('data/techs.js');
 loadScript('data/areas.js');
 loadScript('data/recipes.js');
 loadScript('data/quests.js');
+loadScript('data/roadquests.js');
 loadScript('data/classes.js');
 loadScript('data/companions.js');
 loadScript('data/shrine.js');

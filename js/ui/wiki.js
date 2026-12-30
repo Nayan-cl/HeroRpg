@@ -77,6 +77,10 @@ Game.Wiki = (function () {
     return out;
   }
 
+  function unique(list) {
+    return list.filter(function (x, i) { return list.indexOf(x) === i; });
+  }
+
   // Every quest whose rewards.items[] or rewards.itemChoice[] (js/data/quests.js) contains itemId — a turn-in reward.
   function itemQuestRewardSources(itemId) {
     var out = [];
@@ -84,7 +88,7 @@ Game.Wiki = (function () {
       var r = q.rewards || {}; // itemChoice: invented, docs/SPEC-ARKAN-STORYLINE.md
       if ((r.items || []).indexOf(itemId) !== -1 || (r.itemChoice || []).indexOf(itemId) !== -1) out.push(q.name);
     });
-    return out;
+    return unique(out); // two quests of a road event share their name
   }
 
   // Cursed item quests (js/data/curses.js) that turn something into itemId.
@@ -101,7 +105,7 @@ Game.Wiki = (function () {
     (Game.Data.quests || []).forEach(function (q) {
       if ((q.acceptItems || []).indexOf(itemId) !== -1) out.push(q.name);
     });
-    return out;
+    return unique(out); // two quests of a road event share their name
   }
 
   // Every recipe whose output === itemId (js/data/recipes.js) — a synthesized item.
@@ -179,7 +183,7 @@ Game.Wiki = (function () {
         if (step.kind === 'collect' && step.itemId === itemId) out.push(q.name);
       });
     });
-    return out;
+    return unique(out); // two quests of a road event share their name
   }
 
   // Every area whose hunt list or lair carries monsterId.

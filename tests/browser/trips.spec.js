@@ -45,8 +45,8 @@ test('a fight opens by itself and the trip goes on after it', { tag: '@phone' },
   await game.go('Explore');
   await game.button(/^Stalk/).click();
   await game.button('Set out').click();
-  await game.button(/Bait/).click();
-  await expect(game.button(/Bait/)).toContainText('3 fights left');
+  await game.button(/^Hunter/).click();
+  await expect(game.button(/^Hunter/)).toContainText('3 fights left');
   await expect(game.page.locator('.bscene')).toBeVisible({ timeout: 9000 });
   expect(await game.attackToTheEnd(8)).toBe('Victory!');
   await game.leaveBattle();
@@ -147,4 +147,34 @@ test('the game calls on another screen and in a hidden tab', { tag: '@phone' }, 
   await expect.poll(() => page.evaluate(() => window.sent)).toEqual(['Fresh tracks']);
   await hide(false);
   await expect(page).toHaveTitle(title);
+});
+
+test('a quest that begins on the road goes into the Journal', { tag: '@phone' }, async ({ game }) => {
+  const event = Data.roadEvents.find(e => e.id === 'torn_letter');
+  const q = Data.quests.find(x => x.id === event.choices[0].questId);
+  await game.hero({ level: event.levelMin, stats: 5000, at: event.areaId });
+  await game.go('Explore');
+  await game.button('Set out').click();
+  await wait(game, { kind: 'road', eventId: event.id, title: event.title });
+  await expect(waiting(game)).toContainText(event.text);
+  await game.checkScreen('road event');
+  await game.button(event.choices[0].label).click();
+  await expect(panel(game)).toContainText('Quest accepted: ' + q.name + '.');
+  await game.go('Journal');
+  await expect(game.main).toContainText(q.name);
+  await expect(game.main).toContainText(q.giver.npc);
+});
+
+test('Marked Bait brings fights with the chosen monster', { tag: '@phone' }, async ({ game }) => {
+  const monster = Data.monsters.find(m => m.id === Data.areas.find(a => a.id === place).monsters[0]);
+  await game.hero({ level: 30, stats: 5000, at: place, items: ['marked_bait', 'hunters_bait', 'herb_pouch'] });
+  await game.go('Explore');
+  await game.button('Set out').click();
+  await game.button(/^Marked Bait/).click();
+  await game.checkScreen('picking for Marked Bait');
+  await game.button(monster.name).click();
+  await expect(game.button(/^Marked Bait/)).toContainText(monster.name + ', 3 fights left');
+  await game.checkScreen('Marked Bait laid out');
+  await expect(game.page.locator('.bscene')).toBeVisible({ timeout: 9000 });
+  await expect(game.page.locator('.bscene-plate').filter({ hasText: monster.name })).toBeVisible();
 });

@@ -73,6 +73,7 @@ loadScript('data/areas.js');
 loadScript('data/shrine.js');
 loadScript('data/recipes.js');
 loadScript('data/quests.js');
+loadScript('data/roadquests.js');
 loadScript('data/story.js');
 loadScript('data/classes.js');
 loadScript('data/statinfo.js');

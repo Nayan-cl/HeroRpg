@@ -677,7 +677,7 @@ var Game = window.Game || {};
   // (Game.Quests.availableAt() already drops it — chain-hidden content never clutters this list,
   // the whole point of G5's chain mechanic) rather than greyed. ----
   function renderTavernPanel(body, c, area) {
-    var allQuests = (Game.Data.quests || []).filter(function (q) { return q.giver.areaId === area.id; });
+    var allQuests = (Game.Data.quests || []).filter(function (q) { return q.giver.areaId === area.id && !q.road; });
     if (!allQuests.length) {
       body.appendChild(el('div', { class: 'smallfont mt4' }, ['No one here has work for you.']));
       return;

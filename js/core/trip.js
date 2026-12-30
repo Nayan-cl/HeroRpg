@@ -5,6 +5,9 @@
 //   hero, areaId, stance, phase: 'walk' | 'choice' | 'fight', progress: 0..1, paused,
 //   turns, danger, bait, pouch,          // bait and pouch: uses left of the one that is laid out
 //   track: null | { monsterId, signs },  // 3 signs: the beast is next
+//   trail: null | { monsterId, signs, name }, // a quest's monster; 2 signs: its hunting spot; name: the quest
+//   marked: null | { monsterId, left },  // Marked Bait that works
+//   sinceTrail, roadPassed: { eventId: true }, // road events the hero walked on from
 //   thief: null | { stolen },            // the thief who got away with gold
 //   sinceEvent, sinceClue, sinceTouch, lairWalk: null | turns left, rested,
 //   waiting: null | { kind, ... },       // the fight or choice that waits; `kind` lists are in ask()
@@ -86,7 +89,8 @@ Game.Trip = (function () {
       hero: c, areaId: here.id, stance: BALANCE.TRIP_STANCES[stance] ? stance : 'balanced',
       phase: 'walk', progress: 0, paused: false,
       turns: 0, danger: 0, bait: 0, pouch: 0,
-      track: null, thief: null,
+      track: null, trail: null, marked: null, thief: null,
+      sinceTrail: 0, roadPassed: {},
       sinceEvent: 0, sinceClue: 0, sinceTouch: 0,
       lairWalk: null, rested: false,
       waiting: null, battle: null,
@@ -168,6 +172,7 @@ Game.Trip = (function () {
 
   // The bar starts to fill again. The turn is over only now, so a fight happens in the weather that was shown.
   function walkOn(t) {
+    dropTrail(t);
     t.phase = 'walk';
     t.waiting = null;
     t.progress = 0;
@@ -221,6 +226,7 @@ Game.Trip = (function () {
     t.danger = Math.min(BALANCE.TRIP_DANGER_CAP, t.danger + BALANCE.TRIP_DANGER_PER_TURN * BALANCE.TRIP_STANCES[t.stance].danger);
     recover(t);
     train(t);
+    dropTrail(t);
 
     if (t.lairWalk !== null) {
       t.lairWalk -= 1;
@@ -232,21 +238,28 @@ Game.Trip = (function () {
     var clue = clueOpen(c, here);
     t.sinceTouch = touch ? t.sinceTouch + 1 : 0;
     t.sinceClue = clue ? t.sinceClue + 1 : 0;
+    var want = t.trail ? null : wantedStep(c, here.id);
+    var road = roadFor(t, here);
+    t.sinceTrail = want ? t.sinceTrail + 1 : 0;
     if (touch && t.sinceTouch >= BALANCE.TRIP_TOUCH_BY_TURN) return askTouch(t, touch);
     if (clue && t.sinceClue >= BALANCE.TRIP_CLUE_BY_TURN) return findClue(t, here);
+    if (want && t.sinceTrail >= BALANCE.TRIP_TRAIL_BY_TURN) return askTrail(t, want);
+    if (road && t.turns >= BALANCE.TRIP_ROAD_BY_TURN) return askRoad(t, road);
 
+    var soon = BALANCE.TRIP_SIGN_CHANCE + (t.stance === 'stalk' ? BALANCE.TRIP_SKILL_SIGN * skillShare(c, 'stalk') : 0);
     if (t.track) {
       if (t.track.signs >= BALANCE.TRIP_TRACK_SIGNS) return askFight(t, beastOf(t));
-      var soon = BALANCE.TRIP_SIGN_CHANCE + (t.stance === 'stalk' ? BALANCE.TRIP_SKILL_SIGN * skillShare(c, 'stalk') : 0);
       if (rng() < soon) return sign(t);
     }
+    if (t.trail && t.trail.signs < BALANCE.TRIP_TRAIL_SIGNS && rng() < soon) return trailSign(t);
 
     if (t.sinceEvent > BALANCE.TRIP_EVENT_GAP && rng() < BALANCE.TRIP_EVENT_CHANCE) {
       t.sinceEvent = 0;
-      var special = specialEvent(t, here, touch, clue);
+      var special = specialEvent(t, here, touch, clue, want, road);
       if (special) return special;
     }
 
+    if (t.marked) return markedFight(t);
     var fight = fightChance(c, here, t.stance);
     if (t.bait > 0) {
       t.bait -= 1;
@@ -257,7 +270,7 @@ Game.Trip = (function () {
     return find(t);
   }
 
-  function specialEvent(t, here, touch, clue) {
+  function specialEvent(t, here, touch, clue, want, road) {
     var c = t.hero;
     var W = BALANCE.TRIP_EVENT_WEIGHTS;
     var grown = c.level >= BALANCE.TRIP_EVENTS_MIN_LEVEL;
@@ -266,6 +279,8 @@ Game.Trip = (function () {
     if (grown && (t.thief || goldOf(c) > 0)) kinds.push(['thief', W.thief]);
     if (touch) kinds.push(['touch', W.touch]);
     if (clue) kinds.push(['clue', W.clue]);
+    if (want) kinds.push(['trail', W.trail]);
+    if (road) kinds.push(['road', W.road]);
     var total = kinds.reduce(function (sum, k) { return sum + k[1]; }, 0);
     if (!total) return null;
     var r = rng() * total;
@@ -277,6 +292,8 @@ Game.Trip = (function () {
     if (kind === 'track') return askTrack(t, here);
     if (kind === 'touch') return askTouch(t, touch);
     if (kind === 'clue') return findClue(t, here);
+    if (kind === 'trail') return askTrail(t, want);
+    if (kind === 'road') return askRoad(t, road);
     return thief(t);
   }
 
@@ -284,6 +301,10 @@ Game.Trip = (function () {
 
   // Prey and Champion are drawn now; the fight starts when the hero gets to it (engage).
   function meet(t, pool) {
+    // At the hunting spot of a trail (docs/SPEC-TRIP-EXPANSION.md section 1).
+    if (t.trail && t.trail.signs >= BALANCE.TRIP_TRAIL_SIGNS && rng() < BALANCE.TRIP_TRAIL_SHARE) {
+      return met(t, t.trail.monsterId);
+    }
     var offered = gift(t.hero, 'huntChoice'); // Scout Swift: the hero picks from that many different monsters
     if (!offered) return met(t, pool[Math.floor(rng() * pool.length)]);
     var choice = pool.filter(function (id, i) { return pool.indexOf(id) === i; });
@@ -394,6 +415,97 @@ Game.Trip = (function () {
     return quiet(t, last ? 'The tracks are very fresh. The beast is close.' : 'You find another sign of the beast.');
   }
 
+  // ---------------- Quest trails (docs/SPEC-TRIP-EXPANSION.md section 1) [invented] ----------------
+
+  // Every regular monster of the area an active quest step still needs, in quest order.
+  function needed(c, areaId) {
+    var here = Game.World.getArea(areaId);
+    var list = [];
+    if (!here || !Game.Quests) return list;
+    var pool = Game.World.nonBossPool(here);
+    (Game.Data.quests || []).forEach(function (quest) {
+      var entry = Game.Quests.entry(c, quest.id);
+      if (!entry || entry.status !== 'active') return;
+      quest.steps.forEach(function (step) {
+        var id = null;
+        if (step.kind === 'kill' && pool.indexOf(step.monsterId) !== -1 && !Game.Quests.stepSatisfied(c, entry, step)) {
+          id = step.monsterId;
+        }
+        if (step.kind === 'collect' && !Game.Quests.stepSatisfied(c, entry, step)) {
+          id = pool.filter(function (m) {
+            return (monsterDef(m).drops || []).some(function (d) { return d.itemId === step.itemId; });
+          })[0] || null;
+        }
+        if (id) list.push({ monsterId: id, name: quest.name });
+      });
+    });
+    return list;
+  }
+
+  function wantedStep(c, areaId) {
+    return needed(c, areaId)[0] || null;
+  }
+
+  // The monster a trail would be of, or null.
+  function wanted(c, areaId) {
+    var step = wantedStep(c, areaId);
+    return step ? step.monsterId : null;
+  }
+
+  function dropTrail(t) {
+    if (!t.trail) return;
+    var id = t.trail.monsterId;
+    if (needed(t.hero, t.areaId).some(function (n) { return n.monsterId === id; })) return;
+    t.trail = null;
+    say(t, 'You need no more of the ' + monsterDef(id).name + '. You leave its trail.');
+  }
+
+  function askTrail(t, want) {
+    t.sinceTrail = 0;
+    return ask(t, { kind: 'trail', title: 'A sign for your quest', monsterId: want.monsterId, name: want.name });
+  }
+
+  function trailSign(t) {
+    t.trail.signs += 1;
+    return quiet(t, t.trail.signs >= BALANCE.TRIP_TRAIL_SIGNS
+      ? 'You find where the ' + monsterDef(t.trail.monsterId).name + ' hunts.'
+      : 'You find another sign of the ' + monsterDef(t.trail.monsterId).name + '.');
+  }
+
+  // ---------------- Road events (docs/SPEC-TRIP-EXPANSION.md section 2) [invented] ----------------
+
+  // The event of this area the hero can meet, or null.
+  function openRoad(c, areaId) {
+    if (!Game.Quests || Game.Quests.activeQuestCount(c) >= BALANCE.MAX_ACTIVE_QUESTS) return null;
+    return (Game.Data.roadEvents || []).filter(function (event) {
+      return event.areaId === areaId && c.level >= event.levelMin &&
+        !event.choices.some(function (choice) { return Game.Quests.entry(c, choice.questId); });
+    })[0] || null;
+  }
+
+  function roadFor(t, here) {
+    var event = openRoad(t.hero, here.id);
+    return event && !t.roadPassed[event.id] ? event : null;
+  }
+
+  function askRoad(t, event) {
+    return ask(t, { kind: 'road', title: event.title, eventId: event.id });
+  }
+
+  // The first of a choice's items the hero carries, or null.
+  function carried(c, needs) {
+    return (needs || []).filter(function (id) { return c.inventory.indexOf(id) !== -1; })[0] || null;
+  }
+
+  // ---------------- Marked Bait (docs/SPEC-TRIP-EXPANSION.md section 3) [invented] ----------------
+
+  function markedFight(t) {
+    var id = t.marked.monsterId;
+    t.marked.left -= 1;
+    if (t.marked.left <= 0) t.marked = null;
+    return askFight(t, { fight: 'monster', monsterId: id, champion: false });
+  }
+
   // ---------------- Thieves ----------------
 
   function thief(t) {
@@ -435,7 +547,7 @@ Game.Trip = (function () {
       quest.steps.forEach(function (step) {
         (step.kind === 'touch' ? step.tokens : []).forEach(function (token, i) {
           if (found || token.areaId !== areaId || (entry.progress.touched && entry.progress.touched[areaId])) return;
-          found = { label: token.label, name: quest.name, questId: quest.id, index: i };
+          found = { label: token.label, verb: token.verb, name: quest.name, questId: quest.id, index: i };
         });
       });
     });
@@ -502,17 +614,26 @@ Game.Trip = (function () {
     return { kind: 'find', message: res.message, items: res.items };
   }
 
-  // Lays out a Bait or opens a Herb Pouch from the pack.
-  function useItem(itemId) {
+  // Lays out a Bait or opens a Herb Pouch from the pack. monsterId: what Marked Bait is for.
+  function useItem(itemId, monsterId) {
     var t = get();
     var item = Game.Inventory.getItem(itemId);
     if (!t || t.phase !== 'walk' || !item || !item.trip) return { ok: false, message: 'You cannot use that now.' };
     var i = t.hero.inventory.indexOf(itemId);
     if (i === -1) return { ok: false, message: 'You have no ' + item.name + '.' };
-    if (t[item.trip] > 0) return { ok: false, message: 'The last one still works.' };
+    var lure = item.trip === 'bait' || item.trip === 'marked';
+    if (lure ? t.bait > 0 || t.marked : t[item.trip] > 0) return { ok: false, message: 'The last one still works.' };
+    if (item.trip === 'marked' && Game.World.nonBossPool(area(t)).indexOf(monsterId) === -1) {
+      return { ok: false, message: 'Pick a monster of this area.' };
+    }
     t.hero.inventory.splice(i, 1);
-    t[item.trip] = BALANCE.TRIP_ITEM_USES;
     var text = item.trip === 'bait' ? 'You lay out bait.' : 'You open a Herb Pouch.';
+    if (item.trip === 'marked') {
+      t.marked = { monsterId: monsterId, left: BALANCE.TRIP_ITEM_USES };
+      text = 'You lay out Marked Bait for the ' + monsterDef(monsterId).name + '.';
+    } else {
+      t[item.trip] = BALANCE.TRIP_ITEM_USES;
+    }
     say(t, text);
     if (Game.persist) Game.persist();
     return { ok: true, message: text };
@@ -559,6 +680,31 @@ Game.Trip = (function () {
       if (key !== 'follow') return null;
       t.track = { monsterId: w.monsterId, signs: gift(t.hero, 'signSooner') ? 2 : 1 };
       return carryOn(t, 'You follow the tracks.');
+    },
+    trail: function (t, w, key) {
+      if (key === 'leave') return carryOn(t, 'You leave the trail.');
+      if (key !== 'follow') return null;
+      t.trail = { monsterId: w.monsterId, signs: gift(t.hero, 'signSooner') ? BALANCE.TRIP_TRAIL_SIGNS : 1, name: w.name };
+      return carryOn(t, t.trail.signs >= BALANCE.TRIP_TRAIL_SIGNS
+        ? 'You find where the ' + monsterDef(w.monsterId).name + ' hunts.' : 'You follow the trail.');
+    },
+    road: function (t, w, key) {
+      if (key === 'leave') {
+        t.roadPassed[w.eventId] = true;
+        return carryOn(t, 'You walk on.');
+      }
+      var c = t.hero;
+      var event = Game.Data.roadEvents.filter(function (e) { return e.id === w.eventId; })[0];
+      var choice = event.choices.filter(function (ch) { return ch.questId === key; })[0];
+      if (!choice) return null;
+      var item = carried(c, choice.needs);
+      if (choice.needs && !item) return null;
+      // The quest first: a refused one must not cost the item.
+      var res = Game.Quests.accept(key, { road: true });
+      if (!res.ok) return res;
+      if (item) c.inventory.splice(c.inventory.indexOf(item), 1);
+      say(t, Game.Quests.textFor(Game.Quests.getQuest(key), c, 'intro')); // no tavern tells it
+      return carryOn(t, res.message + ' It is in your Journal.');
     },
     thief: function (t, w, key) {
       var c = t.hero;
@@ -630,6 +776,9 @@ Game.Trip = (function () {
     clueOpen: clueOpen,
     knowLair: knowLair,
     openTouch: openTouch,
+    openRoad: openRoad,
+    wanted: wanted,
+    carried: carried,
     beastId: beastId,
     thiefStats: thiefStats
   };

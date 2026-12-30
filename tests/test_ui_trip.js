@@ -34,7 +34,7 @@ var confirms = [], confirmAnswer = true;
 global.confirm = global.window.confirm = function (m) { confirms.push(m); return confirmAnswer; };
 
 ['balance', 'data/items', 'data/monsters', 'data/techs', 'data/areas', 'data/shrine', 'data/recipes',
-  'data/quests', 'data/classes', 'data/statinfo', 'data/companions', 'data/relics', 'data/trials', 'data/bounties',
+  'data/quests', 'data/roadquests', 'data/classes', 'data/statinfo', 'data/companions', 'data/relics', 'data/trials', 'data/bounties',
   'data/codex', 'data/eidolons', 'data/elements', 'data/battlescenes', 'core/character',
   'core/inventory', 'core/battle', 'core/companion', 'core/world', 'core/trip', 'core/quests', 'core/classes',
   'core/relics', 'core/bounties', 'core/codex', 'core/eidolons', 'core/elements', 'core/arena', 'core/save', 'ui/icons',
@@ -95,6 +95,10 @@ function hero(level, at) {
   c.level = level;
   c.currentLocation = at || 'kuraan_border_woods';
   c.hitPoints = c.hitPointsMax = 9999;
+  // Road events are opened by the test itself below.
+  Game.Data.quests.forEach(function (q) {
+    if (q.road) c.quests[q.id] = { status: 'completed', progress: {} };
+  });
   Game.state = { character: c, battle: null };
   Game.UI.Trip.forgetEnded();
   go('explore');
@@ -217,6 +221,67 @@ c.inventory.push('hunters_bait');
 go('explore');
 (button("Hunter's Bait") || button('Hunter’s Bait')).click();
 assert(Game.Trip.get().bait === 3 && has('3 fights left'), 'and shows what is left');
+
+// ---- Quest trails, road events and Marked Bait (docs/SPEC-TRIP-EXPANSION.md) ----
+var woods = Game.World.nonBossPool(Game.World.currentArea());
+var prey = Game.Battle.getMonsterDef(woods[0]);
+c = Game.state.character;
+Game.Data.quests.unshift({ id: 't_kill', name: 'A Quest', giver: { areaId: 'eldor', npc: 'x' }, rewards: {}, steps: [{ kind: 'kill', monsterId: prey.id, count: 2 }] });
+c.quests.t_kill = { status: 'active', progress: { kills: {}, touched: {}, visited: {} } };
+assert(answers({ kind: 'trail', title: 'A sign for your quest', monsterId: prey.id, name: 'A Quest' }).join('|') === 'Follow the trail|Leave it', 'a sign for a quest');
+button('Follow the trail').click();
+go('explore');
+assert(has('On the trail of ' + Game.Battle.withA(prey.name, true)) && has('●○'), 'the trail row');
+Game.Trip.get().trail.signs = 2;
+Game.Trip.get().track = { monsterId: beast, signs: 1 };
+go('explore');
+assert(rows('trip-track').length === 2 && has('Hunting ground of the ' + prey.name), 'trail and tracks side by side');
+Game.Trip.get().track = null;
+Game.Trip.get().trail = null;
+Game.Data.quests.shift();
+delete c.quests.t_kill;
+
+delete c.quests.road_letter_deliver;
+delete c.quests.road_letter_read;
+assert(answers({ kind: 'road', eventId: 'torn_letter', title: 'A torn letter' }).join('|') === 'Deliver it unread|Read it|Walk on', 'a road event');
+assert(has('Half a letter'), 'with its story');
+button('Read it').click();
+assert(c.quests.road_letter_read.status === 'active' && has('Quest accepted: The Torn Letter. It is in your Journal.'), 'the log says so');
+assert(has(Game.Quests.getQuest('road_letter_read').intro), 'and tells the story');
+go('journal');
+assert(has('The Torn Letter') && has('Militia Captain Dorwen'), 'in the Journal');
+confirms.length = 0;
+confirmAnswer = false;
+button('Cancel').click();
+assert(confirms.length === 1 && confirms[0] === 'Cancel "The Torn Letter"? All progress will be lost.', 'a plain warning, no stones');
+confirmAnswer = true;
+button('Cancel').click();
+assert(has('Some quests begin on hunting trips'), 'the empty Journal tells of them');
+go('explore');
+c.inventory = [];
+assert(answers({ kind: 'road', eventId: 'wounded_trader', title: 'A wounded trader' })[0] === 'Give a healing potion', 'a choice that needs an item');
+assert(button('Give a healing potion').getAttribute('disabled') !== null && has('You carry no healing potion.'), 'cannot be chosen without it');
+c.inventory = ['potion_minor_healing'];
+go('explore');
+assert(button('Give a healing potion (hand over ' + Game.Inventory.getItem('potion_minor_healing').name + ')'), 'names what is handed over');
+button('Walk on').click();
+assert(answers({ kind: 'touch', title: 'Stone', touch: { label: 'Stone', name: 'A Quest', verb: 'Open it' } }).join('|') === 'Open it|Walk on', 'a place with its own verb');
+button('Walk on').click();
+
+assert(button('Marked Bait').getAttribute('disabled') !== null, 'and not while the other bait works');
+Game.Trip.get().bait = 0;
+c.inventory = [];
+go('explore');
+assert(button('Marked Bait').getAttribute('disabled') !== null, 'Marked Bait is off without one');
+c.inventory = ['marked_bait'];
+go('explore');
+button('Marked Bait').click();
+assert(rows('trip-marks').length === 1 && button(prey.name, rows('trip-marks')[0]), 'the monsters of the area');
+button(prey.name, rows('trip-marks')[0]).click();
+assert(rows('trip-marks').length === 0 && has(prey.name + ', 3 fights left') && c.inventory.length === 0, 'and what is left');
+Game.Trip.get().marked = null;
+c.inventory = [];
+go('explore');
 
 // ---- Going back ----
 confirms.length = 0;

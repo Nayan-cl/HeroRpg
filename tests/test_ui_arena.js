@@ -33,7 +33,7 @@ global.alert = global.window.alert = function (m) { toasts.push(m); };
 global.confirm = global.window.confirm = function () { return confirmAnswer; };
 
 ['balance', 'data/items', 'data/monsters', 'data/techs', 'data/areas', 'data/shrine', 'data/recipes',
-  'data/quests', 'data/classes', 'data/statinfo', 'data/companions', 'data/relics', 'data/trials', 'data/bounties', 'data/codex', 'core/character',
+  'data/quests', 'data/roadquests', 'data/classes', 'data/statinfo', 'data/companions', 'data/relics', 'data/trials', 'data/bounties', 'data/codex', 'core/character',
   'core/inventory', 'core/battle', 'core/companion', 'core/world', 'core/trip', 'core/quests', 'core/classes',
   'core/relics', 'core/bounties', 'core/codex', 'core/arena', 'core/save', 'ui/icons'
 ].concat(require('./screen_files.js').map(function (f) { return f.slice(0, -3); }), [

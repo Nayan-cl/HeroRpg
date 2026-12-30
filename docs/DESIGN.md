@@ -633,6 +633,9 @@ class-levels-buy-abilities idea carry over):
     Hunt, Forage and Lair buttons. Every 3 to 5 seconds a turn brings a fight, a find or a special event (tracks, thieves,
     quest places, Lair clues). Four stances, two new skills and two items steer it; staying out raises rewards and danger.
     A find is always one item of the area's table; its old 70% roll and robbery risk are gone, camp keeps its own.
+  - **v1.40 — Trip expansion, release 1 [invented]** (`docs/SPEC-TRIP-EXPANSION.md`): a monster an active quest needs
+    leaves a trail to its hunting spot, eight road events each offer one of two quests no tavern lists, and Marked Bait
+    makes the next three ordinary turns fights with a chosen monster.
   - **v1.4 — Provisions [invented]**, user-requested: four cheap food/tonic Energy consumables
     (Trail Rations, Honeyed Mead, Kuraan Spice Tea — sold at early/mid taverns and shops, and
     foraged; plus the foraging-only Forager's Bundle, which also restores a little HP) fill a

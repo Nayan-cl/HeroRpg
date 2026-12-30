@@ -32,6 +32,7 @@ Game.UI.Trip = (function () {
   var meetTimer = null;
   var called = null;          // the waiting thing the player was called for
   var ended = null;           // the finished trip, shown until the next one
+  var picking = false;        // the list of monsters for Marked Bait is open
   var bar = null;
   var pressing = false;       // a redraw between press and release would swallow the click
   var late = false;           // a redraw waits for that release
@@ -243,6 +244,7 @@ Game.UI.Trip = (function () {
     var res = T().start({ stance: stance, lair: !!toLair });
     if (!res.ok) { notify(res.message); return; }
     ended = null;
+    picking = false;
     last = Date.now();
     Game.persist();
     run();
@@ -438,6 +440,22 @@ Game.UI.Trip = (function () {
     ]);
   }
 
+  function trailRow(t) {
+    if (!t.trail) return null;
+    var name = monster(t.trail.monsterId).name;
+    var signs = BALANCE.TRIP_TRAIL_SIGNS;
+    var text;
+    if (t.trail.signs >= signs) {
+      text = ['Hunting ground of the ' + name + ': most fights here are with it.'];
+    } else {
+      var marks = '';
+      for (var i = 1; i <= signs; i++) marks += i <= t.trail.signs ? '●' : '○';
+      text = ['On the trail of ' + Game.Battle.withA(name, true) + ' ',
+        el('span', { 'aria-label': t.trail.signs + ' of ' + signs + ' signs' }, [marks])];
+    }
+    return el('div', { class: 'trip-track trip-trail smallfont' }, [Game.UI.icon(t.trail.monsterId, 32), el('span', {}, text)]);
+  }
+
   function runningPanel(t, here) {
     var c = t.hero;
     var panel = el('div', { class: 'panel trip-panel', id: 'trippanel' });
@@ -449,8 +467,7 @@ Game.UI.Trip = (function () {
     if (weather) panel.appendChild(weather);
     if (t.phase === 'choice') panel.appendChild(choicePanel(t, here));
     panel.appendChild(counters(t));
-    var track = trackRow(t);
-    if (track) panel.appendChild(track);
+    [trackRow(t), trailRow(t)].forEach(function (row) { if (row) panel.appendChild(row); });
     if (t.lairWalk) {
       panel.appendChild(el('div', { class: 'trip-track smallfont' }, [Game.UI.icon(here.lair.monsterId, 32),
         el('span', {}, ['On the way to ' + here.lair.name + ': ' + t.lairWalk + (t.lairWalk === 1 ? ' turn' : ' turns') + ' to go.'])]));
@@ -464,7 +481,9 @@ Game.UI.Trip = (function () {
       S.refreshExplore();
     }));
     panel.appendChild(odds(c, here, t.stance));
-    panel.appendChild(el('div', { class: 'trip-row' }, [itemButton(t, 'hunters_bait', 'fights'), itemButton(t, 'herb_pouch', 'double finds')]));
+    panel.appendChild(el('div', { class: 'trip-row trip-items' },
+      [itemButton(t, 'hunters_bait', 'fights'), itemButton(t, 'herb_pouch', 'double finds'), markedButton(t)]));
+    if (picking) panel.appendChild(markList(t, here));
     panel.appendChild(el('ul', { class: 'trip-log smallfont', 'aria-live': 'polite' }, t.log.slice(0, 5).map(function (line) { return el('li', {}, [line]); })));
     panel.appendChild(el('div', { class: 'trip-row' }, [
       button(t.paused ? 'Continue' : 'Pause', function () {
@@ -489,18 +508,52 @@ Game.UI.Trip = (function () {
     return panel;
   }
 
+  function carriedCount(t, itemId) {
+    return t.hero.inventory.filter(function (id) { return id === itemId; }).length;
+  }
+
+  function use(itemId, monsterId) {
+    var res = T().useItem(itemId, monsterId);
+    if (!res.ok) notify(res.message);
+    picking = false;
+    S.refreshExplore();
+  }
+
   function itemButton(t, itemId, what) {
     var item = Game.Inventory.getItem(itemId);
-    var have = t.hero.inventory.filter(function (id) { return id === itemId; }).length;
+    var have = carriedCount(t, itemId);
     var left = t[item.trip];
+    var other = item.trip === 'bait' && t.marked; // the two baits do not work at the same time
     return button([Game.UI.icon(itemId, 32), el('span', {}, [
       item.name + ' ×' + have,
       el('span', { class: 'trip-sub' }, [left ? left + ' ' + what + ' left' : 'Next ' + BALANCE.TRIP_ITEM_USES + ': ' + what])
+    ])], function () { use(itemId); },
+    { 'data-trip': itemId, class: 'button trip-item', disabled: !have || left || other ? 'disabled' : null });
+  }
+
+  function markedButton(t) {
+    var item = Game.Inventory.getItem('marked_bait');
+    var have = carriedCount(t, item.id);
+    var works = t.marked;
+    return button([Game.UI.icon(item.id, 32), el('span', {}, [
+      item.name + ' ×' + have,
+      el('span', { class: 'trip-sub' }, [works
+        ? monster(works.monsterId).name + ', ' + works.left + (works.left === 1 ? ' fight' : ' fights') + ' left'
+        : 'Next ' + BALANCE.TRIP_ITEM_USES + ': fights with one kind'])
     ])], function () {
-      var res = T().useItem(itemId);
-      if (!res.ok) notify(res.message);
+      picking = !picking;
       S.refreshExplore();
-    }, { 'data-trip': itemId, class: 'button trip-item', disabled: !have || left ? 'disabled' : null });
+    }, { 'data-trip': item.id, class: 'button trip-item', 'aria-expanded': picking ? 'true' : 'false',
+      disabled: !have || works || t.bait > 0 ? 'disabled' : null });
+  }
+
+  // The monsters of the area, to pick one for Marked Bait.
+  function markList(t, here) {
+    var seen = Game.World.nonBossPool(here).filter(function (id, i, all) { return all.indexOf(id) === i; });
+    return el('div', { class: 'trip-marks', role: 'group', 'aria-label': 'Marked Bait: pick a monster' }, seen.map(function (id) {
+      return button([Game.UI.icon(id, 32), el('span', {}, [monster(id).name])], function () { use('marked_bait', id); },
+        { 'data-trip': 'mark-' + id, class: 'button trip-item' });
+    }));
   }
 
   // ---------------- What waits for an answer ----------------
@@ -540,7 +593,29 @@ Game.UI.Trip = (function () {
       };
     },
     touch: function (w) {
-      return { text: 'Your quest speaks of this place: ' + w.touch.name + '.', answers: [['touch', 'Touch it'], ['leave', 'Walk on']] };
+      return { text: 'Your quest speaks of this place: ' + w.touch.name + '.',
+        answers: [['touch', w.touch.verb || 'Touch it'], ['leave', 'Walk on']] };
+    },
+    trail: function (w) {
+      return {
+        text: Game.Battle.withA(monster(w.monsterId).name) + ' passed here. Your quest "' + w.name + '" needs it. ' +
+          'Follow the trail to find where it hunts.',
+        icon: w.monsterId,
+        answers: [['follow', 'Follow the trail'], ['leave', 'Leave it']]
+      };
+    },
+    road: function (w, here, c) {
+      var event = Game.Data.roadEvents.filter(function (e) { return e.id === w.eventId; })[0];
+      var missing = [];
+      var answers = event.choices.map(function (choice) {
+        if (!choice.needs) return [choice.questId, choice.label];
+        var id = T().carried(c, choice.needs);
+        if (id) return [choice.questId, choice.label + ' (hand over ' + Game.Inventory.getItem(id).name + ')'];
+        var healing = choice.needs.every(function (n) { return Game.Inventory.getItem(n).heal; });
+        missing.push('You carry no ' + (healing ? 'healing potion' : Game.Inventory.getItem(choice.needs[0]).name) + '.');
+        return [choice.questId, choice.label, true];
+      });
+      return { text: event.text, note: missing.join(' '), answers: answers.concat([['leave', 'Walk on']]) };
     },
     found: function (w) {
       var m = monster(w.monsterId);
@@ -567,14 +642,15 @@ Game.UI.Trip = (function () {
       box.appendChild(Game.UI.Eidolons.huntPanel(w, reply));
       return box;
     }
-    var view = CHOICES[w.kind](w, here);
+    var view = CHOICES[w.kind](w, here, t.hero);
     box.appendChild(el('div', { class: 'trip-choice-head' }, [
       view.icon ? Game.UI.icon(view.icon, 48) : null,
       el('div', {}, [el('b', {}, [w.title]), el('div', { class: 'smallfont mt4' }, [view.text])])
     ]));
     view.answers.forEach(function (a) {
-      box.appendChild(button(a[1], function () { reply(a[0]); }, { 'data-trip': a[0] }));
+      box.appendChild(button(a[1], function () { reply(a[0]); }, { 'data-trip': a[0], disabled: a[2] ? 'disabled' : null }));
     });
+    if (view.note) box.appendChild(el('div', { class: 'smallfont' }, [view.note]));
     return box;
   }
 

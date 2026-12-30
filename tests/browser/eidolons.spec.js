@@ -230,6 +230,7 @@ test('an Eidolon is found by foraging, winning and camping, and a news card says
     const G = window.Game;
     const t = G.Trip.get();
     G.Trip.setPaused(false);
+    G.Data.roadEvents.forEach(e => { t.roadPassed[e.id] = true; }); // they would ask again every turn
     for (let found = 0; found < 5;) {
       t.sinceEvent = 0;
       if (G.Trip.advance(G.Trip.turnMs(t))[0].kind === 'find') found++;

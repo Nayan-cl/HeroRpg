@@ -60,6 +60,7 @@ loadScript('data/areas.js');
 loadScript('data/shrine.js');
 loadScript('data/recipes.js');
 loadScript('data/quests.js');
+loadScript('data/roadquests.js');
 loadScript('data/story.js');
 loadScript('data/classes.js');
 loadScript('data/statinfo.js');
@@ -152,7 +153,7 @@ function satisfyChain(questId) {
 
 // =================== Test 0: data sanity ===================
 console.log('\n=== Test 0: quest/story data sanity ===');
-assert(Game.Data.quests.length === 57, '57 quests defined (ten Arkan story quests and what_the_wood_was_hiding, then 22 pre-v1.2-Phase-3 + v1.2 Phase 3 Content-A\'s arkan_first_rite/arkan_battlemage_trial/arkan_red_moon_whispers + Level-Arc Band A\'s reclaim_the_fringe/wraiths_of_the_deepwood/the_warlords_end + Band B\'s break_the_majiku_host/storms_over_the_ridge/the_chieftains_reckoning + Band C\'s win_passage_from_the_ukai/what_slips_through_the_ice/the_deep_dwellers_reckoning + Band D\'s the_taboo_wellspring/what_the_wellspring_woke/the_warden_primes_reckoning + Band E\'s the_skyspire_ascent/what_the_society_grew/the_societys_last_stand + Band F\'s the_red_moon_crossing/what_rennick_deciphered/the_ascendants_fall -- THE ARC FINALE + v1.7 Phase R\'s arkan_calling/arkan_shaman_hunt/arkan_beastmaster_watch), got ' + Game.Data.quests.length);
+assert(Game.Data.quests.length === 73, '73 quests defined (sixteen road quests of docs/SPEC-TRIP-EXPANSION.md, ten Arkan story quests and what_the_wood_was_hiding, then 22 pre-v1.2-Phase-3 + v1.2 Phase 3 Content-A\'s arkan_first_rite/arkan_battlemage_trial/arkan_red_moon_whispers + Level-Arc Band A\'s reclaim_the_fringe/wraiths_of_the_deepwood/the_warlords_end + Band B\'s break_the_majiku_host/storms_over_the_ridge/the_chieftains_reckoning + Band C\'s win_passage_from_the_ukai/what_slips_through_the_ice/the_deep_dwellers_reckoning + Band D\'s the_taboo_wellspring/what_the_wellspring_woke/the_warden_primes_reckoning + Band E\'s the_skyspire_ascent/what_the_society_grew/the_societys_last_stand + Band F\'s the_red_moon_crossing/what_rennick_deciphered/the_ascendants_fall -- THE ARC FINALE + v1.7 Phase R\'s arkan_calling/arkan_shaman_hunt/arkan_beastmaster_watch), got ' + Game.Data.quests.length);
 assert(Game.Data.story.length === 7, '7 story chapters (level-arc F5 adds chapter_3/chapter_4/epilogue, then the_road_home), got ' + Game.Data.story.length);
 ['prelude', 'chapter_1', 'chapter_2', 'chapter_3', 'chapter_4', 'epilogue'].forEach(function (id) {
   var found = Game.Data.story.some(function (ch) { return ch.id === id; });
@@ -1310,7 +1311,7 @@ try {
 } finally {
   Game.Data.quests.pop(); // never leave the fixture quest polluting Game.Data.quests for later runs
 }
-assert(Game.Data.quests.length === 57, 'sanity: fixture quest fully removed, back to 57 real quests');
+assert(Game.Data.quests.length === 73, 'sanity: fixture quest fully removed, back to 73 real quests');
 
 // Vacuously useful: an item referenced by NEITHER a quest NOR a recipe is never gated off (e.g.
 // quest_matriarch_horn, a pure boss-trophy per EI-4 -- "when in doubt, keep dropping").
