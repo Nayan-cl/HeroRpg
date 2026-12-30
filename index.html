@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HeroRPG</title>
-<link rel="stylesheet" href="css/theme.css?v=1.38.0">
+<link rel="stylesheet" href="css/theme.css?v=1.39.0">
 </head>
 <body>
 <div id="app">
@@ -35,17 +35,18 @@
 
     <div id="maincol">
       <!-- v1.4 Mobile M3 (docs/SPEC-MOBILE-UI.md §4 M3): transient toast bar for high-frequency
-           action results (Hunt/Camp/Forage/touch-tokens), replacing alert() for those flows.
+           action results, replacing alert() for those flows.
            Placed as a SIBLING immediately before #maincontent, not inside it, so navigating
            screens (which wipes #maincontent's innerHTML) never wipes an in-flight toast — see
-           js/ui/screens.js's Game.UI.toast and the Camp/Forage ambush ordering note in
-           js/ui/screen-explore.js. On
+           js/ui/screens.js's Game.UI.toast and performCamp in js/ui/screen-explore.js. On
            mobile (<=640px) #maincol renders right after the Actions chip row per the M1 layout,
            so this same element also satisfies "directly under the actions row" there. Hidden by
            default via the base .toastbar rule in css/theme.css; toast() toggles a class, never
            inline .style (keeps the fakedom-quirk guard in Game.UI.toast trivial). Guarded via
            getElementById in Game.UI.toast itself, same defensive style as #mobiletabs. -->
       <div id="toastbar" class="toastbar"></div>
+      <!-- What a hunting trip waits for while another screen is open (js/ui/trip.js). -->
+      <div id="tripcall" role="status" aria-live="polite"></div>
       <div id="maincontent"></div>
     </div>
   </div>
@@ -64,66 +65,68 @@
   <nav id="mobiletabs"></nav>
 </div>
 
-<script src="js/balance.js?v=1.38.0"></script>
-<script src="js/data/items.js?v=1.38.0"></script>
-<script src="js/data/monsters.js?v=1.38.0"></script>
-<script src="js/data/techs.js?v=1.38.0"></script>
-<script src="js/data/areas.js?v=1.38.0"></script>
-<script src="js/data/changelog.js?v=1.38.0"></script>
-<script src="js/data/shrine.js?v=1.38.0"></script>
-<script src="js/data/recipes.js?v=1.38.0"></script>
-<script src="js/data/quests.js?v=1.38.0"></script>
-<script src="js/data/curses.js?v=1.38.0"></script>
-<script src="js/data/story.js?v=1.38.0"></script>
-<script src="js/data/classes.js?v=1.38.0"></script>
-<script src="js/data/statinfo.js?v=1.38.0"></script>
-<script src="js/data/companions.js?v=1.38.0"></script>
-<script src="js/data/relics.js?v=1.38.0"></script>
-<script src="js/data/trials.js?v=1.38.0"></script>
-<script src="js/data/bounties.js?v=1.38.0"></script>
-<script src="js/data/codex.js?v=1.38.0"></script>
-<script src="js/data/eidolons.js?v=1.38.0"></script>
-<script src="js/data/elements.js?v=1.38.0"></script>
-<script src="js/data/battlescenes.js?v=1.38.0"></script>
-<script src="js/data/tutorial.js?v=1.38.0"></script>
-<script src="js/core/character.js?v=1.38.0"></script>
-<script src="js/core/inventory.js?v=1.38.0"></script>
-<script src="js/core/battle.js?v=1.38.0"></script>
-<script src="js/core/companion.js?v=1.38.0"></script>
-<script src="js/core/world.js?v=1.38.0"></script>
+<script src="js/balance.js?v=1.39.0"></script>
+<script src="js/data/items.js?v=1.39.0"></script>
+<script src="js/data/monsters.js?v=1.39.0"></script>
+<script src="js/data/techs.js?v=1.39.0"></script>
+<script src="js/data/areas.js?v=1.39.0"></script>
+<script src="js/data/changelog.js?v=1.39.0"></script>
+<script src="js/data/shrine.js?v=1.39.0"></script>
+<script src="js/data/recipes.js?v=1.39.0"></script>
+<script src="js/data/quests.js?v=1.39.0"></script>
+<script src="js/data/curses.js?v=1.39.0"></script>
+<script src="js/data/story.js?v=1.39.0"></script>
+<script src="js/data/classes.js?v=1.39.0"></script>
+<script src="js/data/statinfo.js?v=1.39.0"></script>
+<script src="js/data/companions.js?v=1.39.0"></script>
+<script src="js/data/relics.js?v=1.39.0"></script>
+<script src="js/data/trials.js?v=1.39.0"></script>
+<script src="js/data/bounties.js?v=1.39.0"></script>
+<script src="js/data/codex.js?v=1.39.0"></script>
+<script src="js/data/eidolons.js?v=1.39.0"></script>
+<script src="js/data/elements.js?v=1.39.0"></script>
+<script src="js/data/battlescenes.js?v=1.39.0"></script>
+<script src="js/data/tutorial.js?v=1.39.0"></script>
+<script src="js/core/character.js?v=1.39.0"></script>
+<script src="js/core/inventory.js?v=1.39.0"></script>
+<script src="js/core/battle.js?v=1.39.0"></script>
+<script src="js/core/companion.js?v=1.39.0"></script>
+<script src="js/core/world.js?v=1.39.0"></script>
 
-<script src="js/core/quests.js?v=1.38.0"></script>
-<script src="js/core/curses.js?v=1.38.0"></script>
-<script src="js/core/classes.js?v=1.38.0"></script>
-<script src="js/core/relics.js?v=1.38.0"></script>
-<script src="js/core/bounties.js?v=1.38.0"></script>
-<script src="js/core/codex.js?v=1.38.0"></script>
-<script src="js/core/eidolons.js?v=1.38.0"></script>
-<script src="js/core/elements.js?v=1.38.0"></script>
-<script src="js/core/arena.js?v=1.38.0"></script>
-<script src="js/core/tutorial.js?v=1.38.0"></script>
-<script src="js/core/save.js?v=1.38.0"></script>
-<script src="js/ui/icons.js?v=1.38.0"></script>
-<script src="js/ui/battlescene.js?v=1.38.0"></script>
-<script src="js/ui/screens.js?v=1.38.0"></script>
-<script src="js/ui/screen-lists.js?v=1.38.0"></script>
-<script src="js/ui/screen-creation.js?v=1.38.0"></script>
-<script src="js/ui/screen-status.js?v=1.38.0"></script>
-<script src="js/ui/screen-inventory.js?v=1.38.0"></script>
-<script src="js/ui/screen-techs.js?v=1.38.0"></script>
-<script src="js/ui/screen-explore.js?v=1.38.0"></script>
-<script src="js/ui/screen-town.js?v=1.38.0"></script>
-<script src="js/ui/screen-academy.js?v=1.38.0"></script>
-<script src="js/ui/screen-colosseum.js?v=1.38.0"></script>
-<script src="js/ui/screen-journal.js?v=1.38.0"></script>
-<script src="js/ui/screen-battle.js?v=1.38.0"></script>
-<script src="js/ui/eidolons.js?v=1.38.0"></script>
-<script src="js/ui/townmap.js?v=1.38.0"></script>
-<script src="js/ui/tutorial.js?v=1.38.0"></script>
-<script src="js/ui/dragdrop.js?v=1.38.0"></script>
-<script src="js/ui/infobox.js?v=1.38.0"></script>
-<script src="js/ui/keyboard.js?v=1.38.0"></script>
-<script src="js/debug.js?v=1.38.0"></script>
+<script src="js/core/quests.js?v=1.39.0"></script>
+<script src="js/core/curses.js?v=1.39.0"></script>
+<script src="js/core/classes.js?v=1.39.0"></script>
+<script src="js/core/relics.js?v=1.39.0"></script>
+<script src="js/core/bounties.js?v=1.39.0"></script>
+<script src="js/core/codex.js?v=1.39.0"></script>
+<script src="js/core/eidolons.js?v=1.39.0"></script>
+<script src="js/core/elements.js?v=1.39.0"></script>
+<script src="js/core/trip.js?v=1.39.0"></script>
+<script src="js/core/arena.js?v=1.39.0"></script>
+<script src="js/core/tutorial.js?v=1.39.0"></script>
+<script src="js/core/save.js?v=1.39.0"></script>
+<script src="js/ui/icons.js?v=1.39.0"></script>
+<script src="js/ui/battlescene.js?v=1.39.0"></script>
+<script src="js/ui/screens.js?v=1.39.0"></script>
+<script src="js/ui/screen-lists.js?v=1.39.0"></script>
+<script src="js/ui/screen-creation.js?v=1.39.0"></script>
+<script src="js/ui/screen-status.js?v=1.39.0"></script>
+<script src="js/ui/screen-inventory.js?v=1.39.0"></script>
+<script src="js/ui/screen-techs.js?v=1.39.0"></script>
+<script src="js/ui/screen-explore.js?v=1.39.0"></script>
+<script src="js/ui/screen-town.js?v=1.39.0"></script>
+<script src="js/ui/screen-academy.js?v=1.39.0"></script>
+<script src="js/ui/screen-colosseum.js?v=1.39.0"></script>
+<script src="js/ui/screen-journal.js?v=1.39.0"></script>
+<script src="js/ui/screen-battle.js?v=1.39.0"></script>
+<script src="js/ui/trip.js?v=1.39.0"></script>
+<script src="js/ui/eidolons.js?v=1.39.0"></script>
+<script src="js/ui/townmap.js?v=1.39.0"></script>
+<script src="js/ui/tutorial.js?v=1.39.0"></script>
+<script src="js/ui/dragdrop.js?v=1.39.0"></script>
+<script src="js/ui/infobox.js?v=1.39.0"></script>
+<script src="js/ui/keyboard.js?v=1.39.0"></script>
+<script src="js/debug.js?v=1.39.0"></script>
 <script>
 (function () {
   var Game = window.Game;
@@ -360,8 +363,7 @@
   // archived layout (New_Player_Guide.md §5.1-5.2): the original had Explore/Hunt/Camp as LINKS
   // UNDER THE ACTIONS PANEL ("click the Explore link under the Actions panel", "Click the 'Hunt'
   // link under the Actions panel", "you must click the 'Camp' link under the 'Hunt' link").
-  // Mirrors that: Explore always shown; Hunt+Camp (+ active quest touch tokens) in a hunting
-  // area; one quick-link per present facility in a town. Hidden during battle/creation (nav
+  // Mirrors that: Explore always shown; Set out+Camp in a hunting area; one quick-link per present facility in a town. Hidden during battle/creation (nav
   // itself locks during battle — New_Player_Guide.md "once you've started a battle, you cannot
   // access your inventory or techniques").
   var ACTIONS_FACILITY_LABELS = {
@@ -408,56 +410,8 @@
 
     var area = Game.World.currentArea();
     if (area && area.type === 'hunting') {
-      addLink('Hunt', function () { Game.Screens.performHunt(); }, true, 'hunt');
-      addLink('Camp', function () {
-        var res = Game.World.camp();
-        notify(res.message);
-        Game.persist();
-        // Fix #1: camp() can return an ambush that already started a battle
-        // (Game.state.battle set — js/core/world.js camp()). A plain refresh would hit the
-        // battle-lock in Game.Screens.navigate and render nothing. Mirror the Explore screen's
-        // Camp handler (js/ui/screen-explore.js renderExplore) and route straight to the battle screen.
-        // (v1.4 Mobile M3: the toast survives this navigate() — see #toastbar's placement note.)
-        if (res.event === 'ambush' && res.battle) {
-          Game.Screens.navigate('battle');
-        } else {
-          Game.refreshCurrentScreen();
-        }
-      }, true, 'camp');
-      // v1.4 P4 (G4): Forage — same pattern as Camp above (js/core/world.js forage() shares
-      // camp()'s risk profile, so an ambush needs the identical battle-screen redirect).
-      addLink('Forage', function () {
-        var res = Game.World.forage();
-        if (!res.ok) { notify(res.message); return; }
-        notify(res.message);
-        Game.persist();
-        if (res.event === 'ambush' && res.battle) {
-          Game.Screens.navigate('battle');
-        } else {
-          Game.refreshCurrentScreen();
-        }
-      }, true);
-
-      // Phase 5 quest touch-tokens (Standing Stones): same visibility rule as the Explore
-      // screen's copy (DESIGN.md §7) — shown here too, per the phase brief ("show in both").
-      if (Game.Quests) {
-        (Game.Data.quests || []).forEach(function (quest) {
-          var qEntry = Game.Quests.entry(c, quest.id);
-          if (!qEntry || qEntry.status !== 'active') return;
-          quest.steps.forEach(function (step) {
-            if (step.kind !== 'touch') return;
-            step.tokens.forEach(function (token, tokenIdx) {
-              if (token.areaId !== area.id) return;
-              if (qEntry.progress.touched && qEntry.progress.touched[token.areaId]) return;
-              addLink(token.label, function () {
-                var res = Game.Quests.touch(quest.id, tokenIdx);
-                notify(res.message);
-                Game.refreshCurrentScreen();
-              }, true);
-            });
-          });
-        });
-      }
+      addLink(Game.Trip.get() ? 'Your trip' : 'Set out', function () { Game.UI.Trip.open(); }, true, 'hunt');
+      addLink('Camp', function () { Game.Screens.performCamp(); }, true, 'camp');
     } else if (area && area.type === 'town') {
       var present = {};
       (area.facilities || []).forEach(function (f) { present[f.type] = true; });

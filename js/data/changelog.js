@@ -12,6 +12,27 @@ Game.Data = Game.Data || {};
 Game.Data.changelog = [
 
   {
+    version: 'v1.39.0',
+    date: '2026-12-30',
+    title: 'Into the Wild',
+    saveVersion: 19,
+    highlights: [
+      'Hunting works in a new way. Press Set out in a hunting area, and every few seconds something happens: a fight, a find or something special. This replaces the Hunt, Forage and Lair buttons. Camp is still there.',
+      'The longer you stay out, the more gold and items you get, and the stronger your foes become. You recover a little HP and Energy as you walk. Go back whenever you like and keep what you found.',
+      'Choose how you travel: Stalk for more fights, Gather for more finds, Sneak to avoid danger and thieves, or Balanced. Areas differ in how often they bring a fight.',
+      'Two new skills, Tracking and Herb Lore, grow while you Stalk and Gather. Thievery now also grows and helps while you Sneak.',
+      'You may come across fresh tracks. Follow them to a Champion that pays double and has three times the chance of an item. You lose the tracks if you go back or camp.',
+      'Thieves may follow you when you carry gold. Confront them, drop some gold or take the risk. If they rob you, you can meet them again and win it back.',
+      'Lairs are hidden until you find three clues on your trips. After that you can head straight for them and rest at the entrance. You still know the Lairs of bosses you have beaten, as far as your save shows it.',
+      'The stones and shrines of your quests now turn up on your trips.',
+      'New in the shops and at the Synthesis Shop: Hunter\'s Bait brings fights, a Herb Pouch doubles your finds.',
+      'The weather now lasts 5 to 12 turns, and the sky tells you when it is about to change.',
+      'You can look at your Inventory or another tab while you are out. The game calls you when a fight or a choice waits, with a browser notification if you switch that on.',
+      'Random Champions are rarer (3%, was 8%). Scout Swift\'s second gift now shows two signs of a track at once, instead of making every hunt find a monster.'
+    ]
+  },
+
+  {
     version: 'v1.38.0',
     date: '2026-12-29',
     title: 'One of Each',

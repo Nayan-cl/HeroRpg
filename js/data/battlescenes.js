@@ -69,6 +69,7 @@ Game.Data.battleScenes = {
     saratus_wardframe: { file: 'saratus_wardframe.png', size: [55, 51], feet: 28, eye: [22, 14], hit: [28, 25], numUp: 28, waist: 25, eyeGlow: true, blow: [-10, 0, 26, 0] },
     gares_river_stalker: { file: 'gares_river_stalker.png', size: [51, 32], feet: 26, eye: [8, 14], hit: [26, 16], numUp: 18, waist: 16, blow: [-10, 0, 22, 0] },
     gares_majiku_raider: { file: 'gares_majiku_raider.png', size: [60, 53], feet: 35, eye: [27, 15], hit: [35, 26], numUp: 29, waist: 26, blow: [-7, 0, 29, 0] },
+    road_thief: { file: 'road_thief.png', size: [50, 48], feet: 28, eye: [13, 13], hit: [28, 24], numUp: 26, waist: 24, blow: [-14, 0, 26, 0] },
     gares_anima_touched_heron: { file: 'gares_anima_touched_heron.png', size: [62, 61], feet: 24, eye: [16, 9], hit: [24, 30], numUp: 33, waist: 30, eyeGlow: true, blow: [-22, 0, 29, 0] },
     gares_current_wraith: { file: 'gares_current_wraith.png', size: [60, 52], feet: 33, eye: [18, 12], hit: [33, 26], numUp: 28, waist: 0, float: 7, eyeGlow: true, blow: [0, 0, 29, 7] },
     gares_bog_adder: { file: 'gares_bog_adder.png', size: [41, 38], feet: 20, eye: [12, 6], hit: [20, 19], numUp: 21, waist: 19, blow: [-14, 0, 14, 0] },

@@ -1,0 +1,280 @@
+// The hunting trip on screen (docs/SPEC-HUNTING-TRIPS.md section 12): js/ui/trip.js, with a clock the test turns.
+
+var vm = require('vm');
+var fs = require('fs');
+var path = require('path');
+var FakeDom = require('./fakedom.js');
+
+var repoRoot = path.resolve(__dirname, '..');
+var base = path.join(repoRoot, 'js');
+
+var document = new FakeDom.FakeDocument();
+['maincontent', 'navlist', 'statusbars', 'savepanel', 'tripcall'].forEach(function (id) {
+  var node = document.createElement('div');
+  node.style = {};
+  document.registerId(id, node);
+});
+document.body = document.createElement('body');
+
+var store = {};
+global.document = document;
+global.window = {
+  localStorage: {
+    getItem: function (k) { return Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null; },
+    setItem: function (k, v) { store[k] = String(v); },
+    removeItem: function (k) { delete store[k]; }
+  },
+  btoa: function (s) { return Buffer.from(s, 'binary').toString('base64'); },
+  atob: function (s) { return Buffer.from(s, 'base64').toString('binary'); }
+};
+global.window.document = document;
+var toasts = [];
+global.alert = global.window.alert = function (m) { toasts.push(m); };
+var confirms = [], confirmAnswer = true;
+global.confirm = global.window.confirm = function (m) { confirms.push(m); return confirmAnswer; };
+
+['balance', 'data/items', 'data/monsters', 'data/techs', 'data/areas', 'data/shrine', 'data/recipes',
+  'data/quests', 'data/classes', 'data/statinfo', 'data/companions', 'data/relics', 'data/trials', 'data/bounties',
+  'data/codex', 'data/eidolons', 'data/elements', 'data/battlescenes', 'core/character',
+  'core/inventory', 'core/battle', 'core/companion', 'core/world', 'core/trip', 'core/quests', 'core/classes',
+  'core/relics', 'core/bounties', 'core/codex', 'core/eidolons', 'core/elements', 'core/arena', 'core/save', 'ui/icons',
+  'ui/battlescene'
+].concat(require('./screen_files.js').map(function (f) { return f.slice(0, -3); }), [
+  'ui/eidolons', 'ui/dragdrop', 'ui/infobox', 'ui/wiki'
+]).forEach(function (name) {
+  vm.runInThisContext(fs.readFileSync(path.join(base, name + '.js'), 'utf8'), { filename: name + '.js' });
+});
+
+var Game = global.window.Game;
+Game.state = { character: null };
+Game.persist = function () { Game.Save.save(Game.state); };
+Game.renderNav = function () {};
+Game.renderStatusBars = function () {};
+Game.renderActions = function () {};
+Game.UI.toast = function (m) { toasts.push(m); };
+Game.UI.BattleScene.preload = function () {};
+
+global.window.scrollTo = function () { scrolled++; };
+
+var scrolled = 0, failures = 0;
+function assert(cond, msg) {
+  if (!cond) { failures++; console.error('FAIL: ' + msg); } else { console.log('PASS: ' + msg); }
+}
+
+function main() { return document.getElementById('maincontent'); }
+function call() { return document.getElementById('tripcall'); }
+function rows(cls) { return main().queryAllByClass(cls); }
+function has(s) { return main().textContent.indexOf(s) !== -1; }
+function button(label, node) {
+  return (node || main()).queryAllByTag('button').filter(function (b) { return b.textContent.indexOf(label) === 0; })[0] || null;
+}
+function go(screen) { Game.Screens.navigate(screen); }
+
+// ---- A clock and timers of our own ----
+var now = 1000;
+Date.now = function () { return now; };
+var timers = [];
+function add(fn, ms, again) { timers.push({ fn: fn, ms: ms, again: again }); return timers[timers.length - 1]; }
+global.setTimeout = function (fn, ms) { return add(fn, ms, false); };
+global.setInterval = function (fn, ms) { return add(fn, ms, true); };
+global.clearTimeout = global.clearInterval = function (t) { timers = timers.filter(function (x) { return x !== t; }); };
+function pass(ms) { now += ms; Game.UI.Trip.tick(); }
+function meet() { // the short wait before a fight opens
+  var due = timers.filter(function (t) { return !t.again; });
+  timers = timers.filter(function (t) { return t.again; });
+  due.forEach(function (t) { t.fn(); });
+}
+var plainElement = document.createElement;
+document.createElement = function (tag) { var n = plainElement.call(document, tag); n.style = n.style || {}; return n; };
+function rng(v) {
+  var q = Array.isArray(v) ? v.slice() : [];
+  Game.Battle._rng = function () { return Array.isArray(v) ? (q.length ? q.shift() : 0.99) : v; };
+}
+function hero(level, at) {
+  var c = Game.Character.create({ name: 'Mira', race: 'Human', gender: 'Female' });
+  c.level = level;
+  c.currentLocation = at || 'kuraan_border_woods';
+  c.hitPoints = c.hitPointsMax = 9999;
+  Game.state = { character: c, battle: null };
+  Game.UI.Trip.forgetEnded();
+  go('explore');
+  return c;
+}
+function waitFor(w) {
+  Game.Trip.get().phase = 'choice';
+  Game.Trip.get().waiting = w;
+  go('explore');
+}
+document.title = 'HeroRPG';
+document.hidden = false;
+
+// ---- Before a trip ----
+rng(0.99);
+var c = hero(12);
+assert(button('Set out') && button('Stalk') && button('Balanced') && button('Gather') && button('Sneak'), 'Set out and four stances');
+var chance = Game.World.currentArea().fightChance;
+assert(has('Fight ' + Math.round(chance * 100) + '%') && has('Find ' + Math.round((1 - chance) * 100) + '%'), 'the area\'s own chances');
+button('Stalk').click();
+assert(has('Fight ' + Math.round((chance + 0.15) * 100) + '%') && button('Stalk').getAttribute('aria-pressed') === 'true', 'a stance changes them');
+button('Balanced').click();
+assert(has('0 of 3 clues') || !Game.World.currentArea().lair, 'the Lair is hidden');
+
+// ---- Time ----
+button('Set out').click();
+assert(Game.Trip.get() && rows('trip-panel').length === 1 && !button('Set out'), 'the trip replaces the panel');
+pass(3000);
+assert(Game.Trip.get().turns === 0 && rows('trip-bar-fill')[0].style.width === '75%', 'the bar fills');
+pass(1000);
+assert(Game.Trip.get().turns === 1 && has('You find: ') && has('+2%'), 'a turn, its find and the rewards');
+assert(has('This trip:'), 'the finds of the trip');
+button('Pause').click();
+pass(60000);
+assert(Game.Trip.get().turns === 1 && button('Continue'), 'a pause');
+button('Continue').click();
+pass(1);
+go('inventory');
+Game.Trip.get().sinceEvent = -9;
+pass(8000);
+assert(Game.Trip.get().turns === 3 && call().className === '', 'it goes on behind other screens, without a call');
+
+// ---- A fight while the player looks elsewhere ----
+Game.Trip.get().sinceEvent = -9;
+rng([0, 0, 0.99]);
+pass(4000);
+var foe = Game.Battle.getMonsterDef(Game.Trip.get().waiting.monsterId).name;
+assert(call().className === 'tripcall-on' && call().textContent.indexOf('Fight! ' + foe) !== -1, 'the popup calls');
+meet();
+assert(!Game.state.battle, 'but no fight starts by itself');
+assert(document.title === 'HeroRPG', 'the tab only calls when hidden');
+document.hidden = true;
+Game.UI.Trip.sync();
+assert(document.title === 'Fight! ' + foe, 'then it does');
+document.hidden = false;
+Game.UI.Trip.sync();
+assert(document.title === 'HeroRPG', 'and stops when the page is seen');
+call().queryAllByTag('button')[0].click();
+assert(Game.Screens.getCurrentScreen() === 'explore' && call().className === '' && button('Fight'), 'Go there leads to the trip');
+assert(rows('trip-foe').length === 1, 'the foe is in the picture');
+rng(0.99);
+meet();
+assert(Game.state.battle && Game.Screens.getCurrentScreen() === 'battle', 'there the fight opens after a moment');
+Game.state.battle.phase = 'fled';
+Game.Battle.endBattle();
+go('explore');
+assert(Game.Trip.get().phase === 'walk' && rows('trip-panel').length === 1, 'and the trip goes on');
+
+// ---- A hidden page makes up for its time, up to the first fight ----
+document.hidden = true;
+Game.Trip.get().sinceEvent = -99;
+pass(0);
+rng([0.99, 0.99, 0.99, 0, 0, 0.99]); // per find: fight, item, second item
+var before = Game.Trip.get().turns;
+pass(3600 * 1000);
+assert(Game.Trip.get().turns === before + 2 && Game.Trip.get().waiting.kind === 'fight', 'an hour away: up to the fight');
+meet();
+assert(!Game.state.battle, 'which waits for the player');
+document.hidden = false;
+Game.UI.Trip.sync();
+rng(0.99);
+meet();
+assert(!!Game.state.battle, 'and opens when they are back');
+Game.state.battle.phase = 'fled';
+Game.Battle.endBattle();
+go('explore');
+
+// ---- Choices ----
+function answers(w) {
+  waitFor(w);
+  return document.getElementById('maincontent').queryAllByClass('trip-choice')[0].queryAllByTag('button').map(function (b) { return b.textContent; });
+}
+var beast = Game.Trip.beastId(Game.World.currentArea());
+assert(answers({ kind: 'track', title: 'Fresh tracks', monsterId: beast, above: 2 }).join('|') === 'Follow the tracks|Leave them' && has('2 levels above you'), 'tracks');
+button('Follow the tracks').click();
+assert(has('Following tracks') && rows('trip-choice').length === 0, 'followed');
+confirmAnswer = false;
+button('Go back').click();
+assert(confirms.length === 1 && Game.Trip.get(), 'going back asks before losing the tracks');
+Game.Screens.performCamp();
+assert(confirms.length === 2 && Game.Trip.get(), 'so does camping');
+Game.Trip.get().track = null;
+assert(answers({ kind: 'thief', title: 'Someone is following you', stolen: 0, toll: 5, loss: 15 }).join('|') ===
+  'Confront the thief|Drop 5 gold and get away|Ignore it (half the time you lose 15 gold)', 'a thief');
+assert(rows('trip-foe').length === 1, 'who is in the picture');
+assert(answers({ kind: 'thief', title: 'The thief again', stolen: 15 }).join('|') === 'Confront the thief|Let it go', 'the same thief');
+assert(answers({ kind: 'touch', title: 'Stone', touch: { label: 'Stone', name: 'A Quest' } }).join('|') === 'Touch it|Walk on', 'a quest place');
+assert(answers({ kind: 'found', title: 'x', monsterId: 'estari_ruin_warden', lair: 'The Den' }).join('|') === 'Go there now|Later', 'a Lair found');
+assert(answers({ kind: 'lair', title: 'The Den', monsterId: 'estari_ruin_warden', rested: false }).join('|') ===
+  'Rest: restore all HP and Energy|Fight the boss|Turn away', 'the entrance');
+assert(answers({ kind: 'lair', title: 'The Den', monsterId: 'estari_ruin_warden', rested: true }).length === 2, 'one rest');
+button('Turn away').click();
+
+// ---- Items ----
+assert(button("Hunter's Bait") || button('Hunter’s Bait'), 'Bait has a button');
+var bait = button("Hunter's Bait") || button('Hunter’s Bait');
+assert(bait.getAttribute('disabled') !== null, 'which is off without one');
+c = Game.state.character;
+c.inventory.push('hunters_bait');
+go('explore');
+(button("Hunter's Bait") || button('Hunter’s Bait')).click();
+assert(Game.Trip.get().bait === 3 && has('3 fights left'), 'and shows what is left');
+
+// ---- Going back ----
+confirms.length = 0;
+button('Go back').click();
+assert(confirms.length === 0 && !Game.Trip.get() && has('Back from the hunt') && button('Set out'), 'back, with what was found');
+
+// ---- The Lair on this page ----
+var lairArea = Game.Data.areas.filter(function (a) { return a.lair; })[0];
+hero(lairArea.lair.minLevel - 1, lairArea.id);
+assert(has('A hidden Lair') && has('Requires Level ' + lairArea.lair.minLevel), 'too low for the Lair');
+c = hero(lairArea.lair.minLevel, lairArea.id);
+assert(has('0 of 3 clues') && !button('Head for the Lair'), 'not found yet');
+c.lairs[lairArea.id] = 3;
+go('explore');
+assert(has(lairArea.lair.name), 'known by name');
+button('Head for the Lair').click();
+assert(Game.Trip.get().lairWalk === 5 && has('5 turns to go'), 'on the way');
+Game.state.trip = null;
+
+// ---- Notifications of the browser: only offered where they can work ----
+c = hero(12);
+Game.UI.Trip.setOut(false);
+assert(!button('Notifications'), 'not in the single file or an old browser');
+var asked = 0, sent = [];
+function FakeNote(title, options) { sent.push([title, options.body]); this.close = function () { sent.push('closed'); }; }
+FakeNote.permission = 'default';
+FakeNote.requestPermission = function () { asked++; FakeNote.permission = 'granted'; return { then: function (fn) { fn('granted'); } }; };
+global.window.Notification = FakeNote;
+global.window.isSecureContext = true;
+global.window.location = { protocol: 'https:' };
+go('explore');
+assert(asked === 0 && button('Notifications: off'), 'off until asked for');
+button('Notifications: off').click();
+assert(asked === 1 && Game.UI.Trip.notifyOn() && button('Notifications: on'), 'switched on by the button');
+document.hidden = true;
+Game.Trip.get().phase = 'choice';
+Game.Trip.get().waiting = { kind: 'track', title: 'Fresh tracks', monsterId: beast, above: 0 };
+Game.UI.Trip.sync();
+Game.UI.Trip.sync();
+
+Promise.resolve().then(function () {}).then(function () {}).then(function () {
+  assert(sent.length === 1 && sent[0][0] === 'Fresh tracks', 'one notification: ' + JSON.stringify(sent));
+  document.hidden = false;
+  Game.UI.Trip.sync();
+  assert(sent[1] === 'closed', 'closed when the player is back');
+  Game.Trip.answer('leave');
+  go('explore');
+  button('Notifications: on').click();
+  assert(!Game.UI.Trip.notifyOn(), 'switched off again');
+
+  // ---- The new skills on the Status screen ----
+  Game.state.trip = null;
+  c.skills.Tracking.level = 50;
+  go('status');
+  assert(has('Tracking') && has('+30% fights with Stalk') && has('Herb Lore') && has('+15% finds with Gather'), 'skills and what they do');
+  finished = true;
+  console.log(failures ? failures + ' failed' : 'All trip screen tests passed.');
+  process.exit(failures ? 1 : 0);
+});
+var finished = false;
+process.on('exit', function () { if (!finished) { console.error('FAIL: test_ui_trip ended early'); process.exitCode = 1; } });

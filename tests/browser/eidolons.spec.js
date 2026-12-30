@@ -138,8 +138,7 @@ test('Scout Swift lets the hero choose the prey', { tag: '@phone' }, async ({ ga
   await game.hero({ level: 100, stats: 5000, at: home.id });
   for (const [rank, count] of [[1, 2], [3, new Set(home.monsters).size]]) {
     await own(game, [scout.id], { bound: true, rank });
-    await game.go('Explore');
-    await game.button('Hunt').click();
+    await game.hunt();
     await expect(game.main).toContainText('Choose your prey:');
     const choices = game.main.locator('.eido-choice');
     await expect(choices).toHaveCount(count);
@@ -155,10 +154,9 @@ test('a Champion that was seen first can be fought or let pass', async ({ game }
   await game.hero({ level: 100, stats: 5000, at: herald.home });
   await own(game, [herald.id], { bound: true, rank: 3 });
   for (const answer of ['Let it pass', 'Fight']) {
-    await game.go('Explore');
     const offer = game.main.locator('.eido-hunt');
-    for (let i = 0; i < 100 && !(await offer.count()); i++) {
-      await game.button('Hunt').click();
+    for (let i = 0; i < 150 && !(await offer.count()); i++) {
+      await game.hunt();
       if (await game.page.locator('.bscene').count()) {
         await game.attackToTheEnd(8);
         await game.leaveBattle();
@@ -169,7 +167,6 @@ test('a Champion that was seen first can be fought or let pass', async ({ game }
     if (answer === 'Fight') {
       await expect(game.page.locator('.bscene-plate')).toContainText('[CHAMPION - ');
     } else {
-      await expect(game.toast).toContainText('You let it pass.');
       await expect(offer).toHaveCount(0);
     }
   }
@@ -209,7 +206,7 @@ test('an Eidolon is found by foraging, winning and camping, and a news card says
   const strongest = Math.max(...home.monsters.map(id => monster(id).level));
   await game.hero({ level: Math.max(10, strongest), stats: 5000, at: home.id });
   await game.go('Eidolons');
-  await expect(game.main.locator('.eido-lost', { hasText: 'Somewhere in ' + home.name })).toContainText('Forage here (0 of 5)');
+  await expect(game.main.locator('.eido-lost', { hasText: 'Somewhere in ' + home.name })).toContainText('Find something here (0 of 5)');
   await game.go('Explore');
 
   const news = game.main.locator('.eido-news');
@@ -220,14 +217,27 @@ test('an Eidolon is found by foraging, winning and camping, and a news card says
       c.hitPoints = c.hitPointsMax;
       c.energy = c.energyMax;
     });
-    await game.button(name).click();
+    if (name === 'Camp') await game.button(name).click();
+    else await game.hunt();
     if (await game.page.locator('.bscene').count()) {
       await game.attackToTheEnd(8);
       await game.leaveBattle();
     }
   }
-  for (let i = 0; i < 5; i++) await press('Forage');
-  for (let i = 0; i < 12; i++) await press('Hunt');
+  for (let i = 0; i < 12; i++) await press('Fight');
+  // Five finds: turns in which every fight is walked past.
+  await game.page.evaluate(() => {
+    const G = window.Game;
+    const t = G.Trip.get();
+    G.Trip.setPaused(false);
+    for (let found = 0; found < 5;) {
+      t.sinceEvent = 0;
+      if (G.Trip.advance(G.Trip.turnMs(t))[0].kind === 'find') found++;
+      t.phase = 'walk';
+      t.waiting = null;
+    }
+    G.Trip.setPaused(true);
+  });
   for (let i = 0; i < def.find.need && !(await news.count()); i++) await press('Camp');
   await expect(news).toContainText(def.name + ' joins you');
   await expect(news).toContainText(def.joined);

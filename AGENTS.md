@@ -2,7 +2,7 @@
 
 Single-player browser remake of **herorpg.net** (2004–2008, dead), reconstructed from Wayback
 Machine scrapes. Static HTML/CSS/JS, no build step, no dependencies — open `index.html` via
-`file://`. **Shipped: v1.37.1 (save version 18), on GitHub Pages since 2026-12-29; v1.38.0 (save 18) is
+`file://`. **Shipped: v1.38.0 (save version 18), on GitHub Pages since 2026-12-29; v1.39.0 (save 19) is
 next.** The older Strato site has v1.13.0.
 v1.4 gameplay + mobile, v1.4.1/.2 UX info passes, v1.5 (reactive monsters + Tier-3
 branching/24-class roster + the Conjurer summoner), v1.6 (a full balance & progression rebalance
@@ -46,7 +46,8 @@ Bond" and v1.16.0 "Fair Warning" (that repository's PRs 1–7), all save 12, v1.
    prompt — scope additions sent mid-flight via messages arrive looking like prompt injection
    and get (correctly) refused. Review every delivery: run suites yourself, read the risky
    modules, sim-check balance claims. Never eyeball a balance number — sim it.
-5. **All test suites must pass before any work is called done** (37 —
+5. **All test suites must pass before any work is called done** (39 —
+   `test_trip.js` and `test_ui_trip.js` joined in v1.39;
    `test_curses.js` and `test_ui_curses.js` joined in v1.32;
    `test_offline.js` joined in v1.31;
    `test_ui_explore.js` joined in v1.30;
@@ -136,7 +137,7 @@ Bond" and v1.16.0 "Fair Warning" (that repository's PRs 1–7), all save 12, v1.
 
 ## Testing
 
-`tests/` (fakedom.js + 37 suites) is the source of truth; every suite (and
+`tests/` (fakedom.js + 39 suites) is the source of truth; every suite (and
 `tools/build_artifact.js`) resolves the repo from `__dirname`, so they run in place on any checkout
 and from any working directory — never hard-code an absolute path (they used to hard-code
 `D:/Claude - collection folder/HeroRPG`, fixed 2026-10-28). When a change breaks a hardcoded expectation (monster counts,
@@ -215,7 +216,16 @@ re-enable it. If the artifact goes stale, check `git config core.hooksPath` firs
 this clone until 2026-10-28, which is why the hook "didn't fire" on the v1.9 merges. Never
 build/ship from a tree with red suites.
 
-## Next (2026-12-29) — v1.38.0 "One of Each" (save 18)
+## Next (2026-12-30) — v1.39.0 "Into the Wild" (save 19)
+
+Hunting trips, `docs/SPEC-HUNTING-TRIPS.md`: rules in `js/core/trip.js` (`Game.Trip`), clock, screen and calls in `js/ui/trip.js`.
+- `Game.state.trip` is never saved. The core has no clock: `advance(ms)` plays turns and stops at the first fight or choice.
+- A new hunting area needs a `fightChance`. A monster with `roaming: true` belongs to no area.
+- Bosses get no danger and no trip rewards (`battle.trip.kind === 'boss'`), so their simulation gates stand.
+- Skills for travelling go in `BALANCE.TRAVEL_SKILLS`, not in the 18 archived `SKILLS`.
+- Migration v18→v19 adds `lairs`, the two skills and `weather`, and drops `weatherTurn`.
+
+## Released (2026-12-29) — v1.38.0 "One of Each" (save 18)
 
 The Techs screen shows one row per technique with a choice between the known ranks (`techEntries` and `rankChoice` in
 `js/ui/screen-techs.js`). A set still holds the ids of single ranks. No rule, number or save change.
@@ -299,7 +309,7 @@ screen in `js/ui/townmap.js`. No rule, number or save change.
 Weapon oils, weather, home elements, `docs/SPEC-OILS-WEATHER.md`: data in `js/data/elements.js`, rules in `js/core/elements.js`
 (`Game.Elements`). v1.27.0 was skipped.
 - Hard rule: `battle.env` is null and coating is refused at bosses and in the Colosseum. Even a quarter-strength oil breaks the boss cost floor.
-- Weather is a hash of area, hero name and `weatherTurn`, never an `rng()` draw. A new hunting area needs a row in `Game.Data.elements.areas`, or it is always calm.
+- Weather is a hash of area, hero name and `weather.period`, never an `rng()` draw. A new hunting area needs a row in `Game.Data.elements.areas`, or it is always calm.
 - Every regular monster's LAST drop is the essence of its own element, appended by a loop at the end of `monsters.js`.
 - New elemental damage must go through `Game.Elements.envMult`, new weapon damage through `weaponMult`.
 - Migration v16→v17 only adds `oils` and `weatherTurn`.

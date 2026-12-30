@@ -99,6 +99,15 @@ async function cacheFirst(event, key, url, init) {
   return answer;
 }
 
+// A notification of a hunting trip (js/ui/trip.js) brings the game back to the front.
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(windows => {
+    const game = windows.find(w => w.url.startsWith(self.registration.scope));
+    return game ? game.focus() : self.clients.openWindow(self.registration.scope);
+  }));
+});
+
 self.addEventListener('fetch', event => {
   const request = event.request;
   const scope = self.registration.scope;

@@ -292,7 +292,7 @@ assert(lootBattle.log.indexOf("You loot the Chieftain's Warpike.") !== -1 && loo
 Game.Battle.endBattle();
 
 // Guard: an article typed in front of a monster's name brings the bug back.
-['js/core/battle.js', 'js/core/world.js', 'js/core/companion.js']
+['js/core/battle.js', 'js/core/world.js', 'js/core/trip.js', 'js/core/companion.js']
   .concat(require('./screen_files.js').map(function (f) { return 'js/' + f; })).forEach(function (f) {
   var src = fs.readFileSync(path.join(repoRoot, f), 'utf8');
   assert(!/\b(the|an?) '\)? ?(\+|,) ?\(?[^+\n]{0,20}monster(Def|Copy)?\.name/i.test(src), f + ' never types an article before a monster name');

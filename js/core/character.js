@@ -6,9 +6,9 @@ Game.Character = (function () {
 
   function newSkillTable() {
     var table = {};
-    for (var i = 0; i < BALANCE.SKILLS.length; i++) {
-      table[BALANCE.SKILLS[i]] = { level: 0, xp: 0 };
-    }
+    BALANCE.SKILLS.concat(BALANCE.TRAVEL_SKILLS).forEach(function (name) {
+      table[name] = { level: 0, xp: 0 };
+    });
     return table;
   }
 
@@ -84,7 +84,8 @@ Game.Character = (function () {
       ],
       // docs/SPEC-OILS-WEATHER.md section 2
       oils: { open: {}, auto: [] }, // open: oil id -> coatings left in the opened flask
-      weatherTurn: 0, // hunts, forages and camps so far
+      weather: { period: 0, left: BALANCE.WEATHER_TURNS_MIN }, // js/core/elements.js, save v19
+      lairs: {}, // hunting area id -> clues found to its Lair (js/core/trip.js), save v19
 
       fury: 0, // archived: Recent_Updates.md 2007-08-11 "Fury Meter"; ticks, +1% XP each, resets on death/flee
 

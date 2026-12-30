@@ -10,7 +10,7 @@ global.window = {};
 ['balance.js', 'data/items.js', 'data/monsters.js', 'data/techs.js', 'data/areas.js', 'data/shrine.js',
   'data/recipes.js', 'data/quests.js', 'data/classes.js', 'data/statinfo.js', 'data/companions.js',
   'data/relics.js', 'core/character.js', 'core/inventory.js', 'core/battle.js', 'core/companion.js',
-  'core/world.js', 'core/quests.js', 'core/classes.js', 'core/relics.js', 'core/arena.js'
+  'core/world.js', 'core/trip.js', 'core/quests.js', 'core/classes.js', 'core/relics.js', 'core/arena.js'
 ].forEach(function (f) { vm.runInThisContext(fs.readFileSync(path.join(base, f), 'utf8'), { filename: f }); });
 
 var Game = global.window.Game;

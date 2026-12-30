@@ -22,8 +22,15 @@ Game.Elements = (function () {
     return (h ^ (h >>> 16)) >>> 0;
   }
 
-  function turns(c) {
-    return (c && c.weatherTurn) || 0;
+  // c.weather = { period, left }: which weather it is and how many turns it still lasts.
+  function clock(c) {
+    return (c && c.weather) || { period: 0, left: BALANCE.WEATHER_TURNS_MIN };
+  }
+
+  // How long a weather lasts, from the same hash as the weather itself (docs/SPEC-HUNTING-TRIPS.md section 8).
+  function periodLength(c, period) {
+    var span = BALANCE.WEATHER_TURNS_MAX - BALANCE.WEATHER_TURNS_MIN + 1;
+    return BALANCE.WEATHER_TURNS_MIN + hash('length|' + ((c && c.name) || '') + '|' + period) % span;
   }
 
   // ahead: periods from now.
@@ -31,7 +38,7 @@ Game.Elements = (function () {
     var row = areaElements(areaId);
     var id = 'calm';
     if (row) {
-      var period = Math.floor(turns(c) / BALANCE.WEATHER_PERIOD) + (ahead || 0);
+      var period = clock(c).period + (ahead || 0);
       var r = hash(areaId + '|' + ((c && c.name) || '') + '|' + period) / 4294967296;
       if (r >= 0.5) id = row.weathers[r < 0.75 ? 0 : 1];
     }
@@ -45,12 +52,16 @@ Game.Elements = (function () {
     };
   }
 
-  function turnsLeft(c) {
-    return BALANCE.WEATHER_PERIOD - turns(c) % BALANCE.WEATHER_PERIOD;
+  function changing(c) {
+    return clock(c).left <= BALANCE.WEATHER_WARN_TURNS;
   }
 
+  // One turn of a trip, or a camp.
   function tick(c) {
-    c.weatherTurn = turns(c) + 1;
+    var now = clock(c);
+    c.weather = now.left > 1
+      ? { period: now.period, left: now.left - 1 }
+      : { period: now.period + 1, left: periodLength(c, now.period + 1) };
   }
 
   function envFor(c, areaId) {
@@ -241,7 +252,8 @@ Game.Elements = (function () {
   return {
     areaElements: areaElements,
     weatherAt: weatherAt,
-    turnsLeft: turnsLeft,
+    changing: changing,
+    periodLength: periodLength,
     tick: tick,
     envFor: envFor,
     modText: modText,

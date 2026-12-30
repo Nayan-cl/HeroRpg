@@ -30,14 +30,13 @@ Game.World = (function () {
   }
 
   // Shared with js/core/battle.js: routes through Game.Battle._rng() (default Math.random) so
-  // tests can stub the same single rng surface instead of adding a second one. Both hunt() and
-  // camp()'s risk roll (below) go through this one function — deliberately NOT a second
-  // Game.World._rng property, so there is exactly one stub point for tests to override.
+  // tests can stub the same single rng surface instead of adding a second one.
+  // Everything in this file draws through it.
   function rng() {
     return Game.Battle._rng();
   }
 
-  // Shared by hunt() and camp()'s ambush mishap: the area's regular (non-boss) monster pool.
+  // Shared by hunting trips and camp()'s ambush mishap: the area's regular (non-boss) monster pool.
   // Bosses never come from either random source — they stay explicit Lair fights (area.lair).
   function nonBossPool(area) {
     var pool = (area.monsters || []).filter(function (monsterId) {
@@ -63,134 +62,10 @@ Game.World = (function () {
     return (news || []).reduce(function (text, n) { return text + ' ' + n.title + '!'; }, message);
   }
 
-  // A hunt that waits for an answer: a choice of prey, or a Champion seen in time. Never saved.
-  var waiting = null;
-
-  function dropPendingHunt() {
-    waiting = null;
-  }
-
-  function pendingHunt() {
-    if (!waiting) return null;
-    var c = Game.state.character;
-    if (waiting.hero !== c || c.currentLocation !== waiting.areaId || Game.state.battle) {
-      waiting = null;
-      return null;
-    }
-    return waiting.choice
-      ? { areaId: waiting.areaId, choice: waiting.choice.slice() }
-      : { areaId: waiting.areaId, champion: { monsterId: waiting.champion.monsterId, affix: waiting.champion.affix } };
-  }
-
-  // What hunt() returns while something waits.
-  function waitingResult() {
-    var p = pendingHunt();
-    if (!p) return null;
-    return p.choice
-      ? { ok: true, encounter: false, choice: p.choice, message: 'You find more than one trail.' }
-      : { ok: true, encounter: false, champion: p.champion, message: 'You see a Champion before it sees you.' };
-  }
-
-  // docs/SPEC-OILS-WEATHER.md section 5: one hunt, forage or camp that went through. Always called after the
-  // thing happened, so it happened in the weather that was shown.
-  function passTurn(c) {
-    if (Game.Elements) Game.Elements.tick(c);
-  }
-
-  function endHunt(c, result) {
-    passTurn(c);
-    if (Game.persist) Game.persist();
-    return result;
-  }
-
   // The area's monsters as the weather draws them out.
   function encounterPool(c, area) {
     var pool = nonBossPool(area);
     return Game.Elements ? Game.Elements.huntPool(c, area, pool) : pool;
-  }
-
-  function startHunt(pick, champion, affix) {
-    var battle = Game.Battle.start(pick, champion ? { champion: true, affix: affix } : null);
-    if (!battle) return { ok: false, encounter: false, message: 'Something stirs, then vanishes.' };
-    passTurn(Game.state.character);
-    if (Game.persist) Game.persist();
-    return { ok: true, encounter: true, monsterId: pick, champion: champion, battle: battle };
-  }
-
-  // The prey is settled: roll for a Champion, then fight or wait for the hero's answer.
-  function meet(c, areaId, pick) {
-    // Enemy-variety pass: Champion encounters (invented; flavor-credited to the archived
-    // "Champion Bosses" forum-thread title, reference/site/homepage_2006.md — see balance.js
-    // CHAMPION_* comment). Rolled here ONLY: never for Lair/boss fights (those call
-    // Game.Battle.start directly with no options, elsewhere), never from debug.js fight().
-    // docs/SPEC-FIRST-LEVELS.md §2.3: the roll happens at every level (same rng order); newcomers
-    // never get the Champion.
-    var champion = rng() < BALANCE.CHAMPION_CHANCE + gift(c, 'championMore') && c.level >= BALANCE.HUNT_NEWCOMER_LEVEL;
-    if (champion && gift(c, 'championSeen')) {
-      var affix = BALANCE.CHAMPION_AFFIXES[Math.floor(rng() * BALANCE.CHAMPION_AFFIXES.length)];
-      waiting = { hero: c, areaId: areaId, champion: { monsterId: pick, affix: affix } };
-      return waitingResult();
-    }
-    return startHunt(pick, champion);
-  }
-
-  function huntPick(monsterId) {
-    var p = pendingHunt();
-    if (!p || !p.choice || p.choice.indexOf(monsterId) === -1) {
-      return { ok: false, encounter: false, message: 'There is no such trail.' };
-    }
-    waiting = null;
-    return meet(Game.state.character, p.areaId, monsterId);
-  }
-
-  function huntChampion(accept) {
-    var p = pendingHunt();
-    if (!p || !p.champion) return { ok: false, encounter: false, message: 'No Champion is waiting.' };
-    waiting = null;
-    if (!accept) return endHunt(Game.state.character, { ok: true, encounter: false, message: 'You let it pass.' });
-    return startHunt(p.champion.monsterId, true, p.champion.affix);
-  }
-
-  // ---------------- Hunt: random encounter (Phase 8; replaces the old per-monster pick list)
-  // ---------------- ----------------
-  // archived: New_Player_Guide.md "Hunting" — "Click the 'Hunt' link under the Actions panel.
-  // This will bring up a list of monsters that you may fight" describes the ORIGINAL UI; the
-  // encounter-chance mechanic itself is archived separately (reference/forum/t-755.md, Nerevar:
-  // "the chance of finding a monster has been increased to 95%"). Bosses are never in the random
-  // table — they stay explicit "Lair" fights (area.lair, gated by their own minLevel).
-  function hunt() {
-    var c = Game.state.character;
-    if (!c) return { ok: false, encounter: false, message: 'No character.' };
-    if (Game.state.battle) return { ok: false, encounter: false, message: 'You cannot hunt during a battle.' };
-    var area = currentArea();
-    if (!area || area.type !== 'hunting') {
-      return { ok: false, encounter: false, message: 'There is nothing to hunt here.' };
-    }
-    var held = waitingResult();
-    if (held) return held;
-    if (rng() >= (gift(c, 'huntSure') ? 1 : BALANCE.HUNT_ENCOUNTER_CHANCE)) {
-      return endHunt(c, { ok: true, encounter: false, message: 'You find nothing.' });
-    }
-    var pool = encounterPool(c, area);
-    if (pool.length === 0) {
-      return endHunt(c, { ok: true, encounter: false, message: 'You find nothing.' });
-    }
-    // Scout Swift: the hero picks from that many different monsters.
-    var offered = gift(c, 'huntChoice');
-    if (!offered) return meet(c, area.id, pool[Math.floor(rng() * pool.length)]);
-    var choice = pool.filter(function (id, i) { return pool.indexOf(id) === i; });
-    if (offered < choice.length) {
-      var rest = pool.slice();
-      choice = [];
-      while (choice.length < offered) {
-        var drawn = rest[Math.floor(rng() * rest.length)];
-        choice.push(drawn);
-        rest = rest.filter(function (id) { return id !== drawn; });
-      }
-    }
-    if (choice.length === 1) return meet(c, area.id, choice[0]);
-    waiting = { hero: c, areaId: area.id, choice: choice };
-    return waitingResult();
   }
 
   // ---------------- Travel (New_Player_Guide.md §5.1 "Traveling") ----------------
@@ -212,8 +87,9 @@ Game.World = (function () {
     if (!isHomeTown && c.level < area.minLevel) {
       return { ok: false, message: 'Requires Level ' + area.minLevel + ' (you are Level ' + c.level + ').' };
     }
+    if (Game.Trip && Game.Trip.held()) return { ok: false, message: Game.Trip.held() };
+    if (Game.Trip) Game.Trip.stop();
     c.currentLocation = areaId;
-    dropPendingHunt();
     // Phase 5: mark visit-step progress on active quests (guarded — same optional-hook style
     // as the Game.World shrine hooks in battle.js).
     if (Game.Quests) Game.Quests.recordVisit(areaId);
@@ -240,15 +116,12 @@ Game.World = (function () {
     return best;
   }
 
-  // Shared camp/forage risk roll (v1.4 P4, G4: "foraging doesn't dodge the camp's existing risk
-  // profile" — docs/SPEC-V1.4-GAMEPLAY.md §5). archived: reference/forum/t-756.md — a player
+  // camp()'s risk roll. archived: reference/forum/t-756.md — a player
   // complained "those damn thieves keep taking all my damn gold whenever I try to rest [camping]
   // ... I have only ever had enough GP to sleep in the inn like one time"; developer Nerevar's
   // reply: "you should use the vault to prevent your gold from being stolen while camping." That
   // exchange is the authority for the mechanic below; BALANCE.CAMP_* rates are invented. Returns
-  // the raw outcome only (no message text) — camp()/forage() each build their own flavor text
-  // around it, since "in your sleep" fits a campfire but not a daytime forage. Same rng()
-  // consumption order either caller uses it from: event roll, then (if an event fires) a
+  // the raw outcome only (no message text). rng() order: event roll, then (if an event fires) a
   // robbery-vs-ambush roll, then (if ambush) a pool-pick roll.
   function rollRiskEvent(c, area) {
     if (rng() >= BALANCE.CAMP_EVENT_CHANCE * (1 - gift(c, 'riskLess'))) {
@@ -276,7 +149,7 @@ Game.World = (function () {
       return { event: 'robbery', stolen: stolen };
     }
 
-    // Ambush: reuse hunt()'s non-boss pool logic; no champion roll (invented: ambushers caught
+    // Ambush: the hunting trips' non-boss pool; no champion roll (invented: ambushers caught
     // you off guard — ordinary monsters, not the rarer Champion encounter).
     var pool = encounterPool(c, area);
     if (pool.length === 0) {
@@ -300,9 +173,11 @@ Game.World = (function () {
       return { ok: false, message: 'You can only camp in a hunting area.' };
     }
 
+    if (Game.Trip && Game.Trip.held()) return { ok: false, message: Game.Trip.held() };
+    if (Game.Trip) Game.Trip.stop(); // docs/SPEC-HUNTING-TRIPS.md section 2: camping ends the trip
+
     // (a) Heal/energy restore applies FIRST — you did sleep some, even if the night goes wrong
     // afterward.
-    dropPendingHunt();
     var shareBefore = c.hitPoints / c.hitPointsMax;
     var hpBefore = c.hitPoints;
     var energyBefore = c.energy;
@@ -336,9 +211,9 @@ Game.World = (function () {
     }
 
     // (b) Roll the risk event AFTER healing, through the single shared rng() stub point (the
-    // same Game.Battle._rng() surface hunt() already routes through — see rng()'s comment above).
+    // same Game.Battle._rng() surface everything routes through — see rng()'s comment above).
     var risk = rollRiskEvent(c, area);
-    passTurn(c);
+    if (Game.Elements) Game.Elements.tick(c); // after the ambush, which came in the weather that was shown
     if (risk.event === 'robbery') {
       message += ' Thieves creep into your camp and make off with ' + risk.stolen + ' gold! ' +
         '(Your Vault gold stays safe from camp robberies — archived advice, forum t-756.md.)';
@@ -365,22 +240,21 @@ Game.World = (function () {
   // Forage for" — the same thread that describes tradeskill plans). [revised] keying: the remake
   // has no Luck stat, so what's available instead follows the current hunting area's own
   // `forage: [itemIds]` table (js/data/areas.js). Hunting areas only, same gate as camp() above.
-  // No HP/Energy recovery (unlike camp) — a forage attempt is purely a materials/provisions roll,
-  // followed by the SAME risk profile camp() uses (rollRiskEvent above): yield first, then risk.
-  function addForageYield(c, itemId, yieldedNames, overflowNames, vaultNames) {
+  // bag: item ids kept, and the names of what is in the pack, left behind and in the Vault.
+  function addForageYield(c, itemId, bag) {
     var item = Game.Inventory.getItem(itemId);
     if (!item) return;
-    var added = Game.Inventory.addItem(c, itemId);
-    if (added) {
-      yieldedNames.push(item.name);
+    if (Game.Inventory.addItem(c, itemId)) {
+      bag.pack.push(item.name);
     } else if (gift(c, 'overflowVault')) {
       c.vault.items.push(itemId); // Pack Tortoise
-      vaultNames.push(item.name);
+      bag.vault.push(item.name);
     } else {
-      // Weight overflow never blocks the rest of the forage attempt (spec: "never block the whole
-      // forage") — just an honest, itemized note of what couldn't be carried.
-      overflowNames.push(item.name);
+      // Weight overflow never blocks the rest of the find; the message names what stayed behind.
+      bag.left.push(item.name);
+      return;
     }
+    bag.items.push(itemId);
   }
 
   // Health and Energy a forage restores (Dryad). Returns the sentence, or ''.
@@ -426,82 +300,60 @@ Game.World = (function () {
 
   // docs/SPEC-OILS-WEATHER.md section 4: while there is weather, one more roll for its essence. Not a normal
   // find, so it counts for no Eidolon deed.
-  function forageEssence(c, area, yieldedNames, overflowNames, vaultNames) {
+  function forageEssence(c, area, bag) {
     var essence = Game.Elements ? Game.Elements.weatherAt(c, area.id).essence : [];
     if (!essence.length) return;
     var r = rng();
     if (r >= BALANCE.ESSENCE_FORAGE_CHANCE) return;
     var el = essence[Math.floor(r / BALANCE.ESSENCE_FORAGE_CHANCE * essence.length)];
-    addForageYield(c, 'essence_' + el.toLowerCase(), yieldedNames, overflowNames, vaultNames);
+    addForageYield(c, 'essence_' + el.toLowerCase(), bag);
   }
 
-  function forage() {
+  // One find of a hunting trip (docs/SPEC-HUNTING-TRIPS.md section 3); always at least one item.
+  // options: second = more chance of a second item, twice = every item found counts double (Herb Pouch).
+  // Returns { ok, message, items: ids that reached the pack or the Vault }.
+  function forage(options) {
     var c = Game.state.character;
-    if (!c) return { ok: false, message: 'No character.' };
-    if (Game.state.battle) return { ok: false, message: 'You cannot forage during a battle.' };
+    if (!c) return { ok: false, message: 'No character.', items: [] };
+    if (Game.state.battle) return { ok: false, message: 'You cannot forage during a battle.', items: [] };
     var area = currentArea();
     if (!area || area.type !== 'hunting') {
-      return { ok: false, message: 'You can only forage in a hunting area.' };
+      return { ok: false, message: 'You can only forage in a hunting area.', items: [] };
     }
 
-    // (a) Yield roll FIRST (spec ordering: "yield first, then the risk roll").
-    dropPendingHunt();
     var table = area.forage || [];
-    var yieldedNames = [];
-    var overflowNames = [];
-    var vaultNames = [];
+    var bag = { items: [], pack: [], left: [], vault: [] };
     var heavy = Game.Inventory.currentWeight(c) / Game.Inventory.carryCapacity(c);
+    var times = options && options.twice ? 2 : 1;
     var found = 0;
     function take() {
       var id = pickForageItem(c, table);
       if (Game.Inventory.getItem(id)) found += 1;
-      addForageYield(c, id, yieldedNames, overflowNames, vaultNames);
+      for (var i = 0; i < times; i++) addForageYield(c, id, bag);
     }
-    if (rng() < BALANCE.FORAGE_SUCCESS) {
-      if (table.length > 0) take();
-      if (rng() < BALANCE.FORAGE_SECOND_ITEM + gift(c, 'forageSecond') && table.length > 0) {
-        take();
-        var third = gift(c, 'forageThird'); // drawn only when the gift is there
-        if (third > 0 && rng() < third) take();
-      }
+    if (table.length > 0) take();
+    if (rng() < BALANCE.FORAGE_SECOND_ITEM + gift(c, 'forageSecond') + ((options && options.second) || 0) && table.length > 0) {
+      take();
+      var third = gift(c, 'forageThird'); // drawn only when the gift is there
+      if (third > 0 && rng() < third) take();
     }
-    forageEssence(c, area, yieldedNames, overflowNames, vaultNames);
+    forageEssence(c, area, bag);
 
-    var message = yieldedNames.length > 0
-      ? 'You forage and find: ' + yieldedNames.join(', ') + '.'
-      : (vaultNames.length > 0 ? 'You forage, but your pack is full.' : 'You find nothing worth keeping.');
-    if (vaultNames.length > 0) {
-      message += ' ' + vaultNames.join(', ') + ' went to your Vault.';
+    var message = bag.pack.length > 0
+      ? 'You find: ' + bag.pack.join(', ') + '.'
+      : (bag.items.length || bag.left.length ? 'Your pack is full.' : 'You find nothing worth keeping.');
+    if (bag.vault.length > 0) {
+      message += ' ' + bag.vault.join(', ') + ' went to your Vault.';
     }
-    if (overflowNames.length > 0) {
-      message += ' You couldn\'t carry everything — ' + overflowNames.join(', ') + ' was left behind.';
+    if (bag.left.length > 0) {
+      message += ' You couldn\'t carry everything — ' + bag.left.join(', ') + ' was left behind.';
     }
     message += forageRest(c);
     if (Game.Eidolons) {
       message = withNews(message, Game.Eidolons.onForage(c, area, { found: found, heavy: heavy }));
     }
-
-    // (b) Risk roll AFTER the yield, same shared profile as camp() (rollRiskEvent above) — foraging
-    // doesn't dodge the camp's existing risk profile (spec §5 G4).
-    var risk = rollRiskEvent(c, area);
-    passTurn(c);
-    if (risk.event === 'robbery') {
-      message += ' Thieves creep up on you while your hands are full and make off with ' + risk.stolen + ' gold! ' +
-        '(Your Vault gold stays safe — archived advice, forum t-756.md.)';
-      if (Game.persist) Game.persist();
-      return { ok: true, message: message, event: 'robbery', stolen: risk.stolen };
-    }
-    if (risk.event === 'ambush') {
-      var monsterDef = Game.Battle.getMonsterDef(risk.monsterId);
-      message += risk.foundNothing
-        ? ' Thieves creep up but find your pockets empty — before you can react, ' + (monsterDef ? Game.Battle.withA(monsterDef.name, true) : 'a monster') + ' catches your scent!'
-        : ' Something was watching you forage — you are ambushed!';
-      if (Game.persist) Game.persist();
-      return { ok: true, message: message, event: 'ambush', monsterId: risk.monsterId, battle: risk.battle };
-    }
-    if (risk.foundNothing) message += ' Thieves creep up but find your pockets empty.';
     if (Game.persist) Game.persist();
-    return { ok: true, message: message, event: 'none' };
+    return { ok: true, message: message, items: bag.items };
   }
 
   // ---------------- Inn (New_Player_Guide.md §5.4 "Healing" — "pay to stay at an inn") ----------------
@@ -613,6 +465,7 @@ Game.World = (function () {
 
   function sellValue(item) {
     var more = gift(Game.state.character, 'sellMore'); // Ember Hart
+    if (item.sells !== undefined) return item.sells;
     return Math.floor(item.value * BALANCE.SHOP_SELL_RATE * (1 + more)); // invented rate
   }
 
@@ -1006,11 +859,8 @@ Game.World = (function () {
     currentArea: currentArea,
     getFacility: getFacility,
     travelTo: travelTo,
-    hunt: hunt,
-    pendingHunt: pendingHunt,
-    huntPick: huntPick,
-    huntChampion: huntChampion,
-    dropPendingHunt: dropPendingHunt,
+    nonBossPool: nonBossPool,
+    encounterPool: encounterPool,
     camp: camp,
     forage: forage,
     bestTentQuality: bestTentQuality,

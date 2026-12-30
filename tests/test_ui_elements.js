@@ -53,7 +53,7 @@ global.confirm = global.window.confirm = function () { return true; };
 ['balance', 'data/items', 'data/monsters', 'data/techs', 'data/areas', 'data/shrine', 'data/recipes',
   'data/quests', 'data/classes', 'data/statinfo', 'data/companions', 'data/relics', 'data/trials', 'data/bounties',
   'data/codex', 'data/eidolons', 'data/elements', 'data/battlescenes', 'core/character',
-  'core/inventory', 'core/battle', 'core/companion', 'core/world', 'core/quests', 'core/classes',
+  'core/inventory', 'core/battle', 'core/companion', 'core/world', 'core/trip', 'core/quests', 'core/classes',
   'core/relics', 'core/bounties', 'core/codex', 'core/eidolons', 'core/elements', 'core/arena', 'core/save', 'ui/icons',
   'ui/battlescene'
 ].concat(require('./screen_files.js').map(function (f) { return f.slice(0, -3); }), [
@@ -101,8 +101,8 @@ function hero(level, place) {
   return c;
 }
 function turnFor(c, areaId, weather) {
-  for (var t = 0; t < 4000; t += BALANCE.WEATHER_PERIOD) {
-    c.weatherTurn = t;
+  for (var p = 0; p < 500; p++) {
+    c.weather = { period: p, left: 6 };
     if (Game.Elements.weatherAt(c, areaId).id === weather) return;
   }
   throw new Error('no ' + weather + ' in ' + areaId);
@@ -204,8 +204,11 @@ var c = hero(30, 'gares_riverbanks');
 turnFor(c, 'gares_riverbanks', 'rain');
 Game.Screens.navigate('explore');
 var line = rows('here-weather')[0].textContent;
-assert(line.indexOf('Weather: Rain') === 0 && line.indexOf('Water +15%') !== -1 && line.indexOf('Changes in 8 turns') !== -1 &&
+assert(line.indexOf('Weather: Rain') === 0 && line.indexOf('Water +15%') !== -1 && line.indexOf('The sky is changing') === -1 &&
   line.indexOf('Next: ' + Game.Elements.weatherAt(c, 'gares_riverbanks', 1).name) !== -1, 'the current place: ' + line);
+c.weather.left = 2;
+Game.Screens.navigate('explore');
+assert(rows('here-weather')[0].textContent.indexOf('The sky is changing') !== -1, 'the last turns are announced');
 assert(rows('here-element')[0].textContent.indexOf('Star is stronger') !== -1, 'and its home element');
 var cards = rows('dest-card');
 var woods = cards.filter(function (n) { return n.textContent.indexOf('Kuraan Border Woods') === 0; })[0];
@@ -239,7 +242,7 @@ assert(tabs.indexOf('Materials (3)') !== -1 && tabs.indexOf('Consumables (3)') !
 assert(Game.Wiki.itemWeatherForageSources('essence_water').join().indexOf('Glacial Approach (Snow)') !== -1,
   'essences list the weather they are foraged in');
 var itemsText = Game.Wiki.renderItemsSection().textContent;
-assert(itemsText.indexOf('Forage in weather: ') !== -1 && itemsText.indexOf('Fire oil, half strength') !== -1, 'item rows cover oils and essences');
+assert(itemsText.indexOf('Found in weather: ') !== -1 && itemsText.indexOf('Fire oil, half strength') !== -1, 'item rows cover oils and essences');
 var weather = Game.Wiki.renderWeatherSection();
 assert(weather.queryAllByTag('tr').length === 6 && weather.textContent.indexOf('Fire or Earth') !== -1 &&
   weather.textContent.indexOf('Glacial Approach (as Snow)') !== -1, 'the Weather table');

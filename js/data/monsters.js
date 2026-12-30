@@ -2941,6 +2941,31 @@ Game.Data.monsters = [
       { itemId: 'quest_eidas_sigil_shard', chance: 0.6 }
     ],
     desc: "Not an echo this time. Eidas himself, three centuries gone and changed past anything Kastengard's Society ever imagined — the 'divine race' was never a failure, hero, only unfinished, and he finished it on himself first. Whatever answers you were chasing since the Skyspire, they end here, in the light of the moon he built his sanctum to reach."
+  },
+
+  // ---------- Hunting trips (docs/SPEC-HUNTING-TRIPS.md section 6) ----------
+  {
+    // Lives in no area: a trip brings it with the average numbers of the area's own monsters
+    // (Game.Trip.thiefStats), so the ones here only stand in for them.
+    id: 'road_thief',
+    name: 'Road Thief',
+    level: 5,
+    hp: BALANCE.MONSTER_HP_BASE + BALANCE.MONSTER_HP_PER_LEVEL * 5,
+    energy: BALANCE.MONSTER_ENERGY_BASE + BALANCE.MONSTER_ENERGY_PER_LEVEL * 5,
+    damage: BALANCE.MONSTER_DAMAGE_BASE + BALANCE.MONSTER_DAMAGE_PER_LEVEL * 5,
+    armor: 5,
+    magicArmor: 2,
+    roaming: true,
+    resistances: {},
+    techs: [],
+    xp: BALANCE.MONSTER_XP(5),
+    goldMin: 5,
+    goldMax: 10,
+    shardChance: 0.1,
+    drops: [
+      { itemId: 'provision_trail_rations', chance: 0.3 }
+    ],
+    desc: 'A hood, a mask and a curved knife. Thieves follow travellers who carry gold, and they are as strong as the land they live in.'
   }
 ];
 

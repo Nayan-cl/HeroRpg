@@ -252,7 +252,7 @@ var Game = window.Game || {};
     skillsPanel.appendChild(el('div', { class: 'smallfont mt4' }, ['Skill cap at your level: ' + cap]));
 
     var skillTable = el('div', { class: 'hrpg-table mt4' });
-    BALANCE.SKILLS.forEach(function (skillName, idx) {
+    BALANCE.SKILLS.concat(BALANCE.TRAVEL_SKILLS).forEach(function (skillName, idx) {
       var sk = c.skills[skillName];
       var xpForNext = skillXpForLevel(sk.level + 1);
       var pct = xpForNext > 0 ? Math.min(100, Math.round((sk.xp / xpForNext) * 100)) : 0;
@@ -510,6 +510,13 @@ var Game = window.Game || {};
       var goldPct = Math.min(BALANCE.THIEVERY_GOLD_PER_LEVEL * lvl, BALANCE.THIEVERY_GOLD_CAP);
       var stealPct = Math.min(BALANCE.THIEVERY_STEAL_PER_LEVEL * lvl, BALANCE.THIEVERY_STEAL_CAP);
       return '+' + Math.round(goldPct * 100) + '% bonus gold, ' + Math.round(stealPct * 100) + '% steal chance';
+    }
+    // docs/SPEC-HUNTING-TRIPS.md section 3
+    var travel = skillName === 'Tracking' ? ['Stalk', 'fights'] : skillName === 'Herb Lore' ? ['Gather', 'finds'] : null;
+    if (travel) {
+      var share = BALANCE.TRIP_STANCES[travel[0].toLowerCase()].fight;
+      var grown = Math.min(1, lvl / BALANCE.TRIP_SKILL_FULL_LEVEL[skillName]);
+      return '+' + Math.round((Math.abs(share) + BALANCE.TRIP_SKILL_FIGHT * grown) * 100) + '% ' + travel[1] + ' with ' + travel[0];
     }
     if (skillName === 'Dual Wield') {
       var dwPct = Math.min(BALANCE.DUAL_WIELD_OFFHAND_MULT_BASE + BALANCE.DUAL_WIELD_OFFHAND_MULT_PER_LEVEL * lvl, BALANCE.DUAL_WIELD_OFFHAND_MULT_CAP);

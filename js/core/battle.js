@@ -288,6 +288,12 @@ Game.Battle = (function () {
     var c = Game.state.character;
     if (!def || !c) return null;
 
+    // docs/SPEC-HUNTING-TRIPS.md section 6: a thief brings the numbers of the area.
+    if (options && options.stats) {
+      def = JSON.parse(JSON.stringify(def));
+      for (var key in options.stats) def[key] = options.stats[key];
+    }
+
     var monsterCopy = deepCopyMonster(def);
     // docs/SPEC-ENDGAME-LOOP.md §5.1: champion affixes a Trial gives to every opponent of the run.
     var trialAffixes = (options && options.arena && options.arena.affixes) || {};
@@ -296,8 +302,7 @@ Game.Battle = (function () {
     // "Champion Bosses" forum-thread title, reference/site/homepage_2006.md — see balance.js
     // CHAMPION_* comment). Only the deep COPY is transformed here — the shared def in
     // js/data/monsters.js is never mutated, so every other battle against this monster id stays
-    // normal. Rolled only by Game.World.hunt(); never passed by Lair/boss fights or debug.js
-    // fight().
+    // normal. Passed by a hunting trip and the Colosseum, never at a Lair.
     if (options && options.champion) {
       monsterCopy.champion = true;
       monsterCopy.name = 'Champion ' + monsterCopy.name;
@@ -320,7 +325,18 @@ Game.Battle = (function () {
       monsterCopy.damage = Math.round(monsterCopy.damage * options.arena.scale);
     }
 
+    // docs/SPEC-HUNTING-TRIPS.md section 2: { kind, danger, reward } of the trip this fight belongs to.
+    var trip = (options && options.trip) || null;
+    if (trip) {
+      monsterCopy.hp = Math.round(monsterCopy.hp * (1 + trip.danger));
+      monsterCopy.hpMax = Math.round(monsterCopy.hpMax * (1 + trip.danger));
+      monsterCopy.damage = Math.round(monsterCopy.damage * (1 + trip.danger));
+      monsterCopy.tripReward = trip.reward;
+      if (trip.kind === 'beast') monsterCopy.beast = true;
+    }
+
     var battle = {
+      trip: trip,
       monster: monsterCopy,
       player: c, // live character object (single-save game); battle reads/writes it directly
       log: [],
@@ -344,9 +360,6 @@ Game.Battle = (function () {
       facts: { items: 0, healItems: 0, techs: 0, dodges: 0, crits: 0, rounds: 0 }
     };
     if (options && options.eidolonRival) battle.eidolonRival = options.eidolonRival;
-    // Another fight drops a hunt that still waits for an answer.
-    if (Game.World && Game.World.dropPendingHunt) Game.World.dropPendingHunt();
-
     if (options && options.arena) {
       battle.arena = true;
       battle.round = 0;
@@ -2135,6 +2148,7 @@ Game.Battle = (function () {
   // onWin below. LOCKED by the P0 sim (docs/SPEC-V1.4-GAMEPLAY.md P0 RESULTS item 2).
   function dropChanceMult(monster) {
     if (!monster.champion) return 1;
+    if (monster.beast) return BALANCE.TRIP_BEAST_DROP_MULT;
     return monster.affix === 'hoarder' ? BALANCE.AFFIX_HOARDER_DROP_MULT : BALANCE.CHAMPION_REWARD_MULT;
   }
 
@@ -2192,8 +2206,8 @@ Game.Battle = (function () {
     return apGain;
   }
 
-  // One roll down the monster's drop table, first hit wins. championBoost applies a Champion's
-  // higher drop chances. Returns the item id, or null.
+  // One roll down the monster's drop table, first hit wins. boosted applies a Champion's and the
+  // hunting trip's higher drop chances. Returns the item id, or null.
   // v1.6 P3 (EI-3a, SPEC-V1.6-REBALANCE.md §3, REVIEW-2026-07-16.md EI-3) [invented]: quest_
   // materials stop dropping ONLY once nothing can still need them (Game.Quests.
   // materialStillUseful) — gated BEFORE the rng() roll (no roll consumed), so the entry is
@@ -2201,7 +2215,7 @@ Game.Battle = (function () {
   // completely undisturbed (CLAUDE.md "Content conventions": append-only, first-hit-wins). A
   // fresh character with no quest state has nothing 'completed' yet, so this is a no-op for
   // every existing save/test until quests actually get finished.
-  function rollDrop(c, monster, championBoost) {
+  function rollDrop(c, monster, boosted) {
     var drops = monster.drops || [];
     for (var d = 0; d < drops.length; d++) {
       var dropDef = drops[d];
@@ -2209,7 +2223,10 @@ Game.Battle = (function () {
           !Game.Quests.materialStillUseful(c, dropDef.itemId)) {
         continue;
       }
-      var dropChance = (championBoost && monster.champion) ? Math.min(0.95, dropDef.chance * dropChanceMult(monster)) : dropDef.chance;
+      var dropChance = dropDef.chance;
+      if (boosted && monster.champion) dropChance = Math.min(0.95, dropChance * dropChanceMult(monster));
+      // docs/SPEC-HUNTING-TRIPS.md section 2: never above 95%, never below the listed chance
+      if (boosted && monster.tripReward) dropChance = Math.max(dropChance, Math.min(0.95, dropChance * (1 + monster.tripReward)));
       if (rng() < withLootGift(c, monster, dropChance)) {
         return dropDef.itemId;
       }
@@ -2230,6 +2247,7 @@ Game.Battle = (function () {
     // Phase 4: Spirit Shrine buffs tick down once per battle-end; win/loss/flee all count (spec).
     if (Game.World && Game.World.tickShrineBuffsOnBattleEnd) Game.World.tickShrineBuffsOnBattleEnd(c);
     eidolonsAfterWin(battle);
+    if (battle.trip && Game.Trip) Game.Trip.onWin(battle).forEach(function (line) { log(battle, line); });
     if (Game.persist) Game.persist();
   }
 
@@ -2296,7 +2314,7 @@ Game.Battle = (function () {
     // Quick Pockets — js/data/classes.js; js/core/classes.js classBonus).
     if (Game.Classes && Game.Classes.classBonus) goldPctBonus += Game.Classes.classBonus(c, 'gold_pct');
     if (Game.Eidolons) goldPctBonus += Game.Eidolons.gift(c, 'goldMore');
-    goldGain = Math.round(goldGain * (1 + goldPctBonus) * championMult);
+    goldGain = Math.round(goldGain * (1 + goldPctBonus) * championMult * (1 + (monster.tripReward || 0)));
     Game.Character.addGold(c, goldGain);
 
     // v1.8 P1 (SPEC-TECH-POLARITY.md §2.0 item 6, goldSteal rider): pay out the banked goldSteal

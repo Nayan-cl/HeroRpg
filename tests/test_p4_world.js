@@ -65,6 +65,7 @@ loadScript('core/character.js');
 loadScript('core/inventory.js');
 loadScript('core/battle.js');
 loadScript('core/world.js');
+loadScript('core/trip.js');
 loadScript('core/curses.js');
 loadScript('core/save.js');
 loadScript('core/classes.js');
@@ -125,7 +126,7 @@ console.log('\n=== Test 0: areas/monsters/items data sanity ===');
 assert(Game.Data.areas.length === 30, '30 areas defined (the First Circle, then 11 pre-v1.2 + Laik + saratus_plains + kastengard_vanguard_camp, v1.2 Phase 3 Content-A + Level-Arc Band A\'s kuraan_fringe_woods/deep_kuraan/kuraan_reclamation_camp + Band B\'s majiku_border_steppe/highland_war_camps, NO new Band B settlement + Band C\'s glacial_approach/ukai_undercaverns/frosthold_waystation + Band D\'s estari_sublevels/anima_wellspring, NO new Band D settlement + Band E\'s skyspire_lower_spans/skyspire_upper_spans + skyspire_landing (v1.6 P4 CF-1, the town split) + Band F\'s moon_bridge/eidas_sanctum, NO new Band F settlement, per SPEC-ARC-BANDS.md + SPEC-V1.6-REBALANCE.md), got ' + Game.Data.areas.length);
 var townCount = Game.Data.areas.filter(function (a) { return a.type === 'town'; }).length;
 assert(townCount === 8, '8 towns defined (Eldor/Ju`Mak/Saratus + Laik, the archived 4th town, + Kastengard Vanguard Camp + Kuraan Reclamation Camp + Frosthold Waystation + Skyspire Landing — Bands B, D and F add no new town, Band C adds Frosthold Waystation, Band E adds Skyspire Landing (v1.6 P4 CF-1)), got ' + townCount);
-assert(Game.Data.monsters.length === 92, '92 monsters (3 First Circle regulars + 1 First Circle boss, then 14 pre-Phase-6b + 12 Phase 6b regular + 4 Phase 6b bosses + 15 enemy-variety-pass regulars + 6 Level-Arc Band A regulars + 1 Band A boss + 6 Level-Arc Band B regulars + 1 Band B boss + 6 Level-Arc Band C regulars + 1 Band C boss + 6 Level-Arc Band D regulars + 1 Band D boss + 6 Level-Arc Band E regulars + 1 Band E boss + 6 Level-Arc Band F regulars + 1 Band F boss + 1 v1.7 Phase R saratus_wardframe), got ' + Game.Data.monsters.length);
+assert(Game.Data.monsters.length === 93, '93 monsters (the Road Thief of the trips, 3 First Circle regulars + 1 First Circle boss, then 14 pre-Phase-6b + 12 Phase 6b regular + 4 Phase 6b bosses + 15 enemy-variety-pass regulars + 6 Level-Arc Band A regulars + 1 Band A boss + 6 Level-Arc Band B regulars + 1 Band B boss + 6 Level-Arc Band C regulars + 1 Band C boss + 6 Level-Arc Band D regulars + 1 Band D boss + 6 Level-Arc Band E regulars + 1 Band E boss + 6 Level-Arc Band F regulars + 1 Band F boss + 1 v1.7 Phase R saratus_wardframe), got ' + Game.Data.monsters.length);
 var gares = Game.World.getArea('gares_riverbanks');
 assert(gares && gares.monsters.length === 7, 'Gares Riverbanks lists 7 monsters (4 original + 3 enemy-variety-pass)');
 gares.monsters.forEach(function (mid) {
@@ -850,103 +851,62 @@ assert(Game.Character.goldTotalAsGold(c3g) === 50, 'camp: carried gold untouched
 Game.Battle.flee();
 Game.Battle.endBattle();
 
-// =================== Test 3h: v1.4 P4 (G4) — Forage ===================
-// archived concept: reference/forum/t-449.md ("Luck determines what kind of items you can Forage
-// for"); [revised] keying (no Luck stat) — availability instead follows the area's own
-// `forage: [itemIds]` table. Same risk profile as camp() (rollRiskEvent, js/core/world.js), no
-// HP/Energy recovery, hunting-areas-only.
-console.log('\n=== Test 3h: Game.World.forage() — success/failure, second-item roll, weight overflow, shared camp risk, hunting-area-only ===');
+// =================== Test 3h: v1.4 P4 (G4) — Forage, one find of a trip ===================
+// archived concept: reference/forum/t-449.md; since v1.39 the trip rolls whether there is a find
+// (docs/SPEC-HUNTING-TRIPS.md, tests/test_trip.js), and forage() is always one.
+console.log('\n=== Test 3h: Game.World.forage() — second-item roll, double finds, weight overflow, hunting-area-only ===');
 
-// hunting-area-only gate: a town refuses.
-var c3h0 = makeCharacter({ name: 'ForageTownGate' });
-var resForageTown = Game.World.forage();
-assert(resForageTown.ok === false, 'forage() refuses in a town (eldor)');
+makeCharacter({ name: 'ForageTownGate' });
+assert(Game.World.forage().ok === false, 'forage() refuses in a town (eldor)');
 
-// failure path: success roll misses -> no yield, HP/Energy untouched, risk roll still happens.
-var c3h1 = makeCharacter({ name: 'ForageFail' });
-Game.World.travelTo('plains_of_averast');
-c3h1.hitPoints = 1; c3h1.energy = 1;
-setRng(seqRng([0.99, 0.99], 0.99)); // yield-success roll misses (0.99 >= FORAGE_SUCCESS 0.70); event roll then also misses
-var resForage1 = Game.World.forage();
-assert(resForage1.ok === true && resForage1.event === 'none', 'forage: missed yield roll -> ok, no event: ' + JSON.stringify(resForage1));
-assert(resForage1.message.indexOf('nothing worth keeping') !== -1, 'forage: honest "nothing worth keeping" message on a missed yield');
-assert(c3h1.hitPoints === 1 && c3h1.energy === 1, 'forage() never restores HP or Energy (unlike camp())');
-
-// success path, no second item: yields exactly one table member, no HP/Energy change.
 var c3h2 = makeCharacter({ name: 'ForageSuccessOne' });
 Game.World.travelTo('plains_of_averast');
 c3h2.hitPoints = 1; c3h2.energy = 1;
 var plainsForage = Game.World.getArea('plains_of_averast').forage;
-setRng(seqRng([0.0, 0.0, 0.99, 0.99], 0.99)); // yield-success hits; pick-roll picks table[0]; second-item roll misses (0.99 >= 0.30); event roll misses
+c3h2.inventory = [];
+setRng(seqRng([0.0], 0.99)); // table[0]; no second item
 var resForage2 = Game.World.forage();
-assert(resForage2.ok === true, 'forage: success path ok');
 var firstItem = Game.Inventory.getItem(plainsForage[0]);
-assert(resForage2.message.indexOf(firstItem.name) !== -1, 'forage: message names the yielded item (' + firstItem.name + '): ' + resForage2.message);
-assert(c3h2.inventory.indexOf(plainsForage[0]) !== -1, 'forage: yielded item actually added to inventory');
-assert(c3h2.hitPoints === 1 && c3h2.energy === 1, 'forage: still no HP/Energy change on a success');
+assert(resForage2.ok === true && resForage2.message === 'You find: ' + firstItem.name + '.', 'forage: names the item: ' + resForage2.message);
+assert(c3h2.inventory.join() === plainsForage[0] && resForage2.items.join() === plainsForage[0], 'forage: the item is in the pack');
+assert(c3h2.hitPoints === 1 && c3h2.energy === 1, 'forage() never restores HP or Energy by itself');
 
-// yields only table members: run several successful forages and confirm every yielded id is a
-// member of the area's own forage table (never an off-table id).
 var c3h3 = makeCharacter({ name: 'ForageOnlyTableMembers' });
 Game.World.travelTo('plains_of_averast');
-var invStartLen3h3 = c3h3.inventory.length; // starter-kit items already present are not forage yields
+c3h3.inventory = [];
 for (var f3 = 0; f3 < 15; f3++) {
-  setRng(seqRng([0.0, Math.random(), 0.99, 0.99], 0.99));
+  setRng(seqRng([f3 / 15], 0.99));
   Game.World.forage();
 }
-c3h3.inventory.slice(invStartLen3h3).forEach(function (iid) {
-  assert(plainsForage.indexOf(iid) !== -1, 'forage: yielded item ' + iid + ' is a member of the area\'s own forage table');
-});
+assert(c3h3.inventory.length === 15 && c3h3.inventory.every(function (iid) { return plainsForage.indexOf(iid) !== -1; }),
+  'forage: one item each time, only from the area\'s own table');
 
-// second-item roll: success roll hits AND the second-item roll hits -> two items yielded.
-var c3h4 = makeCharacter({ name: 'ForageSecondItem' });
-Game.World.travelTo('plains_of_averast');
-setRng(seqRng([0.0, 0.0, 0.0, 0.0, 0.99], 0.99)); // yield hits; pick table[0]; second-item roll hits (0.0 < 0.30); pick table[0] again; event roll misses
-var resForage4 = Game.World.forage();
-assert(resForage4.ok === true, 'forage: second-item path ok');
-var yieldedCount4 = c3h4.inventory.filter(function (iid) { return iid === plainsForage[0]; }).length;
-assert(yieldedCount4 === 2, 'forage: a hit second-item roll yields a SECOND item this attempt, got count ' + yieldedCount4);
+function forageWith(values, options) {
+  var h = makeCharacter({ name: 'ForageCount' });
+  Game.World.travelTo('plains_of_averast');
+  h.inventory = [];
+  setRng(seqRng(values, 0.99));
+  Game.World.forage(options);
+  return h.inventory.length;
+}
+assert(forageWith([0.0, 0.29, 0.0]) === 2, 'forage: a second item below 30%');
+assert(forageWith([0.0, 0.31]) === 1, 'forage: none above it');
+assert(forageWith([0.0, 0.59, 0.0], { second: 0.3 }) === 2, 'forage: Herb Lore raises that chance');
+assert(forageWith([0.0], { twice: true }) === 2, 'forage: a Herb Pouch doubles the find');
+assert(forageWith([0.0, 0.0, 0.0], { twice: true }) === 4, 'forage: and a second item too');
 
-// weight overflow: never blocks the whole forage — an honest "couldn't carry everything" note,
-// but the attempt still resolves ok and the risk roll below still runs.
+// weight overflow never blocks a find
 var c3h5 = makeCharacter({ name: 'ForageOverflow' });
 Game.World.travelTo('plains_of_averast');
-// Fill inventory to exactly at capacity so the yielded item cannot fit.
 while (Game.Inventory.currentWeight(c3h5) < Game.Inventory.carryCapacity(c3h5)) {
   c3h5.inventory.push('potion_minor_healing'); // weight 1 filler, cheap and plentiful
 }
 var invLenBefore5 = c3h5.inventory.length;
-setRng(seqRng([0.0, 0.0, 0.99, 0.99], 0.99)); // yield hits; pick table[0]; second-item roll misses; event roll misses
+setRng(seqRng([0.0], 0.99));
 var resForage5 = Game.World.forage();
-assert(resForage5.ok === true, 'forage: weight overflow never blocks the whole attempt — still ok');
-assert(resForage5.message.indexOf('couldn\'t carry everything') !== -1, 'forage: honest overflow message: ' + resForage5.message);
+assert(resForage5.ok === true && resForage5.items.length === 0, 'forage: a full pack is still ok');
+assert(/carry everything|left behind/.test(resForage5.message), 'forage: honest overflow message: ' + resForage5.message);
 assert(c3h5.inventory.length === invLenBefore5, 'forage: the overflowing item was NOT added to inventory');
-
-// shared risk profile: robbery (same constants/ordering as camp()'s Test 3d/3e/3f/3g).
-var c3h6 = makeCharacter({ name: 'ForageRiskRobbery' });
-Game.World.travelTo('plains_of_averast');
-Game.Character.addGold(c3h6, 100);
-var carriedBefore3h6 = Game.Character.goldTotalAsGold(c3h6);
-setRng(seqRng([0.99, 0.0, 0.0], 0.99)); // yield-success roll misses; event roll forces an event; robbery-vs-ambush roll forces robbery
-var resForage6 = Game.World.forage();
-assert(resForage6.ok === true && resForage6.event === 'robbery', 'forage: shares camp\'s robbery event: ' + JSON.stringify(resForage6));
-var expectedStolen3h6 = Math.ceil(carriedBefore3h6 * BALANCE.CAMP_ROBBERY_GOLD_FRACTION);
-assert(resForage6.stolen === expectedStolen3h6, 'forage: robbery steals ceil(carried x CAMP_ROBBERY_GOLD_FRACTION), same formula as camp()');
-assert(Game.Character.goldTotalAsGold(c3h6) === carriedBefore3h6 - expectedStolen3h6, 'forage: carried gold reduced by exactly the stolen amount');
-
-// shared risk profile: ambush returns a live battle, same as camp()'s.
-var c3h7 = makeCharacter({ name: 'ForageRiskAmbush' });
-Game.World.travelTo('plains_of_averast');
-Game.Character.addGold(c3h7, 50);
-setRng(seqRng([0.99, 0.0, 0.99, 0.0], 0.99)); // yield misses; event roll forces an event; robbery-vs-ambush roll forces ambush; pool-pick picks the first entry
-var resForage7 = Game.World.forage();
-assert(resForage7.ok === true && resForage7.event === 'ambush', 'forage: shares camp\'s ambush event: ' + JSON.stringify(resForage7));
-assert(Game.state.battle !== null && Game.state.battle.phase === 'active', 'forage: ambush returns a LIVE battle');
-assert(Game.state.battle.ambush === true, 'forage: the battle is flagged as an ambush (monster strikes first)');
-var areaPlains3h7 = Game.World.getArea('plains_of_averast');
-assert(areaPlains3h7.monsters.indexOf(resForage7.monsterId) !== -1, 'forage: ambush monster comes from the area\'s own non-boss pool');
-Game.Battle.flee();
-Game.Battle.endBattle();
 
 // =================== Test 4: inn rest ===================
 console.log('\n=== Test 4: innRest charges fee, restores, resets fury ===');
@@ -1424,7 +1384,7 @@ assert(Array.isArray(loaded11.character.afflictions) && loaded11.character.affli
 Game.state = loaded11;
 Game.persist();
 var resaved11 = JSON.parse(localStorageStore['herorpg_save']);
-assert(resaved11.version === 18, 'resave stamps version 18 (v1.9 companion migration on top), got ' + resaved11.version);
+assert(resaved11.version === 19, 'resave stamps version 19 (v1.9 companion migration on top), got ' + resaved11.version);
 
 
 // v1 -> v4 chain (continues on through v8; the historical "v4" name in the label below refers to
@@ -1458,7 +1418,7 @@ assert(Array.isArray(loaded11b.character.afflictions) && loaded11b.character.aff
 assert(loaded11b.character.name === 'V3Timer', 'v7->v8 migration: identity intact');
 Game.state = loaded11b;
 Game.persist();
-assert(JSON.parse(localStorageStore['herorpg_save']).version === 18, 'v7->v11 resave stamps version 18');
+assert(JSON.parse(localStorageStore['herorpg_save']).version === 19, 'v7->v11 resave stamps version 19');
 
 
 // A v7 save that (hypothetically) already carried an afflictions array is left untouched (no
@@ -1578,25 +1538,34 @@ var innLoop = Game.World.innRest();
 assert(innLoop.ok === true, 'loop: inn rest succeeds');
 assert(c14.hitPoints === c14.hitPointsMax && c14.energy === c14.energyMax, 'loop: fully healed after inn rest');
 
-// =================== Test 15: Hunt (random encounter, Phase 8) ===================
-// archived: reference/forum/t-755.md — Nerevar: "the chance of finding a monster has been
-// increased to 95%." Replaces the old per-monster pick list; bosses stay Lair-only.
-console.log('\n=== Test 15: Game.World.hunt() — encounter roll, non-boss-only, hunting-area-only ===');
+// =================== Test 15: the fights of a trip (docs/SPEC-HUNTING-TRIPS.md) ===================
+// The rules of the trip itself are in tests/test_trip.js; here only what a met monster is.
+console.log('\n=== Test 15: a turn that brings a fight — non-boss-only, hunting-area-only ===');
+
+// The first turn of a new trip, and its fight without the trip's rewards and danger.
+function hunt() {
+  Game.state.trip = null;
+  var out = Game.Trip.start();
+  if (!out.ok) return { ok: false, encounter: false, message: out.message };
+  Game.Trip.advance(4000);
+  Game.Trip.get().turns = Game.Trip.get().danger = 0;
+  var battle = Game.Trip.engage();
+  return { ok: true, encounter: !!battle, monsterId: battle && battle.monster.id, champion: !!battle && battle.monster.champion, battle: battle };
+}
 var c15 = makeCharacter({ name: 'HuntTest' });
 c15.level = 5; // estari_ruins gates at minLevel 4 — a level-1 character would bounce off the
                // travel gate and silently hunt in town, failing every encounter subtest
 Game.World.travelTo('estari_ruins'); // hunting area with 2 regular monsters + a lair boss
 
-// high roll (>= HUNT_ENCOUNTER_CHANCE) -> no encounter, no battle started
+// high roll -> a find, no encounter, no battle started
 setRng(fixedRng(0.99));
-var res15a = Game.World.hunt();
+var res15a = hunt();
 assert(res15a.ok === true && res15a.encounter === false, 'hunt: high roll -> no encounter: ' + JSON.stringify(res15a));
-assert(/nothing/i.test(res15a.message), 'hunt: no-encounter message reads "You find nothing.": ' + res15a.message);
 assert(Game.state.battle === null, 'hunt: no battle started on a no-encounter roll');
 
 // low roll -> guaranteed encounter, picks a monster from the area's own pool, starts a battle
 setRng(seqRng([0.0, 0.0], 0.99));
-var res15b = Game.World.hunt();
+var res15b = hunt();
 assert(res15b.ok === true && res15b.encounter === true, 'hunt: low roll -> encounter: ' + JSON.stringify(res15b));
 assert(Game.state.battle !== null && Game.state.battle.phase === 'active', 'hunt: battle started on encounter');
 var areaEstari = Game.World.getArea('estari_ruins');
@@ -1611,7 +1580,7 @@ areaBossCheck.monsters = originalMonsters.concat(['estari_ruin_warden']);
 var pickedIds = {};
 for (var h = 0; h < 20; h++) {
   setRng(seqRng([0.0, h / 20], 0.99));
-  var huntRes = Game.World.hunt();
+  var huntRes = hunt();
   if (huntRes.encounter) {
     pickedIds[huntRes.monsterId] = true;
     Game.Battle.flee();
@@ -1624,7 +1593,7 @@ areaBossCheck.monsters = originalMonsters; // restore fixture data for later tes
 // =================== Test 15b: Champion encounters (enemy-variety pass) ===================
 // invented mechanic, flavor-credited to the archived "Champion Bosses" forum-thread title
 // (reference/site/homepage_2006.md) — see balance.js CHAMPION_* comment. Rolled only inside
-// Game.World.hunt(), after the monster pick; transforms only the battle's deep COPY.
+// hunt(), after the monster pick; transforms only the battle's deep COPY.
 console.log('\n=== Test 15b: Champion encounters (hunt-only, 2x rewards, guaranteed shard) ===');
 var c15e = makeCharacter({ name: 'ChampionTest' });
 c15e.level = 3; // no Champions below level 3 (docs/SPEC-FIRST-LEVELS.md §2.3)
@@ -1632,7 +1601,7 @@ Game.World.travelTo('plains_of_averast'); // pool[0] resolves to plains_field_ra
 var ratDef = Game.Battle.getMonsterDef('plains_field_rat');
 
 setRng(seqRng([0.0, 0.0, 0.0], 0.99)); // encounter roll, monster pick, champion roll — all forced
-var res15e = Game.World.hunt();
+var res15e = hunt();
 assert(res15e.ok === true && res15e.encounter === true && res15e.champion === true, 'champion: hunt() reports champion:true: ' + JSON.stringify(res15e));
 var champBattle = Game.state.battle;
 assert(champBattle.monster.champion === true, 'champion: battle.monster.champion flag set');
@@ -1672,7 +1641,7 @@ c15f.level = 3; // no Champions below level 3; the monsters below are set one le
 Game.World.travelTo('plains_of_averast');
 
 setRng(seqRng([0.0, 0.0], 0.99)); // encounter roll, monster pick — no champion this time
-var nonChampBattle = Game.World.hunt().battle;
+var nonChampBattle = hunt().battle;
 assert(!nonChampBattle.monster.champion, 'champion-fury: sanity, this encounter is not a champion');
 nonChampBattle.monster.level = 2;
 nonChampBattle.monster.hp = 1;
@@ -1682,7 +1651,7 @@ assert(nonChampBattle.phase === 'won' && c15f.fury === 0, 'champion-fury: non-ch
 Game.Battle.endBattle();
 
 setRng(seqRng([0.0, 0.0, 0.0], 0.99)); // encounter roll, monster pick, champion roll — forced champion
-var champFuryBattle = Game.World.hunt().battle;
+var champFuryBattle = hunt().battle;
 assert(champFuryBattle.monster.champion, 'champion-fury: sanity, this encounter IS a champion');
 champFuryBattle.monster.level = 2;
 champFuryBattle.monster.hp = 1;
@@ -1692,7 +1661,7 @@ assert(champFuryBattle.phase === 'won' && c15f.fury === 1, 'champion-fury: champ
 Game.Battle.endBattle();
 
 // Champions never come from Lair/boss fights or debug fight() — both call Game.Battle.start()
-// with no options object, so the champion roll (which only happens inside Game.World.hunt())
+// with no options object, so the champion roll (which only happens inside hunt())
 // never runs, regardless of what the RNG would have produced.
 var c15g = makeCharacter({ name: 'NoLairChampionTest' });
 setRng(fixedRng(0.0)); // would force a champion roll to succeed, IF one were ever taken here
@@ -1703,7 +1672,7 @@ Game.state.battle = null; // no flee needed against a manually-started battle we
 
 // hunting-area-only: fails in a town
 var c15c = makeCharacter({ name: 'HuntTownTest' });
-var res15c = Game.World.hunt();
+var res15c = hunt();
 assert(res15c.ok === false && res15c.encounter === false, 'hunt: fails outside a hunting area: ' + res15c.message);
 
 // blocked during battle
@@ -1711,8 +1680,8 @@ var c15d = makeCharacter({ name: 'HuntBattleTest' });
 Game.World.travelTo('plains_of_averast');
 setRng(fixedRng(0.99));
 Game.Battle.start('plains_field_rat');
-var res15d = Game.World.hunt();
-assert(res15d.ok === false && /battle/i.test(res15d.message), 'hunt: blocked during battle: ' + res15d.message);
+var res15d = hunt();
+assert(res15d.ok === false, 'hunt: blocked during battle: ' + res15d.message);
 Game.Battle.flee();
 Game.Battle.endBattle();
 
@@ -1730,7 +1699,7 @@ function encountered(areaId, level) {
     c15h.hitPoints = c15h.hitPointsMax;
     Game.state.battle = null;
     setRng(seqRng([0.0, roll, 0.99], 0.99));
-    seen.hunt[Game.World.hunt().monsterId] = true;
+    seen.hunt[hunt().monsterId] = true;
     Game.state.battle = null;
     setRng(seqRng([0.0, 0.99, roll], 0.99)); // camp event, ambush rather than robbery, pick
     seen.ambush[Game.World.camp().monsterId] = true;
@@ -1760,8 +1729,8 @@ newcomerArea.monsters = newcomerMonsters;
   c15h.currentLocation = 'plains_of_averast';
   Game.state.battle = null;
   setRng(seqRng([0.0, 0.0, 0.0], 0.99)); // forced champion roll
-  var res = Game.World.hunt();
-  assert(res.champion === row[1] && !!res.battle.monster.champion === row[1], 'forced champion roll at level ' + row[0] + ' -> champion ' + row[1]);
+  var res = hunt();
+  assert(!!res.champion === row[1] && !!res.battle.monster.champion === row[1], 'forced champion roll at level ' + row[0] + ' -> champion ' + row[1]);
 });
 Game.state.battle = null;
 
@@ -1885,7 +1854,7 @@ assert(travelToPlains19.ok === true, 'level-1 Arkan can travel from Saratus to P
 assert(c19.currentLocation === 'saratus_plains', 'location updated to the doorstep hunting ground');
 
 setRng(seqRng([0.0, 0.0], 0.99)); // encounter roll, monster pick — guaranteed encounter
-var hunt19 = Game.World.hunt();
+var hunt19 = hunt();
 assert(hunt19.ok === true && hunt19.encounter === true, 'level-1 Arkan gets a hunt encounter at Plains East of Saratus: ' + JSON.stringify(hunt19));
 var saratusPlainsArea19 = Game.World.getArea('saratus_plains');
 assert(saratusPlainsArea19.monsters.indexOf(hunt19.monsterId) !== -1, 'encounter monster (' + hunt19.monsterId + ') comes from the area\'s own pool');

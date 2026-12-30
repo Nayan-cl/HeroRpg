@@ -21,7 +21,7 @@ global.window = {
 ['balance.js', 'data/items.js', 'data/monsters.js', 'data/techs.js', 'data/areas.js', 'data/shrine.js',
   'data/recipes.js', 'data/quests.js', 'data/classes.js', 'data/statinfo.js', 'data/companions.js',
   'data/relics.js', 'data/trials.js', 'data/bounties.js', 'data/codex.js', 'data/eidolons.js', 'core/character.js',
-  'core/inventory.js', 'core/battle.js', 'core/companion.js', 'core/world.js', 'core/quests.js',
+  'core/inventory.js', 'core/battle.js', 'core/companion.js', 'core/world.js', 'core/trip.js', 'core/quests.js',
   'core/classes.js', 'core/relics.js', 'core/bounties.js', 'core/codex.js', 'core/arena.js', 'core/eidolons.js',
   'core/save.js'
 ].forEach(function (f) { vm.runInThisContext(fs.readFileSync(path.join(base, f), 'utf8'), { filename: f }); });
@@ -30,6 +30,7 @@ var Game = global.window.Game;
 Game.state = { character: null };
 var E = Game.Eidolons;
 var W = Game.World;
+var T = Game.Trip;
 
 var failures = 0, passes = 0;
 function assert(cond, msg) {
@@ -536,12 +537,12 @@ function normals(areaId) {
 
   c = hero(); give('eidolon_pearl_newt', 3); at(HUNT);
   var n = c.inventory.length;
-  rng([0.1, 0.1, 0.55, 0.1, 0.05, 0.1, 0.99]);
+  rng([0.1, 0.55, 0.1, 0.05, 0.1]);
   W.forage();
   assert(c.inventory.length === n + 3, 'second item at 60%, then a third');
-  rng([0.1, 0.1, 0.65, 0.99]);
+  rng([0.1, 0.65]);
   n = c.inventory.length; draws = 0; W.forage();
-  assert(c.inventory.length === n + 1 && draws === 4, 'no third roll without a second item');
+  assert(c.inventory.length === n + 1 && draws === 2, 'no third roll without a second item');
 
   c = hero(); give('eidolon_pack_tortoise', 3); at(HUNT);
   var withGift = Game.Inventory.carryCapacity(c);
@@ -550,7 +551,7 @@ function normals(areaId) {
   c.eidolons.bound = ['eidolon_pack_tortoise'];
   while (Game.Inventory.currentWeight(c) + 1 <= Game.Inventory.carryCapacity(c)) c.inventory.push('quest_riverweed_bundle');
   c.strength = 0;
-  rng([0.1, 0.1, 0.99, 0.99]);
+  rng([0.1, 0.99]);
   r = W.forage();
   assert(c.vault.items.length === 1 && /went to your Vault/.test(r.message), 'overflow goes to the Vault');
 
@@ -672,45 +673,56 @@ function normals(areaId) {
   assert(dropWith(0.9, 0.94) && !dropWith(0.9, 0.96), 'capped at 0.95');
   assert(dropWith(1, 0.97), 'a sure drop stays sure');
 
-  // hunts
+  // trips
+  function turn(values) { // the next turn of a new trip, with these draws
+    Game.state.battle = null; Game.state.trip = null;
+    T.start();
+    rng(values); draws = 0;
+    T.advance(4000);
+    return T.get().waiting;
+  }
   c = hero(); give('eidolon_scout_swift', 1); at(HUNT);
   var pool = normals(HUNT);
-  rng(0.3); r = W.hunt();
-  assert(r.choice && r.choice.length === Math.min(2, pool.length) && r.choice[0] !== r.choice[1], 'two to choose from');
-  draws = 0;
-  assert(JSON.stringify(W.hunt().choice) === JSON.stringify(r.choice) && draws === 0, 'the same trails again');
-  assert(!W.huntPick('nothing').ok && !W.huntChampion(true).ok, 'only what is offered');
-  rng(0.99); var picked = W.huntPick(r.choice[1]);
-  assert(picked.encounter && picked.monsterId === r.choice[1] && W.pendingHunt() === null, 'the chosen prey');
-  Game.state.battle = null;
+  var w = turn([0, 0.3]);
+  assert(w.kind === 'prey' && w.choice.length === Math.min(2, pool.length) && w.choice[0] !== w.choice[1], 'two to choose from');
+  assert(!T.answer('nothing').ok && !T.answer('fight').ok, 'only what is offered');
+  rng(0.99);
+  r = T.answer(w.choice[1]);
+  assert(r.battle && r.battle.monster.id === w.choice[1], 'the chosen prey');
+  c.eidolons.owned.eidolon_scout_swift.rank = 2;
+  w = turn([0]);
+  assert(w.choice.length === Math.min(3, pool.length), 'three at rank II');
   c.eidolons.owned.eidolon_scout_swift.rank = 3;
-  rng([0.999]); draws = 0; r = W.hunt();
-  assert(r.choice.length === pool.length && draws === 1, 'sure hunt, every monster, no pick draws');
-  rng(0.99); W.camp(); assert(W.pendingHunt() === null, 'camping drops it');
-  Game.state.battle = null;
-  W.hunt(); W.forage(); Game.state.battle = null;
-  assert(W.pendingHunt() === null, 'foraging drops it');
-  W.hunt(); W.travelTo('isle_of_juneros'); at(HUNT);
-  assert(W.pendingHunt() === null, 'travelling drops it');
-  W.hunt(); Game.Battle.start('plains_wild_boar'); Game.state.battle = null;
-  assert(W.pendingHunt() === null, 'another battle drops it');
-  W.hunt(); c.currentLocation = 'isle_of_juneros';
-  assert(W.pendingHunt() === null, 'another area drops it');
-  c.currentLocation = HUNT; W.hunt();
-  hero(); at(HUNT);
-  assert(W.pendingHunt() === null, 'another hero drops it');
+  w = turn([0]);
+  assert(w.choice.length === pool.length && draws === 1, 'every monster, no pick draws');
+  Game.state.trip = null;
+  T.start();
+  T.get().phase = 'choice';
+  T.get().waiting = { kind: 'track', monsterId: pool[0] };
+  T.answer('follow');
+  assert(T.get().track.signs === 2, 'the first sign shows the second');
 
   c = hero(); give('eidolon_horn_kite', 3); at(HUNT);
-  rng([0.1, 0.1, 0.15, 0.99]); r = W.hunt();
-  assert(r.champion && r.champion.affix === BALANCE.CHAMPION_AFFIXES[4] && !B(), 'the Champion is seen first');
-  assert(W.pendingHunt().champion.monsterId === r.champion.monsterId, 'and waits');
-  rng(0.99); var f = W.huntChampion(true);
-  assert(f.champion && f.battle.monster.affix === r.champion.affix, 'the fight has that trait');
-  Game.state.battle = null;
-  rng([0.1, 0.1, 0.15, 0.99]); W.hunt();
-  assert(W.huntChampion(false).ok && !B() && W.pendingHunt() === null, 'or let it pass');
-  rng([0.1, 0.1, 0.17]); r = W.hunt();
-  assert(r.encounter && !r.champion, '16% Champions, not more');
+  w = turn([0, 0.1, 0.10, 0.99]);
+  assert(w.kind === 'champion' && w.affix === BALANCE.CHAMPION_AFFIXES[4] && !B(), 'the Champion is seen first');
+  assert(T.advance(60000).length === 0, 'and waits');
+  rng(0.99); r = T.answer('fight');
+  assert(r.battle.monster.champion && r.battle.monster.affix === w.affix, 'the fight has that trait');
+  turn([0, 0.1, 0.10, 0.99]);
+  assert(T.answer('pass').ok && !B() && T.get().phase === 'walk', 'or let it pass');
+  w = turn([0, 0.1, 0.12]);
+  assert(w.kind === 'fight' && !w.champion, '11% Champions, not more');
+
+  c = hero(); give('eidolon_lantern_fox', 3); at(HUNT); c.gold = 1000;
+  T.start(); T.get().sinceEvent = 9; T.get().track = { monsterId: pool[0], signs: 1 };
+  rng([0.99, 0, 0, 0.49]);
+  T.advance(4000);
+  assert(T.get().phase === 'walk' && /does not see you/.test(T.get().log[0]), 'half the thieves miss');
+  T.get().sinceEvent = 9;
+  rng([0.99, 0, 0, 0.51]);
+  T.advance(4000);
+  assert(T.get().waiting.kind === 'thief' && T.get().waiting.loss === 75, 'the others take half');
+  Game.state.trip = null;
 })();
 
 // ---------------- Without Eidolons, and in the arena ----------------
@@ -725,7 +737,8 @@ function trace(prepare) {
   var out = [];
   for (var i = 0; i < 25; i++) {
     ['hunt', 'camp', 'forage'].forEach(function (what) {
-      var r = W[what]();
+      var r = what === 'hunt' ? { message: JSON.stringify([T.start().message, T.advance(4000)]) } : W[what]();
+      if (what === 'hunt') T.engage();
       var b = B();
       if (b) {
         c.energy = c.energyMax;
@@ -838,7 +851,7 @@ function trace(prepare) {
   var chain = Game.Save.load();
   assert(chain && JSON.stringify(chain.character.eidolons) === empty && chain.character.codex.length === 0, 'full v1 -> v16 chain');
   Game.Save.save(chain);
-  assert(JSON.parse(store.herorpg_save).version === 18, 'resaves as 18');
+  assert(JSON.parse(store.herorpg_save).version === 19, 'resaves as 19');
   chain.character.eidolons.owned.eidolon_dryad = { rank: 2, name: 'Moss', deed: 1, seen: [], memories: [] };
   Game.Save.save(chain);
   assert(Game.Save.load().character.eidolons.owned.eidolon_dryad.name === 'Moss', 'round trip');

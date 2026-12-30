@@ -141,7 +141,7 @@ var shardRootCheck = document.createElement('div');
 Game.Wiki.render(shardRootCheck);
 var itemsSectionCheck = shardRootCheck.children.filter(function (c) { return c.id === 'wiki-items'; })[0];
 var itemsTableText = itemsSectionCheck.textContent;
-assert(itemsTableText.indexOf('Forage: Plains East of Saratus') !== -1,
+assert(itemsTableText.indexOf('Found on trips: Plains East of Saratus') !== -1,
   'rendered items table should show the Wardframe Rune Shard\'s forage source');
 assert(itemsTableText.indexOf('Recipe input: Crystal of Pure Anima') !== -1,
   'rendered items table should show the Wardframe Rune Shard\'s recipe "Used for" entry');

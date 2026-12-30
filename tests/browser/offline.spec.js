@@ -20,7 +20,7 @@ test('the game opens and plays without a connection', { tag: ['@live'] }, async 
   await game.reload();
   await game.go('Explore');
   await game.checkScreen('Explore');
-  await game.button('Hunt').click();
+  await game.hunt();
   await game.attackToTheEnd();
   await game.leaveBattle();
   await context.setOffline(true);
@@ -30,7 +30,7 @@ test('the game opens and plays without a connection', { tag: ['@live'] }, async 
   await game.go('Explore');
   const kills = (await game.stats()).monsterKills;
   await game.page.evaluate(() => window.testSeed(1));
-  await game.button('Hunt').click();
+  await game.hunt();
   await game.attackToTheEnd();
   await game.leaveBattle();
   await game.reload();

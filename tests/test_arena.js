@@ -21,7 +21,7 @@ global.window = {
 ['balance.js', 'data/items.js', 'data/monsters.js', 'data/techs.js', 'data/areas.js', 'data/shrine.js',
   'data/recipes.js', 'data/quests.js', 'data/classes.js', 'data/statinfo.js', 'data/companions.js',
   'data/relics.js', 'data/trials.js', 'data/bounties.js', 'data/codex.js', 'core/character.js', 'core/inventory.js', 'core/battle.js', 'core/companion.js',
-  'core/world.js', 'core/quests.js', 'core/classes.js', 'core/relics.js', 'core/bounties.js', 'core/codex.js', 'core/arena.js', 'core/save.js'
+  'core/world.js', 'core/trip.js', 'core/quests.js', 'core/classes.js', 'core/relics.js', 'core/bounties.js', 'core/codex.js', 'core/arena.js', 'core/save.js'
 ].forEach(function (f) { vm.runInThisContext(fs.readFileSync(path.join(base, f), 'utf8'), { filename: f }); });
 
 var Game = global.window.Game;
@@ -330,7 +330,7 @@ console.log('=== saving mid-run ===');
   c.hitPoints = c.hitPointsMax;
   Game.persist();
   var saved = JSON.parse(store.herorpg_save);
-  assert(saved.version === 18 && !('arena' in saved.state) && !('battle' in saved.state), 'no arena in the save');
+  assert(saved.version === 19 && !('arena' in saved.state) && !('battle' in saved.state), 'no arena in the save');
   assert(saved.state.character.hitPointsMax === max && saved.state.character.hitPoints === max, 'saved HP without the Heart');
   assert(c.hitPointsMax === max + 70 && c.hitPoints === max + 70, 'live hero untouched');
   assert(saved.state.character.inventory.length === inv.length - 1, 'unused supplies are all there');
@@ -597,7 +597,7 @@ console.log('=== migration ===');
     'full v1 -> v16 chain has Eidolons');
   Game.persist = function () { Game.Save.save(Game.state); };
   Game.state = chain; Game.persist();
-  assert(JSON.parse(store.herorpg_save).version === 18, 'resaves as 18');
+  assert(JSON.parse(store.herorpg_save).version === 19, 'resaves as 19');
   var fresh = hero();
   assert(fresh.honor === 0 && fresh.relicShards === 0 && fresh.ascensionHigh === 0 && fresh.relics.slots.join() === ',', 'create() has the fields');
 })();

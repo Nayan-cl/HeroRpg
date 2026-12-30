@@ -251,7 +251,7 @@ Game.Data.statInfo = {
     name: 'Luck',
     summary: 'Fortune favors you in the field and in battle.',
     effects: [
-      'Improves your odds of foraging the better of two item candidates.',
+      'Improves your odds of finding the better of two items on a trip.',
       'Grants a small bonus to the Experience you earn from battle wins, on top of Fury.',
       'Never grants anything on a battle too far below your level to reward XP or loot.'
     ],
@@ -290,7 +290,9 @@ Game.Data.skillInfo = {
   'Dodge': { group: 'Combat', summary: 'Better chance to avoid an attack.', stat: 'Dexterity' },
   'Double Attack': { group: 'Combat', summary: 'Chance to strike twice with a normal attack.', stat: 'Dexterity' },
   'Dual Wield': { group: 'Combat', summary: 'Your second weapon hits harder. Needs one in each hand.', stat: '' },
-  'Thievery': { group: 'Other', summary: 'Extra gold from wins and a chance of extra loot.', stat: '' }
+  'Thievery': { group: 'Other', summary: 'Extra gold from wins and a chance of extra loot. Fewer thieves while you sneak.', stat: '' },
+  'Tracking': { group: 'Travel', summary: 'More fights and faster tracks while you stalk.', stat: '' },
+  'Herb Lore': { group: 'Travel', summary: 'More and better finds while you gather.', stat: '' }
 };
 
 window.Game = Game;

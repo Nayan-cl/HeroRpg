@@ -55,8 +55,8 @@ test('every place can be visited, and its picture and story open', { tag: '@phon
     await game.button('About ' + area.name, game.main.locator('.place-here')).click();
     await expect(game.window).toContainText(area.desc.slice(0, 40));
     await game.closeWindow();
-    if (area.type === 'hunting') await expect(game.button('Hunt')).toBeVisible();
-    else await expect(game.button('Hunt')).toHaveCount(0);
+    if (area.type === 'hunting') await expect(game.button('Set out')).toBeVisible();
+    else await expect(game.button('Set out')).toHaveCount(0);
   }
 });
 
@@ -66,10 +66,8 @@ test('hunting finds the monsters of the place', async ({ game }) => {
   const names = id => monsters.find(m => m.id === id).name;
   for (const area of (await game.data('areas')).filter(a => a.type === 'hunting')) {
     await game.travel(area.name);
-    await expect(async () => {
-      await game.button('Hunt').click();
-      await expect(game.main.locator('.bscene')).toBeVisible({ timeout: 500 }); // 5% of the hunts find nothing
-    }).toPass();
+    await game.hunt();
+    await expect(game.main.locator('.bscene')).toBeVisible();
     const met = await game.page.evaluate(() => window.Game.state.battle.monster.id);
     expect(area.monsters, area.name).toContain(met);
     await expect(game.main.locator('.bscene')).toContainText(names(met));

@@ -76,6 +76,7 @@ loadScript('core/character.js');
 loadScript('core/inventory.js');
 loadScript('core/battle.js');
 loadScript('core/world.js');
+loadScript('core/trip.js');
 loadScript('core/quests.js');
 loadScript('core/save.js');
 loadScript('core/classes.js');

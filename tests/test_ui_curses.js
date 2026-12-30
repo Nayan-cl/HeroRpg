@@ -36,7 +36,7 @@ global.confirm = global.window.confirm = function (m) { asked.push(m); return an
 ['balance', 'data/items', 'data/monsters', 'data/techs', 'data/areas', 'data/shrine', 'data/recipes',
   'data/quests', 'data/curses', 'data/classes', 'data/statinfo', 'data/companions', 'data/relics', 'data/trials', 'data/bounties',
   'data/codex', 'data/eidolons', 'data/battlescenes', 'core/character',
-  'core/inventory', 'core/battle', 'core/companion', 'core/world', 'core/quests', 'core/curses', 'core/classes',
+  'core/inventory', 'core/battle', 'core/companion', 'core/world', 'core/trip', 'core/quests', 'core/curses', 'core/classes',
   'core/relics', 'core/bounties', 'core/codex', 'core/eidolons', 'core/arena', 'core/save', 'ui/icons',
   'ui/battlescene'
 ].concat(require('./screen_files.js').map(function (f) { return f.slice(0, -3); }), [
@@ -142,11 +142,14 @@ assert(has('slain: 5/5') && !has('(after the rest)'), 'open touch lines');
 // ---------------- Explore ----------------
 
 c.currentLocation = 'estari_ruins';
+Game.Battle._rng = function () { return 0.99; }; // only finds
+Game.Trip.start();
+for (var turn = 0; turn < 8 && Game.Trip.get().phase === 'walk'; turn++) Game.Trip.advance(4000);
 go('explore');
-assert(has('Kneeling Stone of the Mason') && has('Quest: A Crown Without a House'), 'touch token offered');
-toasts.length = 0;
-button('Touch').click();
-assert(c.curses[CIRCLET].progress.touched.estari_ruins && !button('Touch'), 'touched and gone');
+assert(has('Kneeling Stone of the Mason') && has('Your quest speaks of this place: A Crown Without a House'), 'the place turns up on a trip');
+button('Touch it').click();
+assert(c.curses[CIRCLET].progress.touched.estari_ruins && !button('Touch it'), 'touched and gone');
+Game.Trip.stop();
 
 go('journal');
 assert(has('[x] Kneeling Stone of the Mason'), 'ticked');

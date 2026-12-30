@@ -1,0 +1,150 @@
+// Hunting trips (docs/SPEC-HUNTING-TRIPS.md): the clock, the choices, the Lair and the calls from elsewhere.
+const { test, expect } = require('./game.js');
+const Data = require('./content.js');
+
+const place = 'kuraan_border_woods';
+const lair = Data.areas.find(a => a.lair);
+const panel = game => game.main.locator('.trip-panel');
+const waiting = game => game.main.locator('#huntwaiting');
+const turns = async game => +(await panel(game).locator('.trip-counters b').first().innerText());
+
+// Lets something wait for an answer, as a turn would.
+function wait(game, w) {
+  return game.page.evaluate(w => {
+    const t = window.Game.Trip.get();
+    t.phase = 'choice';
+    t.waiting = w;
+    window.Game.Screens.navigate('explore');
+  }, w);
+}
+
+test('time passes by itself, in the length of the stance', { tag: '@phone' }, async ({ game }) => {
+  await game.hero({ level: 30, stats: 5000, at: place, more: { gold: 0 } });
+  await game.go('Explore');
+  await game.checkScreen('before the trip');
+  await game.button(/^Gather/).click();
+  await expect(game.button(/^Gather/)).toHaveAttribute('aria-pressed', 'true');
+  await game.button('Set out').click();
+  await game.checkScreen('on the trip');
+  const start = Date.now();
+  await expect.poll(async () => await waiting(game).count() ? 1 : await turns(game), { timeout: 9000 }).toBe(1);
+  expect(Date.now() - start, 'Gather takes 5 seconds').toBeGreaterThan(3500);
+  if (!(await waiting(game).count())) {
+    await game.button('Pause').click();
+    const stood = await turns(game);
+    await game.page.waitForTimeout(5500);
+    expect(await turns(game), 'a pause').toBe(stood);
+    await game.button('Go back').click();
+    await expect(game.main).toContainText('Back from the hunt');
+    await expect(game.button('Set out')).toBeVisible();
+  }
+});
+
+test('a fight opens by itself and the trip goes on after it', { tag: '@phone' }, async ({ game }) => {
+  await game.hero({ level: 30, stats: 5000, at: place, items: ['hunters_bait'] });
+  await game.go('Explore');
+  await game.button(/^Stalk/).click();
+  await game.button('Set out').click();
+  await game.button(/Bait/).click();
+  await expect(game.button(/Bait/)).toContainText('3 fights left');
+  await expect(game.page.locator('.bscene')).toBeVisible({ timeout: 9000 });
+  expect(await game.attackToTheEnd(8)).toBe('Victory!');
+  await game.leaveBattle();
+  await expect(panel(game)).toContainText('You beat');
+});
+
+test('every choice can be read and answered', { tag: '@phone' }, async ({ game }) => {
+  await game.hero({ level: 30, stats: 5000, at: place, gold: 1000 });
+  await game.go('Explore');
+  await game.button('Set out').click();
+  const beast = await game.page.evaluate(() => window.Game.Trip.beastId(window.Game.World.currentArea()));
+
+  await wait(game, { kind: 'track', title: 'Fresh tracks', monsterId: beast, above: 2 });
+  await game.checkScreen('tracks');
+  await expect(waiting(game)).toContainText('2 levels above you');
+  await game.button('Follow the tracks').click();
+  await expect(panel(game)).toContainText('Following tracks');
+  game.answerNext(false);
+  await game.button('Go back').click();
+  await expect(panel(game)).toBeVisible();
+  expect(game.dialogs[0]).toContain('you lose them');
+
+  await wait(game, { kind: 'thief', title: 'Someone is following you', stolen: 0, toll: 50, loss: 150 });
+  await game.checkScreen('thief');
+  await game.button('Drop 50 gold and get away').click();
+  await expect.poll(async () => { const c = await game.stats(); return c.gold + 100 * c.platinum; }).toBe(950);
+  await wait(game, { kind: 'thief', title: 'The thief again', stolen: 150 });
+  await game.button('Confront the thief').click();
+  await expect(game.page.locator('.bscene-plate')).toContainText('Road Thief');
+  await game.checkScreen('fight with the thief');
+  expect(await game.attackToTheEnd(8)).toBe('Victory!');
+  await game.leaveBattle();
+});
+
+test('a Lair: the way there, a rest and the boss', { tag: '@phone' }, async ({ game }) => {
+  await game.hero({ level: 100, stats: 5000, at: lair.id });
+  await game.go('Explore');
+  await expect(game.main).toContainText('0 of 3 clues');
+  await game.button('Set out').click();
+  await wait(game, { kind: 'found', title: 'You have found the way to a Lair', monsterId: lair.lair.monsterId, lair: lair.lair.name });
+  await game.checkScreen('Lair found');
+  await game.page.evaluate(id => { window.Game.Trip.knowLair(window.Game.state.character, id); }, lair.id);
+  await game.button('Go there now').click();
+  await expect(panel(game)).toContainText('5 turns to go');
+  await wait(game, { kind: 'lair', title: lair.lair.name, monsterId: lair.lair.monsterId, rested: false });
+  await game.checkScreen('Lair entrance');
+  await game.page.evaluate(() => { window.Game.state.character.hitPoints = 1; });
+  await game.button('Rest: restore all HP and Energy').click();
+  await expect(game.button('Rest: restore all HP and Energy')).toHaveCount(0);
+  const c = await game.stats();
+  expect(c.hitPoints).toBe(c.hitPointsMax);
+  await game.button('Fight the boss').click();
+  await expect(game.page.locator('.bscene')).toBeVisible();
+});
+
+test('the game calls on another screen and in a hidden tab', { tag: '@phone' }, async ({ game, page, context }) => {
+  await context.grantPermissions(['notifications']);
+  await page.addInitScript(() => {
+    window.sent = [];
+    window.Notification = class { constructor(title) { window.sent.push(title); } close() {} };
+    window.Notification.permission = 'granted';
+    window.Notification.requestPermission = () => Promise.resolve('granted');
+  });
+  await game.hero({ level: 30, stats: 5000, at: place });
+  await game.go('Explore');
+  await game.button('Set out').click();
+  await game.button('Notifications: off').click();
+  await expect(game.button('Notifications: on')).toBeVisible();
+  await game.go('Inventory');
+  await page.evaluate(() => {
+    const T = window.Game.Trip;
+    T.get().sinceEvent = 0;
+    T.get().bait = 3;
+    T.get().progress = 0.9;
+  });
+  const call = page.locator('#tripcall');
+  await expect(call).toContainText('Fight! ');
+  await game.checkScreen('call on the Inventory');
+  await expect(page.locator('.bscene')).toHaveCount(0);
+
+  const hide = on => page.evaluate(on => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => on });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, on);
+  const title = await page.title();
+  await hide(true);
+  await expect(page).toHaveTitle(/^Fight! /);
+  await hide(false);
+  await expect(page).toHaveTitle(title);
+  await call.getByRole('button', { name: 'Go there' }).click();
+  await expect(page.locator('.bscene')).toBeVisible();
+  await game.attackToTheEnd(8);
+  await game.leaveBattle();
+
+  // Hidden from the start: the notification goes out once.
+  await hide(true);
+  await wait(game, { kind: 'track', title: 'Fresh tracks', monsterId: 'kuraan_bramble_stalker', above: 0 });
+  await expect.poll(() => page.evaluate(() => window.sent)).toEqual(['Fresh tracks']);
+  await hide(false);
+  await expect(page).toHaveTitle(title);
+});

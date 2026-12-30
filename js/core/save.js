@@ -5,7 +5,7 @@ var Game = window.Game || {};
 Game.Save = (function () {
 
   var STORAGE_KEY = 'herorpg_save';
-  var CURRENT_VERSION = 18;
+  var CURRENT_VERSION = 19;
 
   // Ids removed from js/data — kept here so old saves are cleaned on load
   // (docs/SPEC-LEGACY-CONJURER-CLEANUP.md section 2.1). An explicit table, never a generic
@@ -33,7 +33,7 @@ Game.Save = (function () {
     var copy = {};
     for (var k in state) {
       if (!Object.prototype.hasOwnProperty.call(state, k)) continue;
-      if (k === 'battle' || k === 'arena') continue;
+      if (k === 'battle' || k === 'arena' || k === 'trip') continue;
       copy[k] = state[k];
     }
     var run = Game.Arena && Game.Arena.activeRun();
@@ -339,6 +339,47 @@ Game.Save = (function () {
     return notes;
   }
 
+  // Whether a save shows that this boss was beaten: its kill in a quest or a curse, its Legendary class, or
+  // something only it drops. Kills outside those were never written down.
+  function hasBeaten(c, bossId) {
+    function counted(entries) {
+      return Object.keys(entries || {}).some(function (id) {
+        var progress = entries[id] && entries[id].progress;
+        return !!(progress && progress.kills && progress.kills[bossId] > 0);
+      });
+    }
+    if (counted(c.quests) || counted(c.curses)) return true;
+    var done = (Game.Data.quests || []).some(function (q) {
+      var entry = c.quests && c.quests[q.id];
+      return !!entry && entry.status === 'completed' && q.steps.some(function (s) {
+        return s.kind === 'kill' && s.monsterId === bossId;
+      });
+    });
+    var legend = (Game.Data.classes || []).some(function (k) {
+      return !!(k.obtain && k.obtain.kind === 'boss_kill' && k.obtain.monsterId === bossId && c.classes && c.classes[k.id]);
+    });
+    if (done || legend) return true;
+    var worn = Object.keys(c.equipment || {}).map(function (slot) { return c.equipment[slot]; });
+    var owned = worn.concat(c.inventory || [], (c.vault && c.vault.items) || []);
+    return owned.some(function (itemId) {
+      return typeof itemId === 'string' && itemId.indexOf('quest_') !== 0 && droppedOnlyBy(itemId, bossId);
+    });
+  }
+
+  function droppedOnlyBy(itemId, bossId) {
+    var from = (Game.Data.monsters || []).filter(function (m) {
+      return (m.drops || []).some(function (d) { return d.itemId === itemId; });
+    });
+    var elsewhere = (Game.Data.areas || []).some(function (a) {
+      return (a.facilities || []).some(function (f) { return (f.stock || []).indexOf(itemId) !== -1; });
+    }) || (Game.Data.recipes || []).some(function (r) { return r.output === itemId; }) ||
+      (Game.Data.quests || []).some(function (q) {
+        var reward = q.rewards || {};
+        return [].concat(reward.items || [], reward.itemChoice || []).some(function (x) { return x === itemId || (x && x.itemId === itemId); });
+      });
+    return from.length === 1 && from[0].id === bossId && !elsewhere;
+  }
+
   // Upgrades a payload readText has already checked; appends player-facing notes to `notes`.
   function migrate(payload, notes) {
     var state = payload.state;
@@ -641,6 +682,30 @@ Game.Save = (function () {
         }
       }
       version = 18;
+    }
+
+    // v18 -> v19: hunting trips (docs/SPEC-HUNTING-TRIPS.md section 11). The weather stays as it is.
+    if (version === 18) {
+      if (state && state.character) {
+        var c19 = state.character;
+        if (!isPlainObject(c19.weather)) {
+          var turn = c19.weatherTurn || 0;
+          c19.weather = { period: Math.floor(turn / 8), left: 8 - turn % 8 }; // a weather lasted 8 turns
+        }
+        delete c19.weatherTurn;
+        if (isPlainObject(c19.skills)) {
+          BALANCE.TRAVEL_SKILLS.forEach(function (name) {
+            if (!c19.skills[name]) c19.skills[name] = { level: 0, xp: 0 };
+          });
+        }
+        if (!isPlainObject(c19.lairs)) {
+          c19.lairs = {};
+          (Game.Data.areas || []).forEach(function (a) {
+            if (a.lair && hasBeaten(c19, a.lair.monsterId)) c19.lairs[a.id] = BALANCE.TRIP_LAIR_CLUES;
+          });
+        }
+      }
+      version = 19;
     }
 
     Array.prototype.push.apply(notes, sanitizeRetired(state).concat(grantAbilityTechs(state)));

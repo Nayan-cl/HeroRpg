@@ -366,7 +366,7 @@ Game.Eidolons = (function () {
     var s = (c && c.eidolons && c.eidolons.signs[def.id]) || { forage: 0, wins: 0, deed: 0 };
     var need = needOf(def, def.find);
     return [
-      step('Forage here', owned ? BALANCE.EIDOLON_SIGN_FORAGES : s.forage, BALANCE.EIDOLON_SIGN_FORAGES),
+      step('Find something here', owned ? BALANCE.EIDOLON_SIGN_FORAGES : s.forage, BALANCE.EIDOLON_SIGN_FORAGES),
       step('Win fights here', owned ? BALANCE.EIDOLON_SIGN_WINS : s.wins, BALANCE.EIDOLON_SIGN_WINS),
       step(def.find.text, owned ? need : s.deed, need)
     ];

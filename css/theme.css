@@ -1889,3 +1889,56 @@ button, a { touch-action: manipulation; } /* kill the 300ms tap delay / double-t
   .statbar-text { line-height: 18px; font-size: 11px; }
   #statusbars .weight-readout { padding: 2px 4px; }
 }
+
+/* ===== Hunting trips (docs/SPEC-HUNTING-TRIPS.md) ===== */
+.trip-main { display: block; width: 100%; min-height: 40px; margin-top: 8px; font-size: 14px; font-weight: bold; }
+.trip-stances { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+.button.trip-stance { font-size: 12px; padding: 5px 4px; line-height: 1.35; white-space: normal; }
+.button.trip-on { background: #c4bb4b; color: #14181d; border-color: #14181d; }
+.trip-sub { display: block; font-size: 11px; font-weight: normal; }
+.trip-odds-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.trip-odds { flex: 1 1 auto; height: 12px; background: #4f7a3a; border: 1px solid #313131; }
+.trip-odds > span { display: block; height: 100%; background: #a5382c; transition: width 0.3s; }
+.trip-row { display: flex; gap: 6px; margin-top: 8px; }
+.trip-row > .button { font-size: 12px; flex: 1 1 0; min-width: 0; min-height: 34px; white-space: normal; }
+.button.trip-item { display: flex; align-items: center; gap: 6px; text-align: left; }
+.trip-lair .button { flex: 0 0 auto; }
+.trip-lair-text { flex: 1 1 auto; min-width: 0; }
+.trip-ended { border: 1px solid #a8834a; padding: 8px; margin-top: 8px; }
+.trip-finds { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 4px; }
+.trip-find { display: inline-flex; align-items: center; gap: 4px; }
+
+.trip-scene { --s: 2; height: 220px; --at: 22%; border: 1px solid #a8834a; box-sizing: border-box; margin: 0; }
+.trip-scene .company-back { transition: object-position 1s linear; }
+.trip-scene .company-hero { transform: none; }
+.trip-bar { height: 14px; background: #14181d; border: 1px solid #a8834a; border-top: 0; }
+.trip-bar-fill { display: block; height: 100%; background: #e0b75c; transition: width 0.2s linear; }
+.trip-weather { padding-top: 6px; }
+.trip-counters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin-top: 8px; padding: 6px 4px; text-align: center; background: #14181d; color: #d7dde2; }
+.trip-counters b { display: block; font-size: 17px; color: #e0b75c; }
+.trip-track { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 6px 8px; background: #3a2a16; color: #f3e6c8; }
+.trip-log { list-style: none; margin: 8px 0 0; padding: 0; min-height: 92px; }
+.trip-log li { padding: 3px 0; border-top: 1px solid rgba(20, 24, 29, 0.25); }
+.trip-log li:first-child { border-top: 0; font-weight: bold; }
+.trip-choice { display: grid; gap: 6px; margin-top: 8px; padding: 10px; border: 2px solid #a8834a; }
+.trip-choice-head { display: flex; gap: 8px; }
+.trip-choice > .button { min-height: 38px; font-size: 13px; white-space: normal; }
+.trip-notify { margin-top: 10px; }
+#tripcall { display: none; }
+#tripcall.tripcall-on {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  position: sticky; top: 4px; z-index: 900;
+  margin-bottom: 6px; padding: 8px 10px; box-sizing: border-box;
+  background: #3a2a16; color: #f3e6c8; border: 2px solid #e0b75c;
+}
+#tripcall .button { flex: 0 0 auto; min-height: 36px; }
+@media (prefers-reduced-motion: no-preference) {
+  .trip-scene .trip-walk { animation: trip-walk 0.55s step-end infinite; }
+  @keyframes trip-walk { 50% { transform: translateY(calc(var(--s) * -1px)); } }
+}
+@media (max-width: 640px) {
+  .trip-stances { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .trip-scene { height: 168px; --at: 24%; }
+  .button.trip-stance, .trip-choice > .button { min-height: 44px; }
+}
+@media (max-height: 480px) { .trip-scene.company { height: 40vh; } }

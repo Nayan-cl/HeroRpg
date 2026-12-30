@@ -32,6 +32,7 @@ loadScript('core/character.js');
 loadScript('core/inventory.js');
 loadScript('core/battle.js');
 loadScript('core/world.js');
+loadScript('core/trip.js');
 loadScript('core/quests.js');
 loadScript('core/classes.js');
 
@@ -456,32 +457,24 @@ console.log('\n=== Test 12: Luck\'s lucky forage pick keeps the higher-value ite
   c.currentLocation = 'plains_of_averast'; // forage table: trail_rations(60), honeyed_mead(100), foragers_bundle(70)
   Game.state.character = c;
 
-  // Luck 0: a failed yield roll consumes the yield roll + the (unrelated) post-yield risk roll
-  // (rollRiskEvent, shared with camp()) — 2 calls total, with NO lucky-pick roll added at Luck 0.
-  var calls0 = 0;
-  setRng(function () { calls0++; return 0.99; }); // 0.99 fails FORAGE_SUCCESS (0.70) -> no picks at all
-  var r0 = Game.World.forage();
-  assert(calls0 === 2, 'Luck 0, failed yield roll: exactly 2 rng() calls (yield-roll + risk-roll, no lucky-pick roll), got ' + calls0);
-
-  // Luck 0, successful yield, no second item: yield-success + first-pick-index + second-item-roll
-  // (fails) + the post-yield risk roll = 4 calls, no lucky-pick roll at Luck 0.
+  // Luck 0, no second item: pick + second-item roll = 2 calls, no lucky-pick roll.
   var calls1 = 0;
   setRng((function () {
-    var seq = [0.1, 0.0, 0.99]; var i = 0;
+    var seq = [0.0, 0.99]; var i = 0;
     return function () { calls1++; return i < seq.length ? seq[i++] : 0.99; };
   })());
-  var r1 = Game.World.forage();
-  assert(calls1 === 4, 'Luck 0: yield-success(0.1<0.70) + first-pick-index(0.0) + second-item-roll(0.99 fails) + risk-roll = 4 rng() calls, no lucky-pick roll, got ' + calls1);
+  Game.World.forage();
+  assert(calls1 === 2, 'Luck 0: pick + second-item roll = 2 rng() calls, no lucky-pick roll, got ' + calls1);
 
   // Luck > 0: the lucky-pick roll fires (one extra rng() call) and keeps the higher-value candidate.
   c.shrineBuffs = [{ id: 'shrine_wayfarers_charm', battlesLeft: 5 }]; // +10 Luck
   var luck = Game.Character.getSecondaryStat(c, 'luck');
   assert(luck > 0, 'sanity: character now has nonzero Luck');
   c.inventory = [];
-  // Sequence: yield-success(0.1) -> first candidate index 0 (trail_rations, value 60, rng 0.0) ->
+  // Sequence: first candidate index 0 (trail_rations, value 60, rng 0.0) ->
   // lucky-pick roll succeeds (rng < luck*0.01) -> second candidate index 1 (honeyed_mead, value
   // 100, rng ~0.34) -> kept because 100 > 60 -> second-item roll fails (0.99, no second pick).
-  setRng(seqRng([0.1, 0.0, 0.0, 0.34, 0.99], 0.99));
+  setRng(seqRng([0.0, 0.0, 0.34, 0.99], 0.99));
   var r2 = Game.World.forage();
   assert(/Honeyed Mead/.test(r2.message), 'the lucky pick keeps the higher-value candidate (Honeyed Mead, 100 > Trail Rations, 60), got: ' + r2.message);
 })();
