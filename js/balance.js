@@ -70,6 +70,10 @@ var BALANCE = {
     'Dodge', 'Thievery', 'Dual Wield', 'Double Attack', 'Hand to Hand'
   ], // archived: Skills.md (18 skills, verbatim list)
 
+  // Trained only by hunting trips, so character creation does not offer them. Herb Lore: [archived] name and plan,
+  // reference/forum/t-449.md; Tracking: [invented]. docs/SPEC-HUNTING-TRIPS.md section 3.
+  TRAVEL_SKILLS: ['Tracking', 'Herb Lore'],
+
   RACES: ['Human', 'Arkan'], // archived: New_Player_Guide.md Step 1, DESIGN.md §1/§3
 
   // ---------------- Phase 3: Battle engine (DESIGN.md §4, §5) ----------------
@@ -179,13 +183,6 @@ var BALANCE = {
   // rank known AND the governing skill at or above tech.skillReq.
   ACADEMY_CHAIN_GATE: true,
 
-  // ---------------- Phase 8: Hunt (random encounter) ----------------
-  // archived: reference/forum/t-755.md — a player asked Nerevar (dev) to raise the encounter
-  // chance above the old low rate ("clicking it 60-70 times... isn't fun"); Nerevar's reply:
-  // "the chance of finding a monster has been increased to 95%." Bosses are excluded from the
-  // random table — they stay explicit "Lair" fights (js/data/areas.js `lair` entries).
-  HUNT_ENCOUNTER_CHANCE: 0.95,
-
   // ---------------- Camping risk (Inn vs Camp real decision) ----------------
   // archived: reference/forum/t-756.md — player: "those damn thieves keep taking all my damn
   // gold whenever I try to rest [camping]. I swear to God, I have only ever had enough GP to
@@ -200,8 +197,8 @@ var BALANCE = {
   // invented mechanic; flavor-credited to the archived "Champion Bosses" forum-thread title
   // (reference/site/homepage_2006.md lists a thread titled "Champion Bosses" — only the title
   // survived, not its content, so the mechanic itself below is invented in that thread's spirit).
-  // Rolled only inside Game.World.hunt() — never in a Lair/boss fight, never in debug.js fight().
-  CHAMPION_CHANCE: 0.08, // invented
+  // Rolled only for the ordinary fights of a hunting trip (js/core/trip.js).
+  CHAMPION_CHANCE: 0.03, // invented; was 0.08 before tracks led to Champions (docs/SPEC-HUNTING-TRIPS.md section 5)
   // invented (docs/SPEC-FIRST-LEVELS.md §2.2/§2.3, sim §3): below this hero level, hunts and ambushes
   // bring no monster above HUNT_NEWCOMER_MONSTER_LEVEL (unless the area has no other) and no Champions.
   HUNT_NEWCOMER_LEVEL: 3,
@@ -509,8 +506,7 @@ var BALANCE = {
   // Forage for"); [revised] keying — the remake has no Luck stat, so availability instead follows
   // the area's own forage table (js/data/areas.js `forage: [itemIds]`), hunting-areas-only, same as
   // Game.World.camp(). Numbers [invented].
-  FORAGE_SUCCESS: 0.70, // invented
-  FORAGE_SECOND_ITEM: 0.30, // invented: chance of a SECOND item on an already-successful forage
+  FORAGE_SECOND_ITEM: 0.30, // invented: chance of a SECOND item
 
   // ==================== v1.5 P1: Monster telegraph core + Interrupt (docs/SPEC-V1.5-MONSTER-AI.md §2, §2a) ====================
   // Intent [archived]: reference/site/homepage_2006.md (Hero 6.5 plan) "Revamped Monster AI:
@@ -869,6 +865,46 @@ var BALANCE = {
   EIDOLON_NAME_MAX: 16, // [invented] docs/SPEC-EIDOLONS.md section 4
   EIDOLON_DROP_CAP: 0.95, // [invented] docs/SPEC-EIDOLONS.md section 7: highest chance lootMore raises a drop to
 
+  // ==================== Hunting trips (docs/SPEC-HUNTING-TRIPS.md) ====================
+  // [revised] user-directed 2026-12-30: a trip replaces the archived Hunt command (New_Player_Guide.md "Hunting",
+  // reference/forum/t-755.md) and the Forage and Lair buttons. The numbers are [invented] and simulated (section 10).
+  // fight: shift of the area's chance of a fight; danger: how fast danger grows; skill: what the stance trains, with
+  // xpPerAreaLevel for each turn (at least 1).
+  TRIP_STANCES: {
+    stalk: { seconds: 3, fight: 0.15, danger: 1, skill: 'Tracking', xpPerAreaLevel: 0.6 },
+    balanced: { seconds: 4, fight: 0, danger: 1, skill: null, xpPerAreaLevel: 0 },
+    gather: { seconds: 5, fight: -0.15, danger: 1, skill: 'Herb Lore', xpPerAreaLevel: 0.6 },
+    sneak: { seconds: 5, fight: 0, danger: 0.5, skill: 'Thievery', xpPerAreaLevel: 0 }
+  },
+  TRIP_SKILL_FULL_LEVEL: { 'Tracking': 50, 'Herb Lore': 50, 'Thievery': 20 }, // [invented] section 3: Thievery's other effects are full at 20 to 25 too
+  TRIP_SKILL_FIGHT: 0.15, // [invented] section 3: what a full skill adds to a stance's shift
+  TRIP_SKILL_SIGN: 0.30, // [invented] section 3: Tracking, on TRIP_SIGN_CHANCE
+  TRIP_SKILL_SECOND: 0.30, // [invented] section 3: Herb Lore, on FORAGE_SECOND_ITEM
+  TRIP_SKILL_THIEVES: 0.5, // [invented] section 3: share of the remaining thieves a full Thievery avoids
+  TRIP_SNEAK_THIEVES: 0.4, // [invented] section 3: share of thieves that see a sneaking hero
+  TRIP_FIGHT_MIN: 0.15, // [invented] section 3
+  TRIP_FIGHT_MAX: 0.95, // [invented] section 3; the 95% of reference/forum/t-755.md
+  TRIP_RECOVER: 0.10, // [invented] section 2: share of HP and Energy walking restores each turn
+  TRIP_REWARD_PER_TURN: 0.02, // [invented] section 2: gold and drop chance, not experience
+  TRIP_REWARD_CAP: 0.40, // [invented] section 2
+  TRIP_DANGER_PER_TURN: 0.01, // [invented] section 2: monster HP and damage
+  TRIP_DANGER_CAP: 0.30, // [invented] section 2
+  TRIP_EVENT_GAP: 2, // [invented] section 4: ordinary turns between special events
+  TRIP_EVENT_CHANCE: 0.16, // [invented] section 4: after the gap; about one turn in eight
+  TRIP_EVENT_WEIGHTS: { track: 55, thief: 25, touch: 40, clue: 30 }, // [invented] section 4
+  TRIP_EVENTS_MIN_LEVEL: 5, // [invented] section 4: tracks and thieves; the level Fear starts
+  TRIP_TRACK_SIGNS: 3, // [invented] section 5: the first sign and two more
+  TRIP_SIGN_CHANCE: 0.5, // [invented] section 5: each turn while following
+  TRIP_BEAST_DROP_MULT: 3, // [invented] section 5: drop chance of the beast; other Champions have CHAMPION_REWARD_MULT
+  TRIP_THIEF_ID: 'road_thief', // [invented] section 6
+  TRIP_THIEF_TOLL: 0.05, // [invented] section 6: share of carried gold that buys the thief off
+  TRIP_THIEF_IGNORE_RISK: 0.5, // [invented] section 6; the loss itself is CAMP_ROBBERY_GOLD_FRACTION
+  TRIP_TOUCH_BY_TURN: 7, // [invented] section 7: a clue may be due on the same turn, so both come within 8
+  TRIP_CLUE_BY_TURN: 8, // [invented] section 9
+  TRIP_LAIR_CLUES: 3, // [invented] section 9
+  TRIP_LAIR_WALK: 5, // [invented] section 9: turns from heading there to the entrance
+  TRIP_ITEM_USES: 3, // [invented] section 4: turns one Bait or Herb Pouch works
+
   // ==================== Weapon oils and weather (docs/SPEC-OILS-WEATHER.md) ====================
   WEAK_OIL_PRICE: 20, // [invented] docs/SPEC-OILS-WEATHER.md section 3; prices and supply simulated in section 9
   FULL_OIL_VALUE: 80, // [invented] docs/SPEC-OILS-WEATHER.md section 3
@@ -879,7 +915,9 @@ var BALANCE = {
   ESSENCE_CONVERT_GOLD: 10, // [invented] docs/SPEC-OILS-WEATHER.md section 4: two essences into one of the opposite element
   ESSENCE_DROP_CHANCE: 0.15, // [invented] docs/SPEC-OILS-WEATHER.md section 4
   ESSENCE_FORAGE_CHANCE: 0.50, // [invented] docs/SPEC-OILS-WEATHER.md section 4
-  WEATHER_PERIOD: 8, // [invented] docs/SPEC-OILS-WEATHER.md section 5: turns one weather lasts
+  WEATHER_TURNS_MIN: 5, // [invented] user-directed 2026-12-30, docs/SPEC-HUNTING-TRIPS.md section 8: turns one weather lasts
+  WEATHER_TURNS_MAX: 12, // [invented] same
+  WEATHER_WARN_TURNS: 2, // [invented] same: the sky is changing during the last turns
   WEATHER_EFFECT: 0.15, // [invented] docs/SPEC-OILS-WEATHER.md section 5
   HOME_EFFECT: 0.10, // [invented] docs/SPEC-OILS-WEATHER.md section 5
   ENV_CAP: 0.15, // [invented] docs/SPEC-OILS-WEATHER.md section 5: weather and home together

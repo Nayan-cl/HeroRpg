@@ -65,7 +65,9 @@ test('the tutorial leads a new hero to the end', { tag: ['@phone'] }, async ({ g
       await game.travel('Plains of Averast');
     } else {
       const hero = await game.stats();
-      await game.action(hero.energy < hero.energyMax / 2 || hero.hitPoints < hero.hitPointsMax / 2 ? 'Camp' : 'Hunt');
+      if (await game.page.locator('#huntwaiting button').count()) { await game.page.locator('#huntwaiting button').first().click(); continue; }
+      if (hero.energy < hero.energyMax / 2 || hero.hitPoints < hero.hitPointsMax / 2) await game.action('Camp');
+      else await game.hunt();
     }
   }
   await expect(button).toHaveText('Start Tutorial');

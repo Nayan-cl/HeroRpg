@@ -30,8 +30,7 @@ for (const { kind, options, tech } of heroes) {
   test(kind + ' wins a fight by clicking as fast as possible', async ({ game }) => {
     const foe = nearest(options.level);
     await game.hero(Object.assign({ at: huntingFor(foe.id).id, stats: 100 + 3 * options.level }, options));
-    await game.go('Explore');
-    for (let i = 0; i < 5 && !(await game.page.locator('.bscene').count()); i++) await game.button('Hunt').click();
+    await game.hunt();
     const command = name => game.button(name, game.page.locator('.bscene'));
     await expect(command('Attack')).toBeVisible();
 
@@ -51,7 +50,7 @@ for (const { kind, options, tech } of heroes) {
     }
     await expect(result).toHaveText('Victory!');
     await game.leaveBattle();
-    await expect(game.main.locator('.place-here')).toBeVisible();
+    await expect(game.main.locator('.trip-panel')).toBeVisible();
   });
 }
 

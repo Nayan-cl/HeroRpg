@@ -67,6 +67,7 @@ loadScript('core/character.js');
 loadScript('core/inventory.js');
 loadScript('core/battle.js');
 loadScript('core/world.js');
+loadScript('core/trip.js');
 loadScript('core/quests.js');
 loadScript('core/save.js');
 loadScript('core/classes.js');
@@ -447,7 +448,7 @@ assert(loaded10.character.quests && typeof loaded10.character.quests === 'object
 Game.state = loaded10;
 Game.persist();
 var resaved10 = JSON.parse(localStorageStore['herorpg_save']);
-assert(resaved10.version === 18, 'resave stamps CURRENT_VERSION 18 (v1.9 companion migration on top), got ' + resaved10.version);
+assert(resaved10.version === 19, 'resave stamps CURRENT_VERSION 19 (v1.9 companion migration on top), got ' + resaved10.version);
 
 
 // v1 -> v5 chain
@@ -582,26 +583,25 @@ try {
   assert(/The Standing Stones/.test(townText3), 'Standing Stones now listed (chain unlocked)');
 } catch (e) { failures++; console.error('FAIL: tavern panel threw: ' + e.stack); }
 
-// =================== Test 13: touch-token link on the Explore screen ===================
-console.log('\n=== Test 13: Standing Stone link in hunting-area Explore actions ===');
+// =================== Test 13: a quest place on a hunting trip ===================
+console.log('\n=== Test 13: the Standing Stone turns up on a trip ===');
 var c13 = makeCharacter({ name: 'ExploreTouch' });
 Game.state.character = c13;
 try {
   Game.World.travelTo('plains_of_averast');
-  Game.Screens.navigate('explore');
-  var beforeText = document.getElementById('maincontent').textContent;
-  assert(beforeText.indexOf('Weathered Standing Stone') === -1, 'no stone link without the active quest');
+  assert(Game.Trip.openTouch(c13, 'plains_of_averast') === null, 'no stone without the active quest');
   Game._debug.acceptQuest('standing_stones');
+  assert(Game.Trip.openTouch(c13, 'plains_of_averast').label === 'Weathered Standing Stone', 'the stone waits with the quest active');
+  setRng(fixedRng(0.99)); // only finds
+  Game.Trip.start();
+  for (var turns13 = 1; turns13 <= 8 && Game.Trip.get().phase === 'walk'; turns13++) Game.Trip.advance(4000);
+  assert(Game.Trip.get().waiting && Game.Trip.get().waiting.kind === 'touch', 'it turns up within 8 turns, however the draws fall');
   Game.Screens.navigate('explore');
-  var afterText = document.getElementById('maincontent').textContent;
-  assert(afterText.indexOf('Weathered Standing Stone') !== -1, 'stone link appears with the quest active');
-  var touchBtns = document.getElementById('maincontent').queryAllByTag('button').filter(function (b) { return b.textContent === 'Touch'; });
-  assert(touchBtns.length === 1, 'exactly one Touch button in the plains');
-  touchBtns[0].click();
-  assert(c13.quests['standing_stones'].progress.touched['plains_of_averast'] === true, 'Touch click marks the stone');
-  Game.Screens.navigate('explore');
-  var touchedText = document.getElementById('maincontent').textContent;
-  assert(touchedText.indexOf('Weathered Standing Stone') === -1, 'stone link hidden once touched');
+  assert(document.getElementById('maincontent').textContent.indexOf('Weathered Standing Stone') !== -1, 'Explore shows it');
+  document.getElementById('maincontent').queryAllByTag('button').filter(function (b) { return b.textContent === 'Touch it'; })[0].click();
+  assert(c13.quests['standing_stones'].progress.touched['plains_of_averast'] === true, 'Touch marks the stone');
+  assert(Game.Trip.openTouch(c13, 'plains_of_averast') === null && Game.Trip.get().phase === 'walk', 'and the trip goes on without it');
+  Game.Trip.stop();
 } catch (e) { failures++; console.error('FAIL: explore touch link threw: ' + e.stack); }
 
 // =================== Test 14: full no-debug loop ===================

@@ -53,8 +53,7 @@ async function sceneDrawn(game, what) {
 }
 
 async function hunt(game) {
-  await game.go('Explore');
-  for (let i = 0; i < 5 && !(await game.page.locator('.bscene').count()); i++) await game.button('Hunt').click();
+  await game.hunt();
   await expect(game.page.locator('.bscene')).toBeVisible();
 }
 
@@ -146,7 +145,7 @@ test.describe('commands', () => {
     }
     await expect(game.page.locator('.bscene-outcome')).toContainText('You escaped.');
     await game.leaveBattle();
-    await expect(game.main.locator('.place-here')).toBeVisible();
+    await expect(game.main.locator('.trip-panel')).toBeVisible();
   });
 
   test('a won fight gives rewards, the loot can be taken and Continue goes back to Explore', { tag: '@phone' }, async ({ game }) => {
@@ -164,7 +163,7 @@ test.describe('commands', () => {
         await expect(loot).toHaveCount(0);
         expect((await game.stats()).inventory.filter(x => x === id).length, id + ' in the backpack').toBeGreaterThan(before);
         await game.leaveBattle();
-        await expect(game.main.locator('.place-here')).toBeVisible();
+        await expect(game.main.locator('.trip-panel')).toBeVisible();
         return;
       }
       await game.leaveBattle();
@@ -418,7 +417,23 @@ test.describe('monsters', () => {
       for (const monster of here) {
         if (area.lair && area.lair.monsterId === monster.id) {
           await game.go('Explore');
-          await game.main.getByTitle('Fight ' + monster.name, { exact: true }).click();
+          await game.page.evaluate(id => {
+            window.Game.state.character.lairs[id] = window.BALANCE.TRIP_LAIR_CLUES;
+            window.Game.Screens.navigate('explore');
+          }, area.id);
+          await game.button('Head for the Lair').click();
+          await game.page.evaluate(() => {
+            const G = window.Game;
+            const t = G.Trip.get();
+            while (!t.waiting) {
+              t.sinceEvent = 0;
+              t.track = null;
+              G.Trip.advance(G.Trip.turnMs(t));
+              if (t.waiting && t.waiting.kind !== 'lair') { t.phase = 'walk'; t.waiting = null; }
+            }
+            G.Screens.navigate('explore');
+          });
+          await game.button('Fight the boss').click();
         } else {
           await fight(game, monster.id);
         }
@@ -429,7 +444,7 @@ test.describe('monsters', () => {
 
   test('no monster is left without a place', () => {
     const placed = new Set(Data.areas.reduce((all, a) => all.concat(a.monsters || [], a.lair ? [a.lair.monsterId] : []), []));
-    expect(Data.monsters.filter(m => !placed.has(m.id)).map(m => m.name)).toEqual([]);
+    expect(Data.monsters.filter(m => !m.roaming && !placed.has(m.id)).map(m => m.name)).toEqual([]);
   });
 
   test('a Champion of every kind shows its name and trait and can be beaten', async ({ game }) => {
@@ -449,17 +464,17 @@ test.describe('monsters', () => {
 
   test('hunting long enough brings a Champion', async ({ game }) => {
     await game.hero({ level: 10, stats: 5000, at: huntingFor(weakest.id).id });
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0; i < 200; i++) {
       await hunt(game);
       if (await game.page.locator('.bscene-plate', { hasText: 'Champion' }).count()) return;
       await game.attackToTheEnd(8);
       await game.leaveBattle();
     }
-    throw new Error('60 hunts and no Champion');
+    throw new Error('200 fights and no Champion');
   });
 });
 
-test.describe('camp and forage', () => {
+test.describe('camp', () => {
   async function until(game, button, kinds) {
     await game.hero({ level: weakest.level, stats: 5000, at: huntingFor(weakest.id).id });
     await game.go('Explore');
@@ -494,16 +509,6 @@ test.describe('camp and forage', () => {
       thievesFoundNothing: /pockets empty/,
       ambush: /ambushed in your sleep/,
       quiet: /You make camp and recover \d+ HP and \d+ Energy\.$/
-    });
-  });
-
-  test('foraging can find things or nothing, be robbed or be ambushed', async ({ game }) => {
-    await until(game, 'Forage', {
-      robbery: /make off with \d+ gold/,
-      thievesFoundNothing: /pockets empty/,
-      ambush: /you are ambushed/,
-      found: /^You forage and find: [^!]*$/,
-      nothing: /^You find nothing worth keeping[^!]*$/
     });
   });
 });

@@ -369,6 +369,21 @@ Game.Data.recipes = [
     gold: BALANCE.ESSENCE_CONVERT_GOLD,
     output: 'essence_dark',
     desc: 'Turn two Light Essences into their opposite, one Dark Essence.'
+  },
+  // docs/SPEC-HUNTING-TRIPS.md section 4 [invented]: both from what a trip finds
+  {
+    id: 'synth_hunters_bait',
+    inputs: ['provision_trail_rations'],
+    gold: 0,
+    output: 'hunters_bait',
+    desc: 'Tie the meat from a pack of Trail Rations to a hook.'
+  },
+  {
+    id: 'synth_herb_pouch',
+    inputs: ['provision_foragers_bundle', 'provision_foragers_bundle'],
+    gold: 10,
+    output: 'herb_pouch',
+    desc: 'Sort two Forager’s Bundles and sew a pouch to keep them fresh.'
   }
 ];
 

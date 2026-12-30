@@ -154,7 +154,7 @@ assert(chain && chain.character.tutorial.status === 'off' && chain.character.hon
   chain.character.ap === 0, 'full v1 -> v15 chain');
 Game.state = chain;
 Game.persist();
-assert(JSON.parse(store.herorpg_save).version === 18, 'resaves as 18');
+assert(JSON.parse(store.herorpg_save).version === 19, 'resaves as 19');
 store = {};
 
 // ---------- Offer ----------

@@ -58,7 +58,7 @@ Game.Data.tutorial = [
     targets: ['travel-home', 'explore'], doneBy: ['travel-home'],
     targetsHigh: ['explore'], doneByHigh: ['explore'] },
   { id: 'hunt', title: 'Find a monster.',
-    text: 'Hunt starts a fight. HP and Energy carry over from one fight to the next, so keep an eye on them.',
+    text: 'Set out, and every few seconds you find something or meet a monster. You can go back at any time.',
     targets: ['hunt'], doneBy: ['hunt'] }
 ];
 

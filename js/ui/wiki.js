@@ -414,8 +414,8 @@ Game.Wiki = (function () {
       if (r.drops.length) {
         sourceParts.push('Drops: ' + r.drops.map(function (d) { return d.monsterName + ' (' + d.pct + '%)'; }).join(', '));
       }
-      if (r.forage.length) sourceParts.push('Forage: ' + r.forage.join(', '));
-      if (r.weatherForage.length) sourceParts.push('Forage in weather: ' + r.weatherForage.join(', '));
+      if (r.forage.length) sourceParts.push('Found on trips: ' + r.forage.join(', '));
+      if (r.weatherForage.length) sourceParts.push('Found in weather: ' + r.weatherForage.join(', '));
       if (r.questRewards.length) sourceParts.push('Quest reward: ' + r.questRewards.join(', '));
       if (r.curseQuests.length) sourceParts.push('Quest: ' + r.curseQuests.join(', '));
       if (r.questHandouts.length) sourceParts.push('Quest hand-out: ' + r.questHandouts.join(', '));
@@ -467,7 +467,9 @@ Game.Wiki = (function () {
       var dropsText = r.drops.length
         ? r.drops.map(function (d) { return d.itemName + ' (' + d.pct + '%)'; }).join(', ')
         : '—';
-      var locText = r.locations.length
+      // A thief of a hunting trip is as strong as the area (docs/SPEC-HUNTING-TRIPS.md section 6).
+      function number(value) { return el('td', { class: 'tinyfont right' }, [m.roaming ? 'as its area' : String(value)]); }
+      var locText = m.roaming ? 'Hunting trips, from level ' + BALANCE.TRIP_EVENTS_MIN_LEVEL : r.locations.length
         ? r.locations.map(function (l) { return l.kind === 'lair' ? (l.areaName + ' [Lair: ' + l.lairName + ']') : l.areaName; }).join(', ')
         : '—';
       // Guarded like monsterBasicPower below, for a browser that still holds an older battle.js.
@@ -475,19 +477,19 @@ Game.Wiki = (function () {
       var tr = el('tr', { title: m.desc || '' }, [
         el('td', {}, [icon(m.id, 48)]),
         el('td', {}, [m.name]),
-        el('td', { class: 'tinyfont right' }, [String(m.level)]),
-        el('td', { class: 'tinyfont right' }, [String(m.hp)]),
+        number(m.level),
+        number(m.hp),
         // SPEC-MONSTER-TECH-POWER §2.2: a boss's basic attack is cut; show what it actually swings for.
         // Guarded: a browser still holding a pre-v1.12 cached battle.js has no helper — fall back to
         // the raw damage rather than crash the whole wiki.
-        el('td', { class: 'tinyfont right' }, [String((Game.Battle && Game.Battle.monsterBasicPower) ? Game.Battle.monsterBasicPower(m) : m.damage)]),
-        el('td', { class: 'tinyfont right' }, [String(m.armor)]),
-        el('td', { class: 'tinyfont right' }, [String(m.magicArmor || 0)]),
+        number((Game.Battle && Game.Battle.monsterBasicPower) ? Game.Battle.monsterBasicPower(m) : m.damage),
+        number(m.armor),
+        number(m.magicArmor || 0),
         el('td', { class: 'tinyfont' }, [m.element || '—']),
         el('td', { class: 'tinyfont' }, [traits.weak.join(', ') || '—']),
         el('td', { class: 'tinyfont' }, [traits.resists.join(', ') || '—']),
-        el('td', { class: 'tinyfont right' }, [String(m.xp)]),
-        el('td', { class: 'tinyfont right' }, [m.goldMin + '–' + m.goldMax]),
+        number(m.xp),
+        number(m.goldMin + '–' + m.goldMax),
         el('td', { class: 'tinyfont right' }, [Math.round((m.shardChance || 0) * 100) + '%']),
         el('td', { class: 'tinyfont' }, [dropsText]),
         el('td', { class: 'tinyfont' }, [locText])
@@ -509,10 +511,10 @@ Game.Wiki = (function () {
   function renderWeatherSection() {
     var wrap = section('wiki-weather', 'Weather');
     wrap.appendChild(el('div', { class: 'panel smallfont mb8' }, [
-      'Weather changes every ' + BALANCE.WEATHER_PERIOD + ' turns (hunts, forages and camps). It changes damage of its elements by ' +
+      'A weather lasts ' + BALANCE.WEATHER_TURNS_MIN + ' to ' + BALANCE.WEATHER_TURNS_MAX + ' turns of a hunting trip; a camp counts as one. It changes damage of its elements by ' +
       Math.round(BALANCE.WEATHER_EFFECT * 100) + '%, and each area\'s home element by ' + Math.round(BALANCE.HOME_EFFECT * 100) +
       '%, never more than ' + Math.round(BALANCE.ENV_CAP * 100) + '% together. Bosses and the Colosseum have neither. ' +
-      'Foraging in weather can turn up its essence.'
+      'Finds in weather can include its essence.'
     ]));
     var t = table(['Weather', 'Stronger', 'Weaker', 'Essence', 'Where']);
     var table_ = Game.Data.elements.weathers;
@@ -541,7 +543,7 @@ Game.Wiki = (function () {
     var box = filterBox('Filter areas by name or monster...');
     wrap.appendChild(el('div', { class: 'panel mb8' }, [box]));
 
-    var t = table(['Name', 'Type', 'Min Lvl', 'Level Range', 'Monsters', 'Lair', 'Forage', 'Home element']);
+    var t = table(['Name', 'Type', 'Min Lvl', 'Level Range', 'Monsters', 'Lair', 'Finds', 'Home element']);
     var entries = [];
     rows.forEach(function (r) {
       var area = r.area;

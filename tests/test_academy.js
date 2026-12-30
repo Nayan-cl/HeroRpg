@@ -49,6 +49,7 @@ loadScript('core/companion.js');
 loadScript('core/classes.js');
 loadScript('core/quests.js');
 loadScript('core/world.js');
+loadScript('core/trip.js');
 loadScript('core/save.js');
 
 var Game = global.window.Game;

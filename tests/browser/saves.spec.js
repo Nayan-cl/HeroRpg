@@ -100,7 +100,7 @@ for (const file of OLD) {
     await expect(game.main).toContainText('Active (1/');
     await game.go('Explore');
     await game.page.evaluate(() => window.testSeed(3));
-    await game.button('Hunt').click();
+    await game.hunt();
     await game.attackToTheEnd();
     await game.leaveBattle();
     await game.reload();

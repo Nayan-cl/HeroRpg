@@ -117,15 +117,15 @@ level 1 to 100 (section 12), so all twelve take about all of that.
 
 | Effect | Where it acts |
 |---|---|
-| `forageHeal`, `forageEnergy` | after a forage, share of the maximum; health halved while Haunted, like camping |
+| `forageHeal`, `forageEnergy` | after a find of a trip, share of the maximum; health halved while Haunted, like camping |
 | `forageSecond`, `forageThird` | added to `FORAGE_SECOND_ITEM`; a third roll only after a second item |
-| `riskLess`, `robberyLess` | multiplies `CAMP_EVENT_CHANCE` by 1 - value; the stolen gold by 1 - value |
+| `riskLess`, `robberyLess` | multiplies `CAMP_EVENT_CHANCE` and the thieves of a trip by 1 - value; the stolen gold by 1 - value |
 | `hauntingFades`, `freeInn` | the Haunting ends after so many won fights (counted from when both hold); Inn fee 0 |
 | `deathSoftens`, `keepItems` | gold lost and `DEATH_MISHAP_CHANCE` by 1 - value; a lost item becomes no mishap |
 | `campMore`, `campEnergy` | multiplies what camping restores by 1 + value; Energy to full |
-| `huntChoice`, `huntSure` | the hero picks from that many different monsters; `HUNT_ENCOUNTER_CHANCE` becomes 1 |
+| `huntChoice`, `signSooner` | the hero picks from that many different monsters; the first sign of a track counts as two (v1.39, was `huntSure`: a hunt never empty) |
 | `carryMore`, `overflowVault` | added to the carrying limit; foraged items that do not fit go to the Vault |
-| `championMore`, `championSeen` | added to `CHAMPION_CHANCE`; the hunt waits for Fight or Let it pass |
+| `championMore`, `championSeen` | added to `CHAMPION_CHANCE`; the trip waits for Fight or Let it pass |
 | `winHeal`, `championHeal` | after a won fight, share of the maximum; halved while Haunted |
 | `goldMore`, `sellMore` | added to the gold bonus of a won fight; multiplies the shop's price by 1 + value |
 | `lootMore`, `lootSeen` | multiplies every drop chance of a monster that is no boss (limit 0.95) by 1 + value; drops shown |

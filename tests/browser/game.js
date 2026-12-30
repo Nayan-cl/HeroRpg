@@ -111,8 +111,26 @@ class GamePage {
     await expect(this.main.locator('.place-here .place-name')).toHaveText(name);
   }
 
-  // A line in the Actions panel: Hunt, Camp, Shop, ...
+  // A line in the Actions panel: Set out, Camp, Shop, ...
   async action(name) { await this.page.locator('#actionspanel').getByText(name, { exact: true }).click(); }
+
+  // The next turn of a trip, without waiting for it: a fight. The trip pauses, so nothing else happens meanwhile.
+  async hunt() {
+    await this.go('Explore');
+    if (!(await this.page.evaluate(() => !!window.Game.Trip.get()))) await this.button('Set out').click();
+    await this.page.evaluate(() => {
+      const G = window.Game;
+      const t = G.Trip.get();
+      G.Trip.setPaused(false);
+      t.sinceEvent = t.sinceTouch = t.sinceClue = t.progress = 0;
+      t.track = null;
+      t.bait = 1;
+      G.Trip.advance(G.Trip.turnMs(t));
+      G.Trip.setPaused(true);
+      if (t.waiting && t.waiting.kind === 'fight') G.UI.Trip.reply('fight');
+      else G.Screens.navigate('explore');
+    });
+  }
 
   // The information window; close it with closeWindow().
   get window() { return this.page.locator('.infobox'); }

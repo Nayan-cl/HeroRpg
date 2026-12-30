@@ -1,0 +1,573 @@
+// Hunting trips (docs/SPEC-HUNTING-TRIPS.md): js/core/trip.js, their fights in js/core/battle.js and their finds in
+// js/core/world.js. No screens (test_ui_trip.js).
+
+var vm = require('vm');
+var fs = require('fs');
+var path = require('path');
+
+var root = path.resolve(__dirname, '..');
+var base = path.join(root, 'js');
+var store = {};
+global.window = {
+  localStorage: {
+    getItem: function (k) { return Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null; },
+    setItem: function (k, v) { store[k] = String(v); },
+    removeItem: function (k) { delete store[k]; }
+  },
+  btoa: function (s) { return Buffer.from(s, 'binary').toString('base64'); },
+  atob: function (s) { return Buffer.from(s, 'base64').toString('binary'); }
+};
+
+['balance.js', 'data/items.js', 'data/monsters.js', 'data/techs.js', 'data/areas.js', 'data/shrine.js',
+  'data/recipes.js', 'data/quests.js', 'data/classes.js', 'data/statinfo.js', 'data/companions.js',
+  'data/relics.js', 'data/trials.js', 'data/bounties.js', 'data/codex.js', 'data/eidolons.js', 'data/elements.js', 'data/curses.js',
+  'core/character.js', 'core/inventory.js', 'core/battle.js', 'core/companion.js', 'core/world.js', 'core/trip.js',
+  'core/quests.js', 'core/curses.js', 'core/classes.js', 'core/relics.js', 'core/bounties.js', 'core/codex.js', 'core/arena.js',
+  'core/eidolons.js', 'core/elements.js', 'core/save.js'
+].forEach(function (f) { vm.runInThisContext(fs.readFileSync(path.join(base, f), 'utf8'), { filename: f }); });
+
+var Game = global.window.Game;
+Game.state = { character: null };
+Game.persist = function () { Game.Save.save(Game.state); };
+var T = Game.Trip;
+var W = Game.World;
+var Bt = Game.Battle;
+
+var failures = 0, passes = 0;
+function assert(cond, msg) {
+  if (!cond) { failures++; console.error('FAIL: ' + msg); } else passes++;
+}
+function eq(got, want, msg) {
+  assert(JSON.stringify(got) === JSON.stringify(want), msg + ': want ' + JSON.stringify(want) + ', got ' + JSON.stringify(got));
+}
+
+var draws = 0;
+var rngFn = function () { return 0.5; };
+function rng(v) {
+  var queue = Array.isArray(v) ? v.slice() : null;
+  rngFn = queue ? function () { return queue.length ? queue.shift() : 0.99; } : function () { return v; };
+}
+Bt._rng = function () { draws++; return rngFn(); };
+function seeded(seed) {
+  var s = seed;
+  rngFn = function () { s = (s * 16807) % 2147483647; return s / 2147483647; };
+}
+
+var WOODS = 'kuraan_border_woods';
+var PLAINS = 'plains_of_averast';
+var TURN = 4000; // Balanced
+
+function hero(level, areaId) {
+  var skillPoints = {};
+  BALANCE.SKILLS.forEach(function (s) { skillPoints[s] = 0; });
+  skillPoints.Swords = 3;
+  var c = Game.Character.create({ race: 'Human', name: 'Keeper', gender: 'Male', skillPoints: skillPoints });
+  Game.state = { character: c };
+  c.level = level;
+  c.dexterity = 999; // moves first
+  c.strength = 300; // and carries a lot
+  c.hitPointsMax = c.hitPoints = 1000;
+  c.energyMax = c.energy = 1000;
+  c.currentLocation = areaId || WOODS;
+  return c;
+}
+function start(stance) {
+  Game.state.battle = Game.state.trip = null;
+  T.start({ stance: stance || 'balanced' });
+  return T.get();
+}
+// One turn with these draws; 0.99 after the last.
+function turn(draw) {
+  rng(draw || []);
+  T.advance(T.turnMs(T.get()));
+  return T.get().waiting;
+}
+function waitFor(w) {
+  T.get().phase = 'choice';
+  T.get().waiting = w;
+}
+function win() {
+  var b = Game.state.battle;
+  b.monster.hp = 1;
+  rng(0.5);
+  Bt.attack();
+  assert(b.phase === 'won', 'won against ' + b.monster.name);
+  return b;
+}
+function area(id) { return W.getArea(id); }
+
+// ---------------- Data ----------------
+
+(function data() {
+  hero(30);
+  Game.Data.areas.forEach(function (a) {
+    if (a.type !== 'hunting') return;
+    assert(a.fightChance >= 0.4 && a.fightChance <= 0.8, a.id + ': has a chance of fights');
+    assert(a.forage && a.forage.length > 0, a.id + ': has finds');
+    assert(!!T.beastId(a), a.id + ': has a beast');
+  });
+  ['hunters_bait', 'herb_pouch'].forEach(function (id) {
+    assert(!!Game.Inventory.getItem(id).trip, id + ' is used on a trip');
+    assert(Game.Data.areas.some(function (a) {
+      return a.type === 'town' && a.facilities.some(function (f) { return f.type === 'shop' && f.stock.indexOf(id) !== -1; });
+    }), id + ' is sold');
+    assert(Game.Data.recipes.some(function (r) { return r.output === id || r.outputId === id || JSON.stringify(r).indexOf('"' + id + '"') !== -1; }), id + ' can be made');
+  });
+  assert(W.sellValue(Game.Inventory.getItem('herb_pouch')) <= 40, 'a Herb Pouch cannot be sold for its price');
+  assert(BALANCE.SKILLS.length === 18 && BALANCE.SKILLS.indexOf('Tracking') === -1, 'the archived skills are unchanged');
+})();
+
+// ---------------- Setting out and time ----------------
+
+(function time() {
+  var c = hero(30, 'eldor');
+  assert(!T.start().ok && T.get() === null, 'no trip in a town');
+  c.currentLocation = WOODS;
+  var t = start();
+  assert(t && t.phase === 'walk' && !T.start().ok, 'one trip at a time');
+  rng(0.99);
+  T.advance(3999);
+  assert(t.turns === 0 && t.progress > 0.99, 'no turn before the bar is full');
+  T.advance(2);
+  assert(t.turns === 1 && t.progress < 0.001, 'then one');
+  t.progress = 0;
+  eq(T.advance(TURN * 3 + 1000).map(function (e) { return e.kind; }), ['find', 'find', 'find'], 'time away brings its turns');
+  assert(t.turns === 4 && Math.abs(t.progress - 0.25) < 1e-9, 'and the rest of the time stays');
+  T.setStance('stalk');
+  assert(Math.abs(t.progress - 0.25) < 1e-9 && T.turnMs(t) === 3000, 'the bar keeps its share in another stance');
+  eq(['stalk', 'balanced', 'gather', 'sneak'].map(function (s) { T.setStance(s); return T.turnMs(t); }), [3000, 4000, 5000, 5000], 'length of a turn');
+  T.setPaused(true);
+  eq([T.advance(60000).length, t.turns], [0, 4], 'a pause stops time');
+  T.setPaused(false);
+  T.setStance('balanced');
+  t.sinceEvent = 0;
+  rng([0, 0, 0.99]);
+  T.advance(TURN * 50);
+  eq([t.turns, t.phase, t.waiting.kind], [5, 'choice', 'fight'], 'time away stops at the first fight');
+  eq(T.advance(TURN * 50), [], 'and time stands still while it waits');
+  rng(0.99);
+  var b = T.engage();
+  eq([T.advance(TURN * 50).length, T.get().phase], [0, 'fight'], 'also during the fight');
+  b.phase = 'fled';
+  Bt.endBattle();
+  eq([T.get().phase, T.get().turns, T.get().progress], ['walk', 5, 0], 'and starts again afterwards');
+  var stopped = T.stop();
+  assert(stopped.ok && stopped.trip.turns === 5 && T.get() === null, 'going back ends it');
+  assert(!T.stop().ok, 'once');
+})();
+
+(function ending() {
+  var c = hero(30);
+  start();
+  W.travelTo('gares_riverbanks');
+  assert(T.get() === null, 'travelling ends the trip');
+  c.currentLocation = WOODS;
+  start();
+  rng(0.99);
+  assert(W.camp().ok && T.get() === null, 'camping too');
+  start();
+  c.currentLocation = 'eldor';
+  assert(T.get() === null, 'and being somewhere else');
+  c.currentLocation = WOODS;
+  start();
+  hero(30);
+  assert(T.get() === null, 'and another hero');
+
+  // a foe that waits cannot be walked away from
+  c = hero(30);
+  start();
+  turn([0, 0, 0.99]);
+  assert(T.held() !== '' && !T.stop().ok && !W.camp().ok && !W.travelTo('gares_riverbanks').ok && T.get().waiting.kind === 'fight',
+    'a fight holds the hero');
+  assert(!T.answer('leave').ok, 'and has one answer');
+  waitFor({ kind: 'track', monsterId: T.beastId(area(WOODS)) });
+  assert(T.held() === '' && T.stop().ok, 'a choice does not');
+
+  // losing ends the trip
+  start();
+  turn([0, 0, 0.99]);
+  rng(0.99);
+  var b = T.engage();
+  b.phase = 'lost';
+  Game.state.battle = null;
+  assert(T.get() === null, 'a lost fight ends the trip');
+
+  // the trip is never saved
+  start();
+  turn();
+  assert(JSON.parse(store.herorpg_save).state.trip === undefined, 'not in the save');
+})();
+
+// ---------------- What a turn does ----------------
+
+(function growth() {
+  var c = hero(30);
+  var t = start();
+  c.hitPoints = 100; c.energy = 100;
+  turn();
+  eq([c.hitPoints, c.energy], [200, 200], 'walking restores a tenth');
+  Game.Character.addAffliction(c, 'haunting');
+  turn();
+  eq([c.hitPoints, c.energy], [250, 300], 'half the HP while Haunted');
+  c.hitPoints = c.energy = 1000;
+  for (var i = 2; i < 40; i++) { t.sinceEvent = 0; turn(); }
+  eq([t.turns, T.reward(t), Math.round(t.danger * 1000)], [40, 0.4, 300], 'rewards stop at 40%, danger at 30%');
+  t = start('sneak');
+  turn();
+  eq([Math.round(t.danger * 1000), T.reward(t)], [5, 0.02], 'Sneak: half the danger, the same rewards');
+
+  // a fight has the danger and the rewards of its turn
+  hero(30);
+  t = start();
+  t.turns = 9; t.danger = 0.09;
+  var w = turn([0, 0, 0.99]);
+  var def = Bt.getMonsterDef(w.monsterId);
+  rng(0.99);
+  var b = T.engage();
+  eq([b.monster.hpMax, b.monster.damage, b.monster.tripReward], [Math.round(def.hp * 1.1), Math.round(def.damage * 1.1), 0.2], 'ten turns: +10% and +20%');
+  function gold(reward) {
+    hero(30);
+    rng(0.99);
+    var battle = Bt.start('kuraan_bramble_stalker', { trip: { kind: 'monster', danger: 0, reward: reward } });
+    battle.monster.goldMin = battle.monster.goldMax = 100;
+    battle.monster.level = 30;
+    win();
+    return [battle.rewards.gold, battle.rewards.xp];
+  }
+  var plain = gold(0), long = gold(0.4);
+  eq([long[0], long[1]], [Math.round(plain[0] * 1.4), plain[1]], 'more gold, not more experience');
+})();
+
+(function drops() {
+  function dropped(trip, champion, chance, roll) {
+    var c = hero(30);
+    rng(0.99);
+    var b = Bt.start('kuraan_bramble_stalker', { trip: trip, champion: champion, affix: 'warded' });
+    b.monster.level = c.level;
+    b.monster.hp = 1;
+    b.monster.shardChance = 1;
+    b.monster.drops = [{ itemId: 'potion_minor_healing', chance: chance }];
+    var q = [0.5, 0.5, 0.5, 0.5, 0.5].concat(champion ? [] : [0.5]);
+    rngFn = function () { return q.length ? q.shift() : roll; };
+    Bt.attack();
+    var got = !!b.pendingLoot;
+    Game.state.battle = null;
+    return got;
+  }
+  var none = { kind: 'monster', danger: 0, reward: 0 }, full = { kind: 'monster', danger: 0, reward: 0.4 };
+  assert(!dropped(none, false, 0.2, 0.25) && dropped(full, false, 0.2, 0.25) && !dropped(full, false, 0.2, 0.29), 'drop chance +40%');
+  assert(dropped(full, false, 0.9, 0.94) && !dropped(full, false, 0.9, 0.96) && dropped(full, false, 1, 0.97), 'capped at 95%, a sure drop stays sure');
+  var beast = { kind: 'beast', danger: 0, reward: 0 };
+  assert(!dropped(none, true, 0.2, 0.45) && dropped(beast, true, 0.2, 0.55), 'the beast: three times the chance');
+})();
+
+// ---------------- Stances, areas and skills ----------------
+
+(function stances() {
+  var c = hero(30);
+  var here = { fightChance: 0.6 };
+  function all() { return T.STANCES.map(function (s) { return Math.round(T.fightChance(c, here, s) * 100); }); }
+  eq(all(), [75, 60, 45, 60], 'chance of a fight per stance');
+  c.skills.Tracking.level = 25;
+  c.skills['Herb Lore'].level = 50;
+  eq(all(), [83, 60, 30, 60], 'skills widen them');
+  c.skills.Tracking.level = 500;
+  here.fightChance = 0.8;
+  eq(all()[0], 95, 'at most 95%');
+  here.fightChance = 0.2;
+  eq(all()[2], 15, 'at least 15%');
+
+  c = hero(30);
+  function learned(stance) {
+    start(stance);
+    var skill = { stalk: 'Tracking', gather: 'Herb Lore', sneak: 'Thievery' }[stance];
+    var before = skill && c.skills[skill].level * 1000 + c.skills[skill].xp;
+    var sum = Object.keys(c.skills).reduce(function (n, k) { return n + c.skills[k].level + c.skills[k].xp; }, 0);
+    turn();
+    var after = Object.keys(c.skills).reduce(function (n, k) { return n + c.skills[k].level + c.skills[k].xp; }, 0);
+    return skill ? c.skills[skill].level * 1000 + c.skills[skill].xp > before : after === sum;
+  }
+  assert(learned('stalk') && learned('gather') && learned('sneak') && learned('balanced'), 'each stance trains its own skill, Balanced none');
+
+  // Gather finds more second items with Herb Lore
+  function finds(level) {
+    var h = hero(30, PLAINS);
+    h.skills['Herb Lore'].level = level;
+    start('gather');
+    h.inventory = [];
+    turn([0.99, 0, 0.55, 0]);
+    return h.inventory.length;
+  }
+  eq([finds(0), finds(50)], [1, 2], 'second items');
+})();
+
+// ---------------- Bait and Herb Pouch ----------------
+
+(function items() {
+  var c = hero(30, PLAINS);
+  var t = start();
+  assert(!T.useItem('hunters_bait').ok, 'not without one');
+  assert(!T.useItem('potion_minor_healing').ok, 'only the two');
+  c.inventory = ['hunters_bait', 'hunters_bait', 'herb_pouch'];
+  assert(T.useItem('hunters_bait').ok && t.bait === 3 && c.inventory.length === 2, 'laid out');
+  assert(!T.useItem('hunters_bait').ok && c.inventory.length === 2, 'not two at once');
+  for (var i = 0; i < 3; i++) {
+    t.sinceEvent = 0;
+    assert(turn([0.98, 0, 0.99]).kind === 'fight', 'bait: a fight');
+    rng(0.99);
+    T.engage().phase = 'fled';
+    Bt.endBattle();
+    T.get();
+  }
+  t.sinceEvent = 0;
+  assert(turn([0.98]) === null && t.bait === 0, 'three times');
+  c.inventory = ['herb_pouch'];
+  assert(T.useItem('herb_pouch').ok && c.inventory.length === 0, 'opened');
+  var counts = [];
+  for (i = 0; i < 4; i++) { t.sinceEvent = 0; c.inventory = []; turn([0.98, 0, 0.99]); counts.push(c.inventory.length); }
+  eq(counts, [2, 2, 2, 1], 'three double finds');
+})();
+
+// ---------------- Special events ----------------
+
+(function events() {
+  var c = hero(30, PLAINS);
+  c.gold = 1000; c.platinum = 0;
+  var t = start();
+  turn([0]); // the first draw is the fight: nothing special in the first two turns
+  eq(t.waiting.kind, 'fight', 'an ordinary turn');
+  t = start();
+  t.sinceEvent = 2;
+  eq(turn([0.15, 0]).kind, 'track', 'after the gap');
+  t = start();
+  t.sinceEvent = 2;
+  eq(turn([0.17]), null, 'not above the chance');
+  c.level = 4;
+  t = start();
+  t.sinceEvent = 9;
+  eq(turn([0, 0.99]), null, 'below level 5 no tracks and no thieves');
+  c.level = 5;
+  t.sinceEvent = 9;
+  eq(turn([0, 0.99]).kind, 'thief', 'from level 5');
+  c.gold = 0;
+  start().sinceEvent = 9;
+  eq(turn([0, 0.99]).kind, 'track', 'no thieves without gold');
+})();
+
+(function tracks() {
+  var c = hero(8, WOODS);
+  c.gold = 0;
+  var here = area(WOODS);
+  var strongest = Math.max.apply(null, here.monsters.map(function (id) { return Bt.getMonsterDef(id).level; }));
+  assert(Bt.getMonsterDef(T.beastId(here)).level === strongest, 'the strongest of the area');
+  var t = start();
+  t.sinceEvent = 9; t.danger = 0.2; t.turns = 10;
+  var w = turn([0, 0]);
+  eq([w.kind, w.above], ['track', Math.max(0, strongest - 8)], 'the first sign warns');
+  T.answer('leave');
+  eq([t.track, t.phase], [null, 'walk'], 'left alone');
+  t.sinceEvent = 9;
+  turn([0, 0]);
+  T.answer('follow');
+  eq(t.track.signs, 1, 'followed');
+  turn([0.6, 0.98]);
+  eq(t.track.signs, 1, 'not every turn has a sign');
+  turn([0.49]);
+  turn([0.49]);
+  eq([t.track.signs, t.phase], [3, 'walk'], 'three signs');
+  w = turn([0]);
+  eq([w.kind, w.fight, w.monsterId, w.champion], ['fight', 'beast', T.beastId(here), true], 'then the beast, a Champion');
+  assert(w.affix !== 'hoarder', 'never a Hoarder');
+  rng(0.99);
+  var b = T.engage();
+  var def = Bt.getMonsterDef(T.beastId(here));
+  eq(b.monster.hpMax, Math.round(def.hp * BALANCE.CHAMPION_HP_MULT), 'without the danger of the trip');
+  assert(b.monster.tripReward > 0, 'with its rewards');
+  eq(t.track, null, 'the tracks end there');
+  b.phase = 'fled'; Bt.endBattle();
+  assert(/so are its tracks/.test(T.get().log.join('|')), 'fleeing loses the beast');
+
+  // Tracking finds signs sooner while stalking
+  function signs(stance) {
+    c.skills.Tracking.level = 50;
+    start(stance).track = { monsterId: T.beastId(here), signs: 1 };
+    turn([0.75, 0.98]);
+    return T.get().track.signs;
+  }
+  eq([signs('stalk'), signs('balanced')], [2, 1], 'signs come sooner with Stalk');
+})();
+
+(function thieves() {
+  var c = hero(30, WOODS);
+  function meet(stolen) {
+    c.gold = 1000; c.platinum = 0;
+    Game.state.battle = null;
+    var t = start();
+    t.track = { monsterId: 'x', signs: 1 };
+    t.sinceEvent = 9;
+    if (stolen) t.thief = { stolen: stolen };
+    return turn([0.99, 0, 0]);
+  }
+  var gold = function () { return Game.Character.goldTotalAsGold(c); };
+  var w = meet();
+  eq([w.kind, w.toll, w.loss], ['thief', 50, 150], 'the price of each way');
+  T.answer('toll');
+  eq([gold(), T.get().phase], [950, 'walk'], 'dropping gold');
+  meet(); rng(0.5); T.answer('ignore');
+  eq([gold(), T.get().thief], [1000, null], 'ignoring it, with luck');
+  meet(); rng(0.49); T.answer('ignore');
+  eq([gold(), T.get().thief], [850, { stolen: 150 }], 'and without');
+
+  w = meet(150);
+  eq([w.title, w.stolen], ['The thief again', 150], 'the same thief');
+  assert(!T.answer('toll').ok, 'nothing to pay');
+  rng(0.99);
+  var b = T.answer('confront').battle;
+  var stats = T.thiefStats(area(WOODS));
+  eq([b.monster.id, b.monster.level, !!b.monster.champion], ['road_thief', stats.level, false], 'as strong as the area');
+  assert(b.monster.hpMax >= stats.hp && Bt.getMonsterDef('road_thief').level === 5, 'the data stays as it is');
+  var before = gold();
+  win();
+  eq(gold(), before + 150 + b.rewards.gold + (b.rewards.thieveryGold || 0), 'the gold comes back');
+  assert(T.get().thief === null && b.log.join('|').indexOf('take back the 150 gold') !== -1, 'and the hero is told');
+
+  // most thieves miss a sneaking hero
+  function seen(level, roll) {
+    c.skills.Thievery.level = level;
+    c.gold = 1000;
+    var t = start('sneak');
+    t.track = { monsterId: 'x', signs: 1 };
+    t.sinceEvent = 9;
+    var waiting = turn([0.99, 0, 0, roll]);
+    return !!waiting;
+  }
+  eq([seen(0, 0.59), seen(0, 0.61), seen(20, 0.79), seen(20, 0.81)], [false, true, false, true], 'Sneak and Thievery');
+})();
+
+(function touches() {
+  var c = hero(5, PLAINS);
+  eq(T.openTouch(c, PLAINS), null, 'no quest, no place');
+  c.quests.standing_stones = { status: 'active', progress: { kills: {}, touched: {} } };
+  eq(T.openTouch(c, PLAINS).label, 'Weathered Standing Stone', 'an open place');
+  var t = start();
+  for (var i = 1; i <= 8 && t.phase === 'walk'; i++) { t.sinceEvent = 0; turn(); }
+  eq([t.waiting.kind, t.turns <= 8], ['touch', true], 'at the latest on turn 8');
+  T.answer('leave');
+  eq([t.phase, !!T.openTouch(c, PLAINS)], ['walk', true], 'walking on keeps it');
+  waitFor({ kind: 'touch', title: 'x', touch: T.openTouch(c, PLAINS) });
+  T.answer('touch');
+  assert(c.quests.standing_stones.progress.touched[PLAINS] === true && T.openTouch(c, PLAINS) === null, 'touched');
+})();
+
+// ---------------- Lairs ----------------
+
+(function lairs() {
+  var here = Game.Data.areas.filter(function (a) { return a.lair; })[0];
+  var c = hero(here.lair.minLevel - 1, here.id);
+  assert(!T.clueOpen(c, here), 'no clues below its level');
+  c.level = here.lair.minLevel;
+  c.gold = 0;
+  var t = start();
+  assert(!T.start({ lair: true }).ok && !T.headForLair(), 'nobody knows the way yet');
+  var gaps = [], last = 0;
+  while (!T.lairFound(c, here.id) && t.turns < 60) {
+    var had = T.clues(c, here.id);
+    t.sinceEvent = 0;
+    turn();
+    if (T.clues(c, here.id) > had) { gaps.push(t.turns - last); last = t.turns; }
+  }
+  eq(gaps, [8, 8, 8], 'a clue at the latest every 8 turns');
+  eq([t.waiting.kind, c.lairs[here.id]], ['found', 3], 'the third shows the way');
+  T.answer('later');
+  T.stop();
+  Game.state.trip = null;
+  assert(T.lairOpen(c, here), 'and it stays known');
+
+  rng(0.99);
+  assert(T.start({ lair: true }).ok, 'straight there');
+  t = T.get();
+  t.danger = 0.2;
+  for (var i = 0; i < 5; i++) { eq(t.lairWalk, 5 - i, 'turns to go'); t.sinceEvent = 0; turn(); }
+  eq([t.waiting.kind, t.waiting.monsterId], ['lair', here.lair.monsterId], 'the entrance');
+  c.hitPoints = 1; c.energy = 1;
+  assert(T.answer('rest').ok && c.hitPoints === c.hitPointsMax && c.energy === c.energyMax, 'a full rest');
+  assert(!T.answer('rest').ok, 'once per trip');
+  rng(0.99);
+  var b = T.answer('fight').battle;
+  var def = Bt.getMonsterDef(here.lair.monsterId);
+  eq([b.monster.hpMax, b.monster.damage, b.monster.tripReward, !!b.monster.champion], [def.hp, def.damage, 0, false], 'the boss is unchanged');
+  win();
+  Bt.endBattle();
+  eq([T.get().phase, T.get().lairWalk], ['walk', null], 'the trip goes on after the win');
+  T.headForLair();
+  T.get().lairWalk = 1;
+  T.get().sinceEvent = 0;
+  turn();
+  assert(T.get().waiting.rested, 'no second rest on this trip');
+  T.answer('leave');
+  eq([T.get().phase, T.get().lairWalk], ['walk', null], 'turning away');
+})();
+
+// ---------------- How often ----------------
+
+(function frequencies() {
+  var c = hero(30, WOODS);
+  c.gold = 1000;
+  var turns = 0, fights = 0, special = 0;
+  for (var trip = 0; trip < 400; trip++) {
+    var t = start();
+    seeded(trip + 1);
+    for (var i = 0; i < 20; i++) {
+      T.advance(TURN);
+      turns++;
+      if (!t.waiting) continue;
+      if (t.waiting.kind === 'fight') fights++; else special++;
+      t.phase = 'walk'; t.waiting = null;
+    }
+  }
+  var every = turns / special;
+  assert(every > 6.5 && every < 9.5, 'a special event about every 8 turns: ' + every.toFixed(1));
+  var share = fights / (turns - special);
+  assert(Math.abs(share - area(WOODS).fightChance) < 0.03, 'the chance shown is the chance played: ' + share.toFixed(2));
+})();
+
+// ---------------- Save ----------------
+
+(function save() {
+  var c = hero(40);
+  eq([c.skills.Tracking, c.skills['Herb Lore'], c.lairs], [{ level: 0, xp: 0 }, { level: 0, xp: 0 }, {}], 'create() has the fields');
+  function old(change) {
+    var o = JSON.parse(JSON.stringify(c));
+    delete o.skills.Tracking; delete o.skills['Herb Lore']; delete o.lairs; delete o.weather;
+    o.weatherTurn = 21;
+    if (change) change(o);
+    store = { herorpg_save: JSON.stringify({ version: 18, state: { character: o } }) };
+    return Game.Save.load().character;
+  }
+  var loaded = old();
+  eq([loaded.skills.Tracking, loaded.lairs, loaded.weather, 'weatherTurn' in loaded],
+    [{ level: 0, xp: 0 }, {}, { period: 2, left: 3 }, false], 'v18 gains them, with the same weather');
+  eq(Object.keys(loaded).sort(), Object.keys(c).sort(), 'and nothing else');
+  eq(old(function (o) { o.quests.the_custodian = { status: 'completed', progress: {} }; }).level, 40, 'loads with quests');
+  var knows = 0;
+  Game.Data.areas.forEach(function (a) {
+    if (!a.lair) return;
+    var quest = Game.Data.quests.filter(function (q) {
+      return q.steps.some(function (s) { return s.kind === 'kill' && s.monsterId === a.lair.monsterId; });
+    })[0];
+    if (!quest) return;
+    var m = old(function (o) { o.quests[quest.id] = { status: 'completed', progress: {} }; });
+    if (m.lairs[a.id] === 3) knows++;
+  });
+  assert(knows > 0, 'a beaten boss is known: ' + knows);
+  var v1 = { race: 'Human', name: 'Old', gender: 'Male', level: 3, hitPoints: 20, hitPointsMax: 30, skills: { Swords: { level: 2, xp: 0 } } };
+  store = { herorpg_save: JSON.stringify({ version: 1, state: { character: v1 } }) };
+  var chain = Game.Save.load();
+  eq(chain && [chain.character.lairs, chain.character.skills.Tracking, chain.character.weather], [{}, { level: 0, xp: 0 }, { period: 0, left: 8 }], 'full v1 -> v19 chain');
+  chain.character.lairs = { estari_ruins: 2 };
+  Game.Save.save(chain);
+  eq([JSON.parse(store.herorpg_save).version, Game.Save.load().character.lairs], [19, { estari_ruins: 2 }], 'round trip');
+})();
+
+console.log(passes + ' passed, ' + failures + ' failed');
+process.exit(failures ? 1 : 0);

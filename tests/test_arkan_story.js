@@ -37,7 +37,7 @@ global.window = {
 
 ['balance.js', 'data/items.js', 'data/monsters.js', 'data/techs.js', 'data/areas.js', 'data/shrine.js',
   'data/recipes.js', 'data/quests.js', 'data/story.js', 'data/classes.js', 'data/statinfo.js',
-  'core/character.js', 'core/inventory.js', 'core/battle.js', 'core/world.js', 'core/quests.js', 'core/save.js',
+  'core/character.js', 'core/inventory.js', 'core/battle.js', 'core/world.js', 'core/trip.js', 'core/quests.js', 'core/save.js',
   'core/classes.js', 'ui/icons.js'].concat(require('./screen_files.js'), ['ui/dragdrop.js', 'ui/infobox.js', 'debug.js'
 ]).forEach(function (rel) {
   vm.runInThisContext(fs.readFileSync(path.join(repoRoot, 'js', rel), 'utf8'), { filename: rel });

@@ -72,6 +72,7 @@ loadScript('core/character.js');
 loadScript('core/inventory.js');
 loadScript('core/battle.js');
 loadScript('core/world.js');
+loadScript('core/trip.js');
 loadScript('core/quests.js');
 loadScript('core/save.js');
 loadScript('core/classes.js');
@@ -133,7 +134,7 @@ function makeCharacter(opts) {
 
 // =================== Test 0: data sanity ===================
 console.log('\n=== Test 0: data sanity (monsters reference real items/techs) ===');
-assert(Game.Data.monsters.length === 92, '92 monsters defined (4 of the First Circle, docs/SPEC-ARKAN-STORYLINE.md + 14 pre-Phase-6b + 12 Phase 6b regular + 4 Phase 6b bosses + 15 enemy-variety-pass regulars + 6 Level-Arc Band A regulars + 1 Band A boss + 6 Level-Arc Band B regulars + 1 Band B boss + 6 Level-Arc Band C regulars + 1 Band C boss + 6 Level-Arc Band D regulars + 1 Band D boss + 6 Level-Arc Band E regulars + 1 Band E boss + 6 Level-Arc Band F regulars + 1 Band F boss + 1 v1.7 Phase R saratus_wardframe), got ' + Game.Data.monsters.length);
+assert(Game.Data.monsters.length === 93, '93 monsters defined (the Road Thief of the trips, 4 of the First Circle, docs/SPEC-ARKAN-STORYLINE.md + 14 pre-Phase-6b + 12 Phase 6b regular + 4 Phase 6b bosses + 15 enemy-variety-pass regulars + 6 Level-Arc Band A regulars + 1 Band A boss + 6 Level-Arc Band B regulars + 1 Band B boss + 6 Level-Arc Band C regulars + 1 Band C boss + 6 Level-Arc Band D regulars + 1 Band D boss + 6 Level-Arc Band E regulars + 1 Band E boss + 6 Level-Arc Band F regulars + 1 Band F boss + 1 v1.7 Phase R saratus_wardframe), got ' + Game.Data.monsters.length);
 var bosses = Game.Data.monsters.filter(function (m) { return m.boss; });
 assert(bosses.length === 12, 'exactly 12 bosses defined (the optional first_circle_ringkeeper, docs/SPEC-ARKAN-STORYLINE.md; Phase 6b adds 4 to the original estari_ruin_warden, Level-Arc Band A adds majiku_warlord, Band B adds majiku_ridge_chieftain, Band C adds ukai_deep_dweller, Band D adds estari_warden_prime, Band E adds society_anima_horror, Band F adds eidas_ascendant -- the arc\'s FINAL boss), got ' + bosses.length);
 var badRefs = [];
@@ -638,7 +639,7 @@ assert(loaded.character.fury === 0, 'migration adds fury=0');
 Game.state = loaded;
 Game.persist();
 var resaved = JSON.parse(localStorageStore['herorpg_save']);
-assert(resaved.version === 18, 'resave stamps current version 18 (v1.9 companion migration on top), got ' + resaved.version);
+assert(resaved.version === 19, 'resave stamps current version 19 (v1.9 companion migration on top), got ' + resaved.version);
 
 
 // v1 chain still works end-to-end (v1 -> v2 -> v3 -> v4)
@@ -687,7 +688,7 @@ assert(loadedV9.character.equipment.offhand === null, 'v8->v9 migration backfill
 Game.state = loadedV9;
 Game.persist();
 var resavedV9 = JSON.parse(localStorageStore['herorpg_save']);
-assert(resavedV9.version === 18, 'resave stamps CURRENT_VERSION 18, got ' + resavedV9.version);
+assert(resavedV9.version === 19, 'resave stamps CURRENT_VERSION 19, got ' + resavedV9.version);
 
 
 // v1 -> v9 full chain also ends up with equipment.offhand present (SPEC-V1.2.md Phase 1 #5).
@@ -720,20 +721,20 @@ try {
   console.log('PASS: explore screen rendered');
 } catch (e) { failures++; console.error('FAIL: explore screen threw: ' + e.stack); }
 
-// Explore shows a single Hunt button (Phase 8: random encounter replaces the old per-monster
-// pick list — regular monsters are only reachable through Hunt now).
-var huntButtons = document.getElementById('maincontent').queryAllByTag('button')
-  .filter(function (b) { return b.textContent === 'Hunt'; });
-assert(huntButtons.length === 1, 'explore shows a single Hunt button (' + huntButtons.length + ')');
-
-// Click Hunt -> guarantee an encounter (roll under the 95% threshold) and a deterministic
-// monster pick (first entry in the area's pool) -> battle starts and battle screen renders.
-setRng(seqRng([0.0, 0.0], 0.99));
+// Explore offers one trip (docs/SPEC-HUNTING-TRIPS.md); its fights open the battle screen.
+var setOutButtons = document.getElementById('maincontent').queryAllByTag('button')
+  .filter(function (b) { return b.textContent === 'Set out'; });
+assert(setOutButtons.length === 1, 'explore shows a single Set out button (' + setOutButtons.length + ')');
 try {
-  huntButtons[0].click();
-  console.log('PASS: Hunt click started a battle and rendered the battle screen');
+  setOutButtons[0].click();
+  setRng(seqRng([0.0, 0.0], 0.99)); // a fight, the first monster of the pool
+  Game.Trip.advance(4000);
+  assert(Game.Trip.get().waiting.kind === 'fight' && Game.state.battle === null, 'the foe is met first');
+  Game.Screens.navigate('explore');
+  document.getElementById('maincontent').queryAllByTag('button').filter(function (b) { return b.textContent === 'Fight'; })[0].click();
+  console.log('PASS: the fight of a trip rendered the battle screen');
 } catch (e) { failures++; console.error('FAIL: battle screen threw: ' + e.stack); }
-assert(Game.state.battle !== null && Game.state.battle.phase === 'active', 'battle active after Hunt click');
+assert(Game.state.battle !== null && Game.state.battle.phase === 'active', 'battle active after Fight');
 assert(Game.Screens.getCurrentScreen() === 'battle', 'router is on the battle screen');
 
 // battle lock: navigating away is refused while battle exists

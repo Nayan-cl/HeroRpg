@@ -138,7 +138,8 @@ Game.Screens = (function () {
     Game.renderNav();
     Game.renderStatusBars();
     if (Game.renderActions) Game.renderActions();
-    // Every screen offers Hunt in a hunting area (Actions panel), so its pictures are fetched on any.
+    if (Game.UI.Trip) Game.UI.Trip.sync();
+    // A trip runs on while any screen is open, so its pictures are fetched on any.
     if (Game.UI.BattleScene && !Game.state.battle) Game.UI.BattleScene.preload(Game.state.character);
   }
 
@@ -190,7 +191,7 @@ Game.Screens = (function () {
     navigate: navigate,
     getCurrentScreen: getCurrentScreen,
     resetWizard: function () { S.resetWizard(); },
-    performHunt: function () { S.performHunt(); },
+    performCamp: function () { S.performCamp(); },
     openTownFacility: openTownFacility,
     openFromMenu: openFromMenu,
     openTab: openTab,
@@ -200,7 +201,7 @@ Game.Screens = (function () {
 })();
 
 // v1.4 Mobile M3 (SPEC-MOBILE-UI.md §4 M3): shared toast helper for the high-frequency
-// Hunt/Camp/Forage/touch-token results that used to alert(). Exposed on Game.UI (the namespace
+// action results that used to alert(). Exposed on Game.UI (the namespace
 // icons.js already establishes, loaded just before this file — see index.html script order) so
 // BOTH this file's `notify()` above and index.html's Actions-panel handlers can reach it through
 // the one Game namespace, with no new global.

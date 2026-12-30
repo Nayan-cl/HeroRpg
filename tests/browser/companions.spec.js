@@ -14,8 +14,7 @@ const messages = game => game.page.locator('.bscene-messages');
 const ally = game => game.page.locator('.bscene-hero .statbar-row', { hasText: 'Ally' });
 
 async function hunt(game) {
-  await game.go('Explore');
-  for (let i = 0; i < 5 && !(await game.page.locator('.bscene').count()); i++) await game.button('Hunt').click();
+  await game.hunt();
   await expect(game.page.locator('.bscene')).toBeVisible();
 }
 

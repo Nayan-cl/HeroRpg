@@ -18,7 +18,7 @@ monster's own weaknesses ("No need." to one fixed rule per element).
 
 ```
 c.oils = { open: {}, auto: [] }   // open: oil id -> coatings left in the opened flask; auto: oil ids
-c.weatherTurn = 0                 // hunts, forages and camps so far
+c.weather = { period, left }      // since save 19 (docs/SPEC-HUNTING-TRIPS.md section 8)
 ```
 Migration v16 -> v17 only adds these when missing. In a fight: `battle.coat` (oil id or null) and `battle.env`
 (section 5, or null). Neither is saved.
@@ -99,8 +99,8 @@ Elements in this order everywhere: Fire, Water, Earth, Star, Light, Dark. There 
 
 Every other place (the three starting areas, towns, the Colosseum) has neither: always calm.
 
-- **When**: a period lasts `WEATHER_PERIOD` (8) turns. A turn is one hunt, forage or camp that goes through, counted
-  after it ends or its fight has started, so the weather on the screen is the weather it happened in. Every area
+- **When**: a period lasts 5 to 12 turns since v1.39 (it was 8). A turn is one turn of a hunting trip or a camp, counted
+  after it ends, so the weather on the screen is the weather it happened in. Every area
   changes at the same moment.
 - **Which**: a hash of area id, hero name and period number. Half calm, a quarter each for the area's two weathers.
   Same save, same weather; the next period can be shown.
@@ -117,7 +117,8 @@ Every other place (the three starting areas, towns, the Colosseum) has neither: 
 areaElements(areaId)            // table row { up, down, weathers, names? } or null
 weatherAt(c, areaId, ahead)     // weather object { id, name, up: [], down: [], essence: [] }; ahead = periods from now (0, 1)
                                 // calm object for areas without weather; name respects the area's own name (Snow)
-turnsLeft(c)                    // 1..8 until the weather changes
+changing(c)                     // true during its last two turns
+periodLength(c, period)         // 5..12, from the hash
 tick(c)
 envFor(c, areaId)               // { weather: id, name, home: {up, down}, mods } or null
 modText(mods)                   // 'Water +15%, Fire −15%' (minus sign U+2212), strongest first; '' when empty
@@ -144,7 +145,7 @@ oilsAllowed(battle)             // { ok, message }: false at bosses, in the Colo
   estari_sublevels, anima_wellspring) show it as a glow and drifting lights of Anima without sky, rain or lightning.
   Snow falls slowly instead of rain. No flicker with reduced motion; fewer drops with Simple graphics. Never flashes the full screen.
 - **A small sign** in the battle names the weather; its information lists what is stronger and weaker here.
-- **Explore**: the current place shows weather, effect, turns until the change and what comes next, plus its home
+- **Explore**: the current place shows weather, effect, whether the sky is changing and what comes next, plus its home
   element. Each wilds card shows "Now: Rain · Next: Calm" and the home element.
 - **Item information, shop, wiki**: element, strength, coatings, sources. The wiki gets a Weather table.
 

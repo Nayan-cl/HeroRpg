@@ -65,9 +65,23 @@ async function doStep(game, step, rules) {
     for (const token of step.tokens) {
       await goTo(game, token.areaId);
       await game.go('Explore'); // the hero may have been there already, on another screen
-      const line = game.main.locator('div.mt8').filter({ has: game.page.locator(':scope > b', { hasText: exact(token.label) }) });
-      await game.button('Touch', line).click();
-      await expect(line, token.label + ' touched').toHaveCount(0);
+      await game.button('Set out').click();
+      // It turns up by itself within 8 turns; here without the waiting and the fights on the way.
+      await game.page.evaluate(() => {
+        const G = window.Game;
+        const t = G.Trip.get();
+        for (let i = 0; i < 8 && !(t.waiting && t.waiting.kind === 'touch'); i++) {
+          t.sinceEvent = 0;
+          t.phase = 'walk';
+          t.waiting = null;
+          G.Trip.advance(G.Trip.turnMs(t));
+        }
+        G.Screens.navigate('explore');
+      });
+      await expect(game.main.locator('#huntwaiting'), token.label).toContainText(token.label);
+      await game.button('Touch it').click();
+      await expect(game.main.locator('#huntwaiting'), token.label + ' touched').toHaveCount(0);
+      await game.button('Go back').click();
     }
   } else {
     throw new Error('a kind of quest step this test does not know: ' + step.kind);

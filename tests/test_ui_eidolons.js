@@ -34,7 +34,7 @@ global.confirm = global.window.confirm = function () { return true; };
 ['balance', 'data/items', 'data/monsters', 'data/techs', 'data/areas', 'data/shrine', 'data/recipes',
   'data/quests', 'data/curses', 'data/classes', 'data/statinfo', 'data/companions', 'data/relics', 'data/trials', 'data/bounties',
   'data/codex', 'data/eidolons', 'data/battlescenes', 'core/character',
-  'core/inventory', 'core/battle', 'core/companion', 'core/world', 'core/quests', 'core/curses', 'core/classes',
+  'core/inventory', 'core/battle', 'core/companion', 'core/world', 'core/trip', 'core/quests', 'core/curses', 'core/classes',
   'core/relics', 'core/bounties', 'core/codex', 'core/eidolons', 'core/arena', 'core/save', 'ui/icons',
   'ui/battlescene'
 ].concat(require('./screen_files.js').map(function (f) { return f.slice(0, -3); }), [
@@ -187,53 +187,33 @@ assert(company().length === 1 && rows('company-back')[0].src.indexOf('frosthold_
 Game.Screens.openTownFacility('shrine');
 assert(rows('town-view').length === 0, 'no picture above an open facility');
 
-// ---- Hunt: choice and Champion, from Explore and from the Actions link ----
+// ---- A trip: choice and Champion ----
 c = hero(12, 'kuraan_border_woods');
 var monsters = Game.World.currentArea().monsters.filter(function (id) { return !Game.Battle.getMonsterDef(id).boss; });
-var waiting = null, picked = [];
-var real = { hunt: Game.World.hunt, pending: Game.World.pendingHunt, pick: Game.World.huntPick, champ: Game.World.huntChampion };
-Game.World.pendingHunt = function () { return waiting; };
-Game.World.huntPick = function (id) { picked.push(id); waiting = null; return { ok: true, encounter: false, message: 'picked' }; };
-Game.World.huntChampion = function (yes) { picked.push(yes); waiting = null; return { ok: true, encounter: false, message: 'passed' }; };
-
-Game.World.hunt = function () {
-  waiting = { areaId: 'kuraan_border_woods', choice: monsters.slice(0, 2) };
-  return { ok: true, encounter: false, choice: waiting.choice };
-};
-go('explore');
-button('Hunt').click();
-assert(rows('eido-choice').length === 2 && !button('Hunt'), 'a choice stands in place of the Hunt button');
+function waits(w) {
+  Game.state.battle = Game.state.trip = null;
+  Game.Trip.start();
+  Game.Trip.get().phase = 'choice';
+  Game.Trip.get().waiting = w;
+  go('explore');
+}
+Game.Battle._rng = function () { return 0.99; };
+waits({ kind: 'prey', title: 'You find more than one trail', choice: monsters.slice(0, 2) });
+assert(rows('eido-choice').length === 2 && !button('Set out'), 'a choice stands in the trip');
 assert(rows('eido-choice')[0].textContent.indexOf(Game.Battle.getMonsterDef(monsters[0]).name) !== -1, 'with name and level');
 rows('eido-choice')[1].click();
-assert(picked.pop() === monsters[1] && button('Hunt') && rows('eido-choice').length === 0, 'picking calls huntPick');
+assert(Game.state.battle.monster.id === monsters[1] && Game.Screens.getCurrentScreen() === 'battle', 'picking starts that fight');
 
-waiting = null;
-go('status');
-Game.Screens.performHunt(); // the sidebar Actions link
-assert(Game.Screens.getCurrentScreen() === 'explore' && rows('eido-choice').length === 2, 'the Actions link leads to the choice on Explore');
-go('status');
-go('explore');
-assert(rows('eido-choice').length === 2, 'a waiting hunt is shown again on entering Explore');
-waiting = null;
-
-Game.World.hunt = function () {
-  waiting = { areaId: 'kuraan_border_woods', champion: { monsterId: monsters[0], affix: 'warded' } };
-  return { ok: true, encounter: false, champion: waiting.champion };
-};
-['button', 'link'].forEach(function (way) {
-  waiting = null;
-  go(way === 'link' ? 'status' : 'explore');
-  if (way === 'link') Game.Screens.performHunt(); else button('Hunt').click();
-  assert(has('Champion ' + Game.Battle.getMonsterDef(monsters[0]).name) && has('Warded') && has('swallowed') &&
-    button('Fight') && button('Let it pass'), 'Champion panel from the ' + way);
-});
+var champion = { kind: 'champion', title: 'Champion', fight: 'monster', monsterId: monsters[0], champion: true, affix: 'warded' };
+waits(champion);
+assert(has('Champion ' + Game.Battle.getMonsterDef(monsters[0]).name) && has('Warded') && has('swallowed') &&
+  button('Fight') && button('Let it pass'), 'the Champion and its trait are shown');
 button('Let it pass').click();
-assert(picked.pop() === false && button('Hunt'), 'Let it pass calls huntChampion(false)');
-waiting = { areaId: 'kuraan_border_woods', champion: { monsterId: monsters[0], affix: 'warded' } };
-go('explore');
+assert(!Game.state.battle && Game.Trip.get().phase === 'walk' && rows('eido-hunt').length === 0, 'Let it pass goes on');
+waits(champion);
 button('Fight').click();
-assert(picked.pop() === true, 'Fight calls huntChampion(true)');
-Game.World.hunt = real.hunt; Game.World.pendingHunt = real.pending; Game.World.huntPick = real.pick; Game.World.huntChampion = real.champ;
+assert(Game.state.battle.monster.champion, 'Fight starts the fight');
+Game.state.battle = Game.state.trip = null;
 
 // ---- Rival row ----
 var realRival = Game.Eidolons.rivalHere, realFace = Game.Eidolons.faceRival, faced = null;
@@ -254,9 +234,8 @@ var realGift = Game.Eidolons.gift;
 var gifts = {};
 Game.Eidolons.gift = function (ch, effect) { return gifts[effect] || 0; };
 go('explore');
-assert(rows('eido-drops').length === 0 && has('Foraging never restores'), 'no drops and the usual texts without gifts');
-assert(button('Hunt').title === '95% chance to find a monster', 'usual Hunt tooltip');
-gifts = { lootSeen: 1, lootMore: 0.25, huntSure: 1, campMore: 0.5, campEnergy: 1, forageHeal: 0.025 };
+assert(rows('eido-drops').length === 0, 'no drops without gifts');
+gifts = { lootSeen: 1, lootMore: 0.25, campMore: 0.5, campEnergy: 1, forageHeal: 0.025 };
 go('explore');
 var target = Game.Battle.getMonsterDef(monsters[0]);
 var drop = target.drops.filter(function (d) { return d.itemId.indexOf('quest_') !== 0; })[0];
@@ -266,9 +245,7 @@ assert(rows('eido-drops').length === monsters.length, 'each monster lists its dr
 assert(!drop || rows('eido-drops')[0].textContent.indexOf(
   Game.Inventory.getItem(drop.itemId).name + ' ' + Math.round(Math.min(0.95, drop.chance * 1.25) * 1000) / 10 + '%') !== -1,
   'drop chances include the gift');
-assert(button('Hunt').title.indexOf('95%') === -1, 'Hunt tooltip drops the 95%');
 assert(has('all your Energy') && has(Math.round(Game.World.bestTentQuality(c) * 150) + '% of your max HP'), 'camp line follows the gifts');
-assert(has('Foraging restores 2.5% of your max HP') && !has('never restores'), 'forage line follows the gift');
 c.currentLocation = 'eldor';
 gifts = { freeInn: 1 };
 Game.Screens.openTownFacility('inn');

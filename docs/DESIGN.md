@@ -629,6 +629,10 @@ class-levels-buy-abilities idea carry over):
     successful roll (`FORAGE_SECOND_ITEM`) — both **[invented]**, no HP/Energy recovery (that
     stays camp's role). Foraging shares camp's existing ambush/robbery risk profile unchanged
     (`forum/t-756.md`, archived) via the same shared risk roll — foraging does not dodge it.
+  - **v1.39 — Hunting trips [revised]**, user-directed 2026-12-30 (`docs/SPEC-HUNTING-TRIPS.md`): Set out replaces the
+    Hunt, Forage and Lair buttons. Every 3 to 5 seconds a turn brings a fight, a find or a special event (tracks, thieves,
+    quest places, Lair clues). Four stances, two new skills and two items steer it; staying out raises rewards and danger.
+    A find is always one item of the area's table; its old 70% roll and robbery risk are gone, camp keeps its own.
   - **v1.4 — Provisions [invented]**, user-requested: four cheap food/tonic Energy consumables
     (Trail Rations, Honeyed Mead, Kuraan Spice Tea — sold at early/mid taverns and shops, and
     foraged; plus the foraging-only Forager's Bundle, which also restores a little HP) fill a
@@ -776,7 +780,7 @@ lore (Estari ruins, Anima excavation taboo, Majiku raids, Skyspire mythology).
 
 - **Weapon oils, weather and home elements [invented]**, user-approved 2026-12-28: an oil gives a weapon one of six elements
   for one fight; 19 hunting areas have a home element and changing weather. Nothing at bosses or in the Colosseum.
-  See `docs/SPEC-OILS-WEATHER.md`.
+  See `docs/SPEC-OILS-WEATHER.md`. Since v1.39 a weather lasts 5 to 12 turns.
 
 ## 9. Cut from v1 (was multiplayer or never shipped)
 

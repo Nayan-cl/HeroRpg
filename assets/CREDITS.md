@@ -434,7 +434,8 @@ same way on 2026-12-28. They are not from the Dungeon Crawl Stone Soup set.
 
 The twelve icons of the v1.25.0 uniques (`docs/SPEC-ARMOR-STATS.md` §2) were made the same way on 2026-12-28.
 So were the eighteen icons of the oils and essences (`docs/SPEC-OILS-WEATHER.md`) and the twelve icons of the cursed
-items and their purified versions (`docs/SPEC-CURSED-QUESTS.md`).
+items and their purified versions (`docs/SPEC-CURSED-QUESTS.md`). The road thief and the icons of Hunter's Bait and the
+Herb Pouch (`docs/SPEC-HUNTING-TRIPS.md`) were made the same way on 2026-12-30.
 
 # Letters
 

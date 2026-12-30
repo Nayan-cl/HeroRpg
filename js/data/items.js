@@ -5020,6 +5020,34 @@ Game.Data.items = [
     value: 10,
     tags: [],
     desc: 'A knot of black Anima, cold to hold.'
+  },
+
+  // ---------- Used on a hunting trip (docs/SPEC-HUNTING-TRIPS.md section 4) [invented] ----------
+  // trip: which effect; BALANCE.TRIP_ITEM_USES turns long.
+  {
+    id: 'hunters_bait',
+    name: 'Hunter’s Bait',
+    slot: 'none',
+    skill: null,
+    weight: 1,
+    levelReq: 0,
+    value: 40,
+    tags: [],
+    trip: 'bait',
+    desc: 'Raw meat on a hook. Lay it out on a hunting trip, and your next three ordinary meetings are fights.'
+  },
+  {
+    id: 'herb_pouch',
+    name: 'Herb Pouch',
+    slot: 'none',
+    skill: null,
+    weight: 1,
+    levelReq: 0,
+    value: 550, // about what three more finds sell for around level 80 (section 10)
+    sells: 40, // little more than the two Forager's Bundles in it, or making pouches would be a trade
+    tags: [],
+    trip: 'pouch',
+    desc: 'A linen pouch to keep fresh herbs apart. Open it on a hunting trip, and your next three finds count double.'
   }
 ];
 

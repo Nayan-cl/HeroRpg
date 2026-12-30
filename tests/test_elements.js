@@ -21,7 +21,7 @@ global.window = {
 ['balance.js', 'data/items.js', 'data/monsters.js', 'data/techs.js', 'data/areas.js', 'data/shrine.js',
   'data/recipes.js', 'data/quests.js', 'data/classes.js', 'data/statinfo.js', 'data/companions.js',
   'data/relics.js', 'data/trials.js', 'data/bounties.js', 'data/codex.js', 'data/eidolons.js', 'data/elements.js',
-  'core/character.js', 'core/inventory.js', 'core/battle.js', 'core/companion.js', 'core/world.js',
+  'core/character.js', 'core/inventory.js', 'core/battle.js', 'core/companion.js', 'core/world.js', 'core/trip.js',
   'core/quests.js', 'core/classes.js', 'core/relics.js', 'core/bounties.js', 'core/codex.js', 'core/arena.js',
   'core/eidolons.js', 'core/elements.js', 'core/save.js'
 ].forEach(function (f) { vm.runInThisContext(fs.readFileSync(path.join(base, f), 'utf8'), { filename: f }); });
@@ -103,7 +103,7 @@ function logged(b, re) {
 
 function weather(c, areaId, id) {
   for (var p = 0; p < 500; p++) {
-    c.weatherTurn = p * BALANCE.WEATHER_PERIOD;
+    c.weather = { period: p, left: 6 };
     if (El.weatherAt(c, areaId).id === id) return;
   }
   throw new Error('no ' + id + ' weather in ' + areaId);
@@ -342,24 +342,32 @@ function pen(c) { return Math.min(BALANCE.ARMOR_PEN_TOTAL_CAP, Game.Character.ge
     var row = El.areaElements(areaId);
     var count = {};
     for (var p = 0; p < 2000; p++) {
-      c.weatherTurn = p * 8;
+      c.weather = { period: p, left: 6 };
       var w = El.weatherAt(c, areaId);
       count[w.id] = (count[w.id] || 0) + 1;
       if (p < 20) {
-        assert(El.weatherAt(c, areaId, 1).id === (c.weatherTurn += 8, El.weatherAt(c, areaId).id), areaId + ': next period is shown ahead');
+        assert(El.weatherAt(c, areaId, 1).id === (c.weather = { period: p + 1, left: 6 }, El.weatherAt(c, areaId).id), areaId + ': next period is shown ahead');
       }
     }
     assert(Object.keys(count).every(function (id) { return id === 'calm' || row.weathers.indexOf(id) !== -1; }), areaId + ': only its own two');
     assert(count.calm > 880 && count.calm < 1120, areaId + ': about half calm, got ' + count.calm);
     row.weathers.forEach(function (id) { assert(count[id] > 400, areaId + ': ' + id + ' about a quarter, got ' + count[id]); });
   });
-  c.weatherTurn = 3;
-  var a = El.weatherAt(c, WOODS).id;
-  eq(El.weatherAt(c, WOODS).id, a, 'deterministic');
-  c.weatherTurn = 7;
-  eq([El.weatherAt(c, WOODS).id, El.turnsLeft(c)], [a, 1], 'one period, one weather');
-  c.weatherTurn = 8;
-  eq(El.turnsLeft(c), 8, 'a full period');
+  // a weather lasts 5 to 12 turns, and its last turns are announced
+  c.weather = { period: 0, left: 5 };
+  var lengths = {};
+  for (var n = 0; n < 200; n++) {
+    var shown = El.weatherAt(c, WOODS).id;
+    var length = c.weather.left;
+    lengths[length] = true;
+    if (n) eq(length, El.periodLength(c, n), 'the length is fixed beforehand');
+    for (var left = length; left > 0; left--) {
+      eq([El.weatherAt(c, WOODS).id, c.weather.left, El.changing(c)], [shown, left, left <= 2], 'the same weather all the time');
+      El.tick(c);
+    }
+    eq(c.weather.period, n + 1, 'then the next one');
+  }
+  eq(Object.keys(lengths).map(Number), [5, 6, 7, 8, 9, 10, 11, 12], 'every length happens');
   eq(El.weatherAt(c, PLAIN).id, 'calm', 'calm without elements');
   weather(c, 'glacial_approach', 'rain');
   eq(El.weatherAt(c, 'glacial_approach').name, 'Snow', 'its own name');
@@ -454,7 +462,7 @@ function pen(c) { return Math.min(BALANCE.ARMOR_PEN_TOTAL_CAP, Game.Character.ge
   function run(areaId) {
     var c = hero();
     if (areaId !== PLAIN) weather(c, areaId, 'calm');
-    else c.weatherTurn = 0;
+    else c.weather = { period: 0, left: 6 };
     c.currentLocation = areaId;
     seeded(11);
     Game.state.battle = null;
@@ -472,79 +480,53 @@ function pen(c) { return Math.min(BALANCE.ARMOR_PEN_TOTAL_CAP, Game.Character.ge
 
 (function turns() {
   var c = hero(30);
-  c.currentLocation = WOODS;
-  function turnsAfter(fn) {
-    var before = c.weatherTurn;
+  function place(areaId) {
+    c.currentLocation = areaId;
+    c.weather = { period: 3, left: 9 };
     Game.state.battle = null;
-    fn();
-    return c.weatherTurn - before;
+    Game.state.trip = null;
   }
+  place(WOODS);
+  rng(0.99); // nothing special, no fight
+  Game.Trip.start();
+  Game.Trip.advance(4000);
+  eq(c.weather, { period: 3, left: 8 }, 'a find');
+  eq(JSON.parse(store.herorpg_save).state.character.weather, c.weather, 'and it is saved');
+  rng([0, 0, 0.99]);
+  Game.Trip.advance(4000);
+  eq(c.weather.left, 8, 'a fight that waits does not tick');
   rng(0.99);
-  eq(turnsAfter(function () { W.hunt(); }), 1, 'a hunt that finds nothing');
-  rng(0.5);
-  eq(turnsAfter(function () { W.hunt(); }), 1, 'a hunt with a fight');
-  eq(c.weatherTurn > 0 && JSON.parse(store.herorpg_save).state.character.weatherTurn, c.weatherTurn, 'and it is saved');
-  var before = c.weatherTurn;
-  W.hunt(); W.camp(); W.forage();
-  eq(c.weatherTurn, before, 'refused during a battle');
+  var fightIn = Game.Trip.engage();
+  eq(c.weather.left, 8, 'nor one that goes on');
+  W.camp();
+  eq(c.weather.left, 8, 'camping is refused during a battle');
+  fightIn.phase = 'fled';
+  Bt.endBattle();
+  Game.Trip.get();
+  eq(c.weather.left, 7, 'a fight ticks once it is over');
+
+  place(WOODS);
   rng(0.99);
-  eq(turnsAfter(function () { W.forage(); }), 1, 'forage');
-  eq(turnsAfter(function () { W.camp(); }), 1, 'camp');
+  W.camp();
+  eq(c.weather.left, 8, 'camp');
   rng(0);
-  eq(turnsAfter(function () { W.camp(); }), 1, 'a camp with an ambush, counted once');
-  Game.state.battle = null;
-  c.currentLocation = 'eldor';
-  eq(turnsAfter(function () { W.hunt(); W.camp(); W.forage(); }), 0, 'refused in town');
+  W.camp();
+  eq(c.weather.left, 7, 'a camp with an ambush, counted once');
+  place('eldor');
+  Game.Trip.start(); W.camp(); W.forage();
+  eq([c.weather.left, Game.state.trip], [9, null], 'refused in town');
 
-  // the fight starts in the weather that was shown
+  // the fight happens in the weather that was shown
   c = hero(30);
-  c.currentLocation = WOODS;
+  place(WOODS);
   weather(c, WOODS, 'rain');
-  c.weatherTurn += 7;
-  var shown = El.weatherAt(c, WOODS).id;
-  rng(0.5);
-  var r = W.hunt();
-  eq(r.battle.env.weather, shown, 'the battle has the weather of the screen');
-})();
-
-function eidolonWith(effect) {
-  return Game.Data.eidolons.filter(function (d) { return d.gift.effect === effect || d.second.effect === effect; })[0].id;
-}
-
-(function waitingHunts() {
-  var c = hero(30);
-  c.currentLocation = WOODS;
-  var id = eidolonWith('huntChoice');
-  c.eidolons.owned[id] = { rank: 3, name: '', deed: 0, seen: [], memories: [] };
-  c.eidolons.bound = [id];
-  for (var p = 0; p < 40; p++) {
-    c.weatherTurn = p * 8;
-    seeded(p + 1);
-    Game.state.battle = null;
-    W.dropPendingHunt();
-    var r = W.hunt();
-    if (r.choice) {
-      eq(r.choice.length, r.choice.filter(function (m, i) { return r.choice.indexOf(m) === i; }).length, 'never the same monster twice');
-      eq(c.weatherTurn, p * 8, 'a choice does not tick');
-      W.hunt();
-      eq(c.weatherTurn, p * 8, 'nor asking again');
-      rng(0.99);
-      W.huntPick(r.choice[0]);
-      eq(c.weatherTurn, p * 8 + 1, 'ticks when settled');
-    }
-  }
-
-  var seer = eidolonWith('championSeen');
-  c.eidolons.owned[seer] = { rank: 3, name: '', deed: 0, seen: [], memories: [] };
-  c.eidolons.bound = [seer];
-  c.weatherTurn = 0;
-  Game.state.battle = null;
-  rng([0.1, 0, 0, 0]);
-  var seen = W.hunt();
-  assert(!!seen.champion, 'a Champion waits');
-  eq(c.weatherTurn, 0, 'a waiting Champion does not tick');
-  W.huntChampion(false);
-  eq(c.weatherTurn, 1, 'declining ticks');
+  c.weather.left = 1;
+  rng([0, 0, 0.99]);
+  Game.Trip.start();
+  Game.Trip.advance(4000);
+  rng(0.99);
+  eq(Game.Trip.engage().env.weather, 'rain', 'the battle has the weather of the screen');
+  Game.state.battle = Game.state.trip = null;
 })();
 
 // ---------------- Encounters and foraging ----------------
@@ -580,16 +562,16 @@ function eidolonWith(effect) {
     weather(c, areaId, w);
     c.inventory = [];
     Game.state.battle = null;
-    rng(essenceRoll === null ? [0.99, 0.99] : [0.99, essenceRoll, 0.99]);
+    rng(essenceRoll === null ? [0, 0.99] : [0, 0.99, essenceRoll]);
     var start = draws;
     var r = W.forage();
-    return { draws: draws - start, items: c.inventory.slice(), message: r.message };
+    return { draws: draws - start, items: c.inventory.filter(function (id) { return id.indexOf('essence_') === 0; }), message: r.message };
   }
   var calm = forage('calm', null);
   eq([calm.draws, calm.items], [2, []], 'calm: no extra roll');
   var fire = forage('heat', 0.1);
   eq([fire.draws, fire.items], [3, ['essence_fire']], 'dry heat, lower half');
-  eq(fire.message, 'You forage and find: Fire Essence.', 'named like other finds');
+  assert(/^You find: .+, Fire Essence\.$/.test(fire.message), 'named like other finds: ' + fire.message);
   eq(forage('heat', 0.3).items, ['essence_earth'], 'dry heat, upper half');
   eq(forage('heat', 0.5).items, [], 'above the chance');
   eq(forage('rain', 0.49).items, ['essence_water'], 'rain');
@@ -601,27 +583,27 @@ function eidolonWith(effect) {
 
 (function save() {
   var c = hero();
-  eq([c.oils, c.weatherTurn], [{ open: {}, auto: [] }, 0], 'create() has the fields');
+  eq([c.oils, c.weather], [{ open: {}, auto: [] }, { period: 0, left: 5 }], 'create() has the fields');
   var old = JSON.parse(JSON.stringify(c));
   delete old.oils;
-  delete old.weatherTurn;
+  delete old.weather;
   old.someLaterField = 7;
   store = { herorpg_save: JSON.stringify({ version: 16, state: { character: old } }) };
   var loaded = Game.Save.load().character;
-  eq([loaded.oils, loaded.weatherTurn, loaded.someLaterField], [{ open: {}, auto: [] }, 0, 7], 'v16 gains the fields');
+  eq([loaded.oils, loaded.weather, loaded.someLaterField], [{ open: {}, auto: [] }, { period: 0, left: 8 }, 7], 'v16 gains the fields');
   delete loaded.oils;
-  delete loaded.weatherTurn;
+  delete loaded.weather;
   eq(loaded, old, 'and nothing else changes');
   var v1 = { race: 'Human', name: 'Old', gender: 'Male', level: 3, hitPoints: 20, hitPointsMax: 30, skills: c.skills };
   store = { herorpg_save: JSON.stringify({ version: 1, state: { character: v1 } }) };
   var chain = Game.Save.load();
-  eq(chain && [chain.character.oils, chain.character.weatherTurn], [{ open: {}, auto: [] }, 0], 'full v1 -> v18 chain');
+  eq(chain && [chain.character.oils, chain.character.weather], [{ open: {}, auto: [] }, { period: 0, left: 8 }], 'full v1 -> v19 chain');
   chain.character.oils = { open: { oil_fire: 2 }, auto: ['oil_fire'] };
-  chain.character.weatherTurn = 41;
+  chain.character.weather = { period: 4, left: 3 };
   Game.Save.save(chain);
-  eq(JSON.parse(store.herorpg_save).version, 18, 'resaves as 18');
+  eq(JSON.parse(store.herorpg_save).version, 19, 'resaves as 19');
   var back = Game.Save.load().character;
-  eq([back.oils, back.weatherTurn], [{ open: { oil_fire: 2 }, auto: ['oil_fire'] }, 41], 'round trip');
+  eq([back.oils, back.weather], [{ open: { oil_fire: 2 }, auto: ['oil_fire'] }, { period: 4, left: 3 }], 'round trip');
 })();
 
 console.log(passes + ' passed, ' + failures + ' failed');

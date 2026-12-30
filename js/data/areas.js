@@ -47,7 +47,8 @@ Game.Data.areas = [
           // v1.8 P2 (T1-a, docs/AUDIT-ITEM-REACHABILITY.md): the two levelReq-1 offhand weapons
           // now stocked so dual-wield actually activates — appended, existing stock order unchanged.
           'knife_offhand_twinfang', 'hth_offhand_cestus',
-          'oil_fire_weak', 'oil_water_weak', 'oil_earth_weak', 'oil_star_weak', 'oil_light_weak', 'oil_dark_weak'
+          'oil_fire_weak', 'oil_water_weak', 'oil_earth_weak', 'oil_star_weak', 'oil_light_weak', 'oil_dark_weak',
+          'hunters_bait', 'herb_pouch'
         ]
       },
       { type: 'synthesis' },
@@ -73,6 +74,7 @@ Game.Data.areas = [
     name: 'Plains of Averast',
     type: 'hunting',
     minLevel: 1,
+    fightChance: 0.50, // [invented] docs/SPEC-HUNTING-TRIPS.md section 3
     // archived: Averast.md — the flat plains region surrounding Eldor.
     monsters: ['plains_field_rat', 'plains_wild_boar', 'plains_vermin_swarm', 'plains_windrunner_kestrel', 'plains_cutpurse_vole'],
     facilities: [],
@@ -92,6 +94,7 @@ Game.Data.areas = [
     name: 'Estari Ruins',
     type: 'hunting',
     minLevel: 4,
+    fightChance: 0.60, // [invented] docs/SPEC-HUNTING-TRIPS.md section 3
     monsters: ['estari_loose_rubble', 'estari_construct_sentinel', 'estari_clay_husk', 'estari_anima_scavenger'],
     // The boss is a separate "Lair" entry, fightable only once the party is closer to its own
     // level (invented gate, matches DESIGN.md §4 boss-difficulty framing).
@@ -142,7 +145,8 @@ Game.Data.areas = [
           // alongside the same-tier knife_gares_fang/hth_monks_wraps already sold here — appended,
           // existing stock order unchanged.
           'knife_offhand_swiftfang', 'hth_offhand_ironknuckle',
-          'oil_fire_weak', 'oil_water_weak', 'oil_earth_weak', 'oil_star_weak', 'oil_light_weak', 'oil_dark_weak'
+          'oil_fire_weak', 'oil_water_weak', 'oil_earth_weak', 'oil_star_weak', 'oil_light_weak', 'oil_dark_weak',
+          'hunters_bait', 'herb_pouch'
         ]
       },
       { type: 'inn' },
@@ -160,6 +164,7 @@ Game.Data.areas = [
     name: 'Kuraan Border Woods',
     type: 'hunting',
     minLevel: 6,
+    fightChance: 0.65, // [invented] docs/SPEC-HUNTING-TRIPS.md section 3
     // archived region name: Forests of Kuraan (DESIGN.md §2 — Arkan homeland, overrun by the Majiku).
     monsters: ['majiku_forest_scout', 'majiku_war_shaman', 'skyspire_wisp', 'oruk_ravager', 'kuraan_prowler', 'kuraan_wind_spirit', 'majiku_beastmaster'],
     facilities: [],
@@ -207,7 +212,8 @@ Game.Data.areas = [
           // v1.4 P4 (G4b): cheap tavern provisions (js/data/items.js) — appended, existing stock
           // order unchanged.
           'provision_trail_rations', 'provision_honeyed_mead', 'provision_spice_tea',
-          'oil_fire_weak', 'oil_water_weak', 'oil_earth_weak', 'oil_star_weak', 'oil_light_weak', 'oil_dark_weak'
+          'oil_fire_weak', 'oil_water_weak', 'oil_earth_weak', 'oil_star_weak', 'oil_light_weak', 'oil_dark_weak',
+          'hunters_bait', 'herb_pouch'
         ]
       },
       // v1.4 P2 (G1): the AA Exchange — [archived] the "AA list" (reference/site/homepage_2006.md
@@ -251,6 +257,7 @@ Game.Data.areas = [
     name: 'Gares Riverbanks',
     type: 'hunting',
     minLevel: 9,
+    fightChance: 0.40, // [invented] docs/SPEC-HUNTING-TRIPS.md section 3
     // archived name: Recent_Updates.md 2007-04-25 ("The level 20 area, Gares Riverbanks, is now
     // open."). In the original it was a level-20 zone; PLAN.md P4 scope calls for a level 9-12
     // band here instead (invented level repurposing, name kept for lore continuity — comment
@@ -306,7 +313,8 @@ Game.Data.areas = [
           // already sold here — appended, existing stock order unchanged.
           'knife_offhand_twinfang', 'hth_offhand_cestus',
           'knife_offhand_nightedge', 'hth_offhand_stormfist',
-          'oil_fire_weak', 'oil_water_weak', 'oil_earth_weak', 'oil_star_weak', 'oil_light_weak', 'oil_dark_weak'
+          'oil_fire_weak', 'oil_water_weak', 'oil_earth_weak', 'oil_star_weak', 'oil_light_weak', 'oil_dark_weak',
+          'hunters_bait', 'herb_pouch'
         ]
       },
       { type: 'inn' },
@@ -347,6 +355,7 @@ Game.Data.areas = [
     name: 'Plains East of Saratus',
     type: 'hunting',
     minLevel: 0,
+    fightChance: 0.50, // [invented] docs/SPEC-HUNTING-TRIPS.md section 3
     // archived geography: Arkan.md ("they were forced to the Plains of Averast where the Humans
     // reside. There they established the city of Saratus") — Saratus sits within the same Plains
     // of Averast region as Eldor (Averast.md), so this doorstep hunting ground reuses the SAME
@@ -372,6 +381,7 @@ Game.Data.areas = [
     name: 'Northern Barrier Foothills',
     type: 'hunting',
     minLevel: 13,
+    fightChance: 0.60, // [invented] docs/SPEC-HUNTING-TRIPS.md section 3
     // archived geography: Averast.md "the northern border is a natural mountainous barrier that
     // Humans and Arkan have never crossed" — the foothills are as far as any hunter goes.
     monsters: ['foothills_frost_ram', 'foothills_barrier_wolf', 'foothills_stoneback_giant', 'foothills_gale_harrier', 'foothills_ridge_hound'],
@@ -395,6 +405,7 @@ Game.Data.areas = [
     name: 'Isle of Juneros',
     type: 'hunting',
     minLevel: 19,
+    fightChance: 0.45, // [invented] docs/SPEC-HUNTING-TRIPS.md section 3
     // archived geography: Averast.md "the western border is an inland sea that contains the isle
     // of Juneros which contains small human settlements."
     monsters: ['juneros_tidewalker', 'juneros_reefstalker', 'juneros_drowned_settler', 'juneros_riptide_hunter', 'juneros_coral_warden'],
@@ -418,6 +429,7 @@ Game.Data.areas = [
     name: 'Ruins of Kastengard',
     type: 'hunting',
     minLevel: 26,
+    fightChance: 0.65, // [invented] docs/SPEC-HUNTING-TRIPS.md section 3
     // archived: Chapter_I.md — Eidas relocated "far to the northeast" and "the Society
     // established a base of operations known as Kastengard"; chapter_2 (js/data/story.js) picks
     // up the thread of the ruins waking with restless Anima.
@@ -469,7 +481,8 @@ Game.Data.areas = [
           // alongside the same-tier knife_custodian_needle/hth_vault_gauntlets already sold here —
           // appended, existing stock order unchanged.
           'knife_offhand_kingsfang', 'hth_offhand_titangrip',
-          'oil_fire_weak', 'oil_water_weak', 'oil_earth_weak', 'oil_star_weak', 'oil_light_weak', 'oil_dark_weak'
+          'oil_fire_weak', 'oil_water_weak', 'oil_earth_weak', 'oil_star_weak', 'oil_light_weak', 'oil_dark_weak',
+          'hunters_bait', 'herb_pouch'
         ]
       },
       { type: 'inn' },
@@ -494,6 +507,7 @@ Game.Data.areas = [
     name: 'Kastengard: The Deep Vaults',
     type: 'hunting',
     minLevel: 33,
+    fightChance: 0.70, // [invented] docs/SPEC-HUNTING-TRIPS.md section 3
     // Final zone: the innermost chambers beneath Kastengard, where the Society's last, deepest
     // work waited three centuries undisturbed (chapter_2, js/data/story.js).
     monsters: ['vault_anima_construct', 'vault_runic_horror', 'vault_forsaken_archivist'],
@@ -525,6 +539,7 @@ Game.Data.areas = [
     name: 'Kuraan Fringe Woods',
     type: 'hunting',
     minLevel: 41,
+    fightChance: 0.50, // [invented] docs/SPEC-HUNTING-TRIPS.md section 3
     // archived region name: Forests of Kuraan (DESIGN.md §2 — Arkan homeland, overrun by the
     // Majiku); this is the SAME forest as the level 6-8 kuraan_border_woods further south, revisited
     // at the story's next act — the fringe the reclamation push is fighting to hold.
@@ -542,6 +557,7 @@ Game.Data.areas = [
     name: 'Deep Kuraan',
     type: 'hunting',
     minLevel: 46,
+    fightChance: 0.65, // [invented] docs/SPEC-HUNTING-TRIPS.md section 3
     monsters: ['majiku_deepwood_witch', 'kuraan_hollow_wraith', 'majiku_ironclad_vanguard'],
     // The boss is a separate "Lair" entry, fightable only once the party is closer to its own
     // level (invented gate, matches the estari_ruin_warden/foothills_matriarch precedent).
@@ -594,7 +610,8 @@ Game.Data.areas = [
           'light_legs_steppewind_leggings', 'medium_feet_hostguard_boots', 'heavy_legs_ridgeplate_legguards',
           'crystal_dclass_1', 'crystal_dclass_2', 'sphere_dclass_1', 'sphere_dclass_2',
           'stone_energy_majiku',
-          'oil_fire_weak', 'oil_water_weak', 'oil_earth_weak', 'oil_star_weak', 'oil_light_weak', 'oil_dark_weak'
+          'oil_fire_weak', 'oil_water_weak', 'oil_earth_weak', 'oil_star_weak', 'oil_light_weak', 'oil_dark_weak',
+          'hunters_bait', 'herb_pouch'
         ]
       },
       { type: 'inn' },
@@ -627,6 +644,7 @@ Game.Data.areas = [
     name: 'The First Circle',
     type: 'hunting',
     minLevel: 51,
+    fightChance: 0.60, // [invented] docs/SPEC-HUNTING-TRIPS.md section 3
     // invented: the lost Arkan capital that Saratus, "a grand circular city" (reference/manual/Arkan.md), was copied from.
     monsters: ['first_circle_warden', 'hollow_runecutter', 'wellroot_creeper'],
     lair: { monsterId: 'first_circle_ringkeeper', minLevel: 55, name: 'The Well of the First Circle' },
@@ -641,6 +659,7 @@ Game.Data.areas = [
     name: 'Majiku Border Steppe',
     type: 'hunting',
     minLevel: 51,
+    fightChance: 0.55, // [invented] docs/SPEC-HUNTING-TRIPS.md section 3
     // archived region: the Majiku's own northern tribal war-lands (DESIGN.md §2), the open
     // highland steppe north of the Forests of Kuraan the reclamation push has just cleared.
     monsters: ['majiku_steppe_lancer', 'highland_ridgehawk', 'anima_scarred_highlander'],
@@ -657,6 +676,7 @@ Game.Data.areas = [
     name: 'Highland War-Camps',
     type: 'hunting',
     minLevel: 56,
+    fightChance: 0.75, // [invented] docs/SPEC-HUNTING-TRIPS.md section 3
     monsters: ['majiku_hostcaller_shaman', 'highland_hollow_stormwraith', 'majiku_hostguard_vanguard'],
     // The boss is a separate "Lair" entry, fightable only once the party is closer to its own
     // level (invented gate, matches the majiku_warlord/estari_ruin_warden precedent).
@@ -689,6 +709,7 @@ Game.Data.areas = [
     name: 'Glacial Approach',
     type: 'hunting',
     minLevel: 61,
+    fightChance: 0.50, // [invented] docs/SPEC-HUNTING-TRIPS.md section 3
     // The open ice-fields north of the broken Majiku Highlands, where the host's own remnants
     // have scattered to survive rather than surrender.
     monsters: ['majiku_frost_exile', 'glacial_frost_stalker', 'anima_scarred_frostwalker'],
@@ -705,6 +726,7 @@ Game.Data.areas = [
     name: 'Ukai Undercaverns',
     type: 'hunting',
     minLevel: 66,
+    fightChance: 0.60, // [invented] docs/SPEC-HUNTING-TRIPS.md section 3
     monsters: ['ukai_cave_warden', 'ukai_hollow_deepling', 'ukai_deep_vanguard'],
     // The boss is a separate "Lair" entry, fightable only once the party is closer to its own
     // level (invented gate, matches the majiku_warlord/majiku_ridge_chieftain precedent).
@@ -761,7 +783,8 @@ Game.Data.areas = [
           'light_legs_wellspring_leggings', 'medium_feet_estari_boots', 'heavy_legs_warden_legguards',
           'crystal_fclass_1', 'crystal_fclass_2', 'sphere_fclass_1', 'sphere_fclass_2',
           'stone_energy_wellspring',
-          'oil_fire_weak', 'oil_water_weak', 'oil_earth_weak', 'oil_star_weak', 'oil_light_weak', 'oil_dark_weak'
+          'oil_fire_weak', 'oil_water_weak', 'oil_earth_weak', 'oil_star_weak', 'oil_light_weak', 'oil_dark_weak',
+          'hunters_bait', 'herb_pouch'
         ]
       },
       // v1.4 P2 (G1): the AA Exchange — [archived] the "AA list" (reference/site/homepage_2006.md
@@ -821,6 +844,7 @@ Game.Data.areas = [
     name: 'Estari Sublevels',
     type: 'hunting',
     minLevel: 71,
+    fightChance: 0.60, // [invented] docs/SPEC-HUNTING-TRIPS.md section 3
     // The sealed lower levels of the Estari ruins, dug deeper than anything Eldor's own Ruin
     // Warden ever guarded — wardens, raw-anima constructs, and the first scarred remnants of
     // whoever last excavated this deep.
@@ -838,6 +862,7 @@ Game.Data.areas = [
     name: 'The Anima Wellspring',
     type: 'hunting',
     minLevel: 76,
+    fightChance: 0.45, // [invented] docs/SPEC-HUNTING-TRIPS.md section 3
     monsters: ['estari_wellspring_warden', 'raw_anima_horror', 'estari_ruin_vanguard'],
     // The boss is a separate "Lair" entry, fightable only once the party is closer to its own
     // level (invented gate, matches the majiku_warlord/majiku_ridge_chieftain/ukai_deep_dweller
@@ -877,6 +902,7 @@ Game.Data.areas = [
     name: 'Skyspire Lower Spans',
     type: 'hunting',
     minLevel: 81,
+    fightChance: 0.60, // [invented] docs/SPEC-HUNTING-TRIPS.md section 3
     // The lowest ring of Eidas's tower, its wardens never stood down after their maker left for
     // the red moon — patrolled now by the last remnant of the Society of Modern Magic and the
     // raw-Anima horrors it never managed to fully leash.
@@ -894,6 +920,7 @@ Game.Data.areas = [
     name: 'Skyspire Upper Spans',
     type: 'hunting',
     minLevel: 86,
+    fightChance: 0.70, // [invented] docs/SPEC-HUNTING-TRIPS.md section 3
     monsters: ['skyspire_upper_sentinel', 'society_arcanist_prime', 'anima_horror_ravager'],
     // The boss is a separate "Lair" entry, fightable only once the party is closer to its own
     // level (invented gate, matches the majiku_warlord/majiku_ridge_chieftain/ukai_deep_dweller/
@@ -966,7 +993,8 @@ Game.Data.areas = [
           'light_legs_moonveil_leggings', 'medium_feet_sanctum_boots', 'heavy_legs_redmoon_legguards',
           'crystal_hclass_1', 'crystal_hclass_2', 'sphere_hclass_1', 'sphere_hclass_2',
           'stone_energy_moonbridge',
-          'oil_fire_weak', 'oil_water_weak', 'oil_earth_weak', 'oil_star_weak', 'oil_light_weak', 'oil_dark_weak'
+          'oil_fire_weak', 'oil_water_weak', 'oil_earth_weak', 'oil_star_weak', 'oil_light_weak', 'oil_dark_weak',
+          'hunters_bait', 'herb_pouch'
         ]
       },
       { type: 'inn' },
@@ -1001,6 +1029,7 @@ Game.Data.areas = [
     name: 'The Moon-Bridge',
     type: 'hunting',
     minLevel: 91,
+    fightChance: 0.55, // [invented] docs/SPEC-HUNTING-TRIPS.md section 3
     // The crossing itself: whatever Eidas built to reach the red moon, still standing, still
     // guarded by his own ward-constructs and the first of his "divine race" progeny.
     monsters: ['moonbridge_ward_sentinel', 'divine_race_initiate', 'moon_anima_stalker'],
@@ -1017,6 +1046,7 @@ Game.Data.areas = [
     name: "Eidas's Sanctum",
     type: 'hunting',
     minLevel: 96,
+    fightChance: 0.75, // [invented] docs/SPEC-HUNTING-TRIPS.md section 3
     monsters: ['sanctum_ward_colossus', 'divine_race_exemplar', 'moon_anima_devourer'],
     // The boss is a separate "Lair" entry, fightable only once the party is closer to its own
     // level (invented gate, matches the majiku_warlord/majiku_ridge_chieftain/ukai_deep_dweller/

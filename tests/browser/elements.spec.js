@@ -126,7 +126,7 @@ test.describe('weather', () => {
         for (const area of areas) {
           const found = G.Elements.weatherAt(c, area, ahead);
           if (found.id !== id) continue;
-          c.weatherTurn = ahead * window.BALANCE.WEATHER_PERIOD;
+          c.weather = { period: ahead, left: 6 };
           c.currentLocation = area;
           G.persist();
           return { area, name: found.name };
@@ -144,8 +144,7 @@ test.describe('weather', () => {
       const where = await standIn(game, weather.id);
       await expect(game.main.locator('.here-weather')).toContainText('Weather: ' + where.name);
       await expect(game.main.locator('.here-element')).toContainText('Home element');
-      for (let i = 0; i < 5 && !(await game.page.locator('.bscene').count()); i++) await game.button('Hunt').click();
-      // The hunt itself takes one turn of the weather's eight, so it is still the same.
+      await game.hunt();
       const sign = game.page.locator('.battle-weather');
       await expect(sign).toContainText(where.name);
       await sign.click();
@@ -163,19 +162,19 @@ test.describe('weather', () => {
         window.Game.state.character.currentLocation = area;
         window.Game.Screens.navigate('explore');
       }, id);
-      await expect(game.main.locator('.here-weather'), id).toContainText(/Weather: \S.*Changes in \d+ turns?/);
+      await expect(game.main.locator('.here-weather'), id).toContainText(/Weather: \S.*Next: \S/);
     }
     const line = game.main.locator('.here-weather');
-    const left = async () => +(/Changes in (\d+)/.exec(await line.textContent()))[1];
-    const before = await left();
+    await game.page.evaluate(() => { window.Game.state.character.weather.left = 2; });
+    await game.go('Explore');
+    await expect(line).toContainText('The sky is changing.');
     const next = /Next: (.*)\./.exec(await line.textContent())[1];
-    for (let i = 0; i < before; i++) {
-      await game.button('Hunt').click();
-      if (await game.page.locator('.bscene').count()) {
-        await game.attackToTheEnd(8);
-        await game.leaveBattle();
-      }
+    for (let i = 0; i < 2; i++) {
+      await game.hunt();
+      await game.attackToTheEnd(8);
+      await game.leaveBattle();
     }
+    await game.button('Go back').click();
     await expect(line).toContainText('Weather: ' + next + '.');
   });
 

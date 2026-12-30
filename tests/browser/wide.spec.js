@@ -43,10 +43,8 @@ test('a drawn battle still fills a wide window', async ({ game, page }) => {
   await page.setViewportSize({ width: 1920, height: 950 });
   await game.hero({ level: 100, stats: 5000 });
   await game.travel('Plains of Averast');
-  await expect(async () => {
-    await game.button('Hunt').click();
-    await expect(game.main.locator('.bscene')).toBeVisible({ timeout: 500 });
-  }).toPass();
+  await game.hunt();
+  await expect(game.main.locator('.bscene')).toBeVisible();
   const scene = await box(page, '.bscene');
   expect([scene.x, scene.y, scene.width, scene.height]).toEqual([0, 0, 1920, 950]);
   await expect(page.locator('#statusbars')).toBeHidden();

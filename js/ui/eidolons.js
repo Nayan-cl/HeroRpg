@@ -316,14 +316,9 @@ Game.UI.Eidolons = (function () {
 
   // ---------- Hunting: choice, Champion, rival, drops ----------
 
-  function pendingHunt(area) {
-    var waiting = Game.World.pendingHunt ? Game.World.pendingHunt() : null;
-    return waiting && area && waiting.areaId === area.id ? waiting : null;
-  }
-
-  // The panel that stands in place of the Hunt button. `done` takes what hunt() would return.
-  function huntPanel(waiting, done) {
-    var panel = el('div', { class: 'eido-hunt mt8' });
+  // A trip that waits for the choice of prey or for a Champion seen in time; `reply` takes the answer.
+  function huntPanel(waiting, reply) {
+    var panel = el('div', { class: 'eido-hunt' });
     if (waiting.choice) {
       panel.appendChild(el('div', {}, [el('b', {}, ['Choose your prey:'])]));
       var row = el('div', { class: 'eido-choices mt4' });
@@ -331,13 +326,13 @@ Game.UI.Eidolons = (function () {
         var m = monster(id);
         row.appendChild(el('button', {
           class: 'button eido-choice',
-          onclick: function () { done(Game.World.huntPick(id)); }
+          onclick: function () { reply(id); }
         }, [Game.UI.icon(id, 48), el('span', {}, [m.name + ', Lv ' + m.level])]));
       });
       panel.appendChild(row);
       return panel;
     }
-    var found = waiting.champion;
+    var found = waiting;
     var m = monster(found.monsterId);
     panel.appendChild(el('div', { class: 'stat-row' }, [
       Game.UI.icon(found.monsterId, 48),
@@ -350,8 +345,8 @@ Game.UI.Eidolons = (function () {
       ])
     ]));
     panel.appendChild(el('div', { class: 'btn-row mt4' }, [
-      el('button', { class: 'button', onclick: function () { done(Game.World.huntChampion(true)); } }, ['Fight']),
-      el('button', { class: 'button', onclick: function () { done(Game.World.huntChampion(false)); } }, ['Let it pass'])
+      el('button', { class: 'button', onclick: function () { reply('fight'); } }, ['Fight']),
+      el('button', { class: 'button', onclick: function () { reply('pass'); } }, ['Let it pass'])
     ]));
     return panel;
   }
@@ -409,7 +404,6 @@ Game.UI.Eidolons = (function () {
     renderScreen: renderScreen,
     shrineSection: shrineSection,
     companyView: companyView,
-    pendingHunt: pendingHunt,
     huntPanel: huntPanel,
     rivalRow: rivalRow,
     dropText: dropText

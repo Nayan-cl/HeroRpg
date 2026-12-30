@@ -49,7 +49,7 @@ var Game = window.Game || {};
     if (item.oil) return 'consumable';
     if (item.slot === 'weapon' || (item.slot === 'offhand' && item.damage !== undefined)) return 'weapon';
     if (item.slot !== 'none') return 'armor';
-    if (item.heal || item.energyRestore || item.tentQuality || item.combatUsable) return 'consumable';
+    if (item.heal || item.energyRestore || item.tentQuality || item.combatUsable || item.trip) return 'consumable';
     return 'other';
   }
 
