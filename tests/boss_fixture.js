@@ -130,7 +130,7 @@ function shardBudget(Game, level) {
   monsters.forEach(function (m) { if (m.boss && OPTIONAL_BOSSES.indexOf(m.id) === -1 && m.level < level && m.level > prev) prev = m.level; });
   var total = 0;
   for (var l = prev; l < level; l++) {
-    var near = monsters.filter(function (m) { return !m.boss && !m.champion && OPTIONAL_REGULARS.indexOf(m.id) === -1 && Math.abs(m.level - l) <= 2; });
+    var near = monsters.filter(function (m) { return !m.boss && !m.champion && !m.legend && OPTIONAL_REGULARS.indexOf(m.id) === -1 && Math.abs(m.level - l) <= 2; });
     if (!near.length) continue;
     var xp = 0, chance = 0;
     near.forEach(function (m) {

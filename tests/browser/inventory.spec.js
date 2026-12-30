@@ -405,7 +405,9 @@ test('every information button on the Status screen opens', async ({ game }) => 
   }
   await game.hero({ level: 100, stats: 5000, wear, more: { shrineBuffs: Data.shrine.map(b => ({ id: b.id, battlesLeft: 5 })) } });
   const buttons = game.main.locator('.info-btn');
-  await expect(buttons).toHaveCount(Object.keys(Data.statInfo).length);
+  // And one beside each travel skill that unlocks something on trips.
+  const skills = ['Tracking', 'Herb Lore', 'Thievery'];
+  await expect(buttons).toHaveCount(Object.keys(Data.statInfo).length + skills.length);
   const titles = [];
   for (let n = 0; n < await buttons.count(); n++) {
     await buttons.nth(n).click();
@@ -413,7 +415,7 @@ test('every information button on the Status screen opens', async ({ game }) => 
     titles.push((await game.window.locator('.tcat').innerText()).replace('[x]', '').trim());
     await game.closeWindow();
   }
-  expect(titles.sort()).toEqual(Object.values(Data.statInfo).map(info => info.name).sort());
+  expect(titles.sort()).toEqual(Object.values(Data.statInfo).map(info => info.name).concat(skills).sort());
   await game.checkScreen('Status');
 });
 

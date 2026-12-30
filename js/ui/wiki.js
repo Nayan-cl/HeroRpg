@@ -198,6 +198,13 @@ Game.Wiki = (function () {
   // Every area whose hunt list or lair carries monsterId.
   function monsterLocations(monsterId) {
     var out = [];
+    // A legendary beast is met on hunting trips only (docs/SPEC-TRIP-EXPANSION.md section 9).
+    (Game.Data.legends || []).forEach(function (legend) {
+      if (legend.monsterId !== monsterId) return;
+      (Game.Data.areas || []).forEach(function (area) {
+        if (area.id === legend.areaId) out.push({ areaId: area.id, areaName: area.name, kind: 'legend' });
+      });
+    });
     (Game.Data.areas || []).forEach(function (area) {
       if ((area.monsters || []).indexOf(monsterId) !== -1) {
         out.push({ areaId: area.id, areaName: area.name, kind: 'hunt' });
@@ -481,9 +488,10 @@ Game.Wiki = (function () {
         ? r.drops.map(function (d) { return d.itemName + ' (' + d.pct + '%)'; }).join(', ')
         : '—';
       // A thief of a hunting trip is as strong as the area (docs/SPEC-HUNTING-TRIPS.md section 6).
-      function number(value) { return el('td', { class: 'tinyfont right' }, [m.roaming ? 'as its area' : String(value)]); }
-      var locText = m.roaming ? 'Hunting trips, from level ' + BALANCE.TRIP_EVENTS_MIN_LEVEL : r.locations.length
-        ? r.locations.map(function (l) { return l.kind === 'lair' ? (l.areaName + ' [Lair: ' + l.lairName + ']') : l.areaName; }).join(', ')
+      var thief = m.roaming && !m.legend;
+      function number(value) { return el('td', { class: 'tinyfont right' }, [thief ? 'as its area' : String(value)]); }
+      var locText = thief ? 'Hunting trips, from level ' + BALANCE.TRIP_EVENTS_MIN_LEVEL : r.locations.length
+        ? r.locations.map(function (l) { return l.kind === 'legend' ? 'Hunting trips in ' + l.areaName : l.kind === 'lair' ? (l.areaName + ' [Lair: ' + l.lairName + ']') : l.areaName; }).join(', ')
         : '—';
       // Guarded like monsterBasicPower below, for a browser that still holds an older battle.js.
       var traits = (Game.Battle && Game.Battle.elementTraits) ? Game.Battle.elementTraits(m) : { weak: [], resists: [] };

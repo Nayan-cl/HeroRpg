@@ -124,3 +124,83 @@ its shop price in average fights of the area.
 | 71–100 | 1.59 → 2.11 | 1.28 → 1.92 | unchanged | 1.1% → 1.1% |
 
 The extra losses in low areas come from more tracks followed at skill levels a hero has there only much later. Accepted.
+
+# Release 3 — v1.42.0 "Known Ground" (save 20)
+
+`TRIP_EVENT_CHANCE` 0.20 → 0.22. Data: `js/data/knownground.js` (`Game.Data.legends`, `Game.Data.places`).
+New saved field `character.wilds = { signs: { areaId: count }, beasts: { areaId: true }, places: { areaId: [indexes found] } }`;
+migration v19 → v20 adds it empty and changes nothing else.
+
+## 9. Legendary beasts
+
+One in each of the ten hunting areas without a Lair, for heroes from level 5 (`TRIP_EVENTS_MIN_LEVEL`).
+
+| id | Name | Level | Element | Resists / weak | Techs |
+|---|---|---|---|---|---|
+| `legend_greytusk` | Old Greytusk | 3 | none | none | `mon_gnawing_bite` |
+| `legend_runaway` | The Runaway | 3 | none | none | `mon_stone_slam` |
+| `legend_pale_prowler` | The Pale Prowler | 8 | Wind | Wind 0.5 / Earth −0.25 | `mon_gnawing_bite`, `mon_hunters_mark` |
+| `legend_reed_mother` | Mother of the Reeds | 12 | Water | Water 0.5 / Earth −0.25 | `mon_water_torrent`, `mon_gnawing_bite` |
+| `legend_briarback` | Briarback | 44 | Earth | Earth 0.5 / Fire −0.3 | `mon_earthen_crush`, `mon_venomous_bite` |
+| `legend_stormcrest` | Stormcrest | 54 | Wind | Wind 0.5 / Earth −0.3 | `mon_wind_buffet`, `mon_static_arc` |
+| `legend_whitemaw` | Whitemaw | 64 | Water | Water 0.5 / Fire −0.3 | `mon_tidal_crush`, `mon_gnawing_bite` |
+| `legend_unsealed` | The Unsealed | 74 | Dark | Dark 0.5 / Light −0.3 | `mon_dark_hex`, `mon_anima_lance` |
+| `legend_subject_nine` | Subject Nine | 84 | Dark | Dark 0.5 / Star −0.3 | `mon_dark_hex`, `mon_anima_lance` |
+| `legend_first_initiate` | The First Initiate | 94 | Star | Star 0.5 / Dark −0.3 | `mon_static_arc`, `mon_radiant_smite` |
+
+- Level, armor, Magic Armor and Energy are those of the area's strongest regular monster (`plains_cutpurse_vole`, the same,
+  `skyspire_wisp`, `gares_torrent_naga`, `anima_scarred_revenant`, `anima_scarred_highlander`, `anima_scarred_frostwalker`,
+  `anima_scarred_excavator`, `anima_horror_stalker`, `moon_anima_stalker`), except Magic Armor 4 for the Pale Prowler and the
+  Mother of the Reeds. HP and damage are a multiple of its own (`LEGEND_STRENGTH`, table below), gold and experience
+  twice, `behavior` none. `roaming: true, legend: true`.
+- Drops: the same table as that monster (without its quest materials), and the drop chance of a beast (`TRIP_BEAST_DROP_MULT`).
+- **Signs.** At most one a trip, three in all, kept between trips (`wilds.signs`). Event `legend`, weight 30; by turn 9
+  (`TRIP_LEGEND_BY_TURN`) for certain. The sign is a quiet line: the text of `signs[n]` and "Sign n of 3 of a legend."
+- **The hunt.** With three signs, every trip there brings its track by turn 8 (`TRIP_LEGEND_TRACK_BY`), once a trip and only
+  while no other track or hideout is followed. It is followed like any track (`t.track` with `legend: true`): two more
+  signs, then the fight, kind `legend`. No danger, no Champion, no trait, never slipped past. The beast cannot be picked with
+  Tracking 10. Leaving it, running or losing only ends it for this trip.
+- **Trophy.** The first win sets `wilds.beasts[areaId]`: +1% reward level at the start of every trip (`TRIP_TROPHY_REWARD`),
+  above the 40% cap. The battle's result names the trophy. The trophy shows the beast's portrait.
+
+**Strength, simulated** (built monsters, 6 classes, 60 fights each, 80% HP at the start, two healing potions). The
+approved target was 58% won at area level +2, 91% at +4 and 99% at +7. One multiplier for all (2.5 and 1.5) gave 0% to 100%
+depending on beast and class, so each has its own.
+
+| Beast | HP × | Damage × | Won at +2 | +4 | +7 |
+|---|---|---|---|---|---|
+| `legend_greytusk` | 4 | 2.9 | 82% | 99% | 100% |
+| `legend_runaway` | 4 | 2 | 77% | 94% | 99% |
+| `legend_pale_prowler` | 2.5 | 1.6 | 71% | 99% | 100% |
+| `legend_reed_mother` | 1.7 | 1.6 | 59% | 83% | 100% |
+| `legend_briarback` | 2.8 | 1.6 | 62% | 96% | 99% |
+| `legend_stormcrest` | 2.5 | 1.55 | 62% | 96% | 99% |
+| `legend_whitemaw` | 3 | 1.95 | 53% | 92% | 96% |
+| `legend_unsealed` | 3 | 1.85 | 46% | 90% | 94% |
+| `legend_subject_nine` | 3 | 1.85 | 48% | 92% | 95% |
+| `legend_first_initiate` | 3 | 1.9 | 48% | 91% | 95% |
+| All | | | 61% | 93% | 98% |
+
+Area level +2 is counted from level 3 in the two starting areas. The casters lose to the Mother of the Reeds at +2 and win half at
++4; every other cell is above 80% at +4.
+
+## 10. Places to discover
+
+Three in each of the 22 hunting areas, 66 in all, from level 1.
+- Event `place`, weight 35, by turn 12 for certain (`TRIP_PLACE_BY_TURN`), at most one a trip; drawn among those not found yet.
+- It is found when it appears, not when the hero answers. Panel: name, text, what was found, "Walk on".
+- Each gives the gold of two average fights (`TRIP_PLACE_FIGHTS`); the third also one find (`Game.World.chestFind`).
+- **Known ground:** with all three, a trip there starts with +6% rewards (`TRIP_KNOWN_REWARD`, three turns' worth), above the
+  40% cap and without danger.
+
+## 11. Rumours, Journal
+
+- The merchant's rumour is about one thing the area still hides, drawn among: a Lair clue, a sign of the legend (one more in
+  `wilds.signs`, also when this trip had one), a place (found right after the goodbye, also when this trip had one).
+  The ware says which: "A rumour about a Lair / a legend / a hidden place".
+- **Journal, tab "Wilds":** one row for each hunting area from the hero's level down, highest first, and a line that counts the
+  areas still ahead. A row shows the area's preview picture, its name and levels, the three places (found: name, opens the text; not
+  found: "Not found yet"), and its beast (signs "1 of 3"; "Its track is known"; or trophy with portrait, name and text) or its
+  Lair (clues "1 of 3", or "Lair known"). "Known ground" is marked. On top: places found of 66, trophies of 10, and what
+  they give.
+- The trip setup screen shows the start bonus when there is one.

@@ -12,6 +12,20 @@ Game.Data = Game.Data || {};
 Game.Data.changelog = [
 
   {
+    version: 'v1.42.0',
+    date: '2026-12-31',
+    title: 'Known Ground',
+    saveVersion: 20,
+    highlights: [
+      'Ten legendary beasts now roam the hunting areas without a Lair. Gather their signs over several trips, then follow the tracks to the fight.',
+      'Beating one for the first time wins a trophy, and every later trip starts with a little more reward.',
+      'Each hunting area hides three places to discover. Find all three and you know the ground: trips there start with more reward.',
+      'The Journal has a new tab, Wilds, with your places, trophies and Lairs.',
+      'The travelling merchant may now have a rumour about a beast or a hidden place. Special events come up a little more often.'
+    ]
+  },
+
+  {
     version: 'v1.41.0',
     date: '2026-12-31',
     title: 'Skills and Strangers',

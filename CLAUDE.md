@@ -2,7 +2,7 @@
 
 Single-player browser remake of **herorpg.net** (2004–2008, dead), reconstructed from Wayback
 Machine scrapes. Static HTML/CSS/JS, no build step, no dependencies — open `index.html` via
-`file://`. **Shipped: v1.41.0 (save version 19).** The older Strato site has v1.13.0.
+`file://`. **Shipped: v1.42.0 (save version 20).** The older Strato site has v1.13.0.
 v1.4 gameplay + mobile, v1.4.1/.2 UX info passes, v1.5 (reactive monsters + Tier-3
 branching/24-class roster + the Conjurer summoner), v1.6 (a full balance & progression rebalance
 from playtest feedback), v1.7 (quest-arc redistribution, Arkan racial parity, destinations-UI
@@ -219,7 +219,14 @@ re-enable it. If the artifact goes stale, check `git config core.hooksPath` firs
 this clone until 2026-10-28, which is why the hook "didn't fire" on the v1.9 merges. Never
 build/ship from a tree with red suites.
 
-## Next (2026-12-31) — v1.41.0 "Skills and Strangers" (save 19)
+## Next (2026-12-31) — v1.42.0 "Known Ground" (save 20)
+
+Trip expansion release 3, `docs/SPEC-TRIP-EXPANSION.md`: legendary beasts, places, known ground, Journal tab Wilds.
+- Data: `js/data/knownground.js`; a save keeps the index of a found place, so only append. `character.wilds` is new (migration v19→v20).
+- A `legend: true` monster is in no area, shares its drop table with a regular monster, and is met only on a trip.
+- A new hunting area needs a Lair or a legend, and three places (`tests/test_trip.js`).
+
+## Released (2026-12-31) — v1.41.0 "Skills and Strangers" (save 19)
 
 Release 2 of `docs/SPEC-TRIP-EXPANSION.md`: skill unlocks, rare herbs, thieves' hideouts, the travelling merchant.
 - Gate anything a travel skill opens with `Game.Trip.unlocked(c, key)` (`BALANCE.TRIP_UNLOCKS`); no `rng()` draw without it.

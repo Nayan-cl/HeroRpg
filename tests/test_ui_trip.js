@@ -34,7 +34,7 @@ var confirms = [], confirmAnswer = true;
 global.confirm = global.window.confirm = function (m) { confirms.push(m); return confirmAnswer; };
 
 ['balance', 'data/items', 'data/monsters', 'data/techs', 'data/areas', 'data/shrine', 'data/recipes',
-  'data/quests', 'data/roadquests', 'data/classes', 'data/statinfo', 'data/companions', 'data/relics', 'data/trials', 'data/bounties',
+  'data/quests', 'data/roadquests', 'data/knownground', 'data/classes', 'data/statinfo', 'data/companions', 'data/relics', 'data/trials', 'data/bounties',
   'data/codex', 'data/eidolons', 'data/elements', 'data/battlescenes', 'core/character',
   'core/inventory', 'core/battle', 'core/companion', 'core/world', 'core/trip', 'core/quests', 'core/classes',
   'core/relics', 'core/bounties', 'core/codex', 'core/eidolons', 'core/elements', 'core/arena', 'core/save', 'ui/icons',
@@ -347,11 +347,11 @@ assert(has('You slip past the Foe.'), 'the log says so');
 c.gold = 100; c.platinum = 0;
 c.inventory = ['herb_ember_thistle'];
 Game.Trip.get().finds = { herb_ember_thistle: 1 };
-var wares = [{ itemId: 'marked_bait', price: 90 }, { itemId: 'herb_pouch', price: 550 }, { rumour: true, price: 30 }];
+var wares = [{ itemId: 'marked_bait', price: 90 }, { itemId: 'herb_pouch', price: 550 }, { rumour: true, about: 'place', price: 30 }];
 answers({ kind: 'merchant', title: 'A travelling merchant', friend: false, wares: wares, note: '' });
 assert(has('Buying or selling?') && has('100 gold') && rows('trip-foe').length === 1, 'the merchant, with a picture');
 assert(button('Herb Pouch').getAttribute('disabled') !== null && has('550 gold. You cannot afford it.'), 'too dear');
-assert(button('A rumour about a Lair') && button('Sell Ember Thistle') && button('Say goodbye'), 'wares, finds and goodbye');
+assert(button('A rumour about a hidden place') && button('Sell Ember Thistle') && button('Say goodbye'), 'wares, finds and goodbye');
 button('Marked Bait', rows('trip-choice')[0]).click();
 assert(has('You buy Marked Bait for 90 gold.') && has('You have 10 gold') && button('Marked Bait', rows('trip-choice')[0]).getAttribute('disabled') !== null,
   'bought: the panel shows it');
@@ -423,6 +423,70 @@ Promise.resolve().then(function () {}).then(function () {}).then(function () {
   go('explore');
   button('Notifications: on').click();
   assert(!Game.UI.Trip.notifyOn(), 'switched off again');
+
+  // ---- Places, legends and known ground (docs/SPEC-TRIP-EXPANSION.md sections 9 to 11) ----
+  Game.state.trip = null;
+  c = hero(30, 'plains_of_averast');
+  assert(!has('You start with'), 'no start bonus yet');
+  button('Set out').click();
+  Game.Trip.get().paused = true;
+  var legend = Game.Trip.legendOf('plains_of_averast');
+  var old = Game.Data.places.plains_of_averast[0];
+  waitFor({ kind: 'place', title: old.name, text: old.text, found: 'You find 12 gold.' });
+  assert(has(old.name) && has(old.text) && has('You find 12 gold.') && rows('trip-choice')[0].queryAllByTag('button').length === 1, 'the place panel');
+  button('Walk on').click();
+  assert(Game.Trip.get().phase === 'walk', 'walked on');
+  waitFor({ kind: 'track', title: 'Tracks of a legend', monsterId: legend.monsterId, legend: true, above: 0 });
+  assert(has('Old Greytusk has passed here') && button('Follow the tracks') && button('Leave them'), 'the legend\'s tracks');
+  button('Follow the tracks').click();
+  assert(has('Following Old Greytusk'), 'the track row names it');
+  waitFor({ kind: 'fight', fight: 'legend', title: 'Old Greytusk', monsterId: legend.monsterId });
+  assert(has('The tracks end here. Old Greytusk, Lv 3'), 'the fight');
+  Game.Trip.get().phase = 'walk';
+  Game.Trip.get().waiting = null;
+  c.gold = 1000;
+  waitFor({ kind: 'merchant', title: 'A travelling merchant', friend: false, note: '',
+    wares: [{ rumour: true, about: 'legend', price: 30 }, { rumour: true, about: 'place', price: 30 }] });
+  assert(button('A rumour about a legend') && button('A rumour about a hidden place'), 'rumours say what about');
+  button('Say goodbye').click();
+  Game.state.trip = null;
+
+  c.wilds = { signs: { plains_of_averast: 2 }, beasts: { gares_riverbanks: true }, places: { plains_of_averast: [0, 1, 2], estari_ruins: [1] } };
+  c.lairs = { estari_ruins: 1 };
+  go('explore');
+  assert(has('You start with +7% rewards: 1 trophy, known ground.'), 'the start bonus before a trip');
+
+  go('journal');
+  button('Wilds');
+  rows('infobox-tab').filter(function (t) { return t.textContent === 'Wilds'; })[0].click();
+  var all = Game.Data.areas.filter(function (a) { return a.type === 'hunting'; });
+  var open = all.filter(function (a) { return a.minLevel <= 30; });
+  assert(rows('wild-row').length === open.length, 'one row for each area from the hero\'s level down');
+  var levels = rows('wild-row').map(function (r) {
+    return all.filter(function (a) { return r.textContent.indexOf(a.name) === 0; })[0].minLevel;
+  });
+  assert(levels.every(function (l, i) { return !i || levels[i - 1] >= l; }), 'highest first: ' + levels.join(' '));
+  assert(has((all.length - open.length) + ' more areas lie ahead of you.'), 'and a count of the rest');
+  assert(has('Places found: 4 of 66. Trophies: 1 of 10.') && has('adds 1%') && has('add 6% there'), 'the totals');
+  function row(name) { return rows('wild-row').filter(function (r) { return r.textContent.indexOf(name) === 0; })[0]; }
+  var plains = row('Plains of Averast');
+  assert(plains.textContent.indexOf('Known ground') !== -1 && plains.textContent.indexOf('A legend: signs 2 of 3.') !== -1 &&
+    plains.textContent.indexOf('Greytusk') === -1, 'known ground, and a legend without its name');
+  assert(row('Estari Ruins').textContent.indexOf('Not found yet') !== -1 && row('Estari Ruins').textContent.indexOf('A Lair: clues 1 of 3.') !== -1, 'places and a Lair');
+  var gares = Game.Trip.legendOf('gares_riverbanks');
+  assert(row('Gares Riverbanks').textContent.indexOf(gares.trophy) !== -1 && row('Gares Riverbanks').textContent.indexOf(gares.trophyText) !== -1 &&
+    row('Gares Riverbanks').textContent.indexOf('Mother of the Reeds') !== -1, 'a trophy with name and text');
+  var opened = [];
+  var openPanel = Game.Infobox.openPanel;
+  Game.Infobox.openPanel = function (title, build) { var box = document.createElement('div'); build(box, function () {}); opened.push([title, box.textContent]); };
+  button(old.name, row('Plains of Averast')).click();
+  Game.Infobox.openPanel = openPanel;
+  assert(opened.length === 1 && opened[0][0] === old.name && opened[0][1] === old.text, 'a found place opens its text');
+  c.wilds.signs.plains_of_averast = 3;
+  c.lairs.estari_ruins = 3;
+  go('journal');
+  assert(has('A legend: its track is known.') && has('Lair known: Ruin Warden'), 'known track and Lair');
+  assert(Game.Screens.menuTabs('journal').list.some(function (p) { return p[0] === 'wilds'; }), 'in the wide menu too');
 
   // ---- The new skills on the Status screen ----
   Game.state.trip = null;

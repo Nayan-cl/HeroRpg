@@ -135,7 +135,7 @@ function makeCharacter(opts) {
 
 // =================== Test 0: data sanity ===================
 console.log('\n=== Test 0: data sanity (monsters reference real items/techs) ===');
-assert(Game.Data.monsters.length === 94, '94 monsters defined (the Road Thief and the Thief Leader of the trips, 4 of the First Circle, docs/SPEC-ARKAN-STORYLINE.md + 14 pre-Phase-6b + 12 Phase 6b regular + 4 Phase 6b bosses + 15 enemy-variety-pass regulars + 6 Level-Arc Band A regulars + 1 Band A boss + 6 Level-Arc Band B regulars + 1 Band B boss + 6 Level-Arc Band C regulars + 1 Band C boss + 6 Level-Arc Band D regulars + 1 Band D boss + 6 Level-Arc Band E regulars + 1 Band E boss + 6 Level-Arc Band F regulars + 1 Band F boss + 1 v1.7 Phase R saratus_wardframe), got ' + Game.Data.monsters.length);
+assert(Game.Data.monsters.length === 104, '104 monsters defined (10 legendary beasts, the Road Thief and the Thief Leader of the trips, 4 of the First Circle, docs/SPEC-ARKAN-STORYLINE.md + 14 pre-Phase-6b + 12 Phase 6b regular + 4 Phase 6b bosses + 15 enemy-variety-pass regulars + 6 Level-Arc Band A regulars + 1 Band A boss + 6 Level-Arc Band B regulars + 1 Band B boss + 6 Level-Arc Band C regulars + 1 Band C boss + 6 Level-Arc Band D regulars + 1 Band D boss + 6 Level-Arc Band E regulars + 1 Band E boss + 6 Level-Arc Band F regulars + 1 Band F boss + 1 v1.7 Phase R saratus_wardframe), got ' + Game.Data.monsters.length);
 var bosses = Game.Data.monsters.filter(function (m) { return m.boss; });
 assert(bosses.length === 12, 'exactly 12 bosses defined (the optional first_circle_ringkeeper, docs/SPEC-ARKAN-STORYLINE.md; Phase 6b adds 4 to the original estari_ruin_warden, Level-Arc Band A adds majiku_warlord, Band B adds majiku_ridge_chieftain, Band C adds ukai_deep_dweller, Band D adds estari_warden_prime, Band E adds society_anima_horror, Band F adds eidas_ascendant -- the arc\'s FINAL boss), got ' + bosses.length);
 var badRefs = [];
@@ -640,7 +640,7 @@ assert(loaded.character.fury === 0, 'migration adds fury=0');
 Game.state = loaded;
 Game.persist();
 var resaved = JSON.parse(localStorageStore['herorpg_save']);
-assert(resaved.version === 19, 'resave stamps current version 19 (v1.9 companion migration on top), got ' + resaved.version);
+assert(resaved.version === 20, 'resave stamps current version 20 (v1.9 companion migration on top), got ' + resaved.version);
 
 
 // v1 chain still works end-to-end (v1 -> v2 -> v3 -> v4)
@@ -689,7 +689,7 @@ assert(loadedV9.character.equipment.offhand === null, 'v8->v9 migration backfill
 Game.state = loadedV9;
 Game.persist();
 var resavedV9 = JSON.parse(localStorageStore['herorpg_save']);
-assert(resavedV9.version === 19, 'resave stamps CURRENT_VERSION 19, got ' + resavedV9.version);
+assert(resavedV9.version === 20, 'resave stamps CURRENT_VERSION 20, got ' + resavedV9.version);
 
 
 // v1 -> v9 full chain also ends up with equipment.offhand present (SPEC-V1.2.md Phase 1 #5).

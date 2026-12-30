@@ -15,6 +15,9 @@
 //   merchantMet, foundPending,           // the merchant came; their rumour showed the way to the Lair
 //   sold: { itemId: count },             // finds sold to them
 //   sinceEvent, sinceClue, sinceTouch, lairWalk: null | turns left, rested,
+//   bonus,                               // rewards the trip starts with: trophies and known ground
+//   legendMet, placeMet,                 // a legend's sign or track, and a new place, came on this trip
+//   placeDue,                            // the merchant's rumour: a place is found after the goodbye
 //   waiting: null | { kind, ... },       // the fight or choice that waits; `kind` lists are in ask()
 //   battle,                              // the battle of this trip that is going on
 //   log: newest first, finds: { itemId: count }, gold }
@@ -94,6 +97,7 @@ Game.Trip = (function () {
       var phase = t.battle.phase;
       if (phase === 'lost') return drop();
       if (phase !== 'won' && t.battle.trip.kind === 'beast') say(t, 'The beast is gone, and so are its tracks.');
+      if (phase !== 'won' && t.battle.trip.kind === 'legend') say(t, t.battle.monster.name + ' is gone.');
       if (phase !== 'won' && ['hideout', 'leader'].indexOf(t.battle.trip.kind) !== -1) {
         t.hideout = null;
         t.thief = null;
@@ -128,6 +132,7 @@ Game.Trip = (function () {
       thief: null, hideout: null, merchantMet: false, foundPending: false, sold: {},
       sinceTrail: 0, roadPassed: {},
       sinceEvent: 0, sinceClue: 0, sinceTouch: 0,
+      bonus: startBonus(c, here.id), legendMet: false, placeMet: false, placeDue: false,
       lairWalk: null, rested: false,
       waiting: null, battle: null,
       log: [], finds: {}, gold: 0
@@ -174,8 +179,9 @@ Game.Trip = (function () {
     return BALANCE.TRIP_STANCES[t.stance].seconds * 1000;
   }
 
+  // Trophies and known ground come on top of the cap.
   function reward(t) {
-    return Math.min(BALANCE.TRIP_REWARD_CAP, t.turns * BALANCE.TRIP_REWARD_PER_TURN);
+    return Math.min(BALANCE.TRIP_REWARD_CAP, t.turns * BALANCE.TRIP_REWARD_PER_TURN) + t.bonus;
   }
 
   // Share of the ordinary turns that brings a fight, for this stance.
@@ -289,10 +295,16 @@ Game.Trip = (function () {
     var want = t.trail || after ? null : wantedStep(c, here.id);
     var road = roadFor(t, here);
     t.sinceTrail = want ? t.sinceTrail + 1 : 0;
+    var legend = legendOpen(t, here);
+    var place = !t.placeMet && placesLeft(c, here.id).length > 0;
     if (touch && t.sinceTouch >= BALANCE.TRIP_TOUCH_BY_TURN) return askTouch(t, touch);
     if (clue && t.sinceClue >= BALANCE.TRIP_CLUE_BY_TURN) return findClue(t, here);
     if (want && t.sinceTrail >= BALANCE.TRIP_TRAIL_BY_TURN) return askTrail(t, want);
     if (road && t.turns >= BALANCE.TRIP_ROAD_BY_TURN) return askRoad(t, road);
+    if (legend && t.turns >= (legend === 'track' ? BALANCE.TRIP_LEGEND_TRACK_BY : BALANCE.TRIP_LEGEND_BY_TURN)) {
+      return meetLegend(t, here, legend);
+    }
+    if (place && t.turns >= BALANCE.TRIP_PLACE_BY_TURN) return findPlace(t, here);
     if (t.trackDue !== null && !t.track && !after) {
       t.trackDue += 1;
       if (t.trackDue >= BALANCE.TRIP_NEXT_TRACK && beastId(here)) return askTrack(t, here);
@@ -311,7 +323,7 @@ Game.Trip = (function () {
 
     if (t.sinceEvent > BALANCE.TRIP_EVENT_GAP && rng() < BALANCE.TRIP_EVENT_CHANCE) {
       t.sinceEvent = 0;
-      var special = specialEvent(t, here, touch, clue, want, road);
+      var special = specialEvent(t, here, touch, clue, want, road, legend, place);
       if (special) return special;
     }
 
@@ -338,7 +350,7 @@ Game.Trip = (function () {
       : { fight: 'leader', monsterId: BALANCE.TRIP_LEADER_ID });
   }
 
-  function specialEvent(t, here, touch, clue, want, road) {
+  function specialEvent(t, here, touch, clue, want, road, legend, place) {
     var c = t.hero;
     var W = BALANCE.TRIP_EVENT_WEIGHTS;
     var grown = c.level >= BALANCE.TRIP_EVENTS_MIN_LEVEL;
@@ -350,6 +362,8 @@ Game.Trip = (function () {
     if (clue) kinds.push(['clue', W.clue]);
     if (want) kinds.push(['trail', W.trail]);
     if (road) kinds.push(['road', W.road]);
+    if (legend) kinds.push(['legend', W.legend]);
+    if (place) kinds.push(['place', W.place]);
     var total = kinds.reduce(function (sum, k) { return sum + k[1]; }, 0);
     if (!total) return null;
     var r = rng() * total;
@@ -364,6 +378,8 @@ Game.Trip = (function () {
     if (kind === 'clue') return findClue(t, here);
     if (kind === 'trail') return askTrail(t, want);
     if (kind === 'road') return askRoad(t, road);
+    if (kind === 'legend') return meetLegend(t, here, legend);
+    if (kind === 'place') return findPlace(t, here);
     return thief(t);
   }
 
@@ -420,7 +436,7 @@ Game.Trip = (function () {
   }
 
   function fight(t, kind, monsterId, options) {
-    var calm = ['beast', 'boss', 'hideout', 'leader'].indexOf(kind) !== -1;
+    var calm = ['beast', 'boss', 'hideout', 'leader', 'legend'].indexOf(kind) !== -1;
     var given = options || {};
     var stats = given.stats;
     if (kind === 'hideout' || kind === 'leader') stats = thiefStats(area(t));
@@ -439,7 +455,7 @@ Game.Trip = (function () {
     t.phase = 'fight';
     t.waiting = null;
     t.battle = battle;
-    if (kind === 'beast') t.track = null;
+    if (kind === 'beast' || kind === 'legend') t.track = null;
     if (Game.persist) Game.persist();
     return battle;
   }
@@ -459,6 +475,7 @@ Game.Trip = (function () {
       lines.push('You take back the ' + back + ' gold that was stolen from you.');
     }
     if (battle.trip.kind === 'beast' && unlocked(c, 'nextTrack')) t.trackDue = 0;
+    if (battle.trip.kind === 'legend') lines = lines.concat(winTrophy(t));
     if (battle.trip.kind === 'hideout' && t.hideout) t.hideout.step = 2;
     if (battle.trip.kind === 'leader' && t.hideout) lines = lines.concat(loot(t));
     t.gold += gold;
@@ -502,6 +519,7 @@ Game.Trip = (function () {
   }
 
   function beastOf(t) {
+    if (t.track.legend) return { fight: 'legend', monsterId: t.track.monsterId };
     return { fight: 'beast', monsterId: t.track.monsterId, champion: true, affix: t.track.affix || drawTrait() };
   }
 
@@ -523,6 +541,115 @@ Game.Trip = (function () {
     t.track.signs += 1;
     var last = t.track.signs >= BALANCE.TRIP_TRACK_SIGNS;
     return quiet(t, last ? 'The tracks are very fresh. The beast is close.' : 'You find another sign of the beast.');
+  }
+
+  // ---------------- Legendary beasts and places (docs/SPEC-TRIP-EXPANSION.md sections 9 to 11) [invented] ----------------
+
+  function legendOf(areaId) {
+    return (Game.Data.legends || []).filter(function (l) { return l.areaId === areaId; })[0] || null;
+  }
+
+  function wilds(c, key) {
+    return (c.wilds && c.wilds[key]) || {};
+  }
+
+  // The hero's record, to write to.
+  function record(c, key) {
+    if (!c.wilds) c.wilds = {};
+    if (!c.wilds[key]) c.wilds[key] = {};
+    return c.wilds[key];
+  }
+
+  function signsOf(c, areaId) {
+    return wilds(c, 'signs')[areaId] || 0;
+  }
+
+  function placesOf(c, areaId) {
+    var found = wilds(c, 'places')[areaId] || [];
+    return ((Game.Data.places || {})[areaId] || []).map(function (p, i) {
+      return { index: i, name: p.name, text: p.text, found: found.indexOf(i) !== -1 };
+    });
+  }
+
+  function placesLeft(c, areaId) {
+    return placesOf(c, areaId).filter(function (p) { return !p.found; });
+  }
+
+  function knownGround(c, areaId) {
+    var list = placesOf(c, areaId);
+    return list.length > 0 && !placesLeft(c, areaId).length;
+  }
+
+  // The areas whose legend the hero has beaten.
+  function trophies(c) {
+    var beaten = wilds(c, 'beasts');
+    return (Game.Data.legends || []).filter(function (l) { return beaten[l.areaId]; }).map(function (l) { return l.areaId; });
+  }
+
+  function startBonus(c, areaId) {
+    return trophies(c).length * BALANCE.TRIP_TROPHY_REWARD + (knownGround(c, areaId) ? BALANCE.TRIP_KNOWN_REWARD : 0);
+  }
+
+  function signOpen(c, here) {
+    return c.level >= BALANCE.TRIP_EVENTS_MIN_LEVEL && !!legendOf(here.id) && signsOf(c, here.id) < BALANCE.TRIP_LEGEND_SIGNS;
+  }
+
+  // What this trip can still bring of the area's legend: 'sign', 'track' or null.
+  function legendOpen(t, here) {
+    if (t.legendMet || t.hero.level < BALANCE.TRIP_EVENTS_MIN_LEVEL || !legendOf(here.id)) return null;
+    if (signsOf(t.hero, here.id) < BALANCE.TRIP_LEGEND_SIGNS) return 'sign';
+    return t.track || t.hideout ? null : 'track';
+  }
+
+  // One more sign of the area's legend. Returns the line.
+  function addSign(c, areaId) {
+    var n = signsOf(c, areaId);
+    record(c, 'signs')[areaId] = n + 1;
+    return legendOf(areaId).signs[n] + ' Sign ' + (n + 1) + ' of ' + BALANCE.TRIP_LEGEND_SIGNS + ' of a legend.';
+  }
+
+  function meetLegend(t, here, what) {
+    t.legendMet = true;
+    if (what === 'sign') return quiet(t, addSign(t.hero, here.id));
+    var id = legendOf(here.id).monsterId;
+    var m = monsterDef(id);
+    return ask(t, { kind: 'track', title: 'Tracks of a legend', monsterId: id, legend: true, above: Math.max(0, m.level - t.hero.level) });
+  }
+
+  // The first win. Returns lines for the battle log.
+  function winTrophy(t) {
+    var c = t.hero;
+    var legend = legendOf(t.areaId);
+    if (!legend || wilds(c, 'beasts')[t.areaId]) return [];
+    record(c, 'beasts')[t.areaId] = true;
+    t.bonus = startBonus(c, t.areaId);
+    var line = 'Trophy: ' + legend.trophy + '. Every trip now starts with +' +
+      Math.round(BALANCE.TRIP_TROPHY_REWARD * 100) + '% rewards for it.';
+    say(t, line);
+    return [line];
+  }
+
+  // Found when it appears, whatever the hero answers.
+  function findPlace(t, here) {
+    var c = t.hero;
+    var left = placesLeft(c, here.id);
+    var place = left.length > 1 ? left[Math.floor(rng() * left.length)] : left[0];
+    var all = record(c, 'places');
+    all[here.id] = (all[here.id] || []).concat([place.index]);
+    t.placeMet = true;
+    var gold = Math.round(fightGold(here) * BALANCE.TRIP_PLACE_FIGHTS);
+    Game.Character.addGold(c, gold);
+    t.gold += gold;
+    var found = 'You find ' + gold + ' gold.';
+    if (left.length === 1) {
+      var chest = Game.World.chestFind(findOptions(c, here));
+      chest.items.forEach(function (id) { t.finds[id] = (t.finds[id] || 0) + 1; });
+      t.bonus = startBonus(c, here.id);
+      found += (chest.message ? ' ' + chest.message : '') + ' You know this ground now: trips here start with +' +
+        Math.round(BALANCE.TRIP_KNOWN_REWARD * 100) + '% rewards.';
+    }
+    say(t, 'You discover ' + place.name + '. ' + found);
+    return ask(t, { kind: 'place', title: place.name, text: place.text, found: found });
   }
 
   // ---------------- Quest trails (docs/SPEC-TRIP-EXPANSION.md section 1) [invented] ----------------
@@ -651,11 +778,25 @@ Game.Trip = (function () {
   // What an area can still hide from the hero, and how a rumour tells it. tell() returns the line.
   var SECRETS = [
     {
+      kind: 'lair',
       open: clueOpen,
       tell: function (t, here) {
         var clue = addClue(t, here);
         if (clue.found) t.foundPending = true;
         return clue.text;
+      }
+    },
+    {
+      kind: 'legend',
+      open: signOpen,
+      tell: function (t, here) { return addSign(t.hero, here.id); }
+    },
+    {
+      kind: 'place',
+      open: function (c, here) { return placesLeft(c, here.id).length > 0; },
+      tell: function (t) {
+        t.placeDue = true;
+        return 'The merchant tells you of a hidden place. It is close by.';
       }
     }
   ];
@@ -685,8 +826,11 @@ Game.Trip = (function () {
     }
     var wares = [supply()];
     wares.push(rng() < BALANCE.TRIP_MERCHANT_HERB ? ware(herbFor(here.minLevel)) : supply());
-    wares.push(secrets(c, here).length
-      ? { rumour: true, price: price(fightGold(here) * BALANCE.TRIP_RUMOUR_FIGHTS) } : supply());
+    var hidden = secrets(c, here);
+    if (hidden.length) {
+      var about = hidden.length > 1 ? hidden[Math.floor(rng() * hidden.length)] : hidden[0];
+      wares.push({ rumour: true, about: about.kind, price: price(fightGold(here) * BALANCE.TRIP_RUMOUR_FIGHTS) });
+    } else wares.push(supply());
     t.merchantMet = true;
     return ask(t, { kind: 'merchant', title: friend ? 'Maren' : 'A travelling merchant', friend: friend, wares: wares, note: '' });
   }
@@ -707,7 +851,7 @@ Game.Trip = (function () {
     if (goldOf(c) < ware.price) return { ok: false, message: 'You cannot afford that.' };
     var text;
     if (ware.rumour) {
-      var secret = secrets(c, area(t))[0];
+      var secret = secrets(c, area(t)).filter(function (s) { return s.kind === ware.about; })[0];
       if (!secret) return { ok: false, message: 'You know it already.' };
       Game.World.spendGold(c, ware.price);
       text = secret.tell(t, area(t));
@@ -892,6 +1036,7 @@ Game.Trip = (function () {
       var picked = w.choice && w.choice.indexOf(key) !== -1 ? key : key === 'follow' ? w.monsterId : null;
       if (!picked) return null;
       t.track = { monsterId: picked, signs: gift(t.hero, 'signSooner') ? 2 : 1 };
+      if (w.legend) t.track.legend = true;
       if (w.affix) t.track.affix = w.affix;
       return carryOn(t, 'You follow the tracks.');
     },
@@ -959,6 +1104,13 @@ Game.Trip = (function () {
     },
     merchant: function (t, w, key) {
       if (key === 'leave') {
+        if (t.placeDue) {
+          t.placeDue = false;
+          if (placesLeft(t.hero, t.areaId).length) {
+            findPlace(t, area(t));
+            return { ok: true, message: '' };
+          }
+        }
         if (!t.foundPending) return carryOn(t, 'You say goodbye.');
         t.foundPending = false;
         askFound(t, area(t));
@@ -978,6 +1130,9 @@ Game.Trip = (function () {
       w.note = res.message;
       say(t, res.message);
       return res;
+    },
+    place: function (t, w, key) {
+      return key === 'leave' ? carryOn(t, 'You walk on.') : null;
     },
     touch: function (t, w, key) {
       if (key === 'leave') return carryOn(t, 'You walk on.');
@@ -1044,6 +1199,12 @@ Game.Trip = (function () {
     wanted: wanted,
     carried: carried,
     beastId: beastId,
+    legendOf: legendOf,
+    signsOf: signsOf,
+    placesOf: placesOf,
+    knownGround: knownGround,
+    trophies: trophies,
+    startBonus: startBonus,
     thiefStats: thiefStats
   };
 })();

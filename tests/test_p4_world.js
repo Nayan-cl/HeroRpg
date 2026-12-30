@@ -126,7 +126,7 @@ console.log('\n=== Test 0: areas/monsters/items data sanity ===');
 assert(Game.Data.areas.length === 30, '30 areas defined (the First Circle, then 11 pre-v1.2 + Laik + saratus_plains + kastengard_vanguard_camp, v1.2 Phase 3 Content-A + Level-Arc Band A\'s kuraan_fringe_woods/deep_kuraan/kuraan_reclamation_camp + Band B\'s majiku_border_steppe/highland_war_camps, NO new Band B settlement + Band C\'s glacial_approach/ukai_undercaverns/frosthold_waystation + Band D\'s estari_sublevels/anima_wellspring, NO new Band D settlement + Band E\'s skyspire_lower_spans/skyspire_upper_spans + skyspire_landing (v1.6 P4 CF-1, the town split) + Band F\'s moon_bridge/eidas_sanctum, NO new Band F settlement, per SPEC-ARC-BANDS.md + SPEC-V1.6-REBALANCE.md), got ' + Game.Data.areas.length);
 var townCount = Game.Data.areas.filter(function (a) { return a.type === 'town'; }).length;
 assert(townCount === 8, '8 towns defined (Eldor/Ju`Mak/Saratus + Laik, the archived 4th town, + Kastengard Vanguard Camp + Kuraan Reclamation Camp + Frosthold Waystation + Skyspire Landing — Bands B, D and F add no new town, Band C adds Frosthold Waystation, Band E adds Skyspire Landing (v1.6 P4 CF-1)), got ' + townCount);
-assert(Game.Data.monsters.length === 94, '94 monsters (the Road Thief and the Thief Leader of the trips, 3 First Circle regulars + 1 First Circle boss, then 14 pre-Phase-6b + 12 Phase 6b regular + 4 Phase 6b bosses + 15 enemy-variety-pass regulars + 6 Level-Arc Band A regulars + 1 Band A boss + 6 Level-Arc Band B regulars + 1 Band B boss + 6 Level-Arc Band C regulars + 1 Band C boss + 6 Level-Arc Band D regulars + 1 Band D boss + 6 Level-Arc Band E regulars + 1 Band E boss + 6 Level-Arc Band F regulars + 1 Band F boss + 1 v1.7 Phase R saratus_wardframe), got ' + Game.Data.monsters.length);
+assert(Game.Data.monsters.length === 104, '104 monsters (10 legendary beasts, the Road Thief and the Thief Leader of the trips, 3 First Circle regulars + 1 First Circle boss, then 14 pre-Phase-6b + 12 Phase 6b regular + 4 Phase 6b bosses + 15 enemy-variety-pass regulars + 6 Level-Arc Band A regulars + 1 Band A boss + 6 Level-Arc Band B regulars + 1 Band B boss + 6 Level-Arc Band C regulars + 1 Band C boss + 6 Level-Arc Band D regulars + 1 Band D boss + 6 Level-Arc Band E regulars + 1 Band E boss + 6 Level-Arc Band F regulars + 1 Band F boss + 1 v1.7 Phase R saratus_wardframe), got ' + Game.Data.monsters.length);
 var gares = Game.World.getArea('gares_riverbanks');
 assert(gares && gares.monsters.length === 7, 'Gares Riverbanks lists 7 monsters (4 original + 3 enemy-variety-pass)');
 gares.monsters.forEach(function (mid) {
@@ -1384,7 +1384,7 @@ assert(Array.isArray(loaded11.character.afflictions) && loaded11.character.affli
 Game.state = loaded11;
 Game.persist();
 var resaved11 = JSON.parse(localStorageStore['herorpg_save']);
-assert(resaved11.version === 19, 'resave stamps version 19 (v1.9 companion migration on top), got ' + resaved11.version);
+assert(resaved11.version === 20, 'resave stamps version 20 (v1.9 companion migration on top), got ' + resaved11.version);
 
 
 // v1 -> v4 chain (continues on through v8; the historical "v4" name in the label below refers to
@@ -1418,7 +1418,7 @@ assert(Array.isArray(loaded11b.character.afflictions) && loaded11b.character.aff
 assert(loaded11b.character.name === 'V3Timer', 'v7->v8 migration: identity intact');
 Game.state = loaded11b;
 Game.persist();
-assert(JSON.parse(localStorageStore['herorpg_save']).version === 19, 'v7->v11 resave stamps version 19');
+assert(JSON.parse(localStorageStore['herorpg_save']).version === 20, 'v7->v11 resave stamps version 20');
 
 
 // A v7 save that (hypothetically) already carried an afflictions array is left untouched (no

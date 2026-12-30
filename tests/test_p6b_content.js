@@ -453,7 +453,8 @@ assert(uniqueItems.length === 61, 'sanity: 61 unique items defined in items.js (
   var bad = [];
   uniqueItems.forEach(function (it) {
     var droppers = Game.Data.monsters.filter(function (m) {
-      return (m.drops || []).some(function (d) { return d.itemId === it.id; });
+      // a legendary beast shares the table of its area's strongest monster (docs/SPEC-TRIP-EXPANSION.md section 9)
+      return !m.legend && (m.drops || []).some(function (d) { return d.itemId === it.id; });
     });
     var chosen = Game.Data.quests.some(function (q) { return ((q.rewards && q.rewards.itemChoice) || []).indexOf(it.id) !== -1; });
     var purified = Game.Data.curses.some(function (d) { return d.pureId === it.id; });

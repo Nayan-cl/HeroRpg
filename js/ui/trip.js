@@ -372,6 +372,8 @@ Game.UI.Trip = (function () {
     ]));
     box.appendChild(stanceButtons(c, here, stance, function (id) { stance = id; S.refreshExplore(); }));
     box.appendChild(odds(c, here, stance));
+    var bonus = bonusLine(c, here);
+    if (bonus) box.appendChild(bonus);
     box.appendChild(button('Set out', function () { setOut(false); }, { class: 'button trip-main', 'data-tip': 'hunt' }));
     var lair = lairRow(c, here, function () { setOut(true); });
     if (lair) box.appendChild(lair);
@@ -435,13 +437,24 @@ Game.UI.Trip = (function () {
     ]);
   }
 
+  // Trophies and known ground: what a trip here starts with.
+  function bonusLine(c, here) {
+    var bonus = T().startBonus(c, here.id);
+    if (!bonus) return null;
+    var why = [];
+    var n = T().trophies(c).length;
+    if (n) why.push(n + (n === 1 ? ' trophy' : ' trophies'));
+    if (T().knownGround(c, here.id)) why.push('known ground');
+    return el('div', { class: 'smallfont mt4 trip-bonus' }, ['You start with +' + pct(bonus) + ' rewards: ' + why.join(', ') + '.']);
+  }
+
   function trackRow(t) {
     if (!t.track) return null;
     var marks = '';
     for (var i = 1; i <= BALANCE.TRIP_TRACK_SIGNS; i++) marks += i <= t.track.signs ? '●' : '○';
     return el('div', { class: 'trip-track smallfont' }, [
       Game.UI.icon(t.track.monsterId, 32),
-      el('span', {}, ['Following tracks ', el('span', { 'aria-label': t.track.signs + ' of ' + BALANCE.TRIP_TRACK_SIGNS + ' signs' }, [marks]),
+      el('span', {}, [t.track.legend ? 'Following ' + monster(t.track.monsterId).name + ' ' : 'Following tracks ', el('span', { 'aria-label': t.track.signs + ' of ' + BALANCE.TRIP_TRACK_SIGNS + ' signs' }, [marks]),
         '. If you stop, you lose them.', traitLine(t.track.affix)])
     ]);
   }
@@ -594,6 +607,9 @@ Game.UI.Trip = (function () {
           answers: [['fight', 'Fight']]
         };
       }
+      if (w.fight === 'legend') {
+        return { text: 'The tracks end here. ' + m.name + ', Lv ' + m.level + ', stands before you.', answers: [['fight', 'Fight']] };
+      }
       return {
         text: w.fight === 'beast' ? 'The tracks end here. This is what you were following, Lv ' + m.level + '.'
           : 'It has seen you. Lv ' + m.level + '.',
@@ -601,6 +617,14 @@ Game.UI.Trip = (function () {
       };
     },
     track: function (w) {
+      if (w.legend) {
+        return {
+          text: 'You know these signs. ' + monster(w.monsterId).name + ' has passed here.' + above(w.above) +
+            ' Two more signs lead you to it. It is far stronger than its neighbours.',
+          icon: w.monsterId,
+          answers: [['follow', 'Follow the tracks'], ['leave', 'Leave them']]
+        };
+      }
       var rest = above(w.above) + ' Two more signs lead you to it. It pays double, and its chance of an item is three times as high.';
       if (w.choice) {
         return {
@@ -662,6 +686,9 @@ Game.UI.Trip = (function () {
       });
       return { text: event.text, note: missing.join(' '), answers: answers.concat([['leave', 'Walk on']]) };
     },
+    place: function (w) {
+      return { text: w.text, gain: w.found, answers: [['leave', 'Walk on']] };
+    },
     found: function (w) {
       var m = monster(w.monsterId);
       return {
@@ -691,7 +718,8 @@ Game.UI.Trip = (function () {
     var view = CHOICES[w.kind](w, here, t.hero);
     box.appendChild(el('div', { class: 'trip-choice-head' }, [
       view.icon ? Game.UI.icon(view.icon, 48) : null,
-      el('div', {}, [el('b', {}, [w.title]), el('div', { class: 'smallfont mt4' }, [view.text]), traitLine(view.affix)])
+      el('div', {}, [el('b', {}, [w.title]), el('div', { class: 'smallfont mt4' }, [view.text]), traitLine(view.affix),
+        view.gain ? el('div', { class: 'smallfont mt4 trip-gain' }, [view.gain]) : null])
     ]));
     if (view.pick) {
       box.appendChild(el('div', { class: 'trip-marks', role: 'group', 'aria-label': 'Pick the beast to follow' }, view.pick.map(function (id) {
@@ -707,6 +735,12 @@ Game.UI.Trip = (function () {
     return box;
   }
 
+  var RUMOURS = {
+    lair: { name: 'A rumour about a Lair', icon: function (here) { return here.lair.monsterId; } },
+    legend: { name: 'A rumour about a legend', icon: function (here) { return T().legendOf(here.id).monsterId; } },
+    place: { name: 'A rumour about a hidden place', icon: function () { return null; } }
+  };
+
   function merchantPanel(t, here, box, w) {
     var gold = Game.Character.goldTotalAsGold(t.hero);
     box.appendChild(el('div', {}, [el('b', {}, [w.title]), el('div', { class: 'smallfont mt4' }, [w.friend
@@ -719,10 +753,11 @@ Game.UI.Trip = (function () {
         function () { reply(key); }, { 'data-trip': key, class: 'button trip-item', disabled: disabled ? 'disabled' : null });
     }
     w.wares.forEach(function (ware, i) {
-      var name = ware.rumour ? 'A rumour about a Lair' : Game.Inventory.getItem(ware.itemId).name;
+      var rumour = ware.rumour && RUMOURS[ware.about];
+      var name = rumour ? rumour.name : Game.Inventory.getItem(ware.itemId).name;
       var short = gold < ware.price;
       var note = ware.sold ? 'Sold' : ware.price + ' gold' + (short ? '. You cannot afford it.' : '');
-      box.appendChild(row('buy:' + i, ware.rumour ? here.lair && here.lair.monsterId : ware.itemId, name, note, ware.sold || short));
+      box.appendChild(row('buy:' + i, rumour ? rumour.icon(here) : ware.itemId, name, note, ware.sold || short));
     });
     var finds = T().sellable(t);
     if (finds.length) {

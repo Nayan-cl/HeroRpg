@@ -890,8 +890,8 @@ var BALANCE = {
   TRIP_DANGER_PER_TURN: 0.01, // [invented] section 2: monster HP and damage
   TRIP_DANGER_CAP: 0.30, // [invented] section 2
   TRIP_EVENT_GAP: 2, // [invented] section 4: ordinary turns between special events
-  TRIP_EVENT_CHANCE: 0.20, // [invented] docs/SPEC-TRIP-EXPANSION.md releases 1 and 2: after the gap; was 0.16, then 0.18
-  TRIP_EVENT_WEIGHTS: { track: 55, thief: 25, touch: 40, clue: 30, trail: 40, road: 30, merchant: 12 }, // [invented] section 4; trail, road, merchant: docs/SPEC-TRIP-EXPANSION.md
+  TRIP_EVENT_CHANCE: 0.22, // [invented] docs/SPEC-TRIP-EXPANSION.md releases 1 to 3: after the gap; was 0.16, 0.18, 0.20
+  TRIP_EVENT_WEIGHTS: { track: 55, thief: 25, touch: 40, clue: 30, trail: 40, road: 30, merchant: 12, legend: 30, place: 35 }, // [invented] section 4; trail to place: docs/SPEC-TRIP-EXPANSION.md
   TRIP_TRAIL_BY_TURN: 6, // [invented] docs/SPEC-TRIP-EXPANSION.md section 1: a wanted monster shows a sign by then
   TRIP_TRAIL_SIGNS: 2, // [invented] docs/SPEC-TRIP-EXPANSION.md section 1: the second sign is the hunting spot
   TRIP_TRAIL_SHARE: 0.75, // [invented] docs/SPEC-TRIP-EXPANSION.md section 1: fights at the spot that are with it
@@ -930,6 +930,26 @@ var BALANCE = {
   TRIP_FRIEND_DISCOUNT: 0.10, // [invented] section 8: after `road_trader_help`
   TRIP_MERCHANT_SUPPLIES: ['marked_bait', 'herb_pouch', 'travellers_brew', 'oil'], // [invented] section 8: 'oil': of a drawn element
   TRIP_MERCHANT_HERB: 0.5, // [invented] section 8: chance that the second ware is the rare herb
+  // [invented] docs/SPEC-TRIP-EXPANSION.md section 9: HP and damage against the area's strongest monster, simulated for each
+  LEGEND_STRENGTH: {
+    legend_greytusk: [4, 2.9],
+    legend_runaway: [4, 2],
+    legend_pale_prowler: [2.5, 1.6],
+    legend_reed_mother: [1.7, 1.6],
+    legend_briarback: [2.8, 1.6],
+    legend_stormcrest: [2.5, 1.55],
+    legend_whitemaw: [3, 1.95],
+    legend_unsealed: [3, 1.85],
+    legend_subject_nine: [3, 1.85],
+    legend_first_initiate: [3, 1.9]
+  },
+  TRIP_LEGEND_SIGNS: 3, // [invented] docs/SPEC-TRIP-EXPANSION.md section 9: signs until its track is known
+  TRIP_LEGEND_BY_TURN: 9, // [invented] docs/SPEC-TRIP-EXPANSION.md section 9: a sign comes by then
+  TRIP_LEGEND_TRACK_BY: 8, // [invented] docs/SPEC-TRIP-EXPANSION.md section 9: its track comes by then
+  TRIP_TROPHY_REWARD: 0.01, // [invented] docs/SPEC-TRIP-EXPANSION.md section 9: start bonus per trophy
+  TRIP_PLACE_BY_TURN: 12, // [invented] docs/SPEC-TRIP-EXPANSION.md section 10: a new place comes by then
+  TRIP_PLACE_FIGHTS: 2, // [invented] docs/SPEC-TRIP-EXPANSION.md section 10: gold of a place, in average fights
+  TRIP_KNOWN_REWARD: 0.06, // [invented] docs/SPEC-TRIP-EXPANSION.md section 10: start bonus of known ground
 
   // ==================== Weapon oils and weather (docs/SPEC-OILS-WEATHER.md) ====================
   WEAK_OIL_PRICE: 20, // [invented] docs/SPEC-OILS-WEATHER.md section 3; prices and supply simulated in section 9

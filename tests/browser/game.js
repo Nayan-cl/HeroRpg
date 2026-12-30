@@ -125,6 +125,7 @@ class GamePage {
       t.sinceEvent = t.sinceTouch = t.sinceClue = t.sinceTrail = t.progress = 0;
       t.track = t.trail = t.marked = null;
       G.Data.roadEvents.forEach(e => { t.roadPassed[e.id] = true; });
+      t.legendMet = t.placeMet = true; // no legend or new place comes between
       t.bait = 1;
       G.Trip.advance(G.Trip.turnMs(t));
       G.Trip.setPaused(true);

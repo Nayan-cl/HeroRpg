@@ -256,3 +256,57 @@ test('a fight can be slipped past', { tag: '@phone' }, async ({ game }) => {
   await game.page.waitForTimeout(3000);
   await expect(game.page.locator('.bscene')).toHaveCount(0);
 });
+
+test('a place is found and kept in the Journal', { tag: '@phone' }, async ({ game }) => {
+  const plains = 'plains_of_averast';
+  await game.hero({ level: 1, at: plains });
+  await game.go('Explore');
+  await game.button('Set out').click();
+  await game.page.evaluate(() => { window.Game.Trip.get().turns = 11; });
+  await turn(game);
+  const name = (await waiting(game).locator('b').first().innerText()).trim();
+  const found = Data.places[plains].find(p => p.name === name);
+  expect(found, 'a place of the plains').toBeTruthy();
+  await expect(waiting(game)).toContainText(found.text);
+  await expect(waiting(game)).toContainText('gold.');
+  await game.checkScreen('a place');
+  await game.button('Walk on').click();
+  await game.go('Journal');
+  await game.main.locator('.infobox-tab', { hasText: 'Wilds' }).click();
+  await expect(game.main).toContainText('Places found: 1 of 66. Trophies: 0 of 10.');
+  await game.checkScreen('the Wilds');
+  await game.button(name).click();
+  await expect(game.window).toContainText(found.text);
+  await game.closeWindow();
+});
+
+test('a legend is hunted to its trophy', { tag: '@phone' }, async ({ game }) => {
+  const legend = Data.legends[0];
+  const name = Data.monsters.find(m => m.id === legend.monsterId).name;
+  await game.hero({ level: 30, stats: 5000, at: legend.areaId });
+  await game.page.evaluate(id => { window.Game.state.character.wilds.signs[id] = 3; }, legend.areaId);
+  await game.go('Explore');
+  await game.button('Set out').click();
+  await game.page.evaluate(() => { const t = window.Game.Trip.get(); t.merchantMet = t.placeMet = true; t.turns = 7; });
+  await turn(game);
+  await expect(waiting(game)).toContainText(name + ' has passed here');
+  await game.checkScreen('tracks of a legend');
+  await game.button('Follow the tracks').click();
+  await expect(panel(game)).toContainText('Following ' + name);
+  await game.page.evaluate(() => { window.Game.Trip.get().track.signs = 3; });
+  await turn(game);
+  await expect(waiting(game)).toContainText(name);
+  await game.checkScreen('the legend');
+  await game.button('Fight').click();
+  await expect(game.page.locator('.bscene-plate').filter({ hasText: name })).toBeVisible();
+  await game.checkScreen('fight with the legend');
+  expect(await game.attackToTheEnd(8)).toBe('Victory!');
+  await expect(game.log).toContainText('Trophy: ' + legend.trophy);
+  await game.leaveBattle();
+  await expect(panel(game)).toContainText('+');
+  await game.go('Journal');
+  await game.main.locator('.infobox-tab', { hasText: 'Wilds' }).click();
+  await expect(game.main).toContainText(legend.trophyText);
+  await expect(game.main).toContainText('Trophies: 1 of 10.');
+  await game.checkScreen('a trophy in the Wilds');
+});

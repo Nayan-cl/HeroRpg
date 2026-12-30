@@ -225,23 +225,27 @@ Game.Battle = (function () {
     return { weak: list(-1), resists: list(1) };
   }
 
+  // Eidas and the legendary beasts that are called by a name of their own (docs/SPEC-TRIP-EXPANSION.md section 9).
+  var PROPER_NAME = /^(Eidas\b|Old Greytusk|Subject Nine|Stormcrest|Whitemaw|Briarback)/;
+
   // Articles for names in messages. Never write 'the ' + name or 'a ' + name by hand: some monster
-  // and item names already carry "The", which is not repeated, and names that start with the person
-  // Eidas ("Eidas' Echo") take no article. The default is sentence-start; midSentence lower-cases it.
+  // and item names already carry "The", which is not repeated, and proper names (PROPER_NAME)
+  // take no article. The default is sentence-start; midSentence lower-cases it.
   function bareName(name) {
     return name.indexOf('The ') === 0 ? name.slice(4) : name;
   }
 
   // "The <name>".
   function withThe(name, midSentence) {
-    if (/^Eidas\b/.test(name)) return name;
+    if (PROPER_NAME.test(name)) return name;
     return (midSentence ? 'the ' : 'The ') + bareName(name);
   }
 
   // "A <name>" / "An <name>"; "The <name>" when the name carries the article itself. Single letters
   // read by their sound: "an F-Class Crystal".
   function withA(name, midSentence) {
-    if (/^(The |Eidas\b)/.test(name)) return withThe(name, midSentence);
+    // There is only one Mother of the Reeds.
+    if (PROPER_NAME.test(name) || /^(The |Mother of )/.test(name)) return withThe(name, midSentence);
     var article = /^([AEIOU]|[FHLMNRSX]-)/.test(name) ? 'An ' : 'A ';
     return (midSentence ? article.toLowerCase() : article) + name;
   }
@@ -2147,6 +2151,7 @@ Game.Battle = (function () {
   // this kill's loot rolls only; xp/gold/AP premiums still use CHAMPION_REWARD_MULT untouched in
   // onWin below. LOCKED by the P0 sim (docs/SPEC-V1.4-GAMEPLAY.md P0 RESULTS item 2).
   function dropChanceMult(monster) {
+    if (monster.legend) return BALANCE.TRIP_BEAST_DROP_MULT; // docs/SPEC-TRIP-EXPANSION.md section 9
     if (!monster.champion) return 1;
     if (monster.beast) return BALANCE.TRIP_BEAST_DROP_MULT;
     return monster.affix === 'hoarder' ? BALANCE.AFFIX_HOARDER_DROP_MULT : BALANCE.CHAMPION_REWARD_MULT;
@@ -2224,7 +2229,7 @@ Game.Battle = (function () {
         continue;
       }
       var dropChance = dropDef.chance;
-      if (boosted && monster.champion) dropChance = Math.min(0.95, dropChance * dropChanceMult(monster));
+      if (boosted && (monster.champion || monster.legend)) dropChance = Math.min(0.95, dropChance * dropChanceMult(monster));
       // docs/SPEC-HUNTING-TRIPS.md section 2: never above 95%, never below the listed chance
       if (boosted && monster.tripReward) dropChance = Math.max(dropChance, Math.min(0.95, dropChance * (1 + monster.tripReward)));
       if (rng() < withLootGift(c, monster, dropChance)) {

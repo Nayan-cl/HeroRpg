@@ -19,7 +19,7 @@ global.window = {
 };
 
 ['balance.js', 'data/items.js', 'data/monsters.js', 'data/techs.js', 'data/areas.js', 'data/shrine.js',
-  'data/recipes.js', 'data/quests.js', 'data/roadquests.js', 'data/classes.js', 'data/statinfo.js', 'data/companions.js',
+  'data/recipes.js', 'data/quests.js', 'data/roadquests.js', 'data/knownground.js', 'data/classes.js', 'data/statinfo.js', 'data/companions.js',
   'data/relics.js', 'data/trials.js', 'data/bounties.js', 'data/codex.js', 'data/eidolons.js', 'data/elements.js', 'data/curses.js',
   'core/character.js', 'core/inventory.js', 'core/battle.js', 'core/companion.js', 'core/world.js', 'core/trip.js',
   'core/quests.js', 'core/curses.js', 'core/classes.js', 'core/relics.js', 'core/bounties.js', 'core/codex.js', 'core/arena.js',
@@ -78,6 +78,8 @@ function hero(level, areaId) {
 function start(stance) {
   Game.state.battle = Game.state.trip = null;
   T.start({ stance: stance || 'balanced' });
+  // Legends and places are tested on their own (knownGround below); here this trip has had its share.
+  if (T.get()) T.get().legendMet = T.get().placeMet = true;
   return T.get();
 }
 // One turn with these draws; 0.99 after the last.
@@ -345,7 +347,7 @@ function area(id) { return W.getArea(id); }
   eq(turn([0.15, 0]).kind, 'track', 'after the gap');
   t = start();
   t.sinceEvent = 2;
-  eq(turn([0.21]), null, 'not above the chance');
+  eq(turn([0.23]), null, 'not above the chance');
   c.level = 4;
   t = start();
   t.sinceEvent = 9;
@@ -1149,6 +1151,9 @@ function merchant(level, areaId, draws_, before) {
   var c = hero(level, areaId);
   c.gold = 0; c.platinum = 0;
   delete c.quests.road_trader_help; // hero() counts it as done
+  // No legend or place to tell of; knownGround below has those rumours.
+  c.wilds.places[areaId] = [0, 1, 2];
+  c.wilds.signs[areaId] = 3;
   if (before) before(c);
   var t = start();
   t.track = { monsterId: T.beastId(area(areaId)), signs: 1 };
@@ -1221,7 +1226,7 @@ function merchant(level, areaId, draws_, before) {
   var m = merchant(level, LAIR.id, [0, 0.99, 0]);
   var c = m[0], t = m[1], w = m[2];
   var price = Math.round(T.fightGold(area(LAIR.id)) * 6);
-  eq(w.wares[2], { rumour: true, price: price }, 'a rumour while the area hides something');
+  eq(w.wares[2], { rumour: true, about: 'lair', price: price }, 'a rumour while the area hides something');
   c.platinum = 100000;
   c.lairs[LAIR.id] = 1;
   assert(T.answer('buy:2').ok, 'told');
@@ -1266,6 +1271,291 @@ function merchant(level, areaId, draws_, before) {
   assert(Math.abs(share - area(WOODS).fightChance) < 0.03, 'the chance shown is the chance played: ' + share.toFixed(2));
 })();
 
+// ---------------- Legends, places and known ground ----------------
+
+// A trip whose legend and place are not used up yet.
+function fresh(level, areaId) {
+  var c = hero(level, areaId);
+  var t = start();
+  t.legendMet = t.placeMet = false;
+  return [c, t];
+}
+// One turn after `turns` others, with no special event by chance.
+function at(t, turns, draws_) {
+  t.phase = 'walk'; t.waiting = null; t.sinceEvent = 0; t.turns = turns - 1;
+  return turn(draws_);
+}
+
+(function knownData() {
+  var legends = Game.Data.legends;
+  eq([legends.length, Object.keys(Game.Data.places).length], [10, 22], 'ten legends, places in 22 areas');
+  Game.Data.areas.forEach(function (a) {
+    if (a.type !== 'hunting') return;
+    assert(!!a.lair !== !!T.legendOf(a.id), a.id + ': a Lair or a legend');
+    assert(Game.Data.places[a.id] && Game.Data.places[a.id].length === 3, a.id + ': three places');
+  });
+  var SOURCE = {
+    greytusk: 'plains_cutpurse_vole', runaway: 'plains_cutpurse_vole', pale_prowler: 'skyspire_wisp',
+    reed_mother: 'gares_torrent_naga', briarback: 'anima_scarred_revenant', stormcrest: 'anima_scarred_highlander',
+    whitemaw: 'anima_scarred_frostwalker', unsealed: 'anima_scarred_excavator', subject_nine: 'anima_horror_stalker',
+    first_initiate: 'moon_anima_stalker'
+  };
+  var art = fs.readFileSync(path.join(base, 'data', 'battlescenes.js'), 'utf8');
+  legends.forEach(function (l) {
+    var m = Bt.getMonsterDef(l.monsterId);
+    var like = Bt.getMonsterDef(SOURCE[l.monsterId.slice(7)]);
+    assert(area(l.areaId).monsters.every(function (id) { return Bt.getMonsterDef(id).level <= like.level; }), l.monsterId + ': like the strongest');
+    assert(m && m.legend && m.roaming && !m.boss && !m.behavior && l.signs.length === 3, l.monsterId + ': a legend with three signs');
+    var times = BALANCE.LEGEND_STRENGTH[l.monsterId];
+    var weak = ['legend_pale_prowler', 'legend_reed_mother'].indexOf(l.monsterId) !== -1; // Magic Armor 4
+    assert(m.hp === Math.round(like.hp * times[0]) && like.level === m.level && m.damage === Math.round(like.damage * times[1]) && m.armor === like.armor &&
+      m.magicArmor === (weak ? 4 : like.magicArmor) && m.energy === like.energy && m.xp === 2 * like.xp && m.goldMin === 2 * like.goldMin &&
+      m.goldMax === 2 * like.goldMax, l.monsterId + ': the numbers of section 9');
+    var drops = like.drops.filter(function (d) { return d.itemId.indexOf('quest_') !== 0 && d.itemId.indexOf('essence_') !== 0; });
+    eq(m.drops.filter(function (d) { return d.itemId.indexOf('essence_') !== 0; }), drops, l.monsterId + ': the same drops');
+    var own = Game.Data.ownElement(m);
+    eq(m.drops.some(function (d) { return d.itemId === 'essence_' + String(own).toLowerCase(); }), !!own && own !== 'Wind', l.monsterId + ': its essence');
+    m.techs.forEach(function (id) { assert(!!Bt.getTech(id), l.monsterId + ': ' + id); });
+    assert(art.indexOf(l.monsterId + ": { file: '" + l.monsterId + ".png'") !== -1, l.monsterId + ': has art');
+    ['.png', '_hit.png'].forEach(function (end) {
+      assert(fs.existsSync(path.join(root, 'assets', 'scenes', l.monsterId + end)), l.monsterId + end);
+    });
+    assert(Game.Data.areas.every(function (a) { return (a.monsters || []).indexOf(l.monsterId) === -1; }), l.monsterId + ': in no area');
+  });
+})();
+
+(function legendNames() {
+  eq(['greytusk', 'stormcrest', 'subject_nine', 'whitemaw', 'briarback', 'reed_mother', 'runaway'].map(function (id) {
+    var name = Bt.getMonsterDef('legend_' + id).name;
+    return Bt.withA(name) + '|' + Bt.theName({ name: name }, true);
+  }), ['Old Greytusk|Old Greytusk', 'Stormcrest|Stormcrest', 'Subject Nine|Subject Nine', 'Whitemaw|Whitemaw', 'Briarback|Briarback',
+    'The Mother of the Reeds|the Mother of the Reeds', 'The Runaway|the Runaway'], 'a legend is not "a Stormcrest"');
+})();
+
+(function legendSigns() {
+  var m = fresh(30, PLAINS), c = m[0], t = m[1];
+  t.placeMet = true;
+  eq(at(t, 8, [0.99]), null, 'not overdue before turn 9');
+  eq(T.signsOf(c, PLAINS), 0, 'no sign yet');
+  at(t, 9, [0.99]);
+  eq([T.signsOf(c, PLAINS), t.legendMet, t.phase], [1, true, 'walk'], 'a sign by turn 9, a quiet turn');
+  eq(t.log[0], T.legendOf(PLAINS).signs[0] + ' Sign 1 of 3 of a legend.', 'told as written');
+  at(t, 30, [0.99]);
+  eq(T.signsOf(c, PLAINS), 1, 'one a trip');
+
+  // as a special event
+  t = start(); t.legendMet = false; t.sinceEvent = 9; c.gold = 0;
+  t.merchantMet = true; t.track = { monsterId: T.beastId(area(PLAINS)), signs: 1 };
+  turn([0.99, 0, 0]);
+  eq([T.signsOf(c, PLAINS), t.log[0].indexOf('Sign 2 of 3') !== -1], [2, true], 'also by chance');
+  assert(c.wilds.signs[PLAINS] === 2, 'kept between trips');
+
+  var low = fresh(4, PLAINS);
+  low[1].placeMet = true;
+  at(low[1], 20, [0.99]);
+  eq([T.signsOf(low[0], PLAINS), low[1].legendMet], [0, false], 'nothing below level 5');
+  var lair = fresh(30, LAIR.id);
+  lair[1].placeMet = true;
+  eq(at(lair[1], 20, [0.99]), null, 'and none where there is a Lair');
+})();
+
+(function legendHunt() {
+  var legend = T.legendOf(PLAINS);
+  var beast = Bt.getMonsterDef(legend.monsterId);
+  function hunter(level) {
+    var m = fresh(level, PLAINS);
+    m[0].wilds.signs[PLAINS] = 3;
+    m[1].placeMet = true;
+    return m;
+  }
+  var m = hunter(30), c = m[0], t = m[1];
+  eq(at(t, 7, [0.99]), null, 'not overdue before turn 8');
+  var w = at(t, 8, [0.99]);
+  eq([w.kind, w.legend, w.monsterId, w.choice, w.affix, t.legendMet], ['track', true, legend.monsterId, undefined, undefined, true], 'its track by turn 8');
+  c.skills.Tracking.level = 50;
+  T.answer('leave');
+  eq([t.track, at(t, 20, [0.99])], [null, null], 'left: not again on this trip');
+
+  // Tracking 10 and 25 change nothing
+  m = hunter(30); c = m[0]; t = m[1]; c.skills.Tracking.level = 50;
+  w = at(t, 8, [0.99]);
+  assert(!w.choice && !w.affix, 'the beast cannot be picked and has no trait');
+  T.answer('follow');
+  eq(t.track, { monsterId: legend.monsterId, signs: 1, legend: true }, 'followed like any track');
+  turn([0]); turn([0]);
+  eq(t.track.signs, 3, 'two more signs');
+  t.slip = 0; c.skills.Thievery.level = 20; t.danger = 0.2;
+  w = turn([0.99]);
+  eq([w.kind, w.fight, w.monsterId, w.slip, w.champion], ['fight', 'legend', legend.monsterId, undefined, false], 'then the fight, never slipped past');
+  rng(0.99);
+  var b = T.engage();
+  eq([b.monster.hpMax, b.monster.damage, !!b.monster.champion, b.monster.affix, b.trip.kind, t.track], [beast.hp, beast.damage, false, undefined, 'legend', null],
+    'no danger, no Champion');
+  var turns = t.turns;
+  eq(T.reward(t), Math.min(0.4, turns * 0.02), 'no bonus yet');
+  win();
+  eq([c.wilds.beasts[PLAINS], T.trophies(c), T.startBonus(c, PLAINS)], [true, [PLAINS], 0.01], 'the trophy');
+  assert(b.log.some(function (l) { return l.indexOf('Trophy: ' + legend.trophy) === 0; }), 'the battle names it');
+  Bt.endBattle();
+  t = T.get();
+  eq(T.reward(t), Math.min(0.4, t.turns * 0.02) + 0.01, 'counts from now on');
+  t.turns = 40;
+  eq(Math.round(T.reward(t) * 100), 41, 'above the cap');
+
+  // the next trip: its track comes again, and a later win gives no second trophy
+  t = start(); t.legendMet = false;
+  eq([t.bonus, T.reward(t)], [0.01, 0.01], 'the trip starts with it');
+  w = at(t, 8, [0.99]);
+  assert(w.kind === 'track' && w.legend, 'still hunted');
+  waitFor({ kind: 'fight', fight: 'legend', monsterId: legend.monsterId });
+  rng(0.99);
+  b = T.engage();
+  win();
+  assert(!b.log.some(function (l) { return l.indexOf('Trophy:') === 0; }) && t.bonus === 0.01, 'one trophy');
+  Bt.endBattle();
+
+  // not while another track or hideout is followed
+  m = hunter(30); t = m[1];
+  t.track = { monsterId: T.beastId(area(PLAINS)), signs: 1 };
+  turn([0.99]); t.turns = 20; t.sinceEvent = 0;
+  turn([0.99]);
+  assert(!t.legendMet && t.track && !t.track.legend, 'the other track first');
+  m = hunter(30); t = m[1];
+  t.hideout = { step: 0, stolen: 5 };
+  at(t, 20, [0.99]);
+  assert(!t.legendMet, 'nor after a thief');
+
+  // running away or losing ends it for the trip; the signs stay
+  m = hunter(30); c = m[0]; t = m[1];
+  at(t, 8, [0.99]); T.answer('follow');
+  waitFor({ kind: 'fight', fight: 'legend', monsterId: legend.monsterId });
+  rng(0.99);
+  b = T.engage();
+  b.phase = 'fled';
+  Bt.endBattle();
+  t = T.get();
+  eq([t.track, t.log[0], at(t, 30, [0.99]), T.signsOf(c, PLAINS), T.trophies(c)], [null, legend.monsterId && beast.name + ' is gone.', null, 3, []], 'fled');
+  t = start();
+  waitFor({ kind: 'fight', fight: 'legend', monsterId: legend.monsterId });
+  rng(0.99);
+  b = T.engage();
+  b.phase = 'lost';
+  Game.state.battle = null;
+  eq([T.get(), T.signsOf(c, PLAINS), T.trophies(c)], [null, 3, []], 'lost');
+
+  // five levels above the legend there is no gold, but there is the trophy
+  m = hunter(30); c = m[0]; t = m[1];
+  waitFor({ kind: 'fight', fight: 'legend', monsterId: legend.monsterId });
+  rng(0.99);
+  b = T.engage();
+  win();
+  assert(b.rewards.cutoff && c.wilds.beasts[PLAINS], 'also far above it');
+  Bt.endBattle();
+
+  // its drops have the chance of a beast
+  function dropped(id) {
+    hero(beast.level, PLAINS);
+    rng(0.99);
+    var battle = Bt.start(id, { trip: { kind: 'legend', danger: 0, reward: 0 } });
+    battle.monster.hp = 1;
+    rng(beast.drops[0].chance * 2);
+    Bt.attack();
+    return battle.rewards.loot;
+  }
+  eq([dropped(legend.monsterId), dropped('plains_cutpurse_vole')], [beast.drops[0].itemId, beast.drops[1].itemId], 'three times the listed chance');
+  Game.state.battle = null;
+})();
+
+(function places() {
+  var m = fresh(1, PLAINS), c = m[0], t = m[1];
+  c.gold = 0; c.platinum = 0;
+  eq(at(t, 11, [0.99]), null, 'not overdue before turn 12');
+  var gold = Math.round(T.fightGold(area(PLAINS)) * 2);
+  var w = at(t, 12, [0.99]);
+  var list = Game.Data.places[PLAINS];
+  eq([w.kind, w.title, w.text, t.placeMet, goldOf(c), t.gold], ['place', list[2].name, list[2].text, true, gold, gold], 'a place by turn 12, from level 1');
+  eq(T.placesOf(c, PLAINS).map(function (p) { return p.found; }), [false, false, true], 'found when it appears');
+  eq(JSON.parse(store.herorpg_save).state.character.wilds.places[PLAINS], [2], 'and saved');
+  assert(T.stop().ok, 'a choice does not hold the hero');
+
+  t = start(); t.placeMet = false;
+  w = at(t, 12, [0]);
+  eq(w.title, list[0].name, 'another one next time');
+  assert(!T.answer('follow').ok && T.answer('leave').ok && t.phase === 'walk', 'walk on');
+  eq([at(t, 40, [0.99]), T.knownGround(c, PLAINS), t.bonus], [null, false, 0], 'one a trip');
+
+  t = start(); t.placeMet = false;
+  c.inventory = [];
+  draws = 0;
+  w = at(t, 12, [0.99, 0.99]);
+  eq([w.title, T.knownGround(c, PLAINS), t.bonus, c.inventory.length > 0], [list[1].name, true, 0.06, true], 'the third gives a find and known ground');
+  assert(/You know this ground now/.test(w.found), 'and says so');
+  t.turns = 40;
+  eq(Math.round(T.reward(t) * 100), 46, 'above the cap');
+  T.answer('leave');
+  eq(t.danger < 0.31, true, 'no danger of its own');
+
+  t = start(); t.placeMet = false;
+  eq([t.bonus, T.startBonus(c, PLAINS), T.startBonus(c, 'gares_riverbanks')], [0.06, 0.06, 0], 'known ground counts in its own area');
+  eq(at(t, 40, [0.99]), null, 'nothing left to find');
+  // and no draw for it: the same turn makes as many draws as a trip that has had its place
+  function cost(met) {
+    t = start(); t.placeMet = false; t.placeMet = met; t.sinceEvent = 9; t.merchantMet = true;
+    draws = 0;
+    turn([0.99]);
+    return draws;
+  }
+  eq(cost(false), cost(true), 'no rng() for what is used up');
+})();
+
+(function knownRumours() {
+  function visit(areaId, pick, before) {
+    var c = hero(LAIR.id === areaId ? LAIR.lair.minLevel : 30, areaId);
+    c.gold = 0; c.platinum = 0;
+    if (before) before(c);
+    var t = start();
+    t.track = { monsterId: T.beastId(area(areaId)), signs: 1 };
+    t.sinceEvent = 9;
+    turn([0.99, 0, 0, 0, 0.99, 0, pick]);
+    c.platinum = 100000;
+    return [c, t, t.waiting && t.waiting.wares && t.waiting.wares[2]];
+  }
+  var m = visit(PLAINS, 0), c = m[0], t = m[1];
+  eq(m[2].about, 'legend', 'a rumour of the legend');
+  T.answer('buy:2');
+  eq([T.signsOf(c, PLAINS), t.waiting.note.indexOf('Sign 1 of 3') !== -1], [1, true], 'one more sign, also when the trip had one');
+
+  m = visit(PLAINS, 0.99); c = m[0]; t = m[1];
+  eq(m[2].about, 'place', 'or of a place');
+  T.answer('buy:2');
+  eq(T.placesOf(c, PLAINS).filter(function (p) { return p.found; }).length, 0, 'not yet');
+  rng(0);
+  T.answer('leave');
+  eq([t.waiting.kind, T.placesOf(c, PLAINS)[0].found], ['place', true], 'found right after the goodbye, also when the trip had one');
+
+  m = visit(LAIR.id, 0); eq(m[2].about, 'lair', 'a Lair');
+  m = visit(LAIR.id, 0.99); eq(m[2].about, 'place', 'or a place where there is a Lair');
+  m = visit(PLAINS, 0, function (h) { h.wilds.signs[PLAINS] = 3; h.wilds.places[PLAINS] = [0, 1, 2]; });
+  assert(!m[2].rumour, 'nothing hidden: no rumour');
+})();
+
+(function knownOften() {
+  var c = hero(30, PLAINS);
+  var found = 0;
+  for (var trip = 0; trip < 60; trip++) {
+    var t = start();
+    t.legendMet = t.placeMet = false;
+    seeded(trip + 1);
+    for (var i = 0; i < 15; i++) {
+      T.advance(TURN);
+      if (!t.waiting) continue;
+      if (t.waiting.kind === 'place') found++;
+      t.phase = 'walk'; t.waiting = null;
+    }
+  }
+  eq([found, T.signsOf(c, PLAINS)], [3, 3], 'every place once, and three signs, in a few trips');
+})();
+
 // ---------------- Save ----------------
 
 (function save() {
@@ -1283,6 +1573,22 @@ function merchant(level, areaId, draws_, before) {
   eq([loaded.skills.Tracking, loaded.lairs, loaded.weather, 'weatherTurn' in loaded],
     [{ level: 0, xp: 0 }, {}, { period: 2, left: 3 }, false], 'v18 gains them, with the same weather');
   eq(Object.keys(loaded).sort(), Object.keys(c).sort(), 'and nothing else');
+  var none = { signs: {}, beasts: {}, places: {} };
+  eq(old(function (o) { delete o.wilds; }).wilds, none, 'v18 gains wilds too');
+  function v19(wilds) {
+    var o = JSON.parse(JSON.stringify(c));
+    if (wilds === undefined) delete o.wilds; else o.wilds = wilds;
+    store = { herorpg_save: JSON.stringify({ version: 19, state: { character: o } }) };
+    return Game.Save.load().character;
+  }
+  var was = v19(undefined);
+  eq(was.wilds, none, 'v19 -> v20 adds wilds empty');
+  var rest = JSON.parse(JSON.stringify(c));
+  delete rest.wilds; delete was.wilds;
+  eq(was, rest, 'and changes nothing else');
+  eq(v19('nonsense').wilds, none, 'a malformed one is emptied');
+  eq(v19({ signs: { a: 2, b: 9, c: -1, d: 'x' }, beasts: { a: true, b: 'yes' }, places: { a: [0, 0, 2, 7, 'x'], b: 3 } }).wilds,
+    { signs: { a: 2, b: 3 }, beasts: { a: true }, places: { a: [0, 2] } }, 'only what is well formed stays');
   eq(old(function (o) { o.quests.the_custodian = { status: 'completed', progress: {} }; }).level, 40, 'loads with quests');
   var knows = 0;
   Game.Data.areas.forEach(function (a) {
@@ -1298,10 +1604,13 @@ function merchant(level, areaId, draws_, before) {
   var v1 = { race: 'Human', name: 'Old', gender: 'Male', level: 3, hitPoints: 20, hitPointsMax: 30, skills: { Swords: { level: 2, xp: 0 } } };
   store = { herorpg_save: JSON.stringify({ version: 1, state: { character: v1 } }) };
   var chain = Game.Save.load();
-  eq(chain && [chain.character.lairs, chain.character.skills.Tracking, chain.character.weather], [{}, { level: 0, xp: 0 }, { period: 0, left: 8 }], 'full v1 -> v19 chain');
+  eq(chain && [chain.character.lairs, chain.character.skills.Tracking, chain.character.weather], [{}, { level: 0, xp: 0 }, { period: 0, left: 8 }], 'full v1 -> v20 chain');
   chain.character.lairs = { estari_ruins: 2 };
+  chain.character.wilds = { signs: { plains_of_averast: 2 }, beasts: { gares_riverbanks: true }, places: { estari_ruins: [1] } };
+  var kept = chain.character.wilds;
   Game.Save.save(chain);
-  eq([JSON.parse(store.herorpg_save).version, Game.Save.load().character.lairs], [19, { estari_ruins: 2 }], 'round trip');
+  eq(Game.Save.load().character.wilds, kept, 'wilds round trip');
+  eq([JSON.parse(store.herorpg_save).version, Game.Save.load().character.lairs], [20, { estari_ruins: 2 }], 'round trip');
 })();
 
 console.log(passes + ' passed, ' + failures + ' failed');
