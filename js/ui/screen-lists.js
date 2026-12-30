@@ -46,6 +46,7 @@ var Game = window.Game || {};
 
   function itemCategory(item) {
     if (item.id.indexOf('quest_') === 0 || item.id.indexOf('material_') === 0 || item.id.indexOf('essence_') === 0) return 'material';
+    if (BALANCE.TRIP_HERBS.some(function (h) { return h.itemId === item.id; })) return 'material';
     if (item.oil) return 'consumable';
     if (item.slot === 'weapon' || (item.slot === 'offhand' && item.damage !== undefined)) return 'weapon';
     if (item.slot !== 'none') return 'armor';

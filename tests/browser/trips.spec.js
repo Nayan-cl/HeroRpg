@@ -178,3 +178,81 @@ test('Marked Bait brings fights with the chosen monster', { tag: '@phone' }, asy
   await expect(game.page.locator('.bscene')).toBeVisible({ timeout: 9000 });
   await expect(game.page.locator('.bscene-plate').filter({ hasText: monster.name })).toBeVisible();
 });
+
+// Lets one turn of the trip pass at once. The trip stands still before and after, so nothing else happens.
+function turn(game) {
+  return game.page.evaluate(() => {
+    const T = window.Game.Trip;
+    const t = T.get();
+    T.setPaused(false);
+    t.sinceEvent = t.progress = 0;
+    T.advance(T.turnMs(t));
+    T.setPaused(true);
+    window.Game.Screens.navigate('explore');
+  });
+}
+
+test('the merchant sells and buys', { tag: '@phone' }, async ({ game }) => {
+  await game.hero({ level: 30, stats: 5000, at: place, gold: 200, items: ['herb_ember_thistle'] });
+  await game.go('Explore');
+  await game.button('Set out').click();
+  await game.page.evaluate(() => { window.Game.Trip.get().finds = { herb_ember_thistle: 1 }; });
+  await wait(game, { kind: 'merchant', title: 'A travelling merchant', friend: false, note: '',
+    wares: [{ itemId: 'marked_bait', price: 90 }, { itemId: 'herb_pouch', price: 550 }, { itemId: 'travellers_brew', price: 120 }] });
+  await game.checkScreen('the merchant');
+  await expect(game.button(/^Herb Pouch/)).toBeDisabled();
+  await expect(game.button(/^Herb Pouch/)).toContainText('You cannot afford it.');
+  await game.button(/^Marked Bait/).click();
+  await expect(waiting(game)).toContainText('You buy Marked Bait for 90 gold.');
+  await expect(waiting(game)).toContainText('You have 110 gold');
+  await game.button(/^Sell Ember Thistle/).click();
+  await expect(waiting(game)).toContainText('You sold Ember Thistle');
+  await expect(game.button(/^Sell Ember Thistle/)).toHaveCount(0);
+  await game.button('Say goodbye').click();
+  await expect(waiting(game)).toHaveCount(0);
+  const c = await game.stats();
+  expect(c.inventory).toContain('marked_bait');
+  expect(c.inventory).not.toContain('herb_ember_thistle');
+  expect(c.gold + 100 * c.platinum).toBeGreaterThan(110);
+});
+
+test('after a thief to the hideout', { tag: '@phone' }, async ({ game }) => {
+  await game.hero({ level: 30, stats: 5000, at: place, gold: 1000 });
+  await game.go('Explore');
+  await game.button('Set out').click();
+  await game.page.evaluate(() => { const t = window.Game.Trip.get(); t.thief = { stolen: 150 }; t.merchantMet = true; window.Game.Trip.setPaused(true); });
+  await wait(game, { kind: 'robbed', title: 'The thief runs', stolen: 150 });
+  await game.checkScreen('the thief runs');
+  await game.button('Follow the trail').click();
+  await expect(panel(game)).toContainText('After the thief with your 150 gold');
+  await game.page.evaluate(() => { window.Game.Trip.get().hideout.step = 1; });
+  const before = await game.stats();
+  for (const foe of ['Road Thief', 'Thief Leader']) {
+    await turn(game);
+    await expect(waiting(game)).toContainText(foe);
+    await game.checkScreen(foe + ' in the hideout');
+    await game.button('Fight').click();
+    await expect(game.page.locator('.bscene-plate').filter({ hasText: foe })).toBeVisible();
+    await game.checkScreen('fight with the ' + foe);
+    expect(await game.attackToTheEnd(12)).toBe('Victory!');
+    await game.leaveBattle();
+    if (foe === 'Road Thief') await turn(game);
+  }
+  await expect(panel(game)).toContainText('chest in the hideout');
+  const after = await game.stats();
+  expect(after.gold + 100 * after.platinum).toBeGreaterThan(before.gold + 100 * before.platinum + 150);
+});
+
+test('a fight can be slipped past', { tag: '@phone' }, async ({ game }) => {
+  await game.hero({ level: 30, stats: 5000, at: place });
+  await game.page.evaluate(() => { window.Game.state.character.skills.Thievery.level = 20; });
+  await game.go('Explore');
+  await game.button('Set out').click();
+  await game.page.evaluate(() => { const t = window.Game.Trip.get(); t.merchantMet = true; t.bait = 1; });
+  await turn(game);
+  await game.checkScreen('slip past');
+  await game.button('Slip past').click();
+  await expect(panel(game)).toContainText('You slip past');
+  await game.page.waitForTimeout(3000);
+  await expect(game.page.locator('.bscene')).toHaveCount(0);
+});

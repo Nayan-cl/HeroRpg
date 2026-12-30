@@ -2966,6 +2966,29 @@ Game.Data.monsters = [
       { itemId: 'provision_trail_rations', chance: 0.3 }
     ],
     desc: 'A hood, a mask and a curved knife. Thieves follow travellers who carry gold, and they are as strong as the land they live in.'
+  },
+  {
+    // docs/SPEC-TRIP-EXPANSION.md section 7: met in a thieves' hideout, with the thief's numbers and
+    // TRIP_LEADER_MULT on HP and damage.
+    id: 'road_thief_leader',
+    name: 'Thief Leader',
+    level: 5,
+    hp: BALANCE.MONSTER_HP_BASE + BALANCE.MONSTER_HP_PER_LEVEL * 5,
+    energy: BALANCE.MONSTER_ENERGY_BASE + BALANCE.MONSTER_ENERGY_PER_LEVEL * 5,
+    damage: BALANCE.MONSTER_DAMAGE_BASE + BALANCE.MONSTER_DAMAGE_PER_LEVEL * 5,
+    armor: 5,
+    magicArmor: 2,
+    roaming: true,
+    resistances: {},
+    techs: [],
+    xp: BALANCE.MONSTER_XP(5),
+    goldMin: 5,
+    goldMax: 10,
+    shardChance: 0.1,
+    drops: [
+      { itemId: 'provision_trail_rations', chance: 0.3 }
+    ],
+    desc: 'The one the road thieves answer to. The leader waits in the hideout, next to a chest of other people’s gold.'
   }
 ];
 

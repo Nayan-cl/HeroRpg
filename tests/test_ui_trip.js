@@ -283,6 +283,98 @@ Game.Trip.get().marked = null;
 c.inventory = [];
 go('explore');
 
+// ---- Unlocks, hideout, brew and the merchant (docs/SPEC-TRIP-EXPANSION.md sections 5-8) ----
+function buttons() { return rows('trip-choice')[0].queryAllByTag('button').map(function (b) { return b.textContent; }); }
+assert(!button('Traveller’s Brew'), 'no brew button without one');
+c.inventory = ['travellers_brew'];
+go('explore');
+assert(button('Traveller’s Brew') && has('Next 5: calm turns'), 'there with one');
+button('Traveller’s Brew').click();
+assert(Game.Trip.get().brew === 5 && has('5 calm turns left') && button('Traveller’s Brew'), 'and while it works');
+Game.Trip.get().brew = 0;
+go('explore');
+assert(!button('Traveller’s Brew'), 'gone again');
+c.skills['Herb Lore'].level = 50;
+c.inventory = ['herb_pouch'];
+go('explore');
+assert(has('Next 5: double finds'), 'a longer pouch');
+c.skills['Herb Lore'].level = 0;
+
+var pool = Game.World.nonBossPool(Game.World.currentArea()).filter(function (id, i, all) { return all.indexOf(id) === i; });
+assert(answers({ kind: 'track', title: 'Fresh tracks', monsterId: beast, above: 0, choice: pool, affix: 'warded' }).length === pool.length + 1,
+  'a button for every beast, and leaving');
+assert(rows('trip-marks').length === 1 && has('Champion trait: Warded.'), 'with the trait');
+button(Game.Battle.getMonsterDef(pool[pool.length - 1]).name, rows('trip-marks')[0]).click();
+assert(Game.Trip.get().track.monsterId === pool[pool.length - 1] && has('Champion trait: Warded.'), 'the trait stays with the tracks');
+Game.Trip.get().track = null;
+
+assert(answers({ kind: 'thief', title: 'Someone is following you', stolen: 0, toll: 5, loss: 15 }).length === 3, 'no pocket yet');
+c.skills.Thievery.level = 10;
+go('explore');
+assert(buttons()[1] === 'Pick their pocket (60%, or you fight)', 'pocket from Thievery 10');
+assert(answers({ kind: 'thief', title: 'The thief again', stolen: 15 }).join('|') ===
+  'Confront the thief|Pick their pocket (60%, or you fight)|Let it go', 'also for the returning one');
+
+Game.Trip.get().thief = { stolen: 40 };
+assert(answers({ kind: 'robbed', title: 'The thief runs', stolen: 40 }).join('|') === 'Follow the trail|Let them go', 'the thief ran');
+button('Follow the trail').click();
+assert(has('After the thief with your 40 gold'), 'the chase is shown');
+confirms.length = 0;
+confirmAnswer = false;
+button('Go back').click();
+assert(confirms.length === 1 && /stolen gold is lost/.test(confirms[0]) && Game.Trip.get(), 'leaving asks first');
+confirmAnswer = true;
+answers({ kind: 'fight', fight: 'leader', title: 'Thief Leader', monsterId: 'road_thief_leader' });
+assert(has('The leader of the thieves') && has('Lv ' + Game.Trip.thiefStats(Game.World.currentArea()).level) && rows('trip-foe').length === 1,
+  'the leader, with the level of the area and a picture');
+Game.Trip.get().hideout = null;
+Game.Trip.get().thief = null;
+Game.Trip.get().phase = 'walk';
+Game.Trip.get().waiting = null;
+go('explore');
+
+// a fight that can be slipped past waits longer
+meet(); // clears what is left of earlier fights
+Game.Trip.get().phase = 'choice';
+Game.Trip.get().waiting = { kind: 'fight', fight: 'monster', title: 'Foe', monsterId: pool[0], slip: true };
+go('explore');
+var waits = timers.filter(function (x) { return !x.again; }).map(function (x) { return x.ms; });
+assert(waits.join() === '2500' && buttons().join('|') === 'Fight|Slip past', 'two and a half seconds to slip past');
+button('Slip past').click();
+assert(Game.Trip.get().phase === 'walk' && !Game.state.battle && !timers.some(function (x) { return !x.again; }), 'and no fight comes');
+assert(has('You slip past the Foe.'), 'the log says so');
+
+c.gold = 100; c.platinum = 0;
+c.inventory = ['herb_ember_thistle'];
+Game.Trip.get().finds = { herb_ember_thistle: 1 };
+var wares = [{ itemId: 'marked_bait', price: 90 }, { itemId: 'herb_pouch', price: 550 }, { rumour: true, price: 30 }];
+answers({ kind: 'merchant', title: 'A travelling merchant', friend: false, wares: wares, note: '' });
+assert(has('Buying or selling?') && has('100 gold') && rows('trip-foe').length === 1, 'the merchant, with a picture');
+assert(button('Herb Pouch').getAttribute('disabled') !== null && has('550 gold. You cannot afford it.'), 'too dear');
+assert(button('A rumour about a Lair') && button('Sell Ember Thistle') && button('Say goodbye'), 'wares, finds and goodbye');
+button('Marked Bait', rows('trip-choice')[0]).click();
+assert(has('You buy Marked Bait for 90 gold.') && has('You have 10 gold') && button('Marked Bait', rows('trip-choice')[0]).getAttribute('disabled') !== null,
+  'bought: the panel shows it');
+button('Sell Ember Thistle').click();
+assert(has('You sold Ember Thistle') && !button('Sell Ember Thistle') && c.gold > 10, 'sold');
+button('Say goodbye').click();
+assert(Game.Trip.get().phase === 'walk' && rows('trip-choice').length === 0, 'goodbye');
+c.inventory = [];
+go('explore');
+
+// the skills tell what they unlock
+c.skills.Tracking.level = 25;
+go('status');
+var glyph = main().queryAllByClass('info-btn').filter(function (n) { return n.getAttribute('title') === 'About Tracking'; })[0];
+assert(!!glyph, 'an information button beside the skill');
+glyph.click();
+var shown = document.body.textContent;
+assert(shown.indexOf('Level 10 (reached)') !== -1 && shown.indexOf('Level 25 (reached)') !== -1 && shown.indexOf('Level 50: ') !== -1,
+  'the skill lists its unlocks');
+Game.Infobox.close();
+go('explore');
+c.skills.Tracking.level = 0;
+
 // ---- Going back ----
 confirms.length = 0;
 button('Go back').click();

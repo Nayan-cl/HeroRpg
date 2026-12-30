@@ -5061,6 +5061,53 @@ Game.Data.items = [
     tags: [],
     trip: 'marked',
     desc: 'Raw meat on a hook with a painted tag. Pick one kind of monster of the area, and your next three ordinary meetings on a hunting trip are fights with it.'
+  },
+  // ---------- Rare herbs and their brew (docs/SPEC-TRIP-EXPANSION.md section 6) [invented] ----------
+  {
+    id: 'herb_ember_thistle',
+    name: 'Ember Thistle',
+    slot: 'none',
+    skill: null,
+    weight: 1,
+    levelReq: 0,
+    value: 90,
+    tags: [],
+    desc: 'A red thistle that stays warm in the hand. Brews into a Traveller’s Brew.'
+  },
+  {
+    id: 'herb_moonleaf',
+    name: 'Moonleaf',
+    slot: 'none',
+    skill: null,
+    weight: 1,
+    levelReq: 0,
+    value: 500,
+    tags: [],
+    desc: 'A pale leaf that opens only at night. Brews into a Traveller’s Brew.'
+  },
+  {
+    id: 'herb_starroot',
+    name: 'Starroot',
+    slot: 'none',
+    skill: null,
+    weight: 1,
+    levelReq: 0,
+    value: 1000,
+    tags: [],
+    desc: 'A root flecked with silver, dug from high and lonely ground. Brews into a Traveller’s Brew.'
+  },
+  {
+    id: 'travellers_brew',
+    name: 'Traveller’s Brew',
+    slot: 'none',
+    skill: null,
+    weight: 1,
+    levelReq: 0,
+    value: 120,
+    sells: 40,
+    tags: [],
+    trip: 'brew',
+    desc: 'A bitter drink in a stoppered flask. Drink it on a hunting trip, and the danger does not grow for five turns.'
   }
 ];
 

@@ -68,11 +68,20 @@ Game.Wiki = (function () {
   // quest rewards, quest hand-outs, recipe outputs, and AA-Exchange stock. All read straight from
   // Game.Data at render time, same discipline as itemShopSources/itemDropSources above.
 
+  function herbOf(level) {
+    var herb = BALANCE.TRIP_HERBS.filter(function (h) { return level <= h.upTo; })[0];
+    return herb ? herb.itemId : null;
+  }
+
   // Every area whose forage[] table (js/data/areas.js) contains itemId.
   function itemForageSources(itemId) {
     var out = [];
     (Game.Data.areas || []).forEach(function (area) {
       if ((area.forage || []).indexOf(itemId) !== -1) out.push(area.name);
+      // docs/SPEC-TRIP-EXPANSION.md section 6: the rare herb of the area's level.
+      else if (area.type === 'hunting' && herbOf(area.minLevel) === itemId) {
+        out.push(area.name + ' (rare, Herb Lore ' + BALANCE.TRIP_UNLOCKS.rareHerbs.level + ')');
+      }
     });
     return out;
   }

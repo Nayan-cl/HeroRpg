@@ -105,6 +105,13 @@ Object.keys(elements.areas).forEach(function (areaId) {
   });
 });
 
+// docs/SPEC-TRIP-EXPANSION.md section 6: a trip finds the rare herb of the hunting area's level.
+BALANCE.TRIP_HERBS.forEach(function (herb, i) {
+  var above = i ? BALANCE.TRIP_HERBS[i - 1].upTo : 0;
+  var grows = areas.some(function (a) { return a.type === 'hunting' && a.minLevel > above && a.minLevel <= herb.upTo; });
+  if (grows) obtainableIds[herb.itemId] = true;
+});
+
 quests.forEach(function (q) {
   if (q.rewards && q.rewards.items) {
     q.rewards.items.forEach(function (id) { obtainableIds[id] = true; });

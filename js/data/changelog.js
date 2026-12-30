@@ -12,6 +12,20 @@ Game.Data = Game.Data || {};
 Game.Data.changelog = [
 
   {
+    version: 'v1.41.0',
+    date: '2026-12-31',
+    title: 'Skills and Strangers',
+    saveVersion: 19,
+    highlights: [
+      'Tracking, Herb Lore and Thievery now unlock new things on trips as they grow, from picking which beast you follow to slipping past a fight. Press the ⓘ beside the skill on the Status screen to see them.',
+      'Rare herbs can now be found on trips. Brew one into a Traveller’s Brew, and the danger of your trip stops growing for a while.',
+      'When a thief makes off with your gold, you can follow them to their hideout. Beat the thief and their leader to get the gold back, and a chest on top.',
+      'A travelling merchant may cross your path. Buy supplies or a rumour about a Lair, and sell what you have found.',
+      'Special events come up a little more often.'
+    ]
+  },
+
+  {
     version: 'v1.40.0',
     date: '2026-12-31',
     title: 'The Road Speaks',

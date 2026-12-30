@@ -70,6 +70,7 @@ Game.Data.battleScenes = {
     gares_river_stalker: { file: 'gares_river_stalker.png', size: [51, 32], feet: 26, eye: [8, 14], hit: [26, 16], numUp: 18, waist: 16, blow: [-10, 0, 22, 0] },
     gares_majiku_raider: { file: 'gares_majiku_raider.png', size: [60, 53], feet: 35, eye: [27, 15], hit: [35, 26], numUp: 29, waist: 26, blow: [-7, 0, 29, 0] },
     road_thief: { file: 'road_thief.png', size: [50, 48], feet: 28, eye: [13, 13], hit: [28, 24], numUp: 26, waist: 24, blow: [-14, 0, 26, 0] },
+    road_thief_leader: { file: 'road_thief_leader.png', size: [57, 57], feet: 28, eye: [23, 9], hit: [28, 28], numUp: 31, waist: 28, blow: [-12, 0, 30, 0] },
     gares_anima_touched_heron: { file: 'gares_anima_touched_heron.png', size: [62, 61], feet: 24, eye: [16, 9], hit: [24, 30], numUp: 33, waist: 30, eyeGlow: true, blow: [-22, 0, 29, 0] },
     gares_current_wraith: { file: 'gares_current_wraith.png', size: [60, 52], feet: 33, eye: [18, 12], hit: [33, 26], numUp: 28, waist: 0, float: 7, eyeGlow: true, blow: [0, 0, 29, 7] },
     gares_bog_adder: { file: 'gares_bog_adder.png', size: [41, 38], feet: 20, eye: [12, 6], hit: [20, 19], numUp: 21, waist: 19, blow: [-14, 0, 14, 0] },
@@ -138,6 +139,10 @@ Game.Data.battleScenes = {
     estari_warden_prime: { file: 'estari_warden_prime.png', size: [228, 207], feet: 102, eye: [94, 57], hit: [94, 55], numUp: 34, waist: 103, boss: true, eyeGlow: true, blow: [-31, 0, 5, 0] },
     society_anima_horror: { file: 'society_anima_horror.png', size: [186, 192], feet: 99, eye: [41, 38], hit: [91, 55], numUp: 34, waist: 96, boss: true, eyeGlow: true, blow: [-39, 0, 26, 0] },
     eidas_ascendant: { file: 'eidas_ascendant.png', size: [195, 187], feet: 98, eye: [95, 38], hit: [90, 55], numUp: 34, waist: 0, boss: true, float: 3, eyeGlow: true, blow: [-29, 0, 13, 3] }
+  },
+  // People met on a hunting trip who are not fought (docs/SPEC-TRIP-EXPANSION.md section 8).
+  folk: {
+    road_merchant: { file: 'road_merchant.png', size: [58, 70], feet: 26 }
   },
   arena: { file: 'colosseum.webp', light: [836, 130], centre: 836 },
   towns: {

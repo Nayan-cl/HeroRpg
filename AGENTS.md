@@ -2,7 +2,7 @@
 
 Single-player browser remake of **herorpg.net** (2004–2008, dead), reconstructed from Wayback
 Machine scrapes. Static HTML/CSS/JS, no build step, no dependencies — open `index.html` via
-`file://`. **Shipped: v1.40.0 (save version 19).** The older Strato site has v1.13.0.
+`file://`. **Shipped: v1.41.0 (save version 19).** The older Strato site has v1.13.0.
 v1.4 gameplay + mobile, v1.4.1/.2 UX info passes, v1.5 (reactive monsters + Tier-3
 branching/24-class roster + the Conjurer summoner), v1.6 (a full balance & progression rebalance
 from playtest feedback), v1.7 (quest-arc redistribution, Arkan racial parity, destinations-UI
@@ -214,6 +214,14 @@ path lives in local `.git/config` (untracked) — re-run that `git config` after
 re-enable it. If the artifact goes stale, check `git config core.hooksPath` first: it was unset in
 this clone until 2026-10-28, which is why the hook "didn't fire" on the v1.9 merges. Never
 build/ship from a tree with red suites.
+
+## Next (2026-12-31) — v1.41.0 "Skills and Strangers" (save 19)
+
+Release 2 of `docs/SPEC-TRIP-EXPANSION.md`: skill unlocks, rare herbs, thieves' hideouts, the travelling merchant.
+- Gate anything a travel skill opens with `Game.Trip.unlocked(c, key)` (`BALANCE.TRIP_UNLOCKS`); no `rng()` draw without it.
+- `BALANCE.TRIP_HERBS` is where herbs come from for trips, the wiki and `tools/check_reachability.js`.
+- A new thing an area can hide from the hero goes into `SECRETS` in `js/core/trip.js`; the merchant sells rumours of them.
+- People on a trip who are not fought are drawn from `folk` in `js/data/battlescenes.js`.
 
 ## Released (2026-12-31) — v1.40.0 "The Road Speaks" (save 19)
 

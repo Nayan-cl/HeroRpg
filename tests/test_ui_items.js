@@ -156,7 +156,8 @@ assert(!!tab('Materials') && !!tab('Weapons') && !!tab('Other'), 'other categori
 
 var other = Game.Data.items.filter(function (i) {
   return i.slot === 'none' && !i.heal && !i.energyRestore && !i.tentQuality && !i.oil && !i.trip &&
-    !/^(quest_|material_|essence_|lore_)/.test(i.id);
+    !/^(quest_|material_|essence_|lore_)/.test(i.id) &&
+    !BALANCE.TRIP_HERBS.some(function (h) { return h.itemId === i.id; }); // rare herbs are materials
 });
 assert(other.length === 0, 'only lore items can fall under Other: ' + other.map(function (i) { return i.id; }).join(','));
 

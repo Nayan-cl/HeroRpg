@@ -636,6 +636,9 @@ class-levels-buy-abilities idea carry over):
   - **v1.40 — Trip expansion, release 1 [invented]** (`docs/SPEC-TRIP-EXPANSION.md`): a monster an active quest needs
     leaves a trail to its hunting spot, eight road events each offer one of two quests no tavern lists, and Marked Bait
     makes the next three ordinary turns fights with a chosen monster.
+  - **v1.41 — Trip expansion, release 2 [invented]** (same spec): Tracking, Herb Lore and Thievery unlock new things on a
+    trip by their level, rare herbs found there make a Traveller's Brew, a thief who got away can be followed to a hideout
+    with a leader and a chest, and a travelling merchant sells supplies and Lair rumours and buys the finds of the trip.
   - **v1.4 — Provisions [invented]**, user-requested: four cheap food/tonic Energy consumables
     (Trail Rations, Honeyed Mead, Kuraan Spice Tea — sold at early/mid taverns and shops, and
     foraged; plus the foraging-only Forager's Bundle, which also restores a little HP) fill a

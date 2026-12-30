@@ -20,6 +20,8 @@ Game.UI.Eidolons = (function () {
     hoarder: 'Expect richer plunder from its corpse.'
   };
 
+  function trait(affix) { return { name: cap(affix), text: TRAITS[affix] || '' }; }
+
   function el(tag, attrs, children) { return Game.Screens.el(tag, attrs, children); }
   function api() { return Game.Eidolons || null; }
   function defs() { return (Game.Data && Game.Data.eidolons) || []; }
@@ -404,6 +406,7 @@ Game.UI.Eidolons = (function () {
     renderScreen: renderScreen,
     shrineSection: shrineSection,
     companyView: companyView,
+    trait: trait,
     huntPanel: huntPanel,
     rivalRow: rivalRow,
     dropText: dropText

@@ -345,16 +345,19 @@ function area(id) { return W.getArea(id); }
   eq(turn([0.15, 0]).kind, 'track', 'after the gap');
   t = start();
   t.sinceEvent = 2;
-  eq(turn([0.19]), null, 'not above the chance');
+  eq(turn([0.21]), null, 'not above the chance');
   c.level = 4;
   t = start();
   t.sinceEvent = 9;
   eq(turn([0, 0.99]), null, 'below level 5 no tracks and no thieves');
   c.level = 5;
   t.sinceEvent = 9;
+  t.merchantMet = true; // the merchant is tested on their own
   eq(turn([0, 0.99]).kind, 'thief', 'from level 5');
   c.gold = 0;
-  start().sinceEvent = 9;
+  t = start();
+  t.sinceEvent = 9;
+  t.merchantMet = true;
   eq(turn([0, 0.99]).kind, 'track', 'no thieves without gold');
 })();
 
@@ -801,6 +804,443 @@ function roadHero(level, areaId) {
   }
   eq(t.marked, null, 'used up');
   assert(T.useItem('hunters_bait').ok && !T.useItem('marked_bait', id).ok, 'nor while the other bait works');
+})();
+
+// ---------------- Unlocks (docs/SPEC-TRIP-EXPANSION.md section 5) ----------------
+
+var LAIR = Game.Data.areas.filter(function (a) { return a.lair; })[0];
+function goldOf(c) { return Game.Character.goldTotalAsGold(c); }
+function skill(c, name, level) { c.skills[name].level = level; }
+function quietTurn(t, draw) { t.sinceEvent = 0; return turn(draw); }
+function flee() { Game.state.battle.phase = 'fled'; Bt.endBattle(); return T.get(); }
+
+(function unlocks() {
+  eq(Object.keys(BALANCE.TRIP_UNLOCKS), Object.keys(Game.Data.tripUnlocks), 'every unlock has its line');
+  var c = hero(30);
+  Object.keys(BALANCE.TRIP_UNLOCKS).forEach(function (key) {
+    var u = BALANCE.TRIP_UNLOCKS[key];
+    skill(c, u.skill, u.level - 1);
+    var below = T.unlocked(c, key);
+    skill(c, u.skill, u.level);
+    eq([below, T.unlocked(c, key)], [false, true], key + ' from level ' + u.level);
+  });
+
+  // the level-up line names it
+  c = hero(30);
+  skill(c, 'Tracking', 9);
+  c.skills.Tracking.xp = BALANCE.SKILL_XP_FOR_LEVEL(10) - 1;
+  var t = start('stalk');
+  turn();
+  assert(t.log.join('|').indexOf('Tracking is now level 10. New: ' + Game.Data.tripUnlocks.pickBeast) !== -1, 'the line of a level names the unlock');
+})();
+
+(function pickBeast() {
+  var here = area(WOODS);
+  var pool = W.nonBossPool(here);
+  function sign(level) {
+    var c = hero(30);
+    c.gold = 0;
+    skill(c, 'Tracking', level);
+    var t = start();
+    t.sinceEvent = 9;
+    draws = 0;
+    return [turn([0, 0, 0.99]), draws, t];
+  }
+  var low = sign(9);
+  eq([low[0].kind, low[0].choice, low[0].affix], ['track', undefined, undefined], 'below 10 no choice');
+  assert(!T.answer(pool[0]).ok, 'and no other answer');
+  var at = sign(10);
+  eq([at[0].choice[0], at[0].choice.length, at[1]], [T.beastId(here), pool.filter(function (m, i) { return pool.indexOf(m) === i; }).length, low[1]],
+    'from 10 every regular monster, the strongest first, without another draw');
+  var other = at[0].choice[at[0].choice.length - 1];
+  assert(T.answer(other).ok && at[2].track.monsterId === other, 'the picked one is followed');
+  at = sign(10);
+  T.answer('follow');
+  eq(at[2].track.monsterId, T.beastId(here), 'beforehand the strongest');
+
+  // the trait is seen at the first sign
+  var before = sign(24);
+  var seen = sign(25);
+  assert(!before[0].affix && !!seen[0].affix && seen[0].affix !== 'hoarder', 'from 25 the trait is drawn at once');
+  eq(seen[1], before[1] + 1, 'with one draw more');
+  var trait = seen[0].affix;
+  T.answer('follow');
+  var t = seen[2];
+  eq(t.track.affix, trait, 'and kept with the tracks');
+  t.track.signs = 3;
+  draws = 0;
+  var w = quietTurn(t, [0.99]);
+  eq([w.fight, w.affix, draws], ['beast', trait, 0], 'the beast has it, without a new draw');
+  eq(T.engage().monster.affix, trait, 'also in the fight');
+})();
+
+(function nextTrack() {
+  function beaten(level) {
+    var c = hero(30);
+    c.gold = 0;
+    skill(c, 'Tracking', level);
+    var t = start();
+    t.merchantMet = true;
+    t.track = { monsterId: T.beastId(area(WOODS)), signs: 3 };
+    quietTurn(t, [0.99]);
+    rng(0.99);
+    T.engage();
+    win();
+    Bt.endBattle();
+    return T.get();
+  }
+  var t = beaten(49);
+  eq(t.trackDue, null, 'below 50 nothing is due');
+  t = beaten(50);
+  eq(t.trackDue, 0, 'from 50 the next tracks are due');
+  for (var i = 1; i <= 5; i++) eq(quietTurn(t), null, 'no tracks yet on turn ' + i);
+  var w = quietTurn(t);
+  eq([w && w.kind, t.trackDue], ['track', null], 'by the sixth turn');
+  T.answer('leave');
+  for (i = 0; i < 8; i++) eq(quietTurn(t), null, 'once only');
+})();
+
+(function herbs() {
+  eq([1, 35, 36, 70, 71, 100].map(T.herbFor),
+    ['herb_ember_thistle', 'herb_ember_thistle', 'herb_moonleaf', 'herb_moonleaf', 'herb_starroot', 'herb_starroot'], 'a herb per band');
+  var table = area(PLAINS).forage;
+  function find(level, draw) {
+    var c = hero(30, PLAINS);
+    skill(c, 'Herb Lore', level);
+    var t = start();
+    c.inventory = [];
+    draws = 0;
+    quietTurn(t, draw);
+    return [c.inventory, draws];
+  }
+  var plain = find(0, [0.99, 0, 0.99]);
+  eq(find(9, [0.99, 0, 0.99]), plain, 'below 10 no draw for herbs');
+  eq(find(10, [0.99, 0.09, 0.99]), [['herb_ember_thistle'], plain[1]], 'a tenth of the finds is the herb');
+  eq(find(10, [0.99, 0.10, 0, 0.99]), [[table[0]], plain[1] + 1], 'the others are as before');
+
+  // the better of two
+  var values = table.map(function (id) { return Game.Inventory.getItem(id).value; });
+  var low = values.indexOf(Math.min.apply(null, values)), high = values.indexOf(Math.max.apply(null, values));
+  assert(values[high] > values[low], 'the plains have finds of two values');
+  function at(i) { return (i + 0.5) / table.length; }
+  eq(find(24, [0.99, 0.5, at(low), 0.99])[0], [table[low]], 'below 25 the first');
+  eq(find(25, [0.99, 0.5, at(low), at(high), 0.99])[0], [table[high]], 'from 25 the dearer of two');
+  eq(find(25, [0.99, 0.5, at(high), at(low), 0.99])[0], [table[high]], 'in either order');
+  testQuest('t_collect', [{ kind: 'collect', itemId: table[low], count: 1 }]);
+  var c = hero(30, PLAINS);
+  skill(c, 'Herb Lore', 25);
+  active(c, 't_collect');
+  var t = start();
+  c.inventory = [];
+  quietTurn(t, [0.99, 0.5, at(high), at(low), 0.99]);
+  eq(c.inventory, [table[low]], 'what a quest still needs comes before the dearer one');
+  c.inventory = [table[low]];
+  quietTurn(t, [0.99, 0.5, at(low), at(high), 0.99]);
+  eq(c.inventory, [table[low], table[high]], 'not once the quest has enough');
+  Game.Data.quests.shift();
+
+  function pouch(level) {
+    var h = hero(30, PLAINS);
+    skill(h, 'Herb Lore', level);
+    var trip = start();
+    h.inventory = ['herb_pouch'];
+    T.useItem('herb_pouch');
+    return trip.pouch;
+  }
+  eq([pouch(49), pouch(50)], [3, 5], 'the pouch works longer');
+})();
+
+(function pockets() {
+  var avg = T.fightGold(area(WOODS));
+  var pool = W.nonBossPool(area(WOODS)).map(Bt.getMonsterDef);
+  eq(avg, pool.reduce(function (n, m) { return n + (m.goldMin + m.goldMax) / 2; }, 0) / pool.length, 'the gold of an average fight');
+  function meet(level, stolen) {
+    var c = hero(30);
+    skill(c, 'Thievery', level);
+    c.gold = 1000; c.platinum = 0;
+    var t = start();
+    if (stolen) t.thief = { stolen: stolen };
+    waitFor({ kind: 'thief', title: 'x', stolen: stolen || 0, toll: 50, loss: 150 });
+    return [c, t];
+  }
+  var m = meet(9);
+  assert(!T.answer('pocket').ok, 'not below 10');
+  m = meet(10);
+  rng(0.59);
+  assert(T.answer('pocket').ok, 'picked');
+  eq([goldOf(m[0]), m[1].gold, m[1].phase], [1000 + Math.round(avg), Math.round(avg), 'walk'], 'the gold of a fight');
+  m = meet(10);
+  rng(0.60);
+  var res = T.answer('pocket');
+  eq([res.battle && res.battle.monster.id, m[1].phase, goldOf(m[0])], ['road_thief', 'fight', 1000], 'or the thief fights');
+  flee();
+  m = meet(10, 150);
+  rng(0.59);
+  T.answer('pocket');
+  eq([goldOf(m[0]), m[1].thief], [1150, null], 'the stolen gold back');
+  m = meet(10, 150);
+  rng(0.60);
+  assert(!!T.answer('pocket').battle && m[1].thief.stolen === 150, 'caught: a fight for it');
+  flee();
+})();
+
+(function slipping() {
+  function fightTurn(t) {
+    var w = quietTurn(t, [0, 0, 0.99]);
+    assert(w && w.kind === 'fight', 'a fight');
+    return w;
+  }
+  function go(level) {
+    var c = hero(30);
+    skill(c, 'Thievery', level);
+    var t = start();
+    t.merchantMet = true;
+    return t;
+  }
+  var t = go(19);
+  eq(fightTurn(t).slip, undefined, 'not below 20');
+  assert(!T.answer('slip').ok, 'no such answer');
+  t = go(20);
+  eq(fightTurn(t).slip, true, 'from 20');
+  var turns = t.turns;
+  assert(T.answer('slip').ok && t.phase === 'walk' && t.turns === turns && !Game.state.battle, 'slipped past');
+  for (var i = 1; i <= 4; i++) {
+    eq(fightTurn(t).slip, undefined, 'not again after ' + i + ' turns');
+    t.phase = 'walk'; t.waiting = null;
+  }
+  eq(fightTurn(t).slip, true, 'but after five');
+  t.phase = 'walk'; t.waiting = null;
+
+  t.track = { monsterId: T.beastId(area(WOODS)), signs: 3 };
+  eq(quietTurn(t, [0.99]).slip, undefined, 'never from a beast');
+  t.phase = 'walk'; t.waiting = null; t.track = null;
+  t.marked = { monsterId: W.nonBossPool(area(WOODS))[0], left: 1 };
+  eq(quietTurn(t, []).slip, true, 'marked bait fights can be slipped');
+  t.phase = 'walk'; t.waiting = null;
+  var real = Game.Eidolons.gift;
+  Game.Eidolons.gift = function (who, effect) { return effect === 'championSeen' ? 1 : 0; };
+  var w = quietTurn(t, [0, 0, 0]);
+  eq([w.kind, w.slip], ['champion', undefined], 'a Champion that asks has its own way out');
+  Game.Eidolons.gift = real;
+})();
+
+// ---------------- The hideout (section 7) ----------------
+
+function robbed() {
+  var c = hero(30);
+  c.gold = 1000; c.platinum = 0;
+  var t = start();
+  t.merchantMet = true;
+  waitFor({ kind: 'thief', title: 'x', stolen: 0, toll: 50, loss: 150 });
+  rng(0.49);
+  T.answer('ignore');
+  return [c, t];
+}
+
+(function hideout() {
+  var m = robbed(), c = m[0], t = m[1];
+  eq([t.waiting.kind, t.waiting.stolen, t.turns], ['robbed', 150, 0], 'the thief runs, and the hero is asked');
+  assert(T.held() === '' && !T.answer('confront').ok, 'two answers, neither forced');
+  T.answer('letgo');
+  eq([t.phase, t.thief, t.hideout], ['walk', { stolen: 150 }, null], 'let go: the thief may turn up again');
+
+  m = robbed(); c = m[0]; t = m[1];
+  T.answer('follow');
+  eq([t.hideout, t.phase], [{ step: 0, stolen: 150 }, 'walk'], 'followed');
+  var beast = T.beastId(area(WOODS));
+  t.track = { monsterId: beast, signs: 3 };
+  t.trail = { monsterId: beast, signs: 2, name: 'x' };
+  t.trail = null;
+  turn([0.50, 0.98]);
+  eq([t.hideout.step, t.track.signs, t.waiting], [0, 3, null], 'a sign half the time; the beast waits');
+  t.sinceEvent = 9;
+  c.gold = 1000;
+  var w = turn([0.99, 0, 0.999]);
+  assert(!w || w.kind !== 'thief', 'no second thief');
+  t.phase = 'walk'; t.waiting = null; t.track = { monsterId: beast, signs: 2 };
+  quietTurn(t, [0.49]);
+  eq([t.hideout.step, t.track.signs], [1, 2], 'the sign');
+
+  t.danger = 0.2; t.sinceEvent = 9; t.bait = 2;
+  w = turn([0, 0]);
+  eq([w.kind, w.fight, w.monsterId, w.slip, t.bait], ['fight', 'hideout', 'road_thief', undefined, 2], 'the thief comes next, nothing else');
+  assert(T.held() !== '' && !T.stop().ok && !W.camp().ok, 'who must be fought');
+  skill(c, 'Thievery', 20);
+  assert(!T.answer('slip').ok, 'and cannot be slipped past');
+  rng(0.99);
+  var b = T.answer('fight').battle;
+  var stats = T.thiefStats(area(WOODS));
+  eq([b.monster.hpMax, b.monster.damage, !!b.monster.champion], [stats.hp, stats.damage, false], 'the thief, without the danger of the trip');
+  assert(b.monster.tripReward > 0, 'with its rewards');
+  var gold = goldOf(c);
+  win();
+  eq(goldOf(c), gold + b.rewards.gold + (b.rewards.thieveryGold || 0), 'the stolen gold is not back yet');
+  Bt.endBattle();
+  eq(T.get().hideout.step, 2, 'on to the leader');
+
+  c.quests.standing_stones = { status: 'active', progress: { kills: {}, touched: {} } };
+  t.sinceEvent = 9; t.sinceTouch = 50;
+  eq([turn([0, 0]), t.hideout.step], [null, 3], 'one turn of walking, with nothing in it');
+  delete c.quests.standing_stones;
+  w = quietTurn(t, [0]);
+  eq([w.fight, w.monsterId, w.title], ['leader', 'road_thief_leader', 'Thief Leader'], 'then the leader');
+  rng(0.99);
+  b = T.engage();
+  eq([b.monster.hpMax, b.monster.damage, b.monster.level], [Math.round(stats.hp * 1.25), Math.round(stats.damage * 1.25), stats.level], 'stronger by a quarter, no danger');
+  gold = goldOf(c);
+  var chest = Math.round(T.fightGold(area(WOODS)) * 3);
+  c.inventory = [];
+  function found() { return Object.keys(t.finds).reduce(function (n, id) { return n + t.finds[id]; }, 0); }
+  var had = found();
+  win();
+  eq(goldOf(c), gold + 150 + chest + b.rewards.gold + (b.rewards.thieveryGold || 0), 'the gold back and the chest');
+  assert(t.hideout === null && t.thief === null && found() === had + 1 && c.inventory.length === 1, 'with one find');
+  assert(b.log.join('|').indexOf('chest in the hideout') !== -1, 'and the hero is told');
+  Bt.endBattle();
+  eq(T.get().phase, 'walk', 'the trip goes on');
+
+  [1, 3].forEach(function (step) {
+    m = robbed(); t = m[1];
+    T.answer('follow');
+    t.hideout.step = step;
+    quietTurn(t, []);
+    rng(0.99);
+    T.engage();
+    t = flee();
+    eq([t.hideout, t.thief, t.phase], [null, null, 'walk'], 'running from step ' + step + ' ends it');
+  });
+
+  m = robbed(); c = m[0]; T.answer('follow');
+  rng(0.99);
+  assert(W.camp().ok && T.get() === null, 'camping ends the trip and the chase with it');
+})();
+
+// ---------------- Traveller's Brew (section 6) ----------------
+
+(function brew() {
+  var c = hero(30);
+  var t = start();
+  t.merchantMet = true;
+  t.danger = 0.05;
+  c.inventory = ['travellers_brew', 'travellers_brew'];
+  assert(T.useItem('travellers_brew').ok && t.brew === 5 && c.inventory.length === 1, 'drunk');
+  assert(!T.useItem('travellers_brew').ok && c.inventory.length === 1, 'not two at once');
+  for (var i = 0; i < 5; i++) quietTurn(t);
+  eq([t.danger, t.brew], [0.05, 0], 'five turns without new danger');
+  quietTurn(t);
+  eq(Math.round(t.danger * 100), 6, 'then it grows again');
+  ['ember_thistle', 'moonleaf', 'starroot'].forEach(function (herb) {
+    c.inventory = ['herb_' + herb];
+    c.gold = 10; c.platinum = 0;
+    var recipe = Game.Data.recipes.filter(function (r) { return r.id === 'synth_brew_' + herb; })[0];
+    eq([recipe.inputs, recipe.output, recipe.gold], [['herb_' + herb], 'travellers_brew', 10], herb + ' makes a brew');
+  });
+  eq([90, 500, 1000, 120, 40], ['herb_ember_thistle', 'herb_moonleaf', 'herb_starroot', 'travellers_brew'].map(function (id) {
+    return Game.Inventory.getItem(id).value;
+  }).concat(W.sellValue(Game.Inventory.getItem('travellers_brew'))), 'their worth');
+  assert(!Game.Data.areas.some(function (a) {
+    return (a.facilities || []).some(function (f) { return f.type === 'shop' && f.stock.indexOf('travellers_brew') !== -1; });
+  }), 'no shop sells the brew');
+})();
+
+// ---------------- The travelling merchant (section 8) ----------------
+
+function merchant(level, areaId, draws_, before) {
+  var c = hero(level, areaId);
+  c.gold = 0; c.platinum = 0;
+  delete c.quests.road_trader_help; // hero() counts it as done
+  if (before) before(c);
+  var t = start();
+  t.track = { monsterId: T.beastId(area(areaId)), signs: 1 };
+  t.sinceEvent = 9;
+  turn([0.99, 0, 0].concat(draws_ || []));
+  return [c, t, t.waiting];
+}
+
+(function merchants() {
+  var m = merchant(4, WOODS);
+  assert(!m[2] || m[2].kind !== 'merchant', 'not below level 5');
+  m = merchant(5, WOODS, [0, 0.99, 0, 0]);
+  var c = m[0], t = m[1], w = m[2];
+  eq([w.kind, w.title, w.friend, t.merchantMet], ['merchant', 'A travelling merchant', false, true], 'the merchant');
+  eq(w.wares.map(function (x) { return [x.itemId, x.price]; }), [['marked_bait', 90], ['herb_pouch', 550], ['travellers_brew', 120]], 'three different supplies');
+  t.phase = 'walk'; t.waiting = null; t.sinceEvent = 9; t.track = { monsterId: T.beastId(area(WOODS)), signs: 1 };
+  w = turn([0.99, 0, 0, 0.99]);
+  assert(!w || w.kind !== 'merchant', 'once a trip');
+
+  var high = 'northern_foothills';
+  m = merchant(30, high, [0.99, 0.99, 0.49]);
+  eq(m[2].wares[0].itemId, 'oil_dark', 'an oil of the area, at full strength where it is high enough');
+  eq(m[2].wares[1].itemId, T.herbFor(area(high).minLevel), 'half the time the herb');
+  eq(merchant(30, PLAINS, [0.99, 0]).slice(2)[0].wares[0].itemId, 'oil_fire_weak', 'a weak one where it is not');
+
+  // friend of the trader
+  m = merchant(30, WOODS, [0, 0.99, 0, 0], function (h) { h.quests.road_trader_help = { status: 'completed', progress: {} }; });
+  c = m[0]; t = m[1]; w = m[2];
+  eq([w.title, w.friend, w.wares.map(function (x) { return x.price; })], ['Maren', true, [81, 495, 108]], 'a tenth off');
+
+  c.inventory = [];
+  c.gold = 80;
+  var res = T.answer('buy:0');
+  assert(!res.ok && /afford/.test(res.message) && c.gold === 80 && c.inventory.length === 0, 'too little gold');
+  c.gold = 1000;
+  var strength = c.strength;
+  c.strength = 0;
+  while (Game.Inventory.addItem(c, 'herb_pouch')) { /* fill the pack */ }
+  var packed = c.inventory.length;
+  res = T.answer('buy:0');
+  assert(!res.ok && goldOf(c) === 1000 && c.inventory.length === packed && !w.wares[0].sold, 'a full pack pays nothing');
+  c.strength = strength;
+  c.inventory = [];
+  assert(T.answer('buy:0').ok && goldOf(c) === 919 && c.inventory.join() === 'marked_bait' && t.phase === 'choice', 'bought, and the merchant stays');
+  assert(!T.answer('buy:0').ok && goldOf(c) === 919, 'one of each');
+  assert(!T.answer('buy:7').ok, 'only what is there');
+  assert(T.answer('leave').ok && t.phase === 'walk', 'goodbye');
+
+  // selling
+  m = merchant(30, WOODS, [0, 0.99, 0, 0]);
+  c = m[0]; t = m[1];
+  t.finds = { herb_ember_thistle: 2, quest_majiku_warband_sigil: 1, quest_saratus_wardframe_shard: 1, travellers_brew: 1, herb_moonleaf: 1 };
+  c.inventory = ['herb_ember_thistle', 'herb_ember_thistle', 'herb_ember_thistle', 'quest_majiku_warband_sigil', 'travellers_brew', 'herb_starroot'];
+  eq(T.sellable(t), [{ itemId: 'herb_ember_thistle', count: 2, price: W.sellValue(Game.Inventory.getItem('herb_ember_thistle')) },
+    { itemId: 'travellers_brew', count: 1, price: 40 }], 'finds that are carried; no quest materials');
+  assert(!T.answer('sell:herb_starroot').ok && !T.answer('sell:herb_moonleaf').ok && !T.answer('sell:quest_majiku_warband_sigil').ok, 'nothing else');
+  var price = W.sellValue(Game.Inventory.getItem('herb_ember_thistle'));
+  assert(T.answer('sell:herb_ember_thistle').ok && T.answer('sell:herb_ember_thistle').ok, 'sold twice');
+  assert(!T.answer('sell:herb_ember_thistle').ok, 'not more than were found');
+  eq([goldOf(c), t.gold, c.inventory.length, t.phase], [2 * price, 2 * price, 4, 'choice'], 'at the price of a shop');
+  Game.Data.items.push({ id: 't_keepsake', name: 'Keepsake', slot: 'none', weight: 1, value: 50, tags: ['no-trade'] });
+  t.finds = { t_keepsake: 1 };
+  c.inventory = ['t_keepsake'];
+  eq(T.sellable(t), [], 'nor what cannot be traded');
+  Game.Data.items.pop();
+})();
+
+(function rumours() {
+  var level = LAIR.lair.minLevel;
+  var m = merchant(level, LAIR.id, [0, 0.99, 0]);
+  var c = m[0], t = m[1], w = m[2];
+  var price = Math.round(T.fightGold(area(LAIR.id)) * 6);
+  eq(w.wares[2], { rumour: true, price: price }, 'a rumour while the area hides something');
+  c.platinum = 100000;
+  c.lairs[LAIR.id] = 1;
+  assert(T.answer('buy:2').ok, 'told');
+  eq([c.lairs[LAIR.id], goldOf(c), t.foundPending, t.waiting.kind], [2, 10000000 - price, false, 'merchant'], 'one clue');
+  T.answer('leave');
+  eq(t.phase, 'walk', 'and on');
+
+  m = merchant(level, LAIR.id, [0, 0.99, 0], function (h) { h.lairs[LAIR.id] = 2; });
+  c = m[0]; t = m[1];
+  c.platinum = 100000;
+  T.answer('buy:2');
+  assert(T.lairOpen(c, area(LAIR.id)), 'the third clue shows the way');
+  eq(t.waiting.kind, 'merchant', 'the merchant first says the rest');
+  T.answer('leave');
+  eq([t.phase, t.waiting.kind, t.waiting.monsterId], ['choice', 'found', LAIR.lair.monsterId], 'then the way is offered');
+  T.answer('later');
+
+  m = merchant(level, LAIR.id, [0, 0.99, 0, 0], function (h) { h.lairs[LAIR.id] = 3; });
+  assert(!m[2].wares[2].rumour, 'nothing hidden: a third supply');
 })();
 
 // ---------------- How often ----------------

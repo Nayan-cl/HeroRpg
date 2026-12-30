@@ -425,6 +425,8 @@ Game.Infobox = (function () {
     close();
 
     var info = (Game.Data && Game.Data.statInfo) ? Game.Data.statInfo[statKey] : null;
+    var skill = !info && Game.Data.skillInfo && Game.Data.skillInfo[statKey];
+    if (skill) info = { name: statKey, summary: skill.summary };
     if (!info) return; // no data registered for this key -- nothing to show
 
     var overlay = document.createElement('div');
@@ -445,6 +447,17 @@ Game.Infobox = (function () {
     (info.effects || []).forEach(function (line) {
       body.appendChild(e('div', { class: 'smallfont mt4' }, ['• ' + line]));
     });
+    var unlocks = Object.keys(BALANCE.TRIP_UNLOCKS).filter(function (key) { return BALANCE.TRIP_UNLOCKS[key].skill === statKey; });
+    if (unlocks.length) {
+      body.appendChild(e('div', { class: 'smallfont mt8' }, [e('b', {}, ['On hunting trips:'])]));
+      unlocks.forEach(function (key) {
+        var reached = character && Game.Trip && Game.Trip.unlocked(character, key);
+        body.appendChild(e('div', { class: 'smallfont mt4' }, [
+          (reached ? '✓ ' : '• ') + 'Level ' + BALANCE.TRIP_UNLOCKS[key].level + (reached ? ' (reached)' : '') + ': ' +
+          Game.Data.tripUnlocks[key]
+        ]));
+      });
+    }
 
     var current = currentStatValue(statKey, character);
     if (current) {

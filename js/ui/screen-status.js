@@ -257,7 +257,10 @@ var Game = window.Game || {};
       var xpForNext = skillXpForLevel(sk.level + 1);
       var pct = xpForNext > 0 ? Math.min(100, Math.round((sk.xp / xpForNext) * 100)) : 0;
       var row = el('div', { class: 'stat-row alt' + (idx % 2) }, [
-        el('span', { class: 'stat-name' }, [skillName]),
+        el('span', { class: 'stat-name' }, [skillName,
+          // Skills that unlock things on hunting trips list them (docs/SPEC-TRIP-EXPANSION.md section 5).
+          Object.keys(BALANCE.TRIP_UNLOCKS).some(function (k) { return BALANCE.TRIP_UNLOCKS[k].skill === skillName; })
+            ? statInfoGlyph(skillName, skillName) : null]),
         el('span', { class: 'stat-value' }, ['Lv ' + sk.level]),
         el('span', { class: 'skill-xp-track' }, [el('span', { class: 'skill-xp-fill', style: 'width:' + pct + '%; display:block;' })]),
         el('span', { class: 'tinyfont skill-effect' }, [skillEffectFor(c, skillName)])
