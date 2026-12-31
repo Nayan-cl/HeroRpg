@@ -1300,7 +1300,8 @@ function at(t, turns, draws_) {
     whitemaw: 'anima_scarred_frostwalker', unsealed: 'anima_scarred_excavator', subject_nine: 'anima_horror_stalker',
     first_initiate: 'moon_anima_stalker'
   };
-  var art = fs.readFileSync(path.join(base, 'data', 'battlescenes.js'), 'utf8');
+  vm.runInThisContext(fs.readFileSync(path.join(base, 'data', 'battlescenes.js'), 'utf8'));
+  var art = Game.Data.battleScenes.monsters;
   legends.forEach(function (l) {
     var m = Bt.getMonsterDef(l.monsterId);
     var like = Bt.getMonsterDef(SOURCE[l.monsterId.slice(7)]);
@@ -1316,7 +1317,7 @@ function at(t, turns, draws_) {
     var own = Game.Data.ownElement(m);
     eq(m.drops.some(function (d) { return d.itemId === 'essence_' + String(own).toLowerCase(); }), !!own && own !== 'Wind', l.monsterId + ': its essence');
     m.techs.forEach(function (id) { assert(!!Bt.getTech(id), l.monsterId + ': ' + id); });
-    assert(art.indexOf(l.monsterId + ": { file: '" + l.monsterId + ".png'") !== -1, l.monsterId + ': has art');
+    assert(art[l.monsterId] && art[l.monsterId].file === l.monsterId + '.png', l.monsterId + ': has art');
     ['.png', '_hit.png'].forEach(function (end) {
       assert(fs.existsSync(path.join(root, 'assets', 'scenes', l.monsterId + end)), l.monsterId + end);
     });
