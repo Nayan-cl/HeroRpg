@@ -219,6 +219,7 @@ test('an Eidolon is found by foraging, winning and camping, and a news card says
     });
     if (name === 'Camp') await game.button(name).click();
     else await game.hunt();
+    await game.arrive();
     if (await game.page.locator('.bscene').count()) {
       await game.attackToTheEnd(8);
       await game.leaveBattle();

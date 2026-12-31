@@ -492,6 +492,7 @@ test.describe('camp', () => {
         c.hitPoints = c.hitPointsMax;
       }, i % 2 ? 500 : 0);
       await game.button(button).click();
+      await game.arrive();
       const said = await game.toast.textContent();
       const kind = Object.keys(kinds).find(k => kinds[k].test(said));
       expect(kind, button + ' said: ' + said).toBeTruthy();
