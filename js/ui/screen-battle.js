@@ -638,25 +638,26 @@ var Game = window.Game || {};
         var item = Game.Inventory.getItem(id);
         return item && item.combatUsable;
       });
+      // One row per item with its amount; a Colosseum run counts only the supplies brought along.
+      var stacks = stackItems(usable);
       if (run) {
-        usable = usable.filter(function (id, i) {
-          return usable.indexOf(id) === i && Game.Arena.suppliesLeft(id) > 0;
-        });
+        stacks.forEach(function (stack) { stack.count = Game.Arena.suppliesLeft(stack.id); });
+        stacks = stacks.filter(function (stack) { return stack.count > 0; });
       }
-      if (usable.length === 0) {
+      if (stacks.length === 0) {
         itemList.appendChild(el('div', { class: 'tinyfont' }, [run ? 'No supplies left.' : 'No combat-usable items.']));
       } else {
-        usable.forEach(function (itemId) {
-          var item = Game.Inventory.getItem(itemId);
+        stacks.forEach(function (stack) {
+          var item = stack.item;
           itemList.appendChild(el('div', { class: 'stat-row' }, [
-            el('span', { class: 'tinyfont', style: 'flex:1 1 auto;' }, [item.name + (run ? ' x' + Game.Arena.suppliesLeft(itemId) : '')]),
+            el('span', { class: 'tinyfont', style: 'flex:1 1 auto;' }, [item.name + (run || stack.count > 1 ? ' x' + stack.count : '')]),
             actionInfoGlyph(function () { Game.Infobox.open(item, c); }, 'About ' + item.name),
             el('button', {
               class: 'button',
               disabled: !canAct ? 'disabled' : null,
               'data-tip': item.heal ? 'use-heal' : null,
               onclick: function () {
-                Game.Battle.useItem(itemId);
+                Game.Battle.useItem(stack.id);
                 battlePanel = null;
                 Game.persist();
                 refreshBattleScreen();

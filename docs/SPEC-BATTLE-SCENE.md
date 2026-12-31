@@ -27,7 +27,7 @@ window over the picture, all in one look (`.bscene-panel`): dark blue, a double 
 | Enemy plate: name, level, ⓘ (description, element, weaknesses, resistances), HP, Energy, in the Colosseum the round and the crowd's patience | top right | top, full width |
 | Messages: the whole log, opened at this round's last five lines, scrolls in place; a tap opens it in a large window, with the Simple graphics checkbox | top left | under the plate |
 | Menu: Attack, Techniques, Items, Defend, the Limit Break when the class line has one, Escape | bottom left | bottom left |
-| List of the open menu line: techniques (3 sets, name, Energy, ⓘ) or items | beside the menu | above the menu |
+| List of the open menu line: techniques (3 sets, name, Energy, ⓘ) or items (one row per item, with the amount carried, in the Colosseum the supplies left) | beside the menu | above the menu |
 | Hero: name, level, HP, Energy, Fear, Fury, afflictions, companion | bottom right | bottom right |
 | Outcome: rewards, loot, Continue; the menu is gone | middle | middle |
 

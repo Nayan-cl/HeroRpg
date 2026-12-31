@@ -1452,7 +1452,7 @@ button, a { touch-action: manipulation; } /* kill the 300ms tap delay / double-t
 .bscene-more { -webkit-mask-image: linear-gradient(rgba(0, 0, 0, 0.3), #000 1.2em); mask-image: linear-gradient(rgba(0, 0, 0, 0.3), #000 1.2em); }
 .bscene-earlier { opacity: 0.72; }
 .bscene-menu { grid-column: 1; grid-row: 2; width: 13.5em; }
-.bscene-list { grid-column: 2; grid-row: 2; max-height: calc(100vh - 6em); max-height: calc(100dvh - 6em); overflow-y: auto; }
+.bscene-list { grid-column: 2; grid-row: 2; max-height: calc(100vh - 6em); max-height: calc(100dvh - 6em); overflow: hidden auto; } /* the frame corners stick out sideways */
 .bscene-hero { grid-column: 4; grid-row: 2; padding: 0.5em 0.8em 0.6em; }
 .bscene-plate { padding: 0.4em 0.8em 0.55em; }
 .bscene-outcome, .bscene-log {
