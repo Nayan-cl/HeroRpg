@@ -29,7 +29,7 @@ test('the wide menu opens the tabs of Status and Journal', async ({ game, page }
   await page.setViewportSize({ width: 1505, height: 692 });
   await game.hero({ level: 30 });
   const menu = page.locator('#navlist');
-  for (const [entry, tab] of [['Classes', 'Classes'], ['Completed Quests', 'Completed'], ['Story', 'Story'], ['Active Quests', 'Active (0/3)'], ['Stats & Skills', 'Stats & Skills']]) {
+  for (const [entry, tab] of [['Classes', 'Classes'], ['Completed Quests', 'Completed'], ['Story', 'Story'], ['Active Quests', 'Active (0/4)'], ['Stats & Skills', 'Stats & Skills']]) {
     await menu.getByText(entry, { exact: true }).click();
     await expect(game.main.locator('.infobox-tab.active')).toHaveText(tab);
     await expect(menu.locator('.nav-here')).toHaveText(entry);

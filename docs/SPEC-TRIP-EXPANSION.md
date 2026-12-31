@@ -29,8 +29,9 @@ slowest tenth 57.2 before, 33.2 after.
 
 Data: `js/data/roadquests.js`: `Game.Data.roadEvents` and two quests per event, which join `Game.Data.quests`.
 
-- An event is **open** (`openRoad(c, areaId)`) when the hero has its level, has neither of its quests (active or completed),
-  and has room in the Journal (`MAX_ACTIVE_QUESTS`).
+- An event is **open** (`openRoad(c, areaId)`) when the hero has its level, and has neither of its quests (active or completed).
+- With a full Journal (`MAX_ACTIVE_QUESTS`) it is met as well (v1.45.2, user-directed 2026-12-31): the quests are shown
+  but cannot be chosen, and a note says why. Then it comes only as a special event, never forced by turn 10.
 - Special event with weight 30 (`road`), at the latest on turn 10 of a trip (`TRIP_ROAD_BY_TURN: 10`).
 - The choice names both quests; the third answer is to walk on, after which it can come back on a later trip, not on this one.
 - A choice with `needs` hands over the first of those items the hero carries. Without one it is shown, but cannot be chosen,

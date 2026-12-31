@@ -35,7 +35,7 @@ var Game = window.Game || {};
     // ---- Tabs ----
     // NEW (v1.4 P1, G5 active-quest cap, docs/SPEC-V1.4-GAMEPLAY.md §2): the Active tab's own
     // label carries the "n/MAX" count so the cap is visible at a glance, built from
-    // BALANCE.MAX_ACTIVE_QUESTS (never hardcode the 3).
+    // BALANCE.MAX_ACTIVE_QUESTS (never hardcode the number).
     var activeLabel = 'Active (' + Game.Quests.activeQuestCount(c) + '/' + BALANCE.MAX_ACTIVE_QUESTS + ')';
     var tabs = el('div', { class: 'techset-tabs' });
     [['active', activeLabel], ['completed', 'Completed'], ['story', 'Story'], ['wilds', 'Wilds']].forEach(function (pair) {

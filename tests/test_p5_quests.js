@@ -518,7 +518,7 @@ try {
   Game.Quests.touch('standing_stones', 0);
   Game.Screens.navigate('journal');
   // journalTab persists across navigations (module state) — switch back to Active first. The
-  // Active tab's own label now carries the "(n/3)" cap count (v1.4 P1, G5), so match by prefix.
+  // Active tab's own label now carries the "(n/4)" cap count (v1.4 P1, G5), so match by prefix.
   var tabsBack = document.getElementById('maincontent').queryAllByClass('infobox-tab');
   tabsBack.filter(function (t) { return /^Active/.test(t.textContent); })[0].click();
   var stonesText = document.getElementById('maincontent').textContent;
@@ -1088,24 +1088,25 @@ assert(c35.trainingPoints === tp35a + 5, 'the_ascendants_fall grants +5 Training
 assert(Game.Quests.inventoryCount(c35, 'heavy_head_redmoon_helm') >= 1, 'the_ascendants_fall grants the Redmoon Helm');
 
 // =================== Test 24: G5 active-quest cap (docs/SPEC-V1.4-GAMEPLAY.md §2) ===================
-console.log('\n=== Test 24: active-quest cap — 4th accept refused, cancel frees a slot, accept succeeds ===');
+console.log('\n=== Test 24: active-quest cap — 5th accept refused, cancel frees a slot, accept succeeds ===');
 var c24cap = makeCharacter({ name: 'CapTest' });
 c24cap.level = 10; // clears every Eldor head quest's own levelMin (max is ruin_warden_boss/synthesis_supplies at 8/9)
 var cap24a = Game.Quests.accept('tutorial_first_blood');
+var cap24f = Game.Quests.accept('first_calling');
 var cap24b = Game.Quests.accept('eldor_dr_ferrier');
 // v1.7 Phase Q: ruin_warden_boss re-homed Eldor -> Laik — travel there before accepting (tutorial_
 // first_blood/eldor_dr_ferrier stay at Eldor, accepted above before this travel).
 Game.World.travelTo('laik');
 var cap24c = Game.Quests.accept('ruin_warden_boss');
-assert(cap24a.ok && cap24b.ok && cap24c.ok, 'three quests accepted, filling BALANCE.MAX_ACTIVE_QUESTS (3)');
-assert(Game.Quests.activeQuestCount(c24cap) === 3, 'activeQuestCount reports 3');
+assert(cap24a.ok && cap24b.ok && cap24c.ok && cap24f.ok, 'four quests accepted, filling BALANCE.MAX_ACTIVE_QUESTS (4)');
+assert(Game.Quests.activeQuestCount(c24cap) === 4, 'activeQuestCount reports 4');
 var cap24d = Game.Quests.accept('synthesis_supplies');
 assert(cap24d.ok === false && cap24d.message === 'Your journal is full — finish or abandon a quest first.',
-  '4th accept refused with the journal-full message: ' + cap24d.message);
+  '5th accept refused with the journal-full message: ' + cap24d.message);
 assert(!c24cap.quests['synthesis_supplies'], 'no quest entry created for the capped refusal');
 var cancel24 = Game.Quests.cancel('eldor_dr_ferrier');
 assert(cancel24.ok === true, 'cancel frees a slot: ' + cancel24.message);
-assert(Game.Quests.activeQuestCount(c24cap) === 2, 'activeQuestCount back down to 2 after cancel');
+assert(Game.Quests.activeQuestCount(c24cap) === 3, 'activeQuestCount back down to 3 after cancel');
 // synthesis_supplies re-homed Eldor -> Ju`Mak Village (v1.7 Phase Q) — travel there before accepting.
 Game.World.travelTo('jumak_village');
 var cap24e = Game.Quests.accept('synthesis_supplies');
@@ -1118,14 +1119,16 @@ c25cap.level = 9; // clears tutorial_first_blood/eldor_dr_ferrier/first_calling 
 Game.Quests.accept('tutorial_first_blood');
 Game.Quests.accept('eldor_dr_ferrier');
 Game.Quests.accept('first_calling');
-assert(Game.Quests.activeQuestCount(c25cap) === 3, 'three actives, at the cap');
+Game.World.travelTo('jumak_village');
+Game.Quests.accept('the_oruk');
+assert(Game.Quests.activeQuestCount(c25cap) === 4, 'four actives, at the cap');
 // v1.7 Phase Q: ruin_warden_boss/synthesis_supplies/trials_of_eldor no longer live at Eldor —
 // availableAt() doesn't consult the character's current location at all (only the queried
 // areaId), so querying each quest's own new giver town directly is valid regardless of where
 // c25cap actually stands.
 var avail25laik = Game.Quests.availableAt('laik');
 var ruinRec25 = avail25laik.filter(function (r) { return r.quest.id === 'ruin_warden_boss'; })[0];
-assert(!!ruinRec25 && ruinRec25.eligible === false && ruinRec25.reason === 'Your journal is full (3/3 active).',
+assert(!!ruinRec25 && ruinRec25.eligible === false && ruinRec25.reason === 'Your journal is full (4/4 active).',
   'ruin_warden_boss (level satisfied, 8<=9) shows the cap reason built from BALANCE.MAX_ACTIVE_QUESTS: ' + (ruinRec25 && ruinRec25.reason));
 var avail25jumak = Game.Quests.availableAt('jumak_village');
 var synthRec25 = avail25jumak.filter(function (r) { return r.quest.id === 'synthesis_supplies'; })[0];

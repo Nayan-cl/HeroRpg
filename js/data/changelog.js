@@ -12,6 +12,17 @@ Game.Data = Game.Data || {};
 Game.Data.changelog = [
 
   {
+    version: 'v1.45.2',
+    date: '2026-12-31',
+    title: 'Room for One More',
+    saveVersion: 20,
+    highlights: [
+      'You can now have four quests active at once, one more than before.',
+      'On a hunting trip you now also meet people and places that offer a quest when your journal is full. A note says so, and you can meet them again on a later trip.'
+    ]
+  },
+
+  {
     version: 'v1.45.1',
     date: '2026-12-31',
     title: 'One Panel Less',

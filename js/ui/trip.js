@@ -679,11 +679,12 @@ Game.UI.Trip = (function () {
     },
     road: function (w, here, c) {
       var event = Game.Data.roadEvents.filter(function (e) { return e.id === w.eventId; })[0];
-      var missing = [];
+      var full = Game.Quests.isFull(c);
+      var missing = full ? [Game.Quests.fullText(c) + ' Cancel a quest in your Journal to make room, or walk on. You can meet this again on a later trip.'] : [];
       var answers = event.choices.map(function (choice) {
-        if (!choice.needs) return [choice.questId, choice.label];
+        if (!choice.needs) return [choice.questId, choice.label, full];
         var id = T().carried(c, choice.needs);
-        if (id) return [choice.questId, choice.label + ' (hand over ' + Game.Inventory.getItem(id).name + ')'];
+        if (id) return [choice.questId, choice.label + ' (hand over ' + Game.Inventory.getItem(id).name + ')', full];
         var healing = choice.needs.every(function (n) { return Game.Inventory.getItem(n).heal; });
         missing.push('You carry no ' + (healing ? 'healing potion' : Game.Inventory.getItem(choice.needs[0]).name) + '.');
         return [choice.questId, choice.label, true];
