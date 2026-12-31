@@ -21,7 +21,6 @@ var Game = window.Game || {};
   function refreshStatusScreen() {
     renderStatus(document.getElementById('maincontent'));
     Game.renderStatusBars();
-    if (Game.renderActions) Game.renderActions();
   }
 
   function classLabel(c) {

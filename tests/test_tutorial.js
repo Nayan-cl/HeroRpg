@@ -31,7 +31,7 @@ proto.getBoundingClientRect = function () { return { left: 100, top: 300, right:
 var document = new FakeDom.FakeDocument();
 var rawCreate = document.createElement;
 document.createElement = function (tag) { var n = rawCreate.call(document, tag); n.style = {}; return n; };
-var containers = ['maincontent', 'navlist', 'mobiletabs', 'statusbars', 'actionswrap', 'actionspanel', 'savepanel', 'toastbar']
+var containers = ['maincontent', 'navlist', 'mobiletabs', 'statusbars', 'savepanel', 'toastbar']
   .map(function (id) {
     var node = document.createElement('div');
     document.registerId(id, node);
@@ -229,7 +229,7 @@ function facility(type) { return function () { Game.Screens.openTownFacility(typ
 // The town directory, with no facility open.
 function directory() {
   Game.Screens.navigate('town');
-  var back = walk(main, []).filter(function (n) { return /back to all facilities/.test(n.textContent) && n._listeners.click; })[0];
+  var back = walk(main, []).filter(function (n) { return n.textContent === '◂ Town' && n._listeners.click; })[0];
   if (back) back.click();
 }
 

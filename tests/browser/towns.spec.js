@@ -2,12 +2,12 @@
 const { test, expect } = require('./game.js');
 const Data = require('./content.js');
 
-// What the player reads: on the town list, on the building, in the Actions panel, and a sign that the
+// What the player reads: on the town list, on the building, in the row over an open place, and a sign that the
 // right panel is open.
 const FACILITIES = {
   shop: { list: 'Shop', sign: /Sell \(your inventory\)/ },
   exchange: { list: 'AA Exchange', sign: /Buy with Advantage Points/ },
-  synthesis: { list: 'Synthesis Shop', building: 'Synthesis', action: 'Synthesis', sign: /Synthesize/ },
+  synthesis: { list: 'Synthesis Shop', building: 'Synthesis', sign: /Synthesize/ },
   inn: { list: 'Inn', sign: /Rest Fee/ },
   vault: { list: 'Vault', sign: /Vault Gold/ },
   academy: { list: 'Academy', sign: /Training Points/ },
@@ -20,7 +20,6 @@ const towns = Data.areas.filter(area => area.type === 'town');
 
 async function openEveryWay(game, town) {
   const listRow = facility => game.main.locator('.facility-name', { hasText: new RegExp('^▸ ' + facility.list + '$') });
-  const back = game.main.locator('.facility-name', { hasText: 'back to all facilities' });
 
   await game.go('Town');
   await expect(game.main).toContainText(town.name);
@@ -35,21 +34,25 @@ async function openEveryWay(game, town) {
     const ways = {
       'building in the picture': () => game.main.locator('.town-place').filter({ hasText: new RegExp('^' + (facility.building || facility.list) + '$') }).click(),
       'row in the Facilities list': () => listRow(facility).click(),
-      'link in the Actions panel': () => game.action(facility.action || facility.list)
+      'row over another open place': async () => {
+        const other = town.facilities.find(f => f.type !== type);
+        await listRow(FACILITIES[other.type]).click();
+        await game.main.locator('.town-tabs').getByText(facility.building || facility.list, { exact: true }).click();
+      }
     };
     for (const [way, open] of Object.entries(ways)) {
       await open();
-      await expect(back, what + ' through the ' + way).toHaveText('◂ ' + facility.list + ' — back to all facilities');
+      await expect(game.openPlace, what + ' through the ' + way).toHaveText(facility.building || facility.list);
       await expect(game.main, what + ' through the ' + way).toContainText(facility.sign);
-      if (way === 'link in the Actions panel') await game.checkScreen(what);
-      await back.click();
+      if (way === 'row over another open place') await game.checkScreen(what);
+      await game.backToTown.click();
       await expect(listRow(facility), what + ': the way back').toBeVisible();
     }
   }
 }
 
 for (const town of towns) {
-  test(town.name + ': every facility opens from the picture, the list and the Actions panel', { tag: ['@phone'] }, async ({ game }) => {
+  test(town.name + ': every facility opens from the picture, the list and the row over an open place', { tag: ['@phone'] }, async ({ game }) => {
     await game.hero({ level: 100, at: town.id });
     await openEveryWay(game, town);
   });
@@ -62,29 +65,28 @@ test('a new hero finds the facilities of Eldor', { tag: ['@live'] }, async ({ ga
 
 test('the Town button always opens the overview, with the picture in sight', { tag: ['@phone'] }, async ({ game }) => {
   await game.hero({ level: 100, at: 'skyspire_landing', gold: 500 });
-  const back = game.main.locator('.facility-name', { hasText: 'back to all facilities' });
   // A low window, so that being scrolled down would hide the picture.
   await game.page.setViewportSize({ width: game.page.viewportSize().width, height: 560 });
   const overview = async () => {
-    await expect(back).toHaveCount(0);
+    await expect(game.openPlace).toHaveCount(0);
     await expect(game.main.locator('.town-map')).toBeInViewport();
     expect(await game.page.evaluate(() => window.scrollY), 'at the top of the page').toBe(0);
   };
 
-  await game.action('Academy');
-  await expect(back).toBeVisible();
+  await game.place('Academy');
+  await expect(game.openPlace).toBeVisible();
   await game.page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   await game.go('Town'); // while the Academy is open
   await overview();
 
-  await game.action('Shop');
+  await game.place('Shop');
   await game.go('Status');
   await game.go('Town'); // coming back from another screen
   await overview();
 
-  await game.action('Shop');
+  await game.place('Shop');
   await game.page.evaluate(() => window.Game.refreshCurrentScreen()); // as after every purchase
-  await expect(back, 'an open shop stays open when the screen is drawn again').toBeVisible();
+  await expect(game.openPlace, 'an open shop stays open when the screen is drawn again').toBeVisible();
   await game.go('Explore');
   await game.main.locator('.place-here .place-press').click();
   await overview();

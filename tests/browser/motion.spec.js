@@ -84,12 +84,11 @@ test('the hero walks to a building in town and it opens', async ({ game }) => {
   await game.go('Town');
   const places = game.main.locator('.town-place');
   await expect(places).toHaveCount(town.facilities.length);
-  const back = game.main.getByText('back to all facilities');
   for (let i = 0; i < town.facilities.length; i++) {
     const name = await places.nth(i).innerText();
     await places.nth(i).click();
-    await expect(back, name).toContainText(name);
-    await back.click();
+    await expect(game.openPlace, name).toContainText(name);
+    await game.backToTown.click();
     await expect(places).toHaveCount(town.facilities.length);
   }
 });

@@ -237,7 +237,6 @@ test.describe('commands', () => {
     await hunt(game);
     await change(game, { monsterHp: 100000 });
     await expect(game.page.locator(game.phone ? '#mobiletabs' : '#navlist')).toHaveText('In battle...');
-    await expect(game.page.locator('#actionspanel')).toBeHidden();
     await command(game, 'Attack').click();
     await game.reload();
     await expect(game.page.locator('.bscene')).toHaveCount(0);

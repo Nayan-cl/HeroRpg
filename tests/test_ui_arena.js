@@ -47,7 +47,6 @@ Game.state = { character: null };
 Game.persist = function () { Game.Save.save(Game.state); };
 Game.renderNav = function () {};
 Game.renderStatusBars = function () {};
-Game.renderActions = function () {};
 Game.UI.toast = function (m) { toasts.push(m); };
 
 var failures = 0;

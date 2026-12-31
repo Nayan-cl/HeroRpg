@@ -47,7 +47,7 @@ Game.Screens = (function () {
   // v1.4 Mobile M3 (SPEC-MOBILE-UI.md §4 M3, audit A8/high-frequency-alert item): replaces
   // alert() for the high-frequency Hunt/Camp/Forage/touch-token results with the shared
   // Game.UI.toast helper (defined near the end of this file). Guarded the same defensive way as
-  // Game.renderActions' other cross-module hooks (CLAUDE.md "guarded-hook pattern") so an
+  // the other cross-module hooks (CLAUDE.md "guarded-hook pattern") so an
   // environment that never wired up Game.UI.toast (or a #toastbar element) falls back to the
   // original alert() instead of silently losing the message.
   function notify(message) {
@@ -137,7 +137,6 @@ Game.Screens = (function () {
     routes[screenName](root);
     Game.renderNav();
     Game.renderStatusBars();
-    if (Game.renderActions) Game.renderActions();
     if (Game.UI.Trip) Game.UI.Trip.sync();
     // A trip runs on while any screen is open, so its pictures are fetched on any.
     if (Game.UI.BattleScene && !Game.state.battle) Game.UI.BattleScene.preload(Game.state.character);
@@ -147,8 +146,7 @@ Game.Screens = (function () {
     return currentScreen;
   }
 
-  // Opens the Town screen with a given facility panel pre-expanded — used by the sidebar
-  // Actions panel's town quick-links (Game.renderActions, index.html).
+  // Opens the Town screen with a given facility panel open; null opens the town itself.
   function openTownFacility(type) {
     S.setTownFacility(type);
     navigate('town');
