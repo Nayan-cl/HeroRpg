@@ -832,6 +832,25 @@ var Game = window.Game || {};
     return right;
   }
 
+  // What a won fight paid: [icon, amount, word] each; an amount of 0 is left out.
+  function rewardRow(rewards) {
+    return el('div', { class: 'reward-row smallfont mt4' }, rewards.filter(function (r) { return r[1]; }).map(function (r) {
+      return el('span', { class: 'amount' }, [Game.UI.amountIcon(r[0]), el('strong', {}, [String(r[1])]), ' ' + r[2]]);
+    }));
+  }
+
+  // Skill XP as a small table: one skill per cell, so names and numbers line up.
+  function appendSkillXp(outcome, skillXp) {
+    var names = Object.keys(skillXp || {});
+    if (!names.length) return;
+    outcome.appendChild(el('div', { class: 'smallfont skill-gains-title' }, ['Skill XP']));
+    outcome.appendChild(el('div', { class: 'skill-gains smallfont' }, names.map(function (n) {
+      return el('span', { class: 'skill-gain' }, [el('span', {}, [n]), ' ', el('strong', {}, ['+' + skillXp[n]])]);
+    })));
+  }
+  S.rewardRow = rewardRow;
+  S.appendSkillXp = appendSkillXp;
+
   // Victory: rewards and loot. Returns the list of things to drop for room, or null.
   function victoryReport(outcome, v) {
     var battle = v.battle, c = v.c;
@@ -839,19 +858,16 @@ var Game = window.Game || {};
     outcome.appendChild(el('div', {}, [el('b', {}, ['Victory!'])]));
     var r = battle.rewards;
     if (r && !r.cutoff) {
-      outcome.appendChild(el('div', { class: 'smallfont mt4' }, ['Experience: ' + r.xp + '   Gold: ' + r.gold +
-        (r.ap ? '   +' + r.ap + ' AP' : '') + (r.shards ? '   Anima Shards: ' + r.shards : '')]));
-      var skillNames = Object.keys(r.skillXp || {});
-      if (skillNames.length > 0) {
-        outcome.appendChild(el('div', { class: 'tinyfont mt4' }, [
-          'Skill XP: ' + skillNames.map(function (n) { return n + ' +' + r.skillXp[n]; }).join(', ')
-        ]));
-      }
+      outcome.appendChild(rewardRow([
+        ['xp', r.xp, 'XP'], ['gold', r.gold, 'gold'], ['ap', r.ap, 'AP'],
+        ['shard', r.shards, r.shards === 1 ? 'Anima Shard' : 'Anima Shards']
+      ]));
+      appendSkillXp(outcome, r.skillXp);
     } else {
       // v1.4 P2 (G1): AP is a kills-only currency awarded on EVERY win, including a
       // 5-level-cutoff win ("a kill is a kill") — shown here even though XP/gold/loot are cut.
-      outcome.appendChild(el('div', { class: 'smallfont mt4' }, ['This monster was too far below your level — no rewards.' +
-        (r && r.ap ? ' +' + r.ap + ' AP' : '')]));
+      outcome.appendChild(el('div', { class: 'smallfont mt4' }, [Game.UI.amountText('This monster was too far below your level — no rewards.' +
+        (r && r.ap ? ' +' + r.ap + ' AP' : ''))]));
     }
     if (battle.pendingLoot || battle.pendingStolenLoot) {
       var lootRow = el('div', { class: 'mt8', style: 'display:flex; align-items:center; gap:4px; flex-wrap:wrap;' });

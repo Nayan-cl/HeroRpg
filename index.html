@@ -312,7 +312,10 @@
     wrap.appendChild(barRow('Energy', 'energy', c.energy, c.energyMax));
     var xpNeeded = Game.Character.xpNeededForNext(c);
     var xpInto = Game.Character.xpIntoCurrentLevel(c);
-    wrap.appendChild(barRow('XP', 'xp', xpInto, xpNeeded));
+    var xpRow = barRow('XP', 'xp', xpInto, xpNeeded);
+    var xpLabel = xpRow.querySelector && xpRow.querySelector('.statbar-label');
+    if (xpLabel) xpLabel.insertBefore(Game.UI.amountIcon('xp'), xpLabel.firstChild);
+    wrap.appendChild(xpRow);
 
     // v1.9.1 (docs/SPEC-COMPANION-SYSTEM.md §7.4): the bound companion in the PERSISTENT header,
     // shown only when one is present. In battle the LIVE battle.companion HP is used (round-by-
@@ -355,9 +358,10 @@
     // v1.8.1 (feedback #3): shared money formatter (js/ui/screen-lists.js Game.UI.formatMoney) —
     // plain gold until Platinum exists, then p/g with the gold-equivalent alongside, so the
     // readout always compares directly against shop prices.
-    goldRow.textContent = 'Gold: ' + (Game.UI && Game.UI.formatMoney
+    goldRow.appendChild(Game.UI.amountIcon('gold'));
+    goldRow.appendChild(document.createTextNode('Gold: ' + (Game.UI && Game.UI.formatMoney
       ? Game.UI.formatMoney(c.platinum, c.gold)
-      : c.platinum + 'p ' + c.gold + 'g');
+      : c.platinum + 'p ' + c.gold + 'g')));
     wrap.appendChild(goldRow);
   };
 

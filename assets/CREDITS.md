@@ -436,7 +436,8 @@ The twelve icons of the v1.25.0 uniques (`docs/SPEC-ARMOR-STATS.md` §2) were ma
 So were the eighteen icons of the oils and essences (`docs/SPEC-OILS-WEATHER.md`) and the twelve icons of the cursed
 items and their purified versions (`docs/SPEC-CURSED-QUESTS.md`). The road thief and the icons of Hunter's Bait and the
 Herb Pouch (`docs/SPEC-HUNTING-TRIPS.md`) were made the same way on 2026-12-30. So were the thief leader, the merchant,
-the ten legendary beasts and the icons of Marked Bait, the three rare herbs and the Traveller's Brew (`docs/SPEC-TRIP-EXPANSION.md`).
+the ten legendary beasts and the icons of Marked Bait, the three rare herbs and the Traveller's Brew (`docs/SPEC-TRIP-EXPANSION.md`),
+and on 2026-12-31 the icons of gold, XP, Advantage Points and Anima Shards (`docs/SPEC-ICONS.md`).
 
 # Letters
 

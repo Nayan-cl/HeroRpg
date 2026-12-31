@@ -356,7 +356,7 @@ Game.UI.Trip = (function () {
     var ids = Object.keys(t.finds);
     if (!ids.length && !t.gold) return null;
     return el('div', { class: 'trip-finds' }, [
-      t.gold ? el('b', { class: 'smallfont' }, [t.gold + ' gold']) : null
+      t.gold ? el('b', { class: 'smallfont' }, [Game.UI.amountText(t.gold + ' gold')]) : null
     ].concat(ids.map(function (id) { return pictureOf(id, t.finds[id]); })));
   }
 
@@ -474,7 +474,7 @@ Game.UI.Trip = (function () {
     if (!t.hideout) return null;
     return el('div', { class: 'trip-track smallfont' }, [
       Game.UI.icon(BALANCE.TRIP_THIEF_ID, 32),
-      el('span', {}, ['After the thief with your ' + t.hideout.stolen + ' gold. If you stop, it is lost.'])
+      el('span', {}, [Game.UI.amountText('After the thief with your ' + t.hideout.stolen + ' gold. If you stop, it is lost.')])
     ]);
   }
 
@@ -723,7 +723,7 @@ Game.UI.Trip = (function () {
     var view = CHOICES[w.kind](w, here, t.hero);
     box.appendChild(el('div', { class: 'trip-choice-head' }, [
       view.icon ? Game.UI.icon(view.icon, 48) : null,
-      el('div', {}, [el('b', {}, [w.title]), el('div', { class: 'smallfont mt4' }, [view.text]), traitLine(view.affix),
+      el('div', {}, [el('b', {}, [w.title]), el('div', { class: 'smallfont mt4' }, [Game.UI.amountText(view.text)]), traitLine(view.affix),
         view.gain ? el('div', { class: 'smallfont mt4 trip-gain' }, [view.gain]) : null])
     ]));
     if (view.pick) {
@@ -734,7 +734,7 @@ Game.UI.Trip = (function () {
       })));
     }
     view.answers.forEach(function (a) {
-      box.appendChild(button(a[1], function () { reply(a[0]); }, { 'data-trip': a[0], disabled: a[2] ? 'disabled' : null }));
+      box.appendChild(button(Game.UI.amountText(a[1]), function () { reply(a[0]); }, { 'data-trip': a[0], disabled: a[2] ? 'disabled' : null }));
     });
     if (view.note) box.appendChild(el('div', { class: 'smallfont' }, [view.note]));
     return box;
@@ -751,10 +751,10 @@ Game.UI.Trip = (function () {
     box.appendChild(el('div', {}, [el('b', {}, [w.title]), el('div', { class: 'smallfont mt4' }, [w.friend
       ? 'Maren waves you over. "You helped me once. For you, a better price."'
       : 'A merchant sets down a heavy pack. "Buying or selling?"'])]));
-    box.appendChild(el('div', { class: 'smallfont' }, ['You have ', el('b', {}, [gold + ' gold']), '.']));
+    box.appendChild(el('div', { class: 'smallfont' }, ['You have ', el('b', {}, [Game.UI.amountText(gold + ' gold')]), '.']));
     if (w.note) box.appendChild(el('div', { class: 'smallfont trip-note' }, [w.note]));
     function row(key, icon, name, note, disabled) {
-      return button([icon ? Game.UI.icon(icon, 32) : null, el('span', {}, [name, el('span', { class: 'trip-sub' }, [note])])],
+      return button([icon ? Game.UI.icon(icon, 32) : null, el('span', {}, [name, el('span', { class: 'trip-sub' }, [Game.UI.amountText(note)])])],
         function () { reply(key); }, { 'data-trip': key, class: 'button trip-item', disabled: disabled ? 'disabled' : null });
     }
     w.wares.forEach(function (ware, i) {

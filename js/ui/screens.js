@@ -220,7 +220,8 @@ Game.Screens = (function () {
   var stickyText = '';
 
   function setBar(bar, text) {
-    bar.textContent = text;
+    bar.innerHTML = '';
+    if (text) bar.appendChild(Game.UI.amountText ? Game.UI.amountText(text) : document.createTextNode(text));
     bar.className = text ? 'toastbar toastbar-visible' : 'toastbar';
   }
 

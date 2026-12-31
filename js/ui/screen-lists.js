@@ -137,7 +137,7 @@ var Game = window.Game || {};
     for (var k in attrs) {
       if (Object.prototype.hasOwnProperty.call(attrs, k)) a[k] = attrs[k];
     }
-    return el('button', a, [label]);
+    return el('button', a, [].concat(label));
   }
 
   // Icon, name xN, small detail, then the buttons (which wrap below on a narrow screen).

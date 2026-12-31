@@ -3,6 +3,7 @@
 
 Dev-only: the game never runs this. Needs Pillow, numpy and scipy.
   python3 tools/cut_icons.py sheet.png outdir --names id1,id2,...   # --key green for a green background
+  --coarse for icons drawn on a 24x24 grid, each drawn pixel saved as 2x2 (docs/SPEC-ICONS.md, currency icons)
 
 Names are in reading order. Give fewer than 16 when the last cells are empty.
 """
@@ -18,7 +19,7 @@ SIZE, FILL = 48, 46
 KEYS = {'magenta': (255, 0, 255), 'green': (0, 255, 0)}
 
 
-def cut(sheet, names, key='magenta'):
+def cut(sheet, names, key='magenta', coarse=False):
     a = np.asarray(sheet.convert('RGB'))
     parts, count = ndimage.label(~background(a.astype(np.float32), key), np.ones((3, 3)))
     h, w = parts.shape
@@ -30,6 +31,7 @@ def cut(sheet, names, key='magenta'):
         if sizes[i] >= 40:
             cell[i] = int(y * 4 // h) * 4 + int(x * 4 // w)
     owner = cell[parts]
+    size, fill = (SIZE // 2, SIZE // 2) if coarse else (SIZE, FILL)
     icons = []
     for i, name in enumerate(names):
         own = owner == i
@@ -38,10 +40,10 @@ def cut(sheet, names, key='magenta'):
         if max(cw / w, ch / h) > 0.3:
             print('warning: two pictures touch at', name)
         art = clean(Image.fromarray(np.where(own[..., None], a, KEYS[key]).astype(np.uint8)),
-                    width=max(1, round(FILL * cw / max(cw, ch))), colours=28, key=key)
-        icon = Image.new('RGBA', (SIZE, SIZE))
-        icon.paste(art, ((SIZE - art.width) // 2, (SIZE - art.height) // 2))
-        icons.append((name, icon))
+                    width=max(1, round(fill * cw / max(cw, ch))), colours=28, key=key)
+        icon = Image.new('RGBA', (size, size))
+        icon.paste(art, ((size - art.width) // 2, (size - art.height) // 2))
+        icons.append((name, icon.resize((SIZE, SIZE), Image.NEAREST)))
     return icons
 
 
@@ -51,6 +53,7 @@ if __name__ == '__main__':
     p.add_argument('outdir')
     p.add_argument('--names', required=True)
     p.add_argument('--key', choices=['magenta', 'green'], default='magenta')
+    p.add_argument('--coarse', action='store_true')
     a = p.parse_args()
-    for name, icon in cut(Image.open(a.sheet), a.names.split(','), a.key):
+    for name, icon in cut(Image.open(a.sheet), a.names.split(','), a.key, a.coarse):
         pack_png.save(icon, os.path.join(a.outdir, name + '.png'))

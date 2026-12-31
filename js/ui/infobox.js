@@ -168,7 +168,7 @@ Game.Infobox = (function () {
           body.appendChild(e('div', { class: 'stat-row' }, [e('span', { class: 'stat-name' }, ['Skill']), e('span', {}, [item.skill])]));
         }
         body.appendChild(e('div', { class: 'stat-row' }, [e('span', { class: 'stat-name' }, ['Weight']), e('span', {}, [String(item.weight)])]));
-        body.appendChild(e('div', { class: 'stat-row' }, [e('span', { class: 'stat-name' }, ['Value']), e('span', {}, [String(item.value) + 'g'])]));
+        body.appendChild(e('div', { class: 'stat-row' }, [e('span', { class: 'stat-name' }, ['Value']), e('span', {}, [Game.UI.amountText(item.value + 'g')])]));
         statLines(item).forEach(function (row) { body.appendChild(row); });
         if (Game.Curses && Game.Curses.isCursed(item)) {
           body.appendChild(e('div', { class: 'smallfont req-bad mt4' },
@@ -367,7 +367,7 @@ Game.Infobox = (function () {
       body.appendChild(e('div', { class: 'stat-row' }, [e('span', { class: 'stat-name' }, ['Requires']), e('span', {}, [(armorClassLabels[tech.requiresArmorClass] || tech.requiresArmorClass) + ' worn on your body'])]));
     }
     if (tech.goldSteal) {
-      body.appendChild(e('div', { class: 'stat-row' }, [e('span', { class: 'stat-name' }, ['Gold Steal']), e('span', {}, ['Steals ' + tech.goldSteal + ' gold on first hit, paid on victory'])]));
+      body.appendChild(e('div', { class: 'stat-row' }, [e('span', { class: 'stat-name' }, ['Gold Steal']), e('span', {}, [Game.UI.amountText('Steals ' + tech.goldSteal + ' gold on first hit, paid on victory')])]));
     }
     if (typeof tech.trainingCost === 'number') {
       body.appendChild(e('div', { class: 'stat-row' }, [e('span', { class: 'stat-name' }, ['Training Cost']), e('span', {}, [tech.trainingCost + ' TP'])]));
