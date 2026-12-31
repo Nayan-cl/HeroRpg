@@ -292,6 +292,16 @@ button(mc, 'Withdraw all gold').click();
 assert(Game.Character.goldTotalAsGold(c) === carried && c.vault.platinum === 0 && c.vault.gold === 0,
   'Withdraw all gold brings it back');
 
+// ================= One gold total (DESIGN section 6) =================
+c = makeCharacter([]);
+c.platinum = 12; c.gold = 5;
+c.vault.platinum = 3; c.vault.gold = 0;
+Game.Screens.openTownFacility('vault');
+assert(mc.textContent.indexOf('1205g') !== -1 && mc.textContent.indexOf('300g') !== -1, 'the Vault shows both balances as one gold total');
+assert(!/platinum|\d+p\b/i.test(mc.textContent), 'and no platinum');
+Game.Screens.navigate('status');
+assert(mc.textContent.indexOf('Gold: 1205g') !== -1 && !/platinum|\d+p\b/i.test(mc.textContent), 'so does the Status screen');
+
 // ================= Making room for loot =================
 var HEAVY = 'heavy_body_plate_cuirass'; // weight 9
 var HIDE = 'quest_frostram_hide';       // weight 2

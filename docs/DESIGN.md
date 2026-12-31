@@ -562,7 +562,8 @@ class-levels-buy-abilities idea carry over):
 
 ## 6. Economy & towns — [archived] 
 
-- **Gold**: 100 gold = 1 platinum, auto-converted (`Gold.md`). **Anima Shards**: buff/shrine
+- **Gold**: the one currency a player sees, always as a single total such as 1250g (**[revised]**, user-directed 2026-12-31).
+  The archived Platinum piece (100 gold, `Gold.md`) is only how saves store money. **Anima Shards**: buff/shrine
   currency, cap 999 (`Anima_Shards.md`).
 - Town facilities (`New_Player_Guide.md` §5.1): **Shop** (buy/sell; per-town stock), **Synthesis
   Shop** (combine items + gold into better items, Eldor; recipes **[invented]**), **Inn** (paid full

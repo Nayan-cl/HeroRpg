@@ -19,14 +19,10 @@ var Game = window.Game || {};
     return !Game.Quests.materialStillUseful(c, itemId);
   }
 
-  // v1.8.1 (playtest feedback 2026-07-19 #3, docs/REVIEW-2026-07-19-FEEDBACK.md): ONE money
-  // formatter for every balance display. Prices/rewards/deposits speak plain gold everywhere,
-  // so a balance shows plain gold too until Platinum exists ([archived: Gold.md — "100 Gold
-  // pieces equals 1 Platinum piece"]), then keeps the archived p/g denomination WITH its
-  // gold-equivalent alongside, so a balance is always directly comparable to a price.
-  function formatMoney(platinum, gold) {
-    if (!platinum) return gold + 'g';
-    return platinum + 'p ' + gold + 'g (' + (platinum * BALANCE.GOLD_PER_PLATINUM + gold) + 'g total)';
+  // [revised] (user-directed 2026-12-31, DESIGN section 6): every balance reads as one gold total, like a price.
+  // `purse` is the character or its vault. The archived Platinum piece (Gold.md) lives on only in the save format.
+  function formatMoney(purse) {
+    return Game.Character.goldTotalAsGold(purse) + 'g';
   }
   Game.UI = Game.UI || {};
   Game.UI.formatMoney = formatMoney;

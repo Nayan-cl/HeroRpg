@@ -28,11 +28,9 @@ async function change(game, fn, argument) {
 
 const inPack = async (game, id) => (await game.stats()).inventory.filter(i => i === id).length;
 
-// Plain gold, also once the game writes it as "9p 50g (950g total)".
 async function goldShown(game) {
   const text = await game.page.locator('.gold-readout').innerText();
-  const total = /\((\d+)g total\)/.exec(text) || /(\d+)g/.exec(text);
-  return Number(total[1]);
+  return Number(/^Gold: (\d+)g$/.exec(text.trim())[1]);
 }
 
 // Presses `button` once on the row of every name, and reads money before and after each press.
@@ -42,7 +40,7 @@ function pressEach(game, names, button, money) {
     const read = () => {
       if (money === 'ap') return Number(/You have (\d+) Advantage Points/.exec(document.querySelector('#maincontent').textContent)[1]);
       const text = document.querySelector('.gold-readout').textContent;
-      return Number((/\((\d+)g total\)/.exec(text) || /(\d+)g/.exec(text))[1]);
+      return Number(/^Gold: (\d+)g$/.exec(text.trim())[1]);
     };
     return names.map(name => {
       const find = () => Array.from(document.querySelectorAll('#maincontent .item-row')).find(row =>
