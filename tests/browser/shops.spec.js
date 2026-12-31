@@ -16,7 +16,7 @@ async function enter(game, town, type, options) {
   await game.hero(Object.assign({ level: 100, stats: 5000, gold: 10000000, at: town.id }, options));
   // A new hero carries a starter kit; keep only what the test asked for.
   await change(game, items => { window.Game.state.character.inventory = items; }, (options && options.items) || []);
-  await game.action({ shop: 'Shop', exchange: 'AA Exchange', synthesis: 'Synthesis', inn: 'Inn', vault: 'Vault',
+  await game.place({ shop: 'Shop', exchange: 'AA Exchange', synthesis: 'Synthesis Shop', inn: 'Inn', vault: 'Vault',
     academy: 'Academy', shrine: 'Spirit Shrine' }[type]);
 }
 

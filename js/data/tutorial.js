@@ -38,19 +38,19 @@ Game.Data.tutorial = [
     targets: ['equip', 'inventory'], doneBy: ['equip'] },
   { id: 'rest', title: 'Time to rest.',
     text: 'Camp restores {campPct}% of your HP and Energy for free, but thieves or monsters may come. The Inn in town is safe.',
-    targets: ['camp'], doneBy: ['camp'] },
+    targets: ['camp', 'explore'], doneBy: ['camp'] },
   { id: 'inn', title: 'Rest at the Inn.',
     text: 'For {innFee} gold it restores all your HP and Energy.',
-    targets: ['inn-rest', 'inn'], doneBy: ['inn-rest'] },
+    targets: ['inn-rest', 'inn', 'town'], doneBy: ['inn-rest'] },
   { id: 'academy', title: 'Learn something new.',
     text: 'Training Points buy techniques at the Academy. Then put them in a slot on the Techs screen to use them in a fight.',
-    targets: ['academy'], doneBy: ['academy'] },
+    targets: ['academy', 'town'], doneBy: ['academy'] },
   { id: 'shop', title: 'You can afford better gear.',
     text: 'The Shop sells armor for your empty slots, and healing potions.',
-    targets: ['shop'], doneBy: ['shop'] },
+    targets: ['shop', 'town'], doneBy: ['shop'] },
   { id: 'quest', title: 'Start with a quest.',
     text: 'People in the Tavern pay gold and experience. Open it and accept one.',
-    targets: ['quest-accept', 'tavern'], doneBy: ['quest-accept'] },
+    targets: ['quest-accept', 'tavern', 'town'], doneBy: ['quest-accept'] },
   // From TUTORIAL_TRAVEL_HOME_LEVEL on, the *High fields apply.
   { id: 'travel', title: 'Monsters live outside town.',
     text: 'Open Explore and go to the {area}.',
@@ -59,7 +59,7 @@ Game.Data.tutorial = [
     targetsHigh: ['explore'], doneByHigh: ['explore'] },
   { id: 'hunt', title: 'Find a monster.',
     text: 'Set out, and every few seconds you find something or meet a monster. You can go back at any time.',
-    targets: ['hunt'], doneBy: ['hunt'] }
+    targets: ['hunt', 'explore'], doneBy: ['hunt'] }
 ];
 
 window.Game = Game;

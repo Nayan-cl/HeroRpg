@@ -21,7 +21,6 @@ var Game = window.Game || {};
   function refreshJournalScreen() {
     renderJournal(document.getElementById('maincontent'));
     Game.renderStatusBars();
-    if (Game.renderActions) Game.renderActions();
   }
 
   function renderJournal(root) {

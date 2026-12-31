@@ -12,12 +12,24 @@ Game.Data = Game.Data || {};
 Game.Data.changelog = [
 
   {
-    version: 'v1.45.1',
+    version: 'v1.45.2',
     date: '2026-12-31',
     title: 'Room for One More',
     saveVersion: 20,
     highlights: [
       'You can now have four quests active at once, one more than before.'
+    ]
+  },
+
+  {
+    version: 'v1.45.1',
+    date: '2026-12-31',
+    title: 'One Panel Less',
+    saveVersion: 20,
+    highlights: [
+      'The Actions panel is gone. Everything in it has its own place on the Town and Explore screens, so every screen now starts higher on a phone.',
+      'When a place in town is open, a row above it takes you straight to the other places, for example from the Shop to the Inn.',
+      'On the Explore screen, Set out and Camp now stand above the list of monsters.'
     ]
   },
 

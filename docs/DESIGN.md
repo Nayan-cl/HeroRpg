@@ -722,7 +722,7 @@ lore (Estari ruins, Anima excavation taboo, Majiku raids, Skyspire mythology).
   Journal and dumped multi-part storylines (the Arkan line, Rennick's cipher line) on the player
   all at once. Fixed with two mechanisms, both **[revised]/[invented]** (user-directed, no
   archived cap or chain data survives):
-  - **`BALANCE.MAX_ACTIVE_QUESTS = 4` [revised]** (3 until v1.45.1, user-directed 2026-12-31) — accepting a new quest is refused once the
+  - **`BALANCE.MAX_ACTIVE_QUESTS = 4` [revised]** (3 until v1.45.2, user-directed 2026-12-31) — accepting a new quest is refused once the
     Journal holds 4 `active` entries ("Your journal is full — finish or abandon a quest first."),
     surfaced in the Tavern as a greyed-out offer with that reason (the same `{eligible, reason}`
     record pattern already used for level-window gates). Backward compatible: a save already
@@ -763,7 +763,7 @@ lore (Estari ruins, Anima excavation taboo, Majiku raids, Skyspire mythology).
 - Authentic 2008 theme extracted to `reference/site/theme_inline.css`: near-black `#1b2127`
   background, panel `#3d5056`, headers `#34404b`, gold text `#c4bb4b`, light panels `#bec7cc`,
   10px Verdana, table-panel layout, battlefield `#0B0F15`.
-- Layout: left nav (Status / Inventory / Techs / Explore / Town / Journal + Actions panel), main
+- Layout: left nav (Status / Inventory / Techs / Explore / Town / Journal; the original's Actions panel was dropped, see below), main
   content panel, status bars top-left (HP red, Energy green, XP purple, Fear yellow, weight icon).
 - Drag-and-drop inventory (Auto-Equip / Unequip / Discard drop boxes), double-click item/tech info
   windows — all described in `New_Player_Guide.md`.
@@ -772,9 +772,14 @@ lore (Estari ruins, Anima excavation taboo, Majiku raids, Skyspire mythology).
 - **v1.4 — Town screen master→detail [revised]**, user-directed: the Town screen previously
   stacked an accordion of every facility present in the town, duplicating the Actions panel's own
   quick-link list. It now shows either a plain facility directory (nothing selected) or only the
-  selected facility's panel with a back row — reached from the directory or from an Actions
-  quick-link. A facility selected in one town that isn't present in the next (e.g. the Shrine)
+  selected facility's panel — reached from the directory,
+  the picture or the row of places. A facility selected in one town that isn't present in the next (e.g. the Shrine)
   resets to the directory rather than rendering empty.
+
+- **No Actions panel [revised]**, user-directed 2026-12-31: it overrides the original's links under an Actions panel
+  (`New_Player_Guide.md` §5.1-5.2). Every link in it also stood on a screen: Explore in the menu, Set out and Camp on the
+  Explore screen, the facilities on the Town screen. An open facility has a row with every place of the town above it,
+  and Explore shows its commands before the list of monsters.
 
 - **Drawn battle scene [revised]**, user-directed 2026-12-24: where both the area and the monster
   have art (every hunting area), the battle screen shows a painted scene that plays the battle
@@ -833,7 +838,7 @@ Of the original's pets only a login page (`heropet.php`) survived. See `docs/SPE
      6 new AP-exclusive items); **champion affixes** (5, one per champion fight) and **data-driven
      boss scripts** on all 11 bosses (§4); class-line **Limit Breaks** off the existing Fury
      streak (§4); **Foraging** as a second camp action across all 21 hunting areas plus 4
-     **Provisions** items (§6); quest-journal **active cap of 3** (4 since v1.45.1) + **28 `requiresQuest` chain
+     **Provisions** items (§6); quest-journal **active cap of 3** (4 since v1.45.2) + **28 `requiresQuest` chain
      edges** (§7); Town screen master→detail (§8). Save v9→v10 (AP only). Balance gated by a
      dedicated P0 simulation (below).
    - **v1.5 actual — reactive monsters + Tier-3 branching** (`docs/SPEC-V1.5-MONSTER-AI.md`,

@@ -9,7 +9,7 @@ From a window width of 1400 CSS pixels (a full HD screen at 125% has about 1505)
 
 | Place | Contents |
 | --- | --- |
-| Left, 240 to 300 pixels | Title, Navigation, Actions, Game |
+| Left, 240 to 300 pixels | Title, Navigation, Game |
 | Middle | The open screen, from the top of the window |
 | Right, 240 to 300 pixels | Name, class, level, kills, the HP, Energy, XP and Ally bars, weight, gold |
 
@@ -27,6 +27,6 @@ The tabs of Status and Journal have their own entry under their screen. They are
 the wide layout. A screen with tabs adds them with `S.menuTabs.<screen> = { list, get, set }` in its own file. Its tabs
 call `S.openTab(screen, tab)`, so that the mark in the menu moves along.
 
-Town facilities are not repeated in the menu: the Actions panel under it lists them.
+Town facilities are not repeated in the menu: an open facility has a row with all of them above it.
 
 Tests: `tests/browser/wide.spec.js`.

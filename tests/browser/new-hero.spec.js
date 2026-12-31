@@ -67,7 +67,7 @@ test('the tutorial leads a new hero to the end', { tag: ['@phone'] }, async ({ g
     } else {
       const hero = await game.stats();
       if (await game.page.locator('#huntwaiting button').count()) { await game.page.locator('#huntwaiting button').first().click(); continue; }
-      if (hero.energy < hero.energyMax / 2 || hero.hitPoints < hero.hitPointsMax / 2) await game.action('Camp');
+      if (hero.energy < hero.energyMax / 2 || hero.hitPoints < hero.hitPointsMax / 2) { await game.go('Explore'); await game.button('Camp').click(); }
       else await game.hunt();
     }
   }

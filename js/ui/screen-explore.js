@@ -10,16 +10,13 @@ var Game = window.Game || {};
 
   // ---------- Explore screen (Phase 4; New_Player_Guide.md §5.1-5.2 Traveling/Hunting) ----------
   // Current location panel, destination list with level-gated Explore buttons, and — in
-  // hunting areas — the hunting trip (js/ui/trip.js) + Camp, mirroring the sidebar ".: Actions"
-  // panel (Game.renderActions, index.html).
+  // hunting areas — the hunting trip (js/ui/trip.js) + Camp.
 
   function refreshExploreScreen() {
     renderExplore(document.getElementById('maincontent'));
     Game.renderStatusBars();
-    if (Game.renderActions) Game.renderActions();
   }
 
-  // Shared by this screen's Camp button and the Actions panel.
   function performCamp() {
     if (!Game.UI.Trip.mayLeave('If you camp')) return;
     var res = Game.World.camp();
@@ -122,12 +119,20 @@ var Game = window.Game || {};
       root.appendChild(el('div', { class: 'tcat mt8' }, ['Hunting Grounds']));
       var actions = el('div', { class: 'panel' });
 
+      // The commands come first, so that they are in sight on a phone.
+      actions.appendChild(Game.UI.Trip.homePanel(c, area));
+
+      var rival = eido ? eido.rivalRow(c, S.openBattle) : null;
+      if (rival) actions.appendChild(rival);
+
+      appendCamp(actions, c, eido);
+
       // Flavor line naming what prowls the area.
       var regularMonsters = (area.monsters || [])
         .map(function (monsterId) { return Game.Battle.getMonsterDef(monsterId); })
         .filter(function (m) { return m && !m.boss; });
       if (regularMonsters.length > 0) {
-        var flavorRow = el('div', { class: 'mt4' }, [el('b', {}, ['Prowling here:'])]);
+        var flavorRow = el('div', { class: 'mt8' }, [el('b', {}, ['Prowling here:'])]);
         // Gale Falcon's second gift puts each monster's drops under its name.
         var seen = !!eido && eido.gift(c, 'lootSeen') > 0;
         var flavorList = el('div', { class: 'mt4', style: seen ? null : 'display:flex; flex-wrap:wrap; gap:8px;' });
@@ -142,12 +147,6 @@ var Game = window.Game || {};
         actions.appendChild(flavorList);
       }
 
-      actions.appendChild(Game.UI.Trip.homePanel(c, area));
-
-      var rival = eido ? eido.rivalRow(c, S.openBattle) : null;
-      if (rival) actions.appendChild(rival);
-
-      appendCamp(actions, c, eido);
       root.appendChild(actions);
     }
 

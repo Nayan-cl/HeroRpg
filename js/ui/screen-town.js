@@ -26,7 +26,6 @@ var Game = window.Game || {};
   function refreshTownScreen() {
     renderTown(document.getElementById('maincontent'));
     Game.renderStatusBars();
-    if (Game.renderActions) Game.renderActions();
   }
 
   var FACILITY_LABELS = {
@@ -42,6 +41,22 @@ var Game = window.Game || {};
   // priced in Advantage Points instead of gold.
   var FACILITY_ORDER = ['shop', 'exchange', 'synthesis', 'inn', 'vault', 'academy', 'shrine', 'tavern', 'colosseum'];
 
+  // The row over an open facility: back to the town, and every place in it.
+  function facilityTabs(present, openFacility) {
+    var row = el('div', { class: 'infobox-tabs town-tabs' }, [
+      el('span', { class: 'infobox-tab', onclick: function () { openFacility(null); } }, ['◂ Town'])
+    ]);
+    FACILITY_ORDER.forEach(function (type) {
+      if (!present[type]) return;
+      row.appendChild(el('span', {
+        class: 'infobox-tab' + (type === townOpenFacility ? ' active' : ''),
+        'data-tip': type,
+        onclick: function () { openFacility(type); }
+      }, [type === 'synthesis' ? 'Synthesis' : FACILITY_LABELS[type]]));
+    });
+    return row;
+  }
+
   function renderTown(root) {
     root.innerHTML = '';
     var c = Game.state.character;
@@ -49,7 +64,8 @@ var Game = window.Game || {};
 
     var eido = Game.UI.Eidolons;
     if (eido) eido.newsCard(root);
-    root.appendChild(el('div', { class: 'tcat' }, ['Town']));
+    var title = el('div', { class: 'tcat' }, ['Town']);
+    root.appendChild(title);
 
     if (!area || area.type !== 'town') {
       root.appendChild(el('div', { class: 'panel' }, ['There is no town here.']));
@@ -84,16 +100,17 @@ var Game = window.Game || {};
     }
     here.appendChild(el('div', {}, [el('b', {}, [area.name])]));
     here.appendChild(el('div', { class: 'smallfont mt4' }, [area.desc]));
-    root.appendChild(here);
+    // An open facility has the places of the town over it instead: one press to the next one.
+    if (open) title.textContent = area.name;
+    root.appendChild(open ? facilityTabs(presentTypes, openFacility) : here);
 
-    root.appendChild(el('div', { class: 'tcat mt8' }, ['Facilities']));
+    if (!open) root.appendChild(el('div', { class: 'tcat mt8' }, ['Facilities']));
     var facPanel = el('div', { class: 'panel' });
 
     // [revised] user-directed UI change (v1.4, 2026-07-11): master->detail instead of the old
-    // accordion that stacked EVERY facility on one screen (duplicating the Actions panel's
-    // quick-link list). Nothing selected -> a plain directory, one row per facility; selected
-    // (here or via an Actions quick-link -> openTownFacility) -> ONLY that facility's options,
-    // with a back row to return to the directory.
+    // accordion that stacked EVERY facility on one screen. Nothing selected -> a plain directory, one row per facility; selected
+    // (here, on the picture or in the row of places) -> ONLY that facility's options,
+    // with the row of places over them.
     if (townOpenFacility && !presentTypes[townOpenFacility]) {
       // Stale selection carried over from another town (e.g. opened the Shrine in Eldor, then
       // traveled somewhere without one) — reset to the directory instead of an empty panel.
@@ -118,17 +135,6 @@ var Game = window.Game || {};
     } else {
       var type = townOpenFacility;
       if (Game.UI.TownMap) Game.UI.TownMap.visited(area.id, type);
-      var header = el('div', {
-        class: 'stat-row alt0',
-        style: 'cursor:pointer;',
-        onclick: function () {
-          townOpenFacility = null;
-          refreshTownScreen();
-        }
-      }, [
-        el('span', { class: 'stat-name facility-name' }, ['◂ ' + FACILITY_LABELS[type] + ' — back to all facilities'])
-      ]);
-      facPanel.appendChild(header);
       var body = el('div', { class: 'mt4 mb8' });
       if (type === 'shop') renderShopPanel(body, c, area, presentTypes.shop);
       else if (type === 'exchange') renderExchangePanel(body, c, area, presentTypes.exchange);

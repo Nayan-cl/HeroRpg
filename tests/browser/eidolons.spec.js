@@ -32,8 +32,7 @@ async function own(game, ids, how) {
 }
 
 async function openShrine(game) {
-  await game.go('Town');
-  await game.action('Spirit Shrine');
+  await game.place('Spirit Shrine');
   await expect(game.main.locator('.eido-shrine-row').first()).toBeVisible();
 }
 

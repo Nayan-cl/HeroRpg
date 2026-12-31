@@ -20,7 +20,7 @@ fs.readFileSync(path.join(repoRoot, 'index.html'), 'utf8').match(/js\/[\w/-]+\.j
   if (/debug|keyboard|dragdrop|ui\/tutorial/.test(file)) return;
   vm.runInThisContext(fs.readFileSync(path.join(repoRoot, file), 'utf8'), { filename: file });
 });
-Game.renderNav = Game.renderStatusBars = Game.renderActions = Game.persist = function () {};
+Game.renderNav = Game.renderStatusBars = Game.persist = function () {};
 
 var failures = 0;
 function assert(ok, label) {
@@ -82,8 +82,8 @@ assert(byClass('company-eidolon').length === 0, 'no Eidolon without one that wal
 
 // Without animations (fakedom, reduced motion) a press opens at once.
 byClass('town-place').filter(function (n) { return n.getAttribute('data-tip') === 'inn'; })[0].click();
-assert(/Inn/.test(byClass('facility-name')[0].textContent) && byClass('town-map').length === 0, 'a building opens its facility, and the picture makes room');
-byClass('stat-row')[0].click();
+assert(/Inn/.test(byClass('town-tabs')[0].children.filter(function (n) { return /active/.test(n.className); })[0].textContent) && byClass('town-map').length === 0, 'a building opens its facility, and the picture makes room');
+byClass('town-tabs')[0].children[0].click();
 assert(byClass('town-map').length === 1, 'back in the picture');
 
 var before = JSON.stringify(c), rng = Game.Battle._rng, rolls = 0;

@@ -16,16 +16,17 @@ the player's hero in town. Presentation only: no rule, number or save change. Al
 - The picture is always shown whole, never cropped: as wide as the panel and never higher than the window. On a phone held
   sideways the town's name and text stand beside it.
 - Every building is a real button with its name on the roof (keyboard, screen readers) and carries the facility's `data-tip`
-  name for the tutorial. The facility list and the Actions panel stay.
+  name for the tutorial. The facility list stays.
 - The Town button of the menu, and a press on the town's picture on the Explore screen, always open this overview, also
-  while a facility is open (user-directed 2026-12-29). The Actions panel's links go straight to their facility.
+  while a facility is open (user-directed 2026-12-29). Above an open facility stands a
+  row with "◂ Town" and every place of the town (`facilityTabs` in `js/ui/screen-town.js`, user-directed 2026-12-31).
 - Every tap area is at least 44 px on a 360 px wide phone.
 
 ## 2. The hero in town
 
 - The hero (`Game.UI.BattleScene.heroPicture`) stands on the square, with the Eidolon that walks along one step behind.
 - A press on a building makes them walk there, at most 0.7 s, and then the facility opens. A second press during the walk opens
-  at once. With "reduce motion" on, and from the list or the Actions panel, there is no walk.
+  at once. With "reduce motion" on, and from the list or the row of places, there is no walk.
 - On return the hero stands at the last building. This is not saved.
 - The hero is smaller farther up in the picture (`far` in the data), and casts a long shadow to the lower right, as the
   buildings do.

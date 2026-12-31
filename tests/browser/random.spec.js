@@ -23,7 +23,7 @@ async function pressAround([presses, seed]) {
 
   for (let i = 0; i < presses; i++) {
     const open = document.querySelector('.infobox');
-    const all = Array.from((open || document.getElementById('app')).querySelectorAll('button, [role=button], select, input, summary, .infobox-tab, .stat-row, .tech-slot, .race-choice, #navlist a, #mobiletabs a, #actionspanel a'))
+    const all = Array.from((open || document.getElementById('app')).querySelectorAll('button, [role=button], select, input, summary, .infobox-tab, .stat-row, .tech-slot, .race-choice, #navlist a, #mobiletabs a'))
       .concat(open ? [] : Array.from(document.querySelectorAll('#tutorial-tip button')))
       .filter(n => !n.disabled && n.getClientRects().length && !never.test(n.textContent.trim()));
     if (!all.length) return problem('nothing to press');
