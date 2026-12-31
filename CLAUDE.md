@@ -2,7 +2,7 @@
 
 Single-player browser remake of **herorpg.net** (2004–2008, dead), reconstructed from Wayback
 Machine scrapes. Static HTML/CSS/JS, no build step, no dependencies — open `index.html` via
-`file://`. **Shipped: v1.45.0 (save version 20).** The older Strato site has v1.13.0.
+`file://`. **Shipped: v1.45.1 (save version 20).** The older Strato site has v1.13.0.
 v1.4 gameplay + mobile, v1.4.1/.2 UX info passes, v1.5 (reactive monsters + Tier-3
 branching/24-class roster + the Conjurer summoner), v1.6 (a full balance & progression rebalance
 from playtest feedback), v1.7 (quest-arc redistribution, Arkan racial parity, destinations-UI
@@ -218,6 +218,12 @@ path lives in local `.git/config` (untracked) — re-run that `git config` after
 re-enable it. If the artifact goes stale, check `git config core.hooksPath` first: it was unset in
 this clone until 2026-10-28, which is why the hook "didn't fire" on the v1.9 merges. Never
 build/ship from a tree with red suites.
+
+## Released (2026-12-31) — v1.45.1 "One Panel Less" (save 20)
+
+The Actions panel is gone (DESIGN §8, user-directed). No rule, number or save change.
+- Don't add a list of links beside the screens again: a command stands on its own screen, a place of the town in `facilityTabs` (`js/ui/screen-town.js`).
+- A tutorial tip whose command is on another screen names that screen's menu entry as its last target.
 
 ## Released (2026-12-31) — v1.45.0 "Closing In" (save 20)
 

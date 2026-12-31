@@ -65,7 +65,7 @@ On < 640px screens:
   Journal), 48px tall, icons+labels, thumb-reachable. During battle it renders the "In battle…"
   lock state exactly like the desktop nav does today (screens can't be escaped —
   `New_Player_Guide.md` rule, already enforced in `Game.renderNav`).
-- **Actions panel** (Explore/Hunt/Camp/facility quick-links + quest touch tokens): becomes a
+- **Actions panel** (removed in v1.45.1, DESIGN §8; was Explore/Hunt/Camp/facility quick-links + quest touch tokens): becomes a
   horizontal chip row rendered directly *above* `#maincontent` (contextual, scrolls with
   content). Same data source as `Game.renderActions`.
 - **Save panel**: moves behind a "⚙" item — either a 7th slot on the tab bar or a small header

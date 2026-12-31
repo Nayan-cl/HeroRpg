@@ -63,13 +63,13 @@ First match wins, in this order. "Fight" means an active battle outside the Colo
 | `turnin` | World, a quest can be handed in | `turn-in`, `journal` → `turn-in` | **Quest done.** Go back to {giver} in {town}, open your Journal and hand it in for the reward. |
 | `levelup` | World, Stat Points to spend | `stat-plus`, `status` → `stat-plus` | **You have Stat Points.** Spend them on the Status screen with +. Vitality gives HP, {damageStat} makes you hit harder. |
 | `equip` | World, wearable gear in the pack for an empty slot | `equip`, `inventory` → `equip` | **You found gear you can wear.** Put it on in your Inventory. It does nothing in your pack. |
-| `rest` | World, hunting area, HP or Energy under 50% | `camp` → same | **Time to rest.** Camp restores {campPct}% of your HP and Energy for free, but thieves or monsters may come. The Inn in town is safe. |
-| `inn` | World, town with an Inn, HP or Energy under 50%, gold for it | `inn-rest`, `inn` → `inn-rest` | **Rest at the Inn.** For {innFee} gold it restores all your HP and Energy. |
-| `academy` | World, town, a technique can be learned here now | `academy` → same | **Learn something new.** Training Points buy techniques at the Academy. Then put them in a slot on the Techs screen to use them in a fight. |
-| `shop` | World, town, gold for a wearable shop item for an empty slot | `shop` → same | **You can afford better gear.** The Shop sells armor for your empty slots, and healing potions. |
-| `quest` | World, town, no active quest, one on offer | `quest-accept`, `tavern` → `quest-accept` | **Start with a quest.** People in the Tavern pay gold and experience. Open it and accept one. |
+| `rest` | World, hunting area, HP or Energy under 50% | `camp`, `explore` → `camp` | **Time to rest.** Camp restores {campPct}% of your HP and Energy for free, but thieves or monsters may come. The Inn in town is safe. |
+| `inn` | World, town with an Inn, HP or Energy under 50%, gold for it | `inn-rest`, `inn`, `town` → `inn-rest` | **Rest at the Inn.** For {innFee} gold it restores all your HP and Energy. |
+| `academy` | World, town, a technique can be learned here now | `academy`, `town` → `academy` | **Learn something new.** Training Points buy techniques at the Academy. Then put them in a slot on the Techs screen to use them in a fight. |
+| `shop` | World, town, gold for a wearable shop item for an empty slot | `shop`, `town` → `shop` | **You can afford better gear.** The Shop sells armor for your empty slots, and healing potions. |
+| `quest` | World, town, no active quest, one on offer | `quest-accept`, `tavern`, `town` → `quest-accept` | **Start with a quest.** People in the Tavern pay gold and experience. Open it and accept one. |
 | `travel` | World, town, `hunt` not seen | `travel-home` (below level 5), `explore` → `travel-home` below level 5, else `explore` | **Monsters live outside town.** Open Explore and go to the {area}. (From level 5: "…and pick an area that fits your level.") |
-| `hunt` | World, hunting area, HP and Energy at least 50% | `hunt` → same | **Find a monster.** Set out, and every few seconds you find something or meet a monster. You can go back at any time. |
+| `hunt` | World, hunting area, HP and Energy at least 50% | `hunt`, `explore` → `hunt` | **Find a monster.** Set out, and every few seconds you find something or meet a monster. You can go back at any time. |
 
 `{area}` and `travel-home` are the home plains: `plains_of_averast` for Humans, `saratus_plains` for Arkans.
 `{damageStat}` follows the equipped weapon (the same table as the damage formula).
