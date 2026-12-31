@@ -601,6 +601,13 @@ Game.Battle = (function () {
     battle.playerStatuses.push({ type: 'curse', name: 'Curse', turnsLeft: BALANCE.CURSE_DURATION });
   }
 
+  // What one round of Bleed or Burn costs the monster now. Also read by js/core/effects.js.
+  function statusTick(battle, st) {
+    var raw = st.debuffKind === 'burn'
+      ? applyResistance(battle.monster, 'Fire', st.power) * envMult(battle, 'Fire', true) : st.power;
+    return Math.max(1, Math.round(raw * fearMultiplier(battle) * playerCurseMultiplier(battle)));
+  }
+
   // Ticks the monster's per-battle statuses (Grave Wound's 'bleed' debuff, the Fire companion's
   // 'burn' debuff) once per round, mirroring tickPlayerStatuses below exactly but on the OTHER
   // side of the fight. v1.9 (SPEC-COMPANION-SYSTEM.md D0): the retired Conjurer "Elemental
@@ -618,7 +625,7 @@ Game.Battle = (function () {
         // v1.8 P1 (SPEC-TECH-POLARITY.md §2.0 item 3/4, Grave Wound; P0 finding): flat tick —
         // deliberately NO variance/glancing/armor/magic-armor mitigation/resistance (grade null),
         // but Fear and Curse discipline is preserved (P0-locked: a bleed cannot bypass Fear).
-        var bleedDmg = Math.max(1, Math.round(st.power * fearMultiplier(battle) * playerCurseMultiplier(battle)));
+        var bleedDmg = statusTick(battle, st);
         battle.monster.hp = Math.max(0, battle.monster.hp - bleedDmg);
         log(battle, theName(battle.monster) + ' bleeds for ' + bleedDmg + ' damage.');
       } else if (st.type === 'debuff' && st.debuffKind === 'burn' && battle.monster.hp > 0) {
@@ -627,8 +634,7 @@ Game.Battle = (function () {
         // it early) — mirrors the 'bleed' branch's flat-tick shape exactly, but resolves Fire-grade
         // resistance (applyResistance) since Burn IS a graded elemental effect, unlike bleed.
         // Fear/Curse discipline preserved, floored at 1.
-        var burnRaw = applyResistance(battle.monster, 'Fire', st.power) * envMult(battle, 'Fire', true);
-        var burnDmg = Math.max(1, Math.round(burnRaw * fearMultiplier(battle) * playerCurseMultiplier(battle)));
+        var burnDmg = statusTick(battle, st);
         battle.monster.hp = Math.max(0, battle.monster.hp - burnDmg);
         log(battle, theName(battle.monster) + ' burns for ' + burnDmg + ' damage.');
       }
@@ -906,6 +912,12 @@ Game.Battle = (function () {
     };
   }
 
+  // How much harder a Frenzied champion hits after `actions` actions. Also read by js/core/effects.js.
+  function frenzyMult(battle, actions) {
+    if (!hasAffix(battle.monster, 'frenzied')) return 1;
+    return 1 + Math.min(BALANCE.AFFIX_FRENZIED_RATE * actions, affixPower(battle.monster, 'frenzied', BALANCE.AFFIX_FRENZIED_CAP));
+  }
+
   // Returns the action's power before any target rolls or mitigates it.
   function monsterActionBase(battle, usedTech, releasing, chargeMult) {
     var monster = battle.monster;
@@ -930,8 +942,7 @@ Game.Battle = (function () {
     // floor at L90/100). Applies to the raw base power, upstream of the same variance/glancing/
     // mitigation pipeline every other action already uses.
     if (hasAffix(monster, 'frenzied')) {
-      var frenzyMult = 1 + Math.min(BALANCE.AFFIX_FRENZIED_RATE * battle.monsterActionsTaken, affixPower(monster, 'frenzied', BALANCE.AFFIX_FRENZIED_CAP));
-      actionBase = Math.round(actionBase * frenzyMult);
+      actionBase = Math.round(actionBase * frenzyMult(battle, battle.monsterActionsTaken));
     }
     return actionBase;
   }
@@ -2847,6 +2858,9 @@ Game.Battle = (function () {
     effectiveTechEnergyCost: effectiveTechEnergyCost,
     actionCost: actionCost,
     nextMove: nextMove,
+    statusTick: statusTick,
+    frenzyMult: frenzyMult,
+    hasAffix: hasAffix,
     fearLevels: fearLevels,
     isOverwhelmed: isOverwhelmed,
     fearMultiplier: fearMultiplier,

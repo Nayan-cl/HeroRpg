@@ -243,6 +243,26 @@ Game.Charms = (function () {
     say(battle, 'you recover ' + gain + ' Energy.');
   }
 
+  // What the worn Charm holds ready right now, for the battle screen (docs/SPEC-STATUS-EFFECTS.md): { text, label, lasts },
+  // or null. Reads only.
+  function waiting(battle) {
+    var charm = battle && battle.charm;
+    if (!charm) return null;
+    if (charm.ward) return { text: 'The next blow that lands on you does nothing.', lasts: 'Until a blow lands' };
+    if (charm.free > 0) {
+      return { text: charm.free === 1 ? 'Your next action costs no Energy.' : 'Your next ' + charm.free + ' actions cost no Energy.',
+        label: String(charm.free), lasts: 'Until you have used them' };
+    }
+    if (charm.freeNext || (has(battle, 'charm_twin_knot') && !charm.used)) {
+      return { text: 'Your next technique costs no Energy.', lasts: 'Until you use one' };
+    }
+    if (charm.dodge > 0) return { text: 'Your Dodge is ' + Math.round(charm.dodge * 100) + '% higher.' };
+    if (has(battle, 'charm_gamblers_die') && charm.face === 6 && !charm.used) {
+      return { text: 'Your next hit is critical.', lasts: 'Until you land one' };
+    }
+    return null;
+  }
+
   // The rolls of the monster's next action, drawn ahead so that Open Notebook can show it.
   function planAhead(battle, rng) {
     if (has(battle, 'charm_open_notebook')) battle.charm.plan = { guard: rng(), windup: rng(), tech: rng(), pick: rng() };
@@ -272,7 +292,8 @@ Game.Charms = (function () {
     survives: survives,
     delaysCharge: delaysCharge,
     chargeStopped: chargeStopped,
-    planAhead: planAhead
+    planAhead: planAhead,
+    waiting: waiting
   };
 })();
 

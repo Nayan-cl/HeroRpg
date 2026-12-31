@@ -12,6 +12,20 @@ Game.Data = Game.Data || {};
 Game.Data.changelog = [
 
   {
+    version: 'v1.49.0',
+    date: '2026-12-31',
+    title: 'Plain to See',
+    saveVersion: 22,
+    highlights: [
+      'You now see what is in effect in a fight. Poison, curses, bleeding, burning, boosts and weakened stats each have an icon with the turns left, for you and for your enemy.',
+      'Tap the icons to read what each effect does and how long it lasts.',
+      'You can also see when an enemy raises its guard, carries a ward, is enraged or has hardened its armor.',
+      'Your weapon oil, your blessings, a guarding companion and a Charm that is ready to work are in the same row.',
+      'The warning for a charged attack no longer covers your health.'
+    ]
+  },
+
+  {
     version: 'v1.48.0',
     date: '2026-12-31',
     title: 'One Set of Notes',

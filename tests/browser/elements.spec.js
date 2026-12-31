@@ -43,7 +43,8 @@ test.describe('weapon oils', () => {
       await expect(oilRow(game, oil), oil.name).toContainText('5 coatings');
       await oilRow(game, oil).getByRole('button', { name: 'Coat', exact: true }).click();
       await expect(messages(game), oil.name).toContainText('You coat your weapon with ' + oil.name);
-      await expect(game.page.locator('.battle-coat'), oil.name).toContainText(oil.name);
+      await expect(game.page.locator('.bscene-hero .fx[data-fx=coat]'), oil.name).toHaveText(/%$/);
+      await expect(game.page.locator('.bscene-hero .fx-list'), oil.name).toHaveAttribute('aria-label', new RegExp(oil.name));
       const hero = await game.stats();
       expect(hero.inventory.indexOf(oil.id), oil.name + ': the flask is opened').toBe(-1);
       expect(hero.oils.open[oil.id], oil.name + ': coatings left').toBe(4);
