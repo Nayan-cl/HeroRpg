@@ -370,10 +370,17 @@ Game.Wiki = (function () {
     return wrap;
   }
 
+  var AMOUNT_HEADERS = { XP: 'xp', Gold: 'gold', 'Shard%': 'shard' };
+
   function table(headers) {
     var t = el('table', { class: 'hrpg-table' });
     var thead = el('tr', { class: 'thead' });
-    headers.forEach(function (h) { thead.appendChild(el('th', {}, [h])); });
+    headers.forEach(function (h) {
+      var kind = AMOUNT_HEADERS[h];
+      thead.appendChild(el('th', {}, [
+        kind ? el('img', { class: 'amount-icon', src: 'assets/icons/currency_' + kind + '.png', alt: '' }) : null, h
+      ]));
+    });
     t.appendChild(thead);
     return t;
   }

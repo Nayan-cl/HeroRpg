@@ -153,8 +153,11 @@ test.describe('commands', () => {
     for (let i = 0; i < 40; i++) {
       await hunt(game);
       expect(await game.attackToTheEnd(8)).toBe('Victory!');
+      for (const kind of ['xp', 'gold', 'ap']) {
+        await expect(game.page.locator('.reward-row img[src$="currency_' + kind + '.png"]'), kind + ' icon').toBeVisible();
+      }
       const outcome = game.page.locator('.bscene-outcome');
-      await expect(outcome).toContainText(/Experience: \d+ +Gold: \d+/);
+      await expect(outcome).toContainText(/\d+ XP\s*\d+ gold/);
       const loot = game.button('Loot', outcome);
       if (await loot.count()) {
         const id = await game.page.evaluate(() => window.Game.state.battle.pendingLoot || window.Game.state.battle.pendingStolenLoot);

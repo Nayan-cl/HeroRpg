@@ -79,7 +79,7 @@ var Game = window.Game || {};
     }
     Game.Infobox.openPanel(quest.name, function (body, closePanel) {
       if (text) body.appendChild(el('div', { class: 'smallfont mt4' }, [text]));
-      body.appendChild(el('div', { class: 'smallfont mt8' }, [el('b', {}, [res.message])]));
+      body.appendChild(el('div', { class: 'smallfont mt8' }, [el('b', {}, [Game.UI.amountText(res.message)])]));
       body.appendChild(el('div', { class: 'mt8' }, [
         el('button', { class: 'button', onclick: closePanel }, ['Continue'])
       ]));

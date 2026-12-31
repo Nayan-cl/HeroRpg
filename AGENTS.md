@@ -2,7 +2,7 @@
 
 Single-player browser remake of **herorpg.net** (2004–2008, dead), reconstructed from Wayback
 Machine scrapes. Static HTML/CSS/JS, no build step, no dependencies — open `index.html` via
-`file://`. **Shipped: v1.42.0 (save version 20).** The older Strato site has v1.13.0.
+`file://`. **Shipped: v1.44.0 (save version 20).** The older Strato site has v1.13.0.
 v1.4 gameplay + mobile, v1.4.1/.2 UX info passes, v1.5 (reactive monsters + Tier-3
 branching/24-class roster + the Conjurer summoner), v1.6 (a full balance & progression rebalance
 from playtest feedback), v1.7 (quest-arc redistribution, Arkan racial parity, destinations-UI
@@ -215,7 +215,13 @@ re-enable it. If the artifact goes stale, check `git config core.hooksPath` firs
 this clone until 2026-10-28, which is why the hook "didn't fire" on the v1.9 merges. Never
 build/ship from a tree with red suites.
 
-## Next (2026-12-31) — v1.42.0 "Known Ground" (save 20)
+## Next (2026-12-31) — v1.44.0 "Coins and Stars" (save 20)
+
+Icons for gold, XP, AP and Anima Shards, and a clearer victory panel (`docs/SPEC-ICONS.md`). No rule, number or save change.
+- Text that shows such an amount goes through `Game.UI.amountText(text)` (`js/ui/icons.js`), which adds the icon. Toasts do it by themselves.
+- What a won fight paid is drawn by `S.rewardRow` and `S.appendSkillXp`, also in the Colosseum.
+
+## Released (2026-12-31) — v1.42.0 "Known Ground" (save 20)
 
 Trip expansion release 3, `docs/SPEC-TRIP-EXPANSION.md`: legendary beasts, places, known ground, Journal tab Wilds.
 - Data: `js/data/knownground.js`; a save keeps the index of a found place, so only append. `character.wilds` is new (migration v19→v20).

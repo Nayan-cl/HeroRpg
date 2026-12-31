@@ -12,6 +12,17 @@ Game.Data = Game.Data || {};
 Game.Data.changelog = [
 
   {
+    version: 'v1.44.0',
+    date: '2026-12-31',
+    title: 'Coins and Stars',
+    saveVersion: 20,
+    highlights: [
+      'Gold, XP, Advantage Points and Anima Shards each have their own icon. You see it beside every amount: after a fight, in shops, at the Shrine, on trips and on the Status screen.',
+      'After a fight, Skill XP is a tidy list with one skill per line, so you can see at a glance which skills grew.'
+    ]
+  },
+
+  {
     version: 'v1.42.0',
     date: '2026-12-31',
     title: 'Known Ground',

@@ -91,6 +91,12 @@ var wrongSize = Game.Data.items.concat(playerTechs, Game.Data.relics, Game.Data.
 }).map(function (entry) { return entry.id; });
 assert(wrongSize.length === 0, 'every icon is 48x48: ' + wrongSize.join(', '));
 
+// The four amounts: Game.UI.amountText puts the right icon before each one, and leaves the words alone.
+['gold', 'xp', 'ap', 'shard'].forEach(function (kind) {
+  var png = fs.readFileSync(path.join(iconsDir, 'currency_' + kind + '.png'));
+  assert(png.readUInt32BE(16) === 48 && png.readUInt32BE(20) === 48, 'currency_' + kind + ' is 48x48');
+});
+
 // =================== Test 4: credits file exists ===================
 console.log('\n=== Test 4: assets/CREDITS.md exists ===');
 assert(fs.existsSync(path.join(root, 'assets/CREDITS.md')), 'assets/CREDITS.md exists');
@@ -123,6 +129,24 @@ var first = Game.UI.icon('crystal_pure_anima', 48);
 assert(first.loading === 'lazy', 'an icon that has not loaded yet is lazy');
 first.onload();
 assert(Game.UI.icon('crystal_pure_anima', 48).loading === undefined, 'an icon that has loaded before is not lazy');
+
+// =================== Test 6: icons beside amounts ===================
+console.log('\n=== Test 6: Game.UI.amountText() ===');
+var FakeDocument = require('./fakedom.js').FakeDocument;
+global.document = new FakeDocument();
+[
+  ['35g', 'gold'], ['Sell all (120g)', 'gold'], ['Need 12g more', 'gold'], ['Rest for 9 gold.', 'gold'],
+  ['+1 AP', 'ap'], ['You have 3 Advantage Points.', 'ap'], ['Need 4 AP more', 'ap'],
+  ['Winning costs 7 Anima Shards.', 'shard'], ['Need 1 more shard.', 'shard'], ['2 shards', 'shard'],
+  ['Rewards: 50 gold, 120 XP, 1 Training Point.', 'gold,xp'], ['45 experience', 'xp'],
+  ['Fury: 2 (+2% XP)', ''], ['3 Relic Shards', ''], ['12 golden rings, 5 grams', ''], ['No amount', '']
+].forEach(function (row) {
+  var node = Game.UI.amountText(row[0]);
+  var icons = node.queryAllByTag('img').map(function (img) { return /currency_(\w+)\.png/.exec(img.src)[1]; });
+  assert(node.textContent === row[0], 'the words stay: ' + row[0] + ' / ' + node.textContent);
+  assert(icons.join(',') === row[1], row[0] + ': icons ' + (icons.join(',') || 'none'));
+  assert(node.queryAllByTag('img').every(function (img) { return img.alt === ''; }), 'icons are silent for screen readers');
+});
 
 // =================== Summary ===================
 console.log('\n===================================');
