@@ -12,6 +12,18 @@ Game.Data = Game.Data || {};
 Game.Data.changelog = [
 
   {
+    version: 'v1.48.0',
+    date: '2026-12-31',
+    title: 'One Set of Notes',
+    saveVersion: 22,
+    highlights: [
+      'The Wilds tab of the Journal is now part of Notes. Every hunting area has one chapter with its places, its legend or Lair and its monsters.',
+      'The list shows for each area how many places you have found and how far you are with its legend or Lair. Your newest area stands on top.',
+      'Nothing you found is lost: the stories of places, the signs of legends and your trophies are all in the chapter of their area.'
+    ]
+  },
+
+  {
     version: 'v1.47.0',
     date: '2026-12-31',
     title: 'Small Wonders',

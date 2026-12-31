@@ -642,7 +642,8 @@ class-levels-buy-abilities idea carry over):
     with a leader and a chest, and a travelling merchant sells supplies and Lair rumours and buys the finds of the trip.
   - **v1.42 — Trip expansion, release 3 [invented]** (same spec): a legendary beast in each hunting area without a Lair,
     tracked over several trips for a trophy; three places to discover in every hunting area; both raise the rewards a trip
-    starts with, above the cap. Rumours can tell of all three, and the Journal's Wilds tab shows what is known.
+    starts with, above the cap. Rumours can tell of all three, and the Journal's Notes tab shows what is known
+    (its own tab Wilds until v1.47).
   - **v1.46 — Hunter's Notes [invented]** (`docs/SPEC-HUNTERS-NOTES.md`): a page for every monster that fills in with the
     wins against it. Full chapters pay gold once, Mastered monsters give a hunter rank. No effect in a fight.
   - **v1.47 — Charms [invented]** (`docs/SPEC-CHARMS.md`): one extra slot for a keepsake without Armor or Damage, with one

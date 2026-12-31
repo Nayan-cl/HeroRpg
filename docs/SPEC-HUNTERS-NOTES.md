@@ -57,3 +57,13 @@ masters in normal kill amounts, it doesn't feel like an accomplishment").
 Saves only hold a total of wins. Migration v20 → v21 fills in what a save proves: for each monster the highest kill count in
 one quest or curse (or the count of a completed quest's kill step), one win for a Lair boss that gave a Legendary class, one for a legend with
 a trophy. The rest starts empty. Chapters full by this pay at the next win in them.
+
+## 7. Places, legends and Lairs (v1.48.0, user-directed: "we can combine the wilds and notes tab")
+
+The former Journal tab Wilds is part of the chapters. No rule, number or save change.
+- **Chapter list:** highest area first, The Road last. On top the rank, then places found of 66, trophies of 10 and what a trophy
+  gives. Each area shows its levels, pages full, mastered, places found, and its legend (signs, track known, trophy won) or Lair
+  (clues, known). "Complete" and "Known ground" are marked beside the name.
+- **Chapter:** first its places (found: name, opens the text; else "Not found yet") with what all three give, then its legend (signs,
+  "Read them"; or the trophy with portrait, name and text) or Lair, then its monsters.
+- The legend's name stays hidden until the hero has met or beaten it.

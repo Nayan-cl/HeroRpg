@@ -1,4 +1,4 @@
-// Journal screen: quests, story, wilds and Hunter's Notes.
+// Journal screen: quests and story. Its Notes tab is js/ui/screen-notes.js.
 
 var Game = window.Game || {};
 
@@ -15,7 +15,7 @@ var Game = window.Game || {};
   // Journal works' / 'Quests can now be canceled via the Journal'; Story tab invented as the
   // reader for the archived Prelude/Chapter I prose + invented Chapter II) ----------
 
-  var journalTab = 'active'; // 'active' | 'completed' | 'story' | 'wilds' | 'notes'
+  var journalTab = 'active'; // 'active' | 'completed' | 'story' | 'notes'
   var journalStoryChapter = null; // chapter id currently open in the Story tab
 
   function refreshJournalScreen() {
@@ -38,7 +38,7 @@ var Game = window.Game || {};
     // BALANCE.MAX_ACTIVE_QUESTS (never hardcode the number).
     var activeLabel = 'Active (' + Game.Quests.activeQuestCount(c) + '/' + BALANCE.MAX_ACTIVE_QUESTS + ')';
     var tabs = el('div', { class: 'techset-tabs' });
-    [['active', activeLabel], ['completed', 'Completed'], ['story', 'Story'], ['wilds', 'Wilds'], ['notes', 'Notes']].forEach(function (pair) {
+    [['active', activeLabel], ['completed', 'Completed'], ['story', 'Story'], ['notes', 'Notes']].forEach(function (pair) {
       tabs.appendChild(el('span', {
         class: 'infobox-tab' + (journalTab === pair[0] ? ' active' : ''),
         onclick: function () { S.openTab('journal', pair[0]); }
@@ -50,7 +50,6 @@ var Game = window.Game || {};
     if (journalTab === 'active') renderJournalActive(body, c);
     else if (journalTab === 'completed') renderJournalCompleted(body, c);
     else if (journalTab === 'story') renderJournalStory(body);
-    else if (journalTab === 'wilds') renderJournalWilds(body, c);
     else S.renderNotes(body, c); // js/ui/screen-notes.js
     panel.appendChild(scrollX(body)); // v1.4 Mobile M2 (audit A9): wide quest rows scroll-x
 
@@ -302,90 +301,9 @@ var Game = window.Game || {};
     });
   }
 
-  // ---------- Wilds: places, legends and Lairs (docs/SPEC-TRIP-EXPANSION.md section 11) [invented] ----------
-
-  function renderJournalWilds(body, c) {
-    var T = Game.Trip;
-    var areas = Game.Data.areas.filter(function (a) { return a.type === 'hunting'; });
-    var found = 0;
-    var total = 0;
-    areas.forEach(function (a) {
-      T.placesOf(c, a.id).forEach(function (p) { total += 1; if (p.found) found += 1; });
-    });
-    body.appendChild(el('div', { class: 'smallfont' }, [
-      el('b', {}, ['Places found: ' + found + ' of ' + total + '. Trophies: ' + T.trophies(c).length + ' of ' + Game.Data.legends.length + '.'])
-    ]));
-    body.appendChild(el('div', { class: 'smallfont mt4' }, [
-      'Each trophy adds ' + Math.round(BALANCE.TRIP_TROPHY_REWARD * 100) + '% to the rewards every trip starts with. All three places of an area add ' +
-      Math.round(BALANCE.TRIP_KNOWN_REWARD * 100) + '% there.'
-    ]));
-    var open = areas.filter(function (a) { return a.minLevel <= c.level; })
-      .sort(function (a, b) { return b.minLevel - a.minLevel; });
-    open.forEach(function (area) { body.appendChild(wildRow(c, area)); });
-    var ahead = areas.length - open.length;
-    if (ahead) {
-      body.appendChild(el('div', { class: 'smallfont mt8' }, [ahead + (ahead === 1 ? ' more area lies' : ' more areas lie') + ' ahead of you.']));
-    }
-  }
-
-  function wildRow(c, area) {
-    var T = Game.Trip;
-    var levels = S.destLevelRange(area);
-    var text = el('div', { class: 'wild-text' }, [
-      el('div', {}, [el('b', {}, [area.name]), el('span', { class: 'tinyfont' }, [levels ? '  ' + levels : ''])]),
-      T.knownGround(c, area.id) ? el('div', { class: 'smallfont wild-known' }, [el('b', {}, ['Known ground'])]) : null
-    ]);
-    text.appendChild(el('div', { class: 'wild-places' }, T.placesOf(c, area.id).map(function (place) {
-      if (!place.found) return el('span', { class: 'smallfont wild-unknown' }, ['Not found yet']);
-      return el('button', {
-        class: 'button wild-place',
-        onclick: function () {
-          Game.Infobox.openPanel(place.name, function (box) { box.appendChild(el('div', { class: 'smallfont mt4' }, [place.text])); });
-        }
-      }, [place.name]);
-    })));
-    var secret = legendLine(c, area) || lairLine(c, area);
-    if (secret) text.appendChild(secret);
-    var picture = S.placePicture(area);
-    return el('div', { class: 'wild-row' }, [
-      picture ? el('div', { class: 'wild-picture' }, [picture]) : null,
-      text
-    ]);
-  }
-
-  function legendLine(c, area) {
-    var legend = Game.Trip.legendOf(area.id);
-    if (!legend) return null;
-    if (Game.Trip.trophies(c).indexOf(area.id) !== -1) {
-      return el('div', { class: 'wild-trophy smallfont' }, [
-        Game.UI.icon(legend.monsterId, 48),
-        el('div', {}, [el('b', {}, [legend.trophy]), el('div', {}, ['From ' + Game.Battle.getMonsterDef(legend.monsterId).name + '.']),
-          el('div', {}, [legend.trophyText])])
-      ]);
-    }
-    var signs = Game.Trip.signsOf(c, area.id);
-    var line = signs >= BALANCE.TRIP_LEGEND_SIGNS
-      ? 'A legend: its track is known.' : 'A legend: signs ' + signs + ' of ' + BALANCE.TRIP_LEGEND_SIGNS + '.';
-    return el('div', { class: 'smallfont mt4' }, [
-      line,
-      signs ? el('button', { class: 'button wild-place wild-signs', onclick: function () {
-        Game.Infobox.openPanel('Signs of a legend', function (box) {
-          legend.signs.slice(0, signs).forEach(function (text) { box.appendChild(el('div', { class: 'smallfont mt4' }, [text])); });
-        });
-      } }, ['Read ' + (signs === 1 ? 'it' : 'them')]) : null
-    ]);
-  }
-
-  function lairLine(c, area) {
-    if (!area.lair) return null;
-    return el('div', { class: 'smallfont mt4' }, [Game.Trip.lairFound(c, area.id)
-      ? 'Lair known: ' + area.lair.name + '.'
-      : 'A Lair: clues ' + Game.Trip.clues(c, area.id) + ' of ' + BALANCE.TRIP_LAIR_CLUES + '.']);
-  }
-
   S.renderJournal = renderJournal;
   S.menuTabs.journal = {
-    list: [['active', 'Active Quests'], ['completed', 'Completed Quests'], ['story', 'Story'], ['wilds', 'Wilds'], ['notes', 'Hunter\'s Notes']],
+    list: [['active', 'Active Quests'], ['completed', 'Completed Quests'], ['story', 'Story'], ['notes', 'Hunter\'s Notes']],
     get: function () { return journalTab; },
     set: function (tab) { journalTab = tab; if (tab === 'notes') S.resetNotes(); },
     // opened from the menu: the Notes start at the chapter list

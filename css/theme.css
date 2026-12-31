@@ -1862,17 +1862,13 @@ button, a { touch-action: manipulation; } /* kill the 300ms tap delay / double-t
 .trip-marks > .button { font-size: 12px; min-height: 40px; white-space: normal; }
 .trip-lair .button { flex: 0 0 auto; }
 
-/* ===== Journal, Wilds (docs/SPEC-TRIP-EXPANSION.md section 11) ===== */
-.wild-row { display: flex; align-items: flex-start; gap: 8px; margin-top: 8px; padding: 6px; border: 1px solid #313131; background: #bec7cc; color: #1b2129; }
-.wild-picture { position: relative; flex: 0 0 128px; aspect-ratio: 16 / 9; overflow: hidden; background: #14181d; }
-.wild-text { flex: 1 1 auto; min-width: 0; }
+/* ===== Hunter's Notes, places and legends (docs/SPEC-TRIP-EXPANSION.md section 11) ===== */
 .wild-places { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 4px; }
 .button.wild-place { font-size: 12px; min-height: 30px; white-space: normal; }
 .button.wild-signs { margin-left: 6px; }
 .wild-unknown { color: #4a5660; border: 1px dashed #6b7882; padding: 3px 6px; }
 .wild-trophy { display: flex; align-items: flex-start; gap: 6px; margin-top: 6px; }
 .wild-trophy > img { flex: 0 0 auto; }
-@media (max-width: 480px) { .wild-picture { flex-basis: 80px; aspect-ratio: 1; } }
 .trip-lair-text { flex: 1 1 auto; min-width: 0; }
 .trip-ended { border: 1px solid #a8834a; padding: 8px; margin-top: 8px; }
 .trip-finds { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 4px; }
