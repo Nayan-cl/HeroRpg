@@ -79,7 +79,7 @@ Game.Quests = (function () {
     if (!c.quests) c.quests = {};
     var list = Game.Data.quests || [];
     var out = [];
-    var atCap = activeQuestCount(c) >= BALANCE.MAX_ACTIVE_QUESTS;
+    var atCap = isFull(c);
     for (var i = 0; i < list.length; i++) {
       var q = list[i];
       if (q.giver.areaId !== areaId || q.road) continue; // road quests begin on a hunting trip
@@ -93,7 +93,7 @@ Game.Quests = (function () {
         out.push({
           quest: q,
           eligible: false,
-          reason: 'Your journal is full (' + activeQuestCount(c) + '/' + BALANCE.MAX_ACTIVE_QUESTS + ' active).'
+          reason: fullText(c)
         });
       } else {
         out.push({ quest: q, eligible: true, reason: null });
@@ -111,6 +111,12 @@ Game.Quests = (function () {
       if (c.quests.hasOwnProperty(qid) && c.quests[qid].status === 'active') n++;
     }
     return n;
+  }
+
+  function isFull(c) { return activeQuestCount(c) >= BALANCE.MAX_ACTIVE_QUESTS; }
+
+  function fullText(c) {
+    return 'Your journal is full (' + activeQuestCount(c) + '/' + BALANCE.MAX_ACTIVE_QUESTS + ' active).';
   }
 
   // Level-window check shared by accept() and turnIn() (archived: the Oruk quest enforces a
@@ -156,7 +162,7 @@ Game.Quests = (function () {
     // giver (or leveling up) only to be turned away for an unrelated reason. Backward compatible:
     // a save that already carries more than MAX_ACTIVE_QUESTS actives (e.g. from before this
     // patch) keeps them all — this only blocks NEW accepts, cancel() is the relief valve.
-    if (activeQuestCount(c) >= BALANCE.MAX_ACTIVE_QUESTS) {
+    if (isFull(c)) {
       return { ok: false, message: 'Your journal is full — finish or abandon a quest first.' };
     }
 
@@ -679,6 +685,8 @@ Game.Quests = (function () {
     availableAt: availableAt,
     levelCheck: levelCheck,
     activeQuestCount: activeQuestCount,
+    isFull: isFull,
+    fullText: fullText,
     accept: accept,
     cancel: cancel,
     recordKill: recordKill,

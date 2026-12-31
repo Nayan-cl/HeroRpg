@@ -17,7 +17,8 @@ Game.Data.changelog = [
     title: 'Room for One More',
     saveVersion: 20,
     highlights: [
-      'You can now have four quests active at once, one more than before.'
+      'You can now have four quests active at once, one more than before.',
+      'On a hunting trip you now also meet people and places that offer a quest when your journal is full. A note says so, and you can meet them again on a later trip.'
     ]
   },
 

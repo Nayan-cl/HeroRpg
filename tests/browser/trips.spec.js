@@ -166,6 +166,24 @@ test('the game calls on another screen and in a hidden tab', { tag: '@phone' }, 
   await expect(page).toHaveTitle(title);
 });
 
+test('a road quest met with a full Journal says so, and opens once there is room', { tag: '@phone' }, async ({ game }) => {
+  const event = Data.roadEvents.find(e => e.id === 'torn_letter');
+  const running = Data.quests.filter(q => !q.road && !q.requiresRace).slice(0, 4);
+  await game.hero({ level: 10, at: event.areaId, quests: Object.fromEntries(running.map(q => [q.id, 'active'])) });
+  await game.go('Explore');
+  await game.button('Set out').click();
+  await wait(game, { kind: 'road', eventId: event.id, title: event.title });
+  await expect(game.main).toContainText('Your journal is full (4/4 active).');
+  for (const choice of event.choices) await expect(game.button(choice.label)).toBeDisabled();
+  await game.checkScreen('road event with a full Journal');
+  await game.go('Journal');
+  await game.button('Cancel').first().click();
+  await game.go('Explore');
+  await expect(game.main).not.toContainText('Your journal is full');
+  await game.button(event.choices[0].label).click();
+  await expect(panel(game)).toContainText('Quest accepted: ');
+});
+
 test('a quest that begins on the road goes into the Journal', { tag: '@phone' }, async ({ game }) => {
   const event = Data.roadEvents.find(e => e.id === 'torn_letter');
   const q = Data.quests.find(x => x.id === event.choices[0].questId);

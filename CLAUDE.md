@@ -223,6 +223,7 @@ build/ship from a tree with red suites.
 
 Four quests can be active at once, was three: `BALANCE.MAX_ACTIVE_QUESTS` (DESIGN §7, user-directed). No save change.
 - Curse quests and Bounties use no place; road quests do.
+- A road event is met with a full Journal too, with its quests disabled (`Game.Quests.isFull`, `docs/SPEC-TRIP-EXPANSION.md` section 2).
 
 ## Released (2026-12-31) — v1.45.1 "One Panel Less" (save 20)
 

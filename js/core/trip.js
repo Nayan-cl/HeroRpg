@@ -302,7 +302,7 @@ Game.Trip = (function () {
     if (touch && t.sinceTouch >= BALANCE.TRIP_TOUCH_BY_TURN) return askTouch(t, touch);
     if (clue && t.sinceClue >= BALANCE.TRIP_CLUE_BY_TURN) return findClue(t, here);
     if (want && t.sinceTrail >= BALANCE.TRIP_TRAIL_BY_TURN) return askTrail(t, want);
-    if (road && t.turns >= BALANCE.TRIP_ROAD_BY_TURN) return askRoad(t, road);
+    if (road && t.turns >= BALANCE.TRIP_ROAD_BY_TURN && !Game.Quests.isFull(c)) return askRoad(t, road);
     if (legend && t.turns >= (legend === 'track' ? BALANCE.TRIP_LEGEND_TRACK_BY : BALANCE.TRIP_LEGEND_BY_TURN)) {
       return meetLegend(t, here, legend);
     }
@@ -713,9 +713,9 @@ Game.Trip = (function () {
 
   // ---------------- Road events (docs/SPEC-TRIP-EXPANSION.md section 2) [invented] ----------------
 
-  // The event of this area the hero can meet, or null.
+  // The event of this area the hero can meet, or null. A full Journal does not hide it: the hero sees what waits here.
   function openRoad(c, areaId) {
-    if (!Game.Quests || Game.Quests.activeQuestCount(c) >= BALANCE.MAX_ACTIVE_QUESTS) return null;
+    if (!Game.Quests) return null;
     return (Game.Data.roadEvents || []).filter(function (event) {
       return event.areaId === areaId && c.level >= event.levelMin &&
         !event.choices.some(function (choice) { return Game.Quests.entry(c, choice.questId); });
