@@ -14,7 +14,7 @@ test('chapters, a chapter and a page', { tag: '@phone' }, async ({ game }) => {
   await openNotes(game);
   await expect(game.main).toContainText('more chapters open as you travel.');
   await game.checkScreen('chapters');
-  await game.main.locator('.notes-chapter').first().click();
+  await game.main.locator('.notes-chapter', { hasText: 'Plains of Averast' }).click();
   await expect(game.main.locator('.notes-cell')).toHaveCount(6);
   await expect(game.main.locator('.notes-cell', { hasText: 'Not met yet' })).toHaveCount(5);
   await game.checkScreen('a chapter');
@@ -43,7 +43,7 @@ test('a mastered page, and the rank on the Status screen', { tag: '@phone' }, as
   await openNotes(game);
   await expect(game.main).toContainText('Rank: Tracker.');
   await game.checkScreen('all chapters');
-  await game.main.locator('.notes-chapter').first().click();
+  await game.main.locator('.notes-chapter', { hasText: 'Plains of Averast' }).click();
   await game.checkScreen('a mastered chapter');
   await rat(game).click();
   await expect(game.main.locator('.notes-stamp')).toBeVisible();
@@ -62,7 +62,7 @@ test('a won fight is noted and the page grows', { tag: '@phone' }, async ({ game
   await game.checkScreen('victory with news');
   await game.leaveBattle();
   await openNotes(game);
-  await game.main.locator('.notes-chapter').first().click();
+  await game.main.locator('.notes-chapter', { hasText: 'Plains of Averast' }).click();
   await rat(game).click();
   await expect(game.main).toContainText('Wins: 1');
   await expect(game.main).not.toContainText('You have not seen enough of it yet.');

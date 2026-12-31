@@ -36,7 +36,7 @@ global.confirm = global.window.confirm = function (m) { confirms.push(m); return
 ['balance', 'data/items', 'data/monsters', 'data/techs', 'data/areas', 'data/shrine', 'data/recipes',
   'data/quests', 'data/roadquests', 'data/knownground', 'data/classes', 'data/statinfo', 'data/companions', 'data/relics', 'data/trials', 'data/bounties',
   'data/codex', 'data/eidolons', 'data/elements', 'data/battlescenes', 'core/character',
-  'core/inventory', 'core/battle', 'core/companion', 'core/world', 'core/trip', 'core/quests', 'core/classes',
+  'core/inventory', 'core/battle', 'core/companion', 'core/world', 'core/trip', 'core/notes', 'core/quests', 'core/classes',
   'core/relics', 'core/bounties', 'core/codex', 'core/eidolons', 'core/elements', 'core/arena', 'core/save', 'ui/icons',
   'ui/battlescene'
 ].concat(require('./screen_files.js').map(function (f) { return f.slice(0, -3); }), [
@@ -461,37 +461,52 @@ Promise.resolve().then(function () {}).then(function () {}).then(function () {
   go('explore');
   assert(has('You start with +7% rewards: 1 trophy, known ground.'), 'the start bonus before a trip');
 
+  // The Journal's Notes: places, legends and Lairs stand in the chapter of their area
   go('journal');
-  button('Wilds');
-  rows('infobox-tab').filter(function (t) { return t.textContent === 'Wilds'; })[0].click();
+  assert(!rows('infobox-tab').some(function (t) { return t.textContent === 'Wilds'; }), 'one tab for both');
+  rows('infobox-tab').filter(function (t) { return t.textContent === 'Notes'; })[0].click();
   var all = Game.Data.areas.filter(function (a) { return a.type === 'hunting'; });
   var open = all.filter(function (a) { return a.minLevel <= 30; });
-  assert(rows('wild-row').length === open.length, 'one row for each area from the hero\'s level down');
-  var levels = rows('wild-row').map(function (r) {
+  function row(name) { return rows('notes-chapter').filter(function (r) { return r.textContent.indexOf(name) === 0; })[0]; }
+  assert(rows('notes-chapter').length === open.length + 1, 'one chapter for each area from the hero\'s level down, and The Road');
+  var levels = rows('notes-chapter').slice(0, -1).map(function (r) {
     return all.filter(function (a) { return r.textContent.indexOf(a.name) === 0; })[0].minLevel;
   });
   assert(levels.every(function (l, i) { return !i || levels[i - 1] >= l; }), 'highest first: ' + levels.join(' '));
-  assert(has((all.length - open.length) + ' more areas lie ahead of you.'), 'and a count of the rest');
-  assert(has('Places found: 4 of 66. Trophies: 1 of 10.') && has('adds 1%') && has('add 6% there'), 'the totals');
-  function row(name) { return rows('wild-row').filter(function (r) { return r.textContent.indexOf(name) === 0; })[0]; }
-  var plains = row('Plains of Averast');
-  assert(plains.textContent.indexOf('Known ground') !== -1 && plains.textContent.indexOf('A legend: signs 2 of 3.') !== -1 &&
-    plains.textContent.indexOf('Greytusk') === -1, 'known ground, and a legend without its name');
-  assert(row('Estari Ruins').textContent.indexOf('Not found yet') !== -1 && row('Estari Ruins').textContent.indexOf('A Lair: clues 1 of 3.') !== -1, 'places and a Lair');
-  var gares = Game.Trip.legendOf('gares_riverbanks');
-  assert(row('Gares Riverbanks').textContent.indexOf(gares.trophy) !== -1 && row('Gares Riverbanks').textContent.indexOf(gares.trophyText) !== -1 &&
-    row('Gares Riverbanks').textContent.indexOf('Mother of the Reeds') !== -1, 'a trophy with name and text');
+  assert(rows('notes-chapter')[open.length].textContent.indexOf('The Road') === 0 && row('The Road').textContent.indexOf('Places') === -1, 'The Road last, without places');
+  assert(has((all.length - open.length) + ' more chapters open as you travel.'), 'and a count of the rest');
+  assert(has('Places found: 4 of 66. Trophies: 1 of 10.') && has('adds 1%'), 'the totals');
+  assert(row('Plains of Averast').textContent.indexOf('Known ground') !== -1 &&
+    row('Plains of Averast').textContent.indexOf('Places: 3 of 3. Legend: signs 2 of 3.') !== -1, 'known ground and signs in the list');
+  assert(row('Estari Ruins').textContent.indexOf('Places: 1 of 3. Lair: clues 1 of 3.') !== -1, 'a Lair in the list');
+  assert(row('Gares Riverbanks').textContent.indexOf('Trophy won.') !== -1, 'a trophy in the list');
+
   var opened = [];
   var openPanel = Game.Infobox.openPanel;
   Game.Infobox.openPanel = function (title, build) { var box = document.createElement('div'); build(box, function () {}); opened.push([title, box.textContent]); };
-  button(old.name, row('Plains of Averast')).click();
+  row('Plains of Averast').click();
+  assert(has('Known ground: trips here start with 6% more rewards.') && has('Signs found: 2 of 3.') && !has('Greytusk'), 'known ground, and a legend without its name');
+  button(old.name).click();
+  button('Read them').click();
   Game.Infobox.openPanel = openPanel;
-  assert(opened.length === 1 && opened[0][0] === old.name && opened[0][1] === old.text, 'a found place opens its text');
+  assert(opened.length === 2 && opened[0][0] === old.name && opened[0][1] === old.text, 'a found place opens its text');
+  var signs = Game.Trip.legendOf('plains_of_averast').signs;
+  assert(opened[1][1] === signs[0] + signs[1], 'the found signs can be read again');
   c.wilds.signs.plains_of_averast = 3;
+  go('journal');
+  assert(has('You know its track.'), 'the known track');
+
+  function chapter(name) { Game.Screens.openTab('journal', 'notes'); row(name).click(); }
+  chapter('Estari Ruins');
+  assert(has('Not found yet') && has('Find all three') && has('Clues found: 1 of 3.'), 'places and a Lair');
   c.lairs.estari_ruins = 3;
   go('journal');
-  assert(has('A legend: its track is known.') && has('Lair known: Ruin Warden'), 'known track and Lair');
-  assert(Game.Screens.menuTabs('journal').list.some(function (p) { return p[0] === 'wilds'; }), 'in the wide menu too');
+  assert(has('You know the way: Ruin Warden'), 'the known Lair');
+  chapter('Gares Riverbanks');
+  var gares = Game.Trip.legendOf('gares_riverbanks');
+  assert(has(gares.trophy) && has(gares.trophyText) && has('Mother of the Reeds'), 'a trophy with name and text');
+  Game.Screens.openTab('journal', 'notes');
+  assert(row('Plains of Averast').textContent.indexOf('Legend: track known.') !== -1 && row('Estari Ruins').textContent.indexOf('Lair known.') !== -1, 'both in the list');
 
   // ---- The new skills on the Status screen ----
   Game.state.trip = null;

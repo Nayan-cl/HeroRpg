@@ -131,7 +131,7 @@ drops `weatherTurn`. Nothing else changes.
   (`kind: 'news'`, answer "Walk on"), so it stays until it is read and the calls below work for it. These are a sign of a
   legend, the story of a road quest after the choice, and what happens at a quest place. Its notification carries the
   text. The log keeps it as well. Routine lines (finds, tracks, Lair clues, whose count stays on the screen) never stop the trip.
-  To read back: the Journal has "Read the story" at each active quest and the found signs in its tab Wilds.
+  To read back: the Journal has "Read the story" at each active quest and the found signs in the area's chapter in its tab Notes.
 - **On another screen** a bar at the top says what waits, with "Go there". **In a hidden tab** the title and icon change.
 - **Browser notifications** are off until the player switches them on during a trip; the setting belongs to the browser,
   not to the save. They need a web address with https, so the single-file game does not offer them. The service worker

@@ -224,6 +224,11 @@ Status effects on the battle screen, `docs/SPEC-STATUS-EFFECTS.md`: list in `js/
 - A new status, monster state or waiting Charm needs an entry in `js/core/effects.js` and an icon, or the player can't see it.
 - It only reads the battle. A number in its text comes from the function the fight itself uses.
 
+## Released (2026-12-31) — v1.48.0 "One Set of Notes" (save 22)
+
+The Journal's Wilds tab is part of Notes, `docs/SPEC-HUNTERS-NOTES.md` section 7 (user-directed). No rule, number or save change.
+- What a hunting area hides (places, legend, Lair) is shown in its chapter in `js/ui/screen-notes.js`.
+
 ## Released (2026-12-31) — v1.47.0 "Small Wonders" (save 22)
 
 Charms, `docs/SPEC-CHARMS.md`: data in `js/data/charms.js`, rules in `js/core/charms.js` (`Game.Charms`), Inventory tab Charms.
@@ -288,7 +293,7 @@ Class ability texts cleaned up, source notes removed from player text. No rule, 
 
 ## Released (2026-12-31) — v1.42.0 "Known Ground" (save 20)
 
-Trip expansion release 3, `docs/SPEC-TRIP-EXPANSION.md`: legendary beasts, places, known ground, Journal tab Wilds.
+Trip expansion release 3, `docs/SPEC-TRIP-EXPANSION.md`: legendary beasts, places, known ground.
 - Data: `js/data/knownground.js`; a save keeps the index of a found place, so only append. `character.wilds` is new (migration v19→v20).
 - A `legend: true` monster is in no area, shares its drop table with a regular monster, and is met only on a trip.
 - A new hunting area needs a Lair or a legend, and three places (`tests/test_trip.js`).

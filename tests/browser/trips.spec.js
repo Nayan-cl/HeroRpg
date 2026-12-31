@@ -5,6 +5,7 @@ const Data = require('./content.js');
 const place = 'kuraan_border_woods';
 const lair = Data.areas.find(a => a.lair);
 const panel = game => game.main.locator('.trip-panel');
+const areaName = id => Data.areas.find(a => a.id === id).name;
 const waiting = game => game.main.locator('#huntwaiting');
 const turns = async game => +(await panel(game).locator('.trip-counters b').first().innerText());
 
@@ -225,7 +226,8 @@ test('a sign of a legend stays until it is read', { tag: '@phone' }, async ({ ga
   await game.button('Walk on').click();
   await expect(waiting(game)).toHaveCount(0);
   await game.go('Journal');
-  await game.main.locator('.infobox-tab', { hasText: 'Wilds' }).click();
+  await game.main.locator('.infobox-tab', { hasText: 'Notes' }).click();
+  await game.main.locator('.notes-chapter', { hasText: areaName(legend.areaId) }).click();
   await game.button('Read it').click();
   await expect(game.window).toContainText(legend.signs[0]);
   await game.closeWindow();
@@ -338,9 +340,11 @@ test('a place is found and kept in the Journal', { tag: '@phone' }, async ({ gam
   await game.checkScreen('a place');
   await game.button('Walk on').click();
   await game.go('Journal');
-  await game.main.locator('.infobox-tab', { hasText: 'Wilds' }).click();
+  await game.main.locator('.infobox-tab', { hasText: 'Notes' }).click();
   await expect(game.main).toContainText('Places found: 1 of 66. Trophies: 0 of 10.');
-  await game.checkScreen('the Wilds');
+  await game.checkScreen('chapters with a place');
+  await game.main.locator('.notes-chapter', { hasText: areaName(plains) }).click();
+  await game.checkScreen('a chapter with a place');
   await game.button(name).click();
   await expect(game.window).toContainText(found.text);
   await game.closeWindow();
@@ -371,8 +375,9 @@ test('a legend is hunted to its trophy', { tag: '@phone' }, async ({ game }) => 
   await game.leaveBattle();
   await expect(panel(game)).toContainText('+');
   await game.go('Journal');
-  await game.main.locator('.infobox-tab', { hasText: 'Wilds' }).click();
-  await expect(game.main).toContainText(legend.trophyText);
+  await game.main.locator('.infobox-tab', { hasText: 'Notes' }).click();
   await expect(game.main).toContainText('Trophies: 1 of 10.');
-  await game.checkScreen('a trophy in the Wilds');
+  await game.main.locator('.notes-chapter', { hasText: areaName(legend.areaId) }).click();
+  await expect(game.main).toContainText(legend.trophyText);
+  await game.checkScreen('a trophy in the Notes');
 });
