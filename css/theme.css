@@ -1954,6 +1954,9 @@ button, a { touch-action: manipulation; } /* kill the 300ms tap delay / double-t
 .trip-choice-head { display: flex; gap: 8px; }
 .trip-choice > .button { min-height: 38px; font-size: 13px; white-space: normal; }
 .trip-notify { margin-top: 10px; }
+/* The way into a fight (js/ui/transition.js): over everything, and in the way only while it closes. */
+#intobattle { position: fixed; top: 0; left: 0; z-index: 3000; image-rendering: pixelated; touch-action: none; }
+#intobattle.intobattle-open { pointer-events: none; }
 #tripcall { display: none; }
 #tripcall.tripcall-on {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;

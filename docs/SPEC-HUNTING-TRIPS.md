@@ -122,6 +122,11 @@ drops `weatherTurn`. Nothing else changes.
 - Explore shows the four stances with the chances of this area, Set out, the Lair and Camp. During a trip it shows the
   place, the hero, the bar, the weather, the last events and, when something waits, the choice with the foe in the picture.
 - A foe is seen for 0.9 seconds before its fight opens (2.5 when it can be slipped past, `docs/SPEC-TRIP-EXPANSION.md` section 5). It never opens while the player looks at something else.
+- **The way into the fight** (user-directed; form and times `[invented]`, `js/ui/transition.js`): blocks close in on the foe
+  in the picture (0.32 seconds), the battle screen is put under them, and they open again (0.36 seconds). Only the closing
+  takes the controls away, and a click or key ends it at once. The blocks stay shut until the battle's pictures are there,
+  at most 0.5 seconds. A foe that strikes first waits until it can be seen. With reduced motion it is a fade of 0.14 seconds
+  each way, and in a hidden page nothing is shown. Camp ambushes and an Eidolon's rival open the same way; the Colosseum does not.
 - **On another screen** a bar at the top says what waits, with "Go there". **In a hidden tab** the title and icon change.
 - **Browser notifications** are off until the player switches them on during a trip; the setting belongs to the browser,
   not to the save. They need a web address with https, so the single-file game does not offer them. The service worker

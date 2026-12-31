@@ -613,6 +613,8 @@ Game.UI.BattleScene = (function () {
     current.warn.className = st.charge ? 'bscene-warn' : 'bscene-warn bscene-off';
   }
 
+  var lead = 0; // seconds the next lines wait, see delayFirst
+
   // Plays the log lines added since the last call. Locks nothing; a new round replaces the old.
   function sync(battle) {
     if (!current || current.battle !== battle) return;
@@ -633,7 +635,8 @@ Game.UI.BattleScene = (function () {
     st.heroGone = ends ? 0 : (phase === 'lost' ? 0.65 : (phase === 'fled' ? 1 : 0));
     st.allyGone = battle.companion && battle.companion.hp <= 0 &&
       !events.some(function (ev) { return ev.kind === 'allyLost'; }) ? 1 : 0;
-    var t = 0;
+    var t = lead;
+    lead = 0;
     for (var j = 0; j < events.length; j++) t = queue(events[j], t);
   }
 
@@ -1197,6 +1200,10 @@ Game.UI.BattleScene = (function () {
     element: element,
     preload: preload,
     sync: sync,
+    // The way into a fight (js/ui/transition.js) still covers the scene when its first lines come.
+    delayFirst: function (seconds) { lead = seconds; },
+    // True when there is nothing to wait for: the fight's pictures are there, or it has none.
+    settled: function () { return !current || !Game.state.battle || current.battle !== Game.state.battle || ready(); },
     isSimple: isSimple,
     setSimple: setSimple
   };

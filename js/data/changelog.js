@@ -12,6 +12,17 @@ Game.Data = Game.Data || {};
 Game.Data.changelog = [
 
   {
+    version: 'v1.45.0',
+    date: '2026-12-31',
+    title: 'Closing In',
+    saveVersion: 20,
+    highlights: [
+      'A fight on a hunting trip no longer starts from one moment to the next. The view closes in on your foe and opens again on the battle, in well under a second. A tap skips the first half.',
+      'Ambushes at your camp begin the same way. If your device asks for less motion, you see a short, calm fade instead.'
+    ]
+  },
+
+  {
     version: 'v1.44.1',
     date: '2026-12-31',
     title: 'All in Gold',
