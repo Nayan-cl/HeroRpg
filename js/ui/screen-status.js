@@ -140,7 +140,7 @@ var Game = window.Game || {};
       return el('span', {}, [Game.UI.amountIcon(kind), el('b', {}, [label + ': ']), String(value)]);
     }
     var wealth = el('div', { class: 'mt8 purse' }, [
-      purse('gold', 'Gold', formatMoney(c.platinum, c.gold)),
+      purse('gold', 'Gold', formatMoney(c)),
       purse('shard', 'Anima Shards', c.animaShards),
       // v1.4 P2 (G1): Advantage Points, a kills-only currency spent at a town's AA Exchange.
       purse('ap', 'Advantage Points', c.ap || 0)

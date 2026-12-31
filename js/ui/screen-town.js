@@ -390,16 +390,11 @@ var Game = window.Game || {};
     Game.Inventory.ensureFields(c);
     body.appendChild(el('div', { class: 'stat-row' }, [
       el('span', { class: 'stat-name' }, ['Your Gold']),
-      el('span', {}, [Game.UI.amountIcon('gold'), formatMoney(c.platinum, c.gold)])
+      el('span', {}, [Game.UI.amountIcon('gold'), formatMoney(c)])
     ]));
     body.appendChild(el('div', { class: 'stat-row' }, [
       el('span', { class: 'stat-name' }, ['Vault Gold']),
-      el('span', {}, [Game.UI.amountIcon('gold'), formatMoney(c.vault.platinum, c.vault.gold)])
-    ]));
-    // v1.8.1 (feedback #3): the deposit/withdraw fields were always gold-denominated with
-    // automatic platinum conversion (js/core/world.js depositGold/withdrawGold) — say so.
-    body.appendChild(el('div', { class: 'smallfont mt4' }, [
-      '1 Platinum = ' + BALANCE.GOLD_PER_PLATINUM + ' Gold. Enter deposit and withdraw amounts in Gold — conversion is automatic.'
+      el('span', {}, [Game.UI.amountIcon('gold'), formatMoney(c.vault)])
     ]));
 
     var goldInput = el('input', { type: 'text', value: townVaultGoldAmount, style: 'width:70px;' });
@@ -435,7 +430,7 @@ var Game = window.Game || {};
         refreshTownScreen();
       }),
       itemButton('Withdraw all gold', function () {
-        var all = c.vault.platinum * BALANCE.GOLD_PER_PLATINUM + c.vault.gold;
+        var all = Game.Character.goldTotalAsGold(c.vault);
         if (all <= 0) { notify('There is no gold in your Vault.'); return; }
         var res = Game.World.withdrawGold(all);
         notify(res.message);

@@ -12,6 +12,16 @@ Game.Data = Game.Data || {};
 Game.Data.changelog = [
 
   {
+    version: 'v1.44.1',
+    date: '2026-12-31',
+    title: 'All in Gold',
+    saveVersion: 20,
+    highlights: [
+      'Your money is now always one gold total, such as 1250g, just like prices. Platinum is gone from the status bar, the Status screen and the Vault. You keep everything you had.'
+    ]
+  },
+
+  {
     version: 'v1.44.0',
     date: '2026-12-31',
     title: 'Coins and Stars',

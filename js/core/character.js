@@ -441,6 +441,8 @@ Game.Character = (function () {
     return Math.min(BALANCE.BLOCK_CAP, value);
   }
 
+  // c: anything that holds money, so a character or its vault. Read money through this, never from .gold alone:
+  // a save keeps every full 100 gold as 1 platinum (archived: Gold.md).
   function goldTotalAsGold(c) {
     return c.platinum * BALANCE.GOLD_PER_PLATINUM + c.gold;
   }
