@@ -279,7 +279,7 @@ b.charm = null;
 
 // ---- Every icon exists ----
 var source = fs.readFileSync(path.join(base, 'core/effects.js'), 'utf8');
-var names = source.match(/'status_\w+'/g).map(function (s) { return s.slice(1, -1); }).concat('status_bleed', 'status_burn');
+var names = source.match(/['"]status_\w+['"]/g).map(function (s) { return s.slice(1, -1); }).concat('status_bleed', 'status_burn');
 names.forEach(function (n) {
   var file = path.join(repoRoot, 'assets', 'icons', n + '.png');
   assert(fs.existsSync(file) && fs.readFileSync(file).readUInt32BE(16) === 48, n + ' has a picture');
