@@ -12,6 +12,20 @@ Game.Data = Game.Data || {};
 Game.Data.changelog = [
 
   {
+    version: 'v1.47.0',
+    date: '2026-12-31',
+    title: 'Small Wonders',
+    saveVersion: 22,
+    highlights: [
+      'You can now wear a Charm: a small keepsake with one trick of its own. It gives no Armor and no Damage, and you can change it whenever you are not in a fight.',
+      'There are fifteen Charms, each for a goal the game already had: a hunter rank, places and Lairs found, trophies, Eidolons, broken curses, mastered classes, a rank IX technique, Tracking, Herb Lore or a Colosseum title.',
+      'The new Charms tab in your Inventory shows every goal and how far you are. What a Charm does stays a secret until you have earned it.',
+      'If your hero has already reached a goal, the Charm is yours at once.',
+      'Charms do nothing in the Colosseum, and a few of them do not work against bosses.'
+    ]
+  },
+
+  {
     version: 'v1.46.0',
     date: '2026-12-31',
     title: 'Hunter’s Notes',

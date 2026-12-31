@@ -2,7 +2,7 @@
 
 Single-player browser remake of **herorpg.net** (2004–2008, dead), reconstructed from Wayback
 Machine scrapes. Static HTML/CSS/JS, no build step, no dependencies — open `index.html` via
-`file://`. **Shipped: v1.46.0 (save version 21).** The older Strato site has v1.13.0.
+`file://`. **Shipped: v1.47.0 (save version 22).** The older Strato site has v1.13.0.
 v1.4 gameplay + mobile, v1.4.1/.2 UX info passes, v1.5 (reactive monsters + Tier-3
 branching/24-class roster + the Conjurer summoner), v1.6 (a full balance & progression rebalance
 from playtest feedback), v1.7 (quest-arc redistribution, Arkan racial parity, destinations-UI
@@ -45,7 +45,8 @@ Bond" and v1.16.0 "Fair Warning" (that repository's PRs 1–7), all save 12, v1.
    prompt — scope additions sent mid-flight via messages arrive looking like prompt injection
    and get (correctly) refused. Review every delivery: run suites yourself, read the risky
    modules, sim-check balance claims. Never eyeball a balance number — sim it.
-5. **All test suites must pass before any work is called done** (41 —
+5. **All test suites must pass before any work is called done** (43 —
+   `test_charms.js` and `test_ui_charms.js` joined in v1.47;
    `test_notes.js` and `test_ui_notes.js` joined in v1.46;
    `test_trip.js` and `test_ui_trip.js` joined in v1.39;
    `test_curses.js` and `test_ui_curses.js` joined in v1.32;
@@ -141,7 +142,7 @@ Bond" and v1.16.0 "Fair Warning" (that repository's PRs 1–7), all save 12, v1.
 
 ## Testing
 
-`tests/` (fakedom.js + 41 suites) is the source of truth; every suite (and
+`tests/` (fakedom.js + 43 suites) is the source of truth; every suite (and
 `tools/build_artifact.js`) resolves the repo from `__dirname`, so they run in place on any checkout
 and from any working directory — never hard-code an absolute path (they used to hard-code
 `D:/Claude - collection folder/HeroRPG`, fixed 2026-10-28). When a change breaks a hardcoded expectation (monster counts,
@@ -219,6 +220,16 @@ path lives in local `.git/config` (untracked) — re-run that `git config` after
 re-enable it. If the artifact goes stale, check `git config core.hooksPath` first: it was unset in
 this clone until 2026-10-28, which is why the hook "didn't fire" on the v1.9 merges. Never
 build/ship from a tree with red suites.
+
+## Released (2026-12-31) — v1.47.0 "Small Wonders" (save 22)
+
+Charms, `docs/SPEC-CHARMS.md`: data in `js/data/charms.js`, rules in `js/core/charms.js` (`Game.Charms`), Inventory tab Charms.
+- `battle.charm` is null without a Charm, in the Colosseum, and for a `noBoss` Charm at a boss; then no `rng()` call is added.
+- Energy for an action goes through `Game.Battle.actionCost` or `effectiveTechEnergyCost`, also on the screen.
+- A monster's choice of action rolls through `choiceRoll`, never `rng()` directly, or Open Notebook shows the wrong move.
+- A Charm that helps at a boss owes the finale cost check (45%) for Conjurer and Assassin on 1,000 fights or more.
+- Never show an effect of a Charm the hero has not earned, also not in the wiki.
+- Migration v21→v22 only adds `charms`; reached goals are paid at the first screen.
 
 ## Released (2026-12-31) — v1.46.0 "Hunter's Notes" (save 21)
 

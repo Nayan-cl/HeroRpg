@@ -1637,7 +1637,7 @@ function at(t, turns, draws_) {
   var kept = chain.character.wilds;
   Game.Save.save(chain);
   eq(Game.Save.load().character.wilds, kept, 'wilds round trip');
-  eq([JSON.parse(store.herorpg_save).version, Game.Save.load().character.lairs], [21, { estari_ruins: 2 }], 'round trip');
+  eq([JSON.parse(store.herorpg_save).version, Game.Save.load().character.lairs], [22, { estari_ruins: 2 }], 'round trip');
 })();
 
 console.log(passes + ' passed, ' + failures + ' failed');

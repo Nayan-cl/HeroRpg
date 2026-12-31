@@ -135,6 +135,8 @@ Game.Screens = (function () {
     }
     var root = document.getElementById('maincontent');
     routes[screenName](root);
+    // A hero from an older save (docs/SPEC-CHARMS.md). After drawing: a save that can't be shown must stay as it is.
+    if (Game.UI.charmNews && Game.UI.charmNews()) Game.persist();
     Game.renderNav();
     Game.renderStatusBars();
     if (Game.renderActions) Game.renderActions();

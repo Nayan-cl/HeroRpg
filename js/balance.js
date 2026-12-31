@@ -998,5 +998,25 @@ var BALANCE = {
   HUNTER_RANKS: [ // invented: docs/SPEC-HUNTERS-NOTES.md section 4: by Mastered monsters; 'all' is every one
     { count: 10, name: 'Tracker' }, { count: 30, name: 'Hunter' }, { count: 60, name: 'Master Hunter' },
     { count: 'all', name: 'Legend of the Wilds' }
-  ]
+  ],
+
+  // ==================== Charms (docs/SPEC-CHARMS.md) ====================
+  // Goals, chosen by the user on 2026-12-31. The hunter ranks and the Colosseum title have their own tables.
+  CHARM_PLACES: 33, // [invented] SPEC-CHARMS section 2: of 66
+  CHARM_TROPHIES: 5, // [invented] SPEC-CHARMS section 2: of 10
+  CHARM_LAIRS: 3, // [invented] SPEC-CHARMS section 2: of 12
+  CHARM_EIDOLONS: 6, // [invented] SPEC-CHARMS section 2: of 12
+  CHARM_CURSES: 3, // [invented] SPEC-CHARMS section 2: of 7
+  CHARM_SKILL_LEVEL: 25, // [invented] SPEC-CHARMS section 2: Tracking and Herb Lore
+  // Effects, simulated in SPEC-CHARMS section 5.
+  CHARM_BELL_ENERGY: 0.15, // [invented] SPEC-CHARMS section 3: share of maximum Energy
+  CHARM_HOURGLASS_ROUND: 5, // [invented] SPEC-CHARMS sections 3 and 5: few fights reach 10
+  CHARM_HOURGLASS_CUT: 0.25, // [invented] SPEC-CHARMS section 3: rounded in the hero's favour
+  CHARM_FEAR_MIN: 2, // [invented] SPEC-CHARMS section 3: from 5 levels up nothing helps against Fear
+  CHARM_FEAR_MAX: 4, // [invented] SPEC-CHARMS section 3
+  CHARM_BRAID_TECHS: 3, // [invented] SPEC-CHARMS section 3
+  CHARM_BANNER_KEEP: 0.5, // [invented] SPEC-CHARMS section 3
+  CHARM_DIE_ENERGY: 0.10, // [invented] SPEC-CHARMS section 3: face 1
+  CHARM_DIE_DODGE: 0.05, // [invented] SPEC-CHARMS section 3: face 4, under DODGE_CAP
+  CHARM_DIE_FREE_ACTIONS: 2 // [invented] SPEC-CHARMS section 3: face 5
 };

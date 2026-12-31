@@ -738,6 +738,24 @@ Game.Wiki = (function () {
     return total;
   }
 
+  // docs/SPEC-CHARMS.md: how to earn each Charm. What it does is the game's secret until then.
+  function renderCharmsSection() {
+    var wrap = section('wiki-charms', 'Charms');
+    wrap.appendChild(el('div', { class: 'panel' }, ['A Charm is a small keepsake with one trick, for reaching a goal. You wear one at a time, ' +
+      'and it does nothing in the Colosseum. You learn what a Charm does when you earn it.']));
+    var t = table(['Icon', 'Charm', 'Goal', 'Description']);
+    Game.Data.charms.forEach(function (charm) {
+      t.appendChild(el('tr', {}, [
+        el('td', {}, [icon(charm.id, 48)]),
+        el('td', {}, [charm.name]),
+        el('td', { class: 'tinyfont' }, [charm.goalText]),
+        el('td', { class: 'tinyfont' }, [charm.desc])
+      ]));
+    });
+    wrap.appendChild(scrollWrap(t));
+    return wrap;
+  }
+
   // docs/SPEC-ENDGAME-LOOP.md sections 3-7.
   function renderColosseumSection() {
     var wrap = section('wiki-colosseum', 'Colosseum & Relics');
@@ -876,6 +894,8 @@ Game.Wiki = (function () {
       ' · ',
       el('a', { href: '#wiki-curses' }, ['Cursed items']),
       ' · ',
+      Game.Data.charms ? el('a', { href: '#wiki-charms' }, ['Charms']) : null,
+      Game.Data.charms ? ' · ' : null,
       el('a', { href: '#wiki-colosseum' }, ['Colosseum & Relics'])
     ]);
     if (Game.Data.eidolons) {
@@ -895,6 +915,7 @@ Game.Wiki = (function () {
     rootEl.appendChild(renderTechsSection());
     rootEl.appendChild(renderRecipesSection());
     rootEl.appendChild(renderCursesSection());
+    if (Game.Data.charms) rootEl.appendChild(renderCharmsSection());
     rootEl.appendChild(renderColosseumSection());
     if (Game.Data.eidolons) rootEl.appendChild(renderEidolonsSection());
   }

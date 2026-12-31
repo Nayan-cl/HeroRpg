@@ -48,7 +48,8 @@ Game.Battle = (function () {
     var diff = battle.monster.level - battle.player.level;
     // [revised] docs/SPEC-FIRST-LEVELS.md §2.1: a newcomer feels no Fear short of being overwhelmed.
     if (battle.player.level < BALANCE.FEAR_START_LEVEL && diff < BALANCE.FEAR_OVERWHELM_LEVELS) return 0;
-    return diff > 0 ? diff : 0;
+    diff = diff > 0 ? diff : 0;
+    return Game.Charms ? Game.Charms.fearLevels(battle, diff) : diff;
   }
 
   // Multiplier applied to all player stat-derived numbers, including spell damage but NOT
@@ -113,7 +114,8 @@ Game.Battle = (function () {
     if (Game.World && Game.World.shrineBonus) bonus += Game.World.shrineBonus(c, 'dodge');
     if (Game.Classes && Game.Classes.classBonus) bonus += Game.Classes.classBonus(c, 'dodge_pct');
     bonus += playerStatKindBuff('dodge');
-    return Math.min(BALANCE.DODGE_CAP, BALANCE.DODGE_BASE + baseDodge * (1 + bonus));
+    var charmDodge = Game.Charms ? Game.Charms.dodgeBonus(Game.state && Game.state.battle) : 0; // docs/SPEC-CHARMS.md
+    return Math.min(BALANCE.DODGE_CAP, BALANCE.DODGE_BASE + baseDodge * (1 + bonus) + charmDodge);
   }
 
   // docs/SPEC-NONDEX-DEFENSE.md §2.1 [invented]: Bracing — Heavy/Medium Armor you know how to wear
@@ -156,6 +158,7 @@ Game.Battle = (function () {
   // fights back harder. Clamped [FLEE_MIN, FLEE_MAX] — see balance.js comment for the archived
   // Energy.md citation on why flee must stay attemptable (not guaranteed) even at 0 Energy.
   function fleeChance(battle) {
+    if (Game.Charms && Game.Charms.sureEscape(battle)) return 1; // docs/SPEC-CHARMS.md
     var c = battle.player, m = battle.monster;
     var chance = BALANCE.FLEE_BASE +
       BALANCE.FLEE_PER_LEVEL_DIFF * (c.level - m.level) +
@@ -191,12 +194,13 @@ Game.Battle = (function () {
   // (U4: monsters never crit).
   function rollHitVariance(c, base) {
     var r = rng();
-    var glancing = r < BALANCE.GLANCING_CHANCE;
+    var forced = !!Game.Charms && Game.Charms.forcedCrit(Game.state.battle); // docs/SPEC-CHARMS.md
+    var glancing = !forced && r < BALANCE.GLANCING_CHANCE;
     var raw = rollVariance(base);
     var crit = false;
     if (glancing) {
       raw *= BALANCE.GLANCING_MULT;
-    } else if (r < BALANCE.GLANCING_CHANCE + secondaryStat(c, 'critChance')) {
+    } else if (forced || r < BALANCE.GLANCING_CHANCE + secondaryStat(c, 'critChance')) {
       crit = true;
       // every caller is a hit that lands, so this counts the fight's critical hits
       if (Game.state.battle && Game.state.battle.facts) Game.state.battle.facts.crits += 1;
@@ -409,6 +413,10 @@ Game.Battle = (function () {
         log(battle, (battle.arena && monsterCopy.affix === 'hoarder') ? ARENA_HOARDER_ANNOUNCE : AFFIX_ANNOUNCE[monsterCopy.affix]);
       }
     }
+    if (Game.Charms) { // docs/SPEC-CHARMS.md section 3
+      Game.Charms.begin(battle, rng);
+      battle.playerFirst = Game.Charms.playerFirst(battle, battle.playerFirst);
+    }
     if (isOverwhelmed(battle)) {
       // docs/SPEC-FEAR-OVERWHELM.md §1
       log(battle, 'Fear overwhelms you — this foe is far above your level, and its blows land twice as hard.');
@@ -429,6 +437,7 @@ Game.Battle = (function () {
       }
       monsterAct(battle);
     }
+    if (Game.Charms) Game.Charms.planAhead(battle, rng);
     if (Game.Elements) Game.Elements.autoCoat(battle);
 
     return battle;
@@ -442,7 +451,7 @@ Game.Battle = (function () {
 
   function checkEnd(battle) {
     if (isOver(battle)) return true;
-    if (battle.player.hitPoints <= 0) {
+    if (battle.player.hitPoints <= 0 && !(Game.Charms && Game.Charms.survives(battle))) {
       battle.phase = 'lost';
       log(battle, 'You have been defeated...');
       onLoss(battle);
@@ -579,11 +588,16 @@ Game.Battle = (function () {
   // Shared application helpers (single definition point for both status pushes) — used by the
   // existing tech-poisonChance/monster-curseChance paths below AND by the new v1.4 P3 (G2)
   // Venomous affix / boss 'curse' script effect, so every caller applies the identical shape.
-  function applyPlayerPoison(battle) {
+  // `line` is logged when it takes hold; Silver Mirror can stop it (docs/SPEC-CHARMS.md).
+  function applyPlayerPoison(battle, line) {
+    if (Game.Charms && Game.Charms.stopsStatus(battle, 'poison')) return;
+    if (line) log(battle, line);
     battle.playerStatuses.push({ type: 'poison', name: 'Poison', turnsLeft: BALANCE.POISON_DURATION_TURNS });
   }
 
-  function applyPlayerCurse(battle) {
+  function applyPlayerCurse(battle, line) {
+    if (Game.Charms && Game.Charms.stopsStatus(battle, 'curse')) return;
+    if (line) log(battle, line);
     battle.playerStatuses.push({ type: 'curse', name: 'Curse', turnsLeft: BALANCE.CURSE_DURATION });
   }
 
@@ -780,6 +794,12 @@ Game.Battle = (function () {
     return false;
   }
 
+  // The monster's next choice: drawn now, or ahead of time for Open Notebook (docs/SPEC-CHARMS.md).
+  function choiceRoll(battle, key) {
+    var plan = battle.charm && battle.charm.plan;
+    return plan ? plan[key] : rng();
+  }
+
   // A guardian monster may guard instead of acting. Returns true when that took its turn.
   function raiseGuard(battle, releasing) {
     var monster = battle.monster;
@@ -789,7 +809,7 @@ Game.Battle = (function () {
     // theirs. windupChance is 0 for guardian (never telegraphs, see monsterInclination), so
     // `releasing` is always false here for it; this check still sits behind `!releasing` defensively in case a
     // future archetype combination ever sets both.
-    if (monster.behavior === 'guardian' && !releasing && rng() < BALANCE.GUARDIAN_CHANCE) {
+    if (monster.behavior === 'guardian' && !releasing && choiceRoll(battle, 'guard') < BALANCE.GUARDIAN_CHANCE) {
       battle.monsterGuard = true; // battle-transient only, never the shared def, never persisted
       log(battle, theName(monster) + ' raises its guard!');
       checkEnd(battle);
@@ -801,15 +821,16 @@ Game.Battle = (function () {
   // May start a new charge. Returns true when winding up took the monster's turn.
   function startCharge(battle, windupChance) {
     var monster = battle.monster;
+    if (battle.charge) return false; // held back by Hollow Shell; only a relentless monster gets here
     if (monster.behavior === 'relentless') {
-      if (rng() < windupChance) {
+      if (choiceRoll(battle, 'windup') < windupChance) {
         // docs/SPEC-BOSS-CHARGED-ATTACKS.md §2: announce the charge, then take the normal action below.
         // `releasing` was read before this, so this turn's action is un-multiplied. Only bosses carry
         // this behavior, and a boss's name stands without an added "The".
         battle.charge = { mult: BALANCE.RELENTLESS_CHARGED_MULT };
         log(battle, monster.name + ' gathers force for a charged blow, and keeps fighting!');
       }
-    } else if (windupChance > 0 && rng() < windupChance) {
+    } else if (windupChance > 0 && choiceRoll(battle, 'windup') < windupChance) {
       // Wind up instead of acting: no damage, no energy spent — but it still counts as the
       // monster's turn (monsterActionsTaken already incremented in monsterAct). battle.charge lives only
       // on the battle object (never the shared monster def, never persisted) — same discipline as
@@ -840,10 +861,24 @@ Game.Battle = (function () {
         !(Game.Companion && Game.Companion.isSuppressed && Game.Companion.isSuppressed(battle)))) continue;
       if (t && t.energyCost <= monster.energy) affordable.push(t);
     }
-    if (affordable.length > 0 && rng() < techChance) {
-      usedTech = affordable[Math.floor(rng() * affordable.length)];
+    if (affordable.length > 0 && choiceRoll(battle, 'tech') < techChance) {
+      usedTech = affordable[Math.floor(choiceRoll(battle, 'pick') * affordable.length)];
     }
     return usedTech;
+  }
+
+  // What the monster does next, as far as it is decided: { text } for Open Notebook, or null. Its state still counts, so
+  // the hero's action can change it.
+  function nextMove(battle) {
+    if (isOver(battle) || !battle.charm || !battle.charm.plan) return null;
+    var monster = battle.monster;
+    if (battle.charge) return { text: 'charged blow' };
+    if (monster.behavior === 'guardian' && choiceRoll(battle, 'guard') < BALANCE.GUARDIAN_CHANCE) return { text: 'raises its guard' };
+    var inclination = monsterInclination(monster);
+    var charges = inclination.windup > 0 && choiceRoll(battle, 'windup') < inclination.windup;
+    if (charges && monster.behavior !== 'relentless') return { text: 'gathers force for a charged blow' };
+    var tech = chooseMonsterTech(battle, inclination.tech);
+    return { text: (tech ? tech.name : 'normal attack') + (charges ? ' while gathering force for a charged blow' : '') };
   }
 
   // Decides who this action hits. Returns {tauntSplit, hitsPlayer, hitsCompanion}.
@@ -1014,8 +1049,7 @@ Game.Battle = (function () {
 
     // On-hit poison from certain monster techs (e.g. Gnawing Bite).
     if (usedTech && usedTech.poisonChance && rng() < usedTech.poisonChance) {
-      applyPlayerPoison(battle);
-      log(battle, 'You are poisoned!');
+      applyPlayerPoison(battle, 'You are poisoned!');
     }
 
     // v1.4 P3 (G2) Venomous champion affix: each successful monster BASIC attack (not techs — a
@@ -1023,8 +1057,7 @@ Game.Battle = (function () {
     // player, but never stacks a second poison instance. LOCKED by the P0 sim
     // (docs/SPEC-V1.4-GAMEPLAY.md P0 RESULTS item 2): 35% on-hit.
     if (!usedTech && hasAffix(monster, 'venomous') && !playerPoisoned(battle) && rng() < BALANCE.AFFIX_VENOMOUS_CHANCE) {
-      applyPlayerPoison(battle);
-      log(battle, 'The venom takes hold — you are poisoned!');
+      applyPlayerPoison(battle, 'The venom takes hold — you are poisoned!');
     }
 
     // v1.2 Phase 1 item 8: Curse status — a monster-level `curseChance` field (analogous to a
@@ -1032,8 +1065,7 @@ Game.Battle = (function () {
     // Poison, which is tied to specific monster techs). Battle-scoped debuff; see
     // playerCurseActive/playerCurseMultiplier below for the outgoing-damage halving.
     if (monster.curseChance && rng() < monster.curseChance) {
-      applyPlayerCurse(battle);
-      log(battle, 'A creeping curse settles over you!');
+      applyPlayerCurse(battle, 'A creeping curse settles over you!');
     }
   }
 
@@ -1064,6 +1096,11 @@ Game.Battle = (function () {
     var chargeMult = 1;
 
     if (holdCharge(battle, releasing, defending) || raiseGuard(battle, releasing)) return;
+    // docs/SPEC-CHARMS.md, Hollow Shell: the charge waits a round. Only a relentless monster acts meanwhile.
+    if (releasing && Game.Charms && Game.Charms.delaysCharge(battle)) {
+      if (monster.behavior !== 'relentless') return;
+      releasing = false;
+    }
     if (releasing) {
       chargeMult = battle.charge.mult;
       battle.charge = null;
@@ -1095,6 +1132,10 @@ Game.Battle = (function () {
       checkEnd(battle);
       return;
     }
+    if (Game.Charms && Game.Charms.stopsBlow(battle)) {
+      checkEnd(battle);
+      return;
+    }
     var dmg = strikePlayer(battle, actionBase, usedTech, releasing, defending);
     monsterHitEffects(battle, usedTech, dmg);
     checkEnd(battle);
@@ -1123,7 +1164,8 @@ Game.Battle = (function () {
       } else if (entry.effect === 'heal') {
         monster.hp = Math.min(monster.hpMax, monster.hp + Math.round(monster.hpMax * entry.amount));
       } else if (entry.effect === 'curse') {
-        applyPlayerCurse(battle);
+        applyPlayerCurse(battle, entry.log);
+        continue;
       } else if (entry.effect === 'fortify') {
         monster.armor += entry.amount;
       }
@@ -1169,6 +1211,7 @@ Game.Battle = (function () {
     }
     runBossScript(battle);
     monsterAct(battle);
+    if (Game.Charms) Game.Charms.planAhead(battle, rng);
     tickPlayerStatuses(battle);
     tickMonsterStatuses(battle);
     tickCompanionStatuses(battle);
@@ -1181,6 +1224,16 @@ Game.Battle = (function () {
   // action, you may only end the battle by dying or by fleeing."
   function canAct(battle) {
     return battle && !isOver(battle) && battle.player.energy > 0;
+  }
+
+  // The Energy that Attack, Defend or an item (listed cost `cost`) takes now; a Charm can lower it.
+  function actionCost(battle, cost) {
+    return Game.Charms ? Game.Charms.energyCost(battle, cost) : cost;
+  }
+
+  function payEnergy(battle, cost) {
+    battle.player.energy = Math.max(0, battle.player.energy - actionCost(battle, cost));
+    if (Game.Charms) Game.Charms.paid(battle);
   }
 
   // v1.5 P1 (docs/SPEC-V1.5-MONSTER-AI.md §2a): Interrupt — the offensive answer to a monster's
@@ -1197,6 +1250,7 @@ Game.Battle = (function () {
     if (isLimitBreak || dealtDamage >= threshold) {
       battle.charge = null;
       log(battle, theName(battle.monster) + "'s charge collapses!");
+      if (Game.Charms) Game.Charms.chargeStopped(battle);
     }
   }
 
@@ -1257,7 +1311,7 @@ Game.Battle = (function () {
       return battle;
     }
 
-    battle.player.energy = Math.max(0, battle.player.energy - BALANCE.ATTACK_ENERGY_COST);
+    payEnergy(battle, BALANCE.ATTACK_ENERGY_COST);
     battle.attackedThisBattle = true;
     battle.facts.rounds += 1;
 
@@ -1341,11 +1395,13 @@ Game.Battle = (function () {
   // battle) and the in-battle tech grid (js/ui/screen-battle.js) can show the SAME number this will
   // actually charge, rather than duplicating the formula.
   function effectiveTechEnergyCost(c, tech) {
-    if (tech.summonKind && Game.Arena) return Game.Arena.bindCost(tech.energyCost); // dearer each time in a run
     var offensiveTech = (tech.effect === 'damage' || tech.effect === 'drain');
-    return (offensiveTech && isRodEquipped(c))
+    var cost = (offensiveTech && isRodEquipped(c))
       ? Math.round(tech.energyCost * (1 - BALANCE.ROD_TECH_ENERGY_DISCOUNT))
       : tech.energyCost;
+    if (tech.summonKind && Game.Arena) cost = Game.Arena.bindCost(cost); // dearer each time in a run
+    var battle = Game.state && Game.state.battle;
+    return Game.Charms && battle && battle.player === c ? Game.Charms.energyCost(battle, cost, tech) : cost;
   }
 
   var ARMOR_CLASS_SKILL = { light: 'Light Armor', medium: 'Medium Armor', heavy: 'Heavy Armor' };
@@ -1510,6 +1566,7 @@ Game.Battle = (function () {
   function payTechCost(battle, tech) {
     var effectiveEnergyCost = effectiveTechEnergyCost(battle.player, tech);
     battle.player.energy = Math.max(0, battle.player.energy - effectiveEnergyCost);
+    if (Game.Charms) Game.Charms.paid(battle, tech);
     battle.facts.rounds += 1;
     battle.facts.techs += 1;
     if (tech.skill) battle.techsUsedThisBattle[tech.skill] = true;
@@ -1920,7 +1977,7 @@ Game.Battle = (function () {
       return battle;
     }
 
-    battle.player.energy = Math.max(0, battle.player.energy - BALANCE.ATTACK_ENERGY_COST);
+    payEnergy(battle, BALANCE.ATTACK_ENERGY_COST);
     battle.facts.rounds += 1;
     battle.facts.items += 1;
     if (item.heal) battle.facts.healItems += 1;
@@ -1948,6 +2005,7 @@ Game.Battle = (function () {
     }
 
     if (checkEnd(battle)) return battle;
+    if (Game.Charms && Game.Charms.savesTurn(battle)) return battle;
     finishRound(battle);
     return battle;
   }
@@ -1960,13 +2018,14 @@ Game.Battle = (function () {
     var battle = Game.state.battle;
     if (!battle || isOver(battle)) return battle;
     battle.facts.rounds += 1;
-    if (rng() < fleeChance(battle)) {
+    if ((Game.Charms && Game.Charms.escapes(battle)) || rng() < fleeChance(battle)) {
       battle.phase = 'fled';
       if (battle.arena) {
         log(battle, 'You flee the arena. The run is over.'); // SPEC-ENDGAME-LOOP §9.1 A7: Fury kept
       } else {
-        battle.player.fury = 0; // archived: Fury resets on flee (Recent_Updates.md 2007-08-11)
-        log(battle, 'You escape from the battle. Your Fury fades.');
+        // archived: Fury resets on flee (Recent_Updates.md 2007-08-11); Worn Banner keeps half
+        battle.player.fury = Game.Charms ? Game.Charms.furyLeft(battle, battle.player.fury) : 0;
+        log(battle, 'You escape from the battle. ' + (battle.player.fury ? 'Half of your Fury stays with you.' : 'Your Fury fades.'));
       }
       persistCompanionOnBattleEnd(battle); // v1.9: a successful flee still writes back/disperses the companion
       // Phase 4: Spirit Shrine buffs tick down once per battle-end; win/loss/flee all count (spec).
@@ -1997,14 +2056,15 @@ Game.Battle = (function () {
       log(battle, 'You are out of Energy — you can only flee or fall.');
       return battle;
     }
-    if (battle.player.energy < BALANCE.DEFEND_ENERGY_COST) {
+    if (battle.player.energy < actionCost(battle, BALANCE.DEFEND_ENERGY_COST)) {
       log(battle, 'Not enough Energy to Defend.');
       return battle;
     }
-    battle.player.energy = Math.max(0, battle.player.energy - BALANCE.DEFEND_ENERGY_COST);
+    payEnergy(battle, BALANCE.DEFEND_ENERGY_COST);
     battle.playerDefending = true;
     battle.facts.rounds += 1;
     log(battle, 'You brace behind your guard.');
+    if (Game.Charms) Game.Charms.defended(battle);
     if (checkEnd(battle)) return battle;
     finishRound(battle);
     return battle;
@@ -2603,7 +2663,8 @@ Game.Battle = (function () {
       return;
     }
     c.deaths += 1; // archived: Deaths.md counter
-    c.fury = 0; // archived: Fury resets on death (Recent_Updates.md 2007-08-11)
+    // archived: Fury resets on death (Recent_Updates.md 2007-08-11); Worn Banner keeps half
+    c.fury = Game.Charms ? Game.Charms.furyLeft(battle, c.fury) : 0;
     c.companion = null; // v1.9 (SPEC-COMPANION-SYSTEM.md D6): disperse the companion on defeat too — an extra Energy tax layered on the existing death penalty; must be re-summoned
     battle.rewards = null;
 
@@ -2784,6 +2845,8 @@ Game.Battle = (function () {
     isTechEquipped: isTechEquipped,
     techEffectivePower: techEffectivePower,
     effectiveTechEnergyCost: effectiveTechEnergyCost,
+    actionCost: actionCost,
+    nextMove: nextMove,
     fearLevels: fearLevels,
     isOverwhelmed: isOverwhelmed,
     fearMultiplier: fearMultiplier,

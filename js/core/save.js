@@ -5,7 +5,7 @@ var Game = window.Game || {};
 Game.Save = (function () {
 
   var STORAGE_KEY = 'herorpg_save';
-  var CURRENT_VERSION = 21;
+  var CURRENT_VERSION = 22;
 
   // Ids removed from js/data — kept here so old saves are cleaned on load
   // (docs/SPEC-LEGACY-CONJURER-CLEANUP.md section 2.1). An explicit table, never a generic
@@ -378,6 +378,15 @@ Game.Save = (function () {
         return [].concat(reward.items || [], reward.itemChoice || []).some(function (x) { return x === itemId || (x && x.itemId === itemId); });
       });
     return from.length === 1 && from[0].id === bossId && !elsewhere;
+  }
+
+  // { owned: { charmId: true }, worn: an owned id or null }
+  function cleanCharms(old) {
+    var out = { owned: {}, worn: null };
+    if (!isPlainObject(old) || !isPlainObject(old.owned)) return out;
+    (Game.Data.charms || []).forEach(function (charm) { if (old.owned[charm.id] === true) out.owned[charm.id] = true; });
+    if (out.owned[old.worn]) out.worn = old.worn;
+    return out;
   }
 
   // { signs: { areaId: 0..3 }, beasts: { areaId: true }, places: { areaId: [0..2] } }
@@ -803,6 +812,13 @@ Game.Save = (function () {
         hunter.notes = isPlainObject(hunter.notes) ? cleanNotes(hunter.notes) : provenNotes(hunter);
       }
       version = 21;
+    }
+
+    // v21 -> v22: Charms (docs/SPEC-CHARMS.md). Adds `charms` empty; the goals the hero has already reached are
+    // paid at the first screen (js/ui/screen-charms.js).
+    if (version === 21) {
+      if (state && state.character) state.character.charms = cleanCharms(state.character.charms);
+      version = 22;
     }
 
     Array.prototype.push.apply(notes, sanitizeRetired(state).concat(grantAbilityTechs(state)));

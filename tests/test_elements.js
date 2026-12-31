@@ -601,7 +601,7 @@ function pen(c) { return Math.min(BALANCE.ARMOR_PEN_TOTAL_CAP, Game.Character.ge
   chain.character.oils = { open: { oil_fire: 2 }, auto: ['oil_fire'] };
   chain.character.weather = { period: 4, left: 3 };
   Game.Save.save(chain);
-  eq(JSON.parse(store.herorpg_save).version, 21, 'resaves as 21');
+  eq(JSON.parse(store.herorpg_save).version, 22, 'resaves as 22');
   var back = Game.Save.load().character;
   eq([back.oils, back.weather], [{ open: { oil_fire: 2 }, auto: ['oil_fire'] }, { period: 4, left: 3 }], 'round trip');
 })();

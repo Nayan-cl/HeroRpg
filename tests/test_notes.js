@@ -286,7 +286,7 @@ function load(version, character) {
   eq(now.notes.paid, {}, 'nothing is paid yet');
   eq(JSON.parse(store.herorpg_save).version === 20 ? 'old' : 'new', 'old', 'loading writes nothing');
   Game.Save.save({ character: now });
-  eq(JSON.parse(store.herorpg_save).version, 21, 'resaves as 21');
+  eq(JSON.parse(store.herorpg_save).version, 22, 'resaves as 22');
 
   var kept = { monsters: { plains_field_rat: { wins: 7, champions: 2, found: ['potion_healing'] } }, paid: { road: true } };
   old.notes = kept;

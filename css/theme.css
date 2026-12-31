@@ -2015,3 +2015,18 @@ button, a { touch-action: manipulation; } /* kill the 300ms tap delay / double-t
 .notes-hint { border: 2px dashed #6b7882; padding: 8px; margin-top: 10px; }
 .notes-own { background: #f1ead2; padding: 10px 12px; font-style: italic; }
 
+
+/* ===== Inventory, Charms (docs/SPEC-CHARMS.md) ===== */
+.charm-card { display: flex; align-items: flex-start; gap: 10px; margin-top: 8px; padding: 10px; border: 1px solid #313131; background: #34404b;
+  color: #bec7cc; font-size: 12px; line-height: 1.4; }
+.charm-worn { outline: 2px solid #c4bb4b; }
+.charm-picture { flex: 0 0 auto; padding: 4px; background: #5a6875; line-height: 0; }
+.charm-unknown { filter: brightness(0.14) saturate(0); } /* the shape, with a trace of its inner lines */
+.charm-text { flex: 1 1 auto; min-width: 0; }
+.charm-text > * { display: block; margin-bottom: 3px; }
+.charm-card b { color: #fff; font-size: 13px; }
+.charm-card .charm-effect { color: #e0d560; }
+.charm-progress { display: flex; align-items: center; gap: 8px; }
+.charm-progress .notes-bar { flex: 1 1 auto; margin: 0; }
+.button.charm-button { flex: 0 0 auto; min-height: 36px; }
+.next-move { color: #ffd98a; }

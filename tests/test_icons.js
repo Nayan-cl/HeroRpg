@@ -82,8 +82,9 @@ assert(playerTechs.some(function (t) { return t.classOnly; }), 'sanity: at least
 
 // docs/SPEC-ICONS.md: items, techniques and Relics and, cut from the battle figures, monsters and companions are 48x48 (PNG width and height sit at bytes 16 and 20).
 loadScript('data/relics.js');
+loadScript('data/charms.js');
 loadScript('data/companions.js');
-var wrongSize = Game.Data.items.concat(playerTechs, Game.Data.relics, Game.Data.monsters, Game.Data.companions).filter(function (entry) {
+var wrongSize = Game.Data.items.concat(playerTechs, Game.Data.relics, Game.Data.charms, Game.Data.monsters, Game.Data.companions).filter(function (entry) {
   var file = path.join(iconsDir, entry.id + '.png');
   if (!fs.existsSync(file)) return true;
   var png = fs.readFileSync(file);

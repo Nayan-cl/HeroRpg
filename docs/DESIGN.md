@@ -645,6 +645,9 @@ class-levels-buy-abilities idea carry over):
     starts with, above the cap. Rumours can tell of all three, and the Journal's Wilds tab shows what is known.
   - **v1.46 — Hunter's Notes [invented]** (`docs/SPEC-HUNTERS-NOTES.md`): a page for every monster that fills in with the
     wins against it. Full chapters pay gold once, Mastered monsters give a hunter rank. No effect in a fight.
+  - **v1.47 — Charms [invented]** (`docs/SPEC-CHARMS.md`): one extra slot for a keepsake without Armor or Damage, with one
+    trick in fights. Fifteen of them, each earned by a goal the game already had; the effect is secret until then. None works
+    in the Colosseum, four not against bosses.
   - **v1.4 — Provisions [invented]**, user-requested: four cheap food/tonic Energy consumables
     (Trail Rations, Honeyed Mead, Kuraan Spice Tea — sold at early/mid taverns and shops, and
     foraged; plus the foraging-only Forager's Bundle, which also restores a little HP) fill a
