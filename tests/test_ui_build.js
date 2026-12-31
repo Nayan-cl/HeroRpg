@@ -312,12 +312,13 @@ assert(wikiItems.indexOf('Synthesized') !== -1 && wikiItems.indexOf("Recipe inpu
   'wiki names synthesis output');
 assert(/classes\.js/.test(fs.readFileSync(path.join(repoRoot, 'wiki.html'), 'utf8')), 'wiki page loads the class data');
 
-// No archive file names in anything a player can read (`cite` keys are provenance, never shown).
+// No source notes in anything a player can read (`cite` keys are provenance, never shown).
+var SOURCE_NOTE = /\.md\b|DESIGN|reference\/|\b[Aa]rchived\b|\b[Ff]orum\b|[Ww]ayback/;
 var leaks = [];
 var seen = [];
 (function walk(value, where) {
   if (typeof value === 'string') {
-    if (/\.md\b|DESIGN|reference\//.test(value)) leaks.push(where + ': ' + value);
+    if (SOURCE_NOTE.test(value)) leaks.push(where + ': ' + value);
     return;
   }
   if (!value || typeof value !== 'object' || seen.indexOf(value) !== -1) return;
@@ -325,6 +326,19 @@ var seen = [];
   Object.keys(value).forEach(function (k) { if (k !== 'cite') walk(value[k], where + '.' + k); });
 })(Game.Data, 'Data');
 assert(leaks.length === 0, 'no archive references in data text: ' + leaks.join(' | '));
+
+// The same for the messages written in the code itself.
+var codeLeaks = [];
+['js/core', 'js/ui'].forEach(function (dir) {
+  fs.readdirSync(path.join(repoRoot, dir)).forEach(function (file) {
+    var code = fs.readFileSync(path.join(repoRoot, dir, file), 'utf8');
+    // Comments are matched first, so that quotes inside them are skipped.
+    (code.match(/\/\/[^\n]*|\/\*[\s\S]*?\*\/|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"/g) || []).forEach(function (token) {
+      if (token[0] !== '/' && SOURCE_NOTE.test(token)) codeLeaks.push(file + ': ' + token);
+    });
+  });
+});
+assert(codeLeaks.length === 0, 'no archive references in game messages: ' + codeLeaks.join(' | '));
 
 // ---------------------------------------------------------------------------
 finished = true;

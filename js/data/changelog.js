@@ -12,6 +12,16 @@ Game.Data = Game.Data || {};
 Game.Data.changelog = [
 
   {
+    version: 'v1.42.1',
+    date: '2026-12-31',
+    title: 'Plain Words',
+    saveVersion: 20,
+    highlights: [
+      'The message after a camp robbery and three class ability descriptions no longer mention old notes about the original game.'
+    ]
+  },
+
+  {
     version: 'v1.42.0',
     date: '2026-12-31',
     title: 'Known Ground',

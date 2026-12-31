@@ -216,7 +216,7 @@ Game.World = (function () {
     if (Game.Elements) Game.Elements.tick(c); // after the ambush, which came in the weather that was shown
     if (risk.event === 'robbery') {
       message += ' Thieves creep into your camp and make off with ' + risk.stolen + ' gold! ' +
-        '(Your Vault gold stays safe from camp robberies — archived advice, forum t-756.md.)';
+        '(Your Vault gold stays safe from camp robberies.)'; // archived advice: reference/forum/t-756.md
       if (Game.persist) Game.persist();
       return { ok: true, message: message, event: 'robbery', stolen: risk.stolen };
     }

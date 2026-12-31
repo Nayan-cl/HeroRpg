@@ -574,8 +574,7 @@ Game.Data.classes = [
         effect: 'magic_armor_flat',
         power: 12, // invented: +20% over Crusader's Wardskin (10)
         classLevelCost: 3,
-        desc: 'The other of the Shadowknight\'s two archived active skills — a smoldering, ' +
-          'draconic-flame ward of protective Anima — flat +12 Magic Armor.'
+        desc: 'A smoldering, draconic-flame ward of protective Anima — flat +12 Magic Armor.'
       },
       {
         id: 'shadowknight_shadow_blade',
@@ -584,7 +583,7 @@ Game.Data.classes = [
         techId: 'tech_shadow_blade',
         classLevelCost: 5,
         desc: 'A blade wreathed in living shadow, driven home with the full weight of the ' +
-          'Shadowknight\'s dark training — the archived signature that gives the class its name.'
+          'Shadowknight\'s dark training — the signature that gives the class its name.'
       }
     ]
   },
@@ -674,7 +673,7 @@ Game.Data.classes = [
         kind: 'tech',
         techId: 'tech_dice_throw',
         classLevelCost: 5,
-        desc: 'The archived signature that gives the class its name — a thrown blade gambled on a ' +
+        desc: 'The Gambit\'s signature — a thrown blade gambled on a ' +
           'roll of the dice, hitting far harder than a careful strike ever could when the roll goes well.'
       }
     ]
