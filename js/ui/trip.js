@@ -289,8 +289,7 @@ Game.UI.Trip = (function () {
     if (res.battle) {
       fighting = T().get();
       stopMeeting();
-      S.setBattleReturnScreen('explore');
-      S.navigate('battle');
+      S.openBattle();
       return;
     }
     last = 0;

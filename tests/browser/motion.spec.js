@@ -54,6 +54,30 @@ for (const { kind, options, tech } of heroes) {
   });
 }
 
+test('blocks close in on the foe and open on the battle', { tag: '@phone' }, async ({ game, page }) => {
+  await game.hero({ level: 30, stats: 5000, at: 'kuraan_border_woods' });
+  const blocks = page.locator('#intobattle');
+  const battle = page.locator('.bscene');
+  await game.hunt(true);
+  await expect(blocks).toHaveCount(1);
+  await expect(battle).toBeVisible();
+  await expect(blocks).toHaveCount(0);
+  await game.attackToTheEnd(8);
+  await game.leaveBattle();
+
+  // Closing: the trip is still there and a click shows the battle at once, without pressing anything in it.
+  await page.evaluate(() => { window.requestAnimationFrame = () => 0; });
+  await game.hunt(true);
+  await expect(battle).toHaveCount(0);
+  const log = () => page.evaluate(() => window.Game.state.battle.log.length);
+  const lines = await log();
+  await page.mouse.click(100, 100);
+  await page.mouse.click(100, 100); // the pictures it may wait for
+  await expect(battle).toBeVisible();
+  expect(await log(), 'lines in the log').toBe(lines);
+  await expect(blocks).toHaveCSS('pointer-events', 'none');
+});
+
 test('the hero walks to a building in town and it opens', async ({ game }) => {
   const town = Data.areas.find(a => a.type === 'town' && a.facilities.length > 3);
   await game.hero({ level: 100, at: town.id });

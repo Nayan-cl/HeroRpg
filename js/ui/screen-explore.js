@@ -28,8 +28,7 @@ var Game = window.Game || {};
     Game.persist();
     // The toast lives outside #maincontent (index.html), so it stays visible on the battle screen.
     if (res.event === 'ambush' && res.battle) {
-      S.setBattleReturnScreen('explore');
-      navigate('battle');
+      S.openBattle();
     } else {
       navigate(S.getCurrentScreen());
     }
@@ -145,10 +144,7 @@ var Game = window.Game || {};
 
       actions.appendChild(Game.UI.Trip.homePanel(c, area));
 
-      var rival = eido ? eido.rivalRow(c, function () {
-        S.setBattleReturnScreen('explore');
-        navigate('battle');
-      }) : null;
+      var rival = eido ? eido.rivalRow(c, S.openBattle) : null;
       if (rival) actions.appendChild(rival);
 
       appendCamp(actions, c, eido);

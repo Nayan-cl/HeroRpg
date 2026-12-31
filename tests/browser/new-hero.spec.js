@@ -48,6 +48,7 @@ test('the tutorial leads a new hero to the end', { tag: ['@phone'] }, async ({ g
   const button = game.page.locator('#tutorialbtn');
   const seen = [];
   for (let step = 0; step < 400 && await button.textContent() === 'Stop Tutorial'; step++) {
+    await game.arrive();
     // The card follows the screen a moment later.
     await game.page.evaluate(() => new Promise(done => setTimeout(done, 5)));
     const tip = await game.page.evaluate(() => {

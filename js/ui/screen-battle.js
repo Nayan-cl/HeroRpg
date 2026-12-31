@@ -1068,6 +1068,13 @@ var Game = window.Game || {};
     battleReturnScreen = screenName;
   }
 
+  // Opens a fight that began on the Explore screen, with the way in between.
+  function openBattle() {
+    setBattleReturnScreen('explore');
+    function show() { navigate('battle'); }
+    if (Game.UI.Transition) Game.UI.Transition.intoBattle(show); else show();
+  }
+
   function clearBattlePanel() {
     battlePanel = null;
   }
@@ -1075,6 +1082,7 @@ var Game = window.Game || {};
   S.refreshBattleScreen = refreshBattleScreen;
   S.renderBattle = renderBattle;
   S.setBattleReturnScreen = setBattleReturnScreen;
+  S.openBattle = openBattle;
   S.clearBattlePanel = clearBattlePanel;
   S.closeBattleItems = closeBattleItems;
 })();

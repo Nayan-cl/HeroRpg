@@ -115,7 +115,8 @@ class GamePage {
   async action(name) { await this.page.locator('#actionspanel').getByText(name, { exact: true }).click(); }
 
   // The next turn of a trip, without waiting for it: a fight. The trip pauses, so nothing else happens meanwhile.
-  async hunt() {
+  // watch: come back while the blocks still cover the screen.
+  async hunt(watch) {
     await this.go('Explore');
     if (!(await this.page.evaluate(() => !!window.Game.Trip.get()))) await this.button('Set out').click();
     await this.page.evaluate(() => {
@@ -132,7 +133,11 @@ class GamePage {
       if (t.waiting && t.waiting.kind === 'fight') G.UI.Trip.reply('fight');
       else G.Screens.navigate('explore');
     });
+    if (!watch) await this.arrive();
   }
+
+  // Waits for the way into a fight (js/ui/transition.js). Needed before looking whether a press began a fight.
+  async arrive() { await expect(this.page.locator('#intobattle')).toHaveCount(0); }
 
   // The information window; close it with closeWindow().
   get window() { return this.page.locator('.infobox'); }
