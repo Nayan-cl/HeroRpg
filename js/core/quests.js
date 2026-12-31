@@ -103,7 +103,7 @@ Game.Quests = (function () {
   }
 
   // Count of currently-active quest entries (NEW, v1.4 P1 G5) — shared by accept()'s cap refusal,
-  // availableAt()'s cap reason, and the Journal's "Active (n/3)" header.
+  // availableAt()'s cap reason, and the Journal's "Active (n/MAX)" header.
   function activeQuestCount(c) {
     if (!c.quests) return 0;
     var n = 0;
@@ -121,7 +121,7 @@ Game.Quests = (function () {
   // `levelMax` is now enforced at ACCEPT ONLY, not at turn-in. Previously turnIn() re-ran this
   // same check with no way to skip the max side, so a quest accepted inside its level band (e.g.
   // the_oruk, levelMin 6/levelMax 10, accepted at level 6-9) became permanently un-turn-in-able
-  // the moment the hero leveled past levelMax — a soft-lock that could clog the 3-slot Journal
+  // the moment the hero leveled past levelMax — a soft-lock that could clog a place in the Journal
   // forever (BALANCE.MAX_ACTIVE_QUESTS), since cancel() is the only escape. `levelMin` is still
   // re-checked at both accept and turn-in (level never decreases in this game, so this is a no-op
   // in practice, but there is no reason to relax it). `ignoreMax` is passed `true` ONLY by

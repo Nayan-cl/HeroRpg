@@ -154,20 +154,20 @@ test('a quest can be cancelled after asking', async ({ game }) => {
   await expect(game.button('Accept', block(game, q))).toBeVisible();
 });
 
-test('no more than three quests can be active', async ({ game }) => {
-  // Two quests of other towns are running; this town has at least two more to offer.
+test('no more than four quests can be active', async ({ game }) => {
+  // Three quests of other towns are running; this town has at least two more to offer.
   const open = Data.quests.filter(q => !q.road && !q.requiresQuest && !q.requiresRace && !q.requiresBaseClass && !q.requiresAdvancedClass);
   const town = open.map(q => q.giver.areaId).find(id => open.filter(q => q.giver.areaId === id).length > 1);
-  const [third, fourth] = open.filter(q => q.giver.areaId === town);
-  const running = Data.quests.filter(q => q.giver.areaId !== town).slice(0, 2);
-  await game.hero({ level: Math.max(third.levelMin, fourth.levelMin), at: town,
+  const [last, refused] = open.filter(q => q.giver.areaId === town);
+  const running = Data.quests.filter(q => q.giver.areaId !== town).slice(0, 3);
+  await game.hero({ level: Math.max(last.levelMin, refused.levelMin), at: town,
     quests: Object.fromEntries(running.map(q => [q.id, 'active'])) });
   await openTavern(game);
-  await game.button('Accept', block(game, third)).click();
-  await expect(block(game, fourth)).toContainText('Your journal is full (3/3 active).');
+  await game.button('Accept', block(game, last)).click();
+  await expect(block(game, refused)).toContainText('Your journal is full (4/4 active).');
   await expect(game.button('Accept'), 'Accept with a full journal').toHaveCount(0);
   await game.go('Journal');
-  await expect(tab(game, 'Active')).toHaveText('Active (3/3)');
+  await expect(tab(game, 'Active')).toHaveText('Active (4/4)');
 });
 
 test('the Story tab opens every chapter', async ({ game }) => {

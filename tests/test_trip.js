@@ -698,7 +698,7 @@ function roadHero(level, areaId) {
   c.level = event.levelMin;
   eq(T.openRoad(c, event.areaId).id, event.id, 'open');
   eq(T.openRoad(c, PLAINS), null, 'only in its area');
-  ['a', 'b', 'c'].forEach(function (k) { active(c, k); });
+  ['a', 'b', 'c', 'd'].forEach(function (k) { active(c, k); });
   eq(T.openRoad(c, event.areaId), null, 'not with a full Journal');
   c.quests = {};
   c.quests[second] = { status: 'completed', progress: {} };
@@ -747,14 +747,14 @@ function roadHero(level, areaId) {
   waitFor({ kind: 'road', eventId: event.id, title: event.title });
   assert(!T.answer(help.questId).ok && !c.quests[help.questId], 'refused without the item');
   c.inventory = ['potion_healing', 'potion_minor_healing'];
-  ['a', 'b', 'c'].forEach(function (k) {
+  ['a', 'b', 'c', 'd'].forEach(function (k) {
     testQuest(k, []);
     active(c, k);
   });
   assert(!T.answer(help.questId).ok, 'a full Journal refuses');
   eq(c.inventory.length, 2, 'and costs nothing');
   c.quests = {};
-  Game.Data.quests.splice(0, 3);
+  Game.Data.quests.splice(0, 4);
   assert(T.answer(help.questId).ok, 'given');
   eq([c.inventory, c.quests[help.questId].status], [['potion_healing'], 'active'], 'the first of the list is taken');
 })();

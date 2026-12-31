@@ -12,6 +12,16 @@ Game.Data = Game.Data || {};
 Game.Data.changelog = [
 
   {
+    version: 'v1.45.1',
+    date: '2026-12-31',
+    title: 'Room for One More',
+    saveVersion: 20,
+    highlights: [
+      'You can now have four quests active at once, one more than before.'
+    ]
+  },
+
+  {
     version: 'v1.45.0',
     date: '2026-12-31',
     title: 'Closing In',

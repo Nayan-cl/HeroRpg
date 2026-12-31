@@ -63,7 +63,7 @@ simultaneously.
 
 **Design — two mechanisms, both data + one core-module change:**
 
-1. **Active-quest cap [revised].** `BALANCE.MAX_ACTIVE_QUESTS = 3` (citation: user-directed
+1. **Active-quest cap [revised].** *(4 since v1.45.1, user-directed 2026-12-31.)* `BALANCE.MAX_ACTIVE_QUESTS = 3` (citation: user-directed
    pacing override, this spec; the original documents no cap). `accept()` counts entries with
    `status === 'active'` and refuses at the cap ("Your journal is full — finish or abandon a
    quest first."). The Tavern UI greys out offers at cap with that reason (same
