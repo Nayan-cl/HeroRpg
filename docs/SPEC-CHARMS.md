@@ -63,7 +63,7 @@ Out of Energy the hero still cannot act, also when the next action would be free
 
 - Inventory has the tabs Items and Charms, also in the wide menu. The Equipment list ends with the Charm's row.
 - The Charms page lists earned Charms first, then the locked ones as dark shapes with goal and progress.
-- Prices on the fight screen are the ones really paid. What a Charm did is a line in the battle log.
+- Prices on the fight screen are the ones really paid. What a Charm did is a line in the battle log, and a boss fight opens with a line when the worn Charm is `noBoss`.
 - The wiki lists the Charms with their goals, without effects.
 
 ## 5. Simulation

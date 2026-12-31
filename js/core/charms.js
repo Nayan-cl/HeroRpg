@@ -104,7 +104,11 @@ Game.Charms = (function () {
   // Before turn order is decided.
   function begin(battle, rng) {
     var charm = battle.arena ? null : worn(battle.player);
-    if (!charm || (charm.noBoss && battle.monster.boss)) return;
+    if (!charm) return;
+    if (charm.noBoss && battle.monster.boss) {
+      battle.log.push('Your ' + charm.name + ' does nothing against a boss.');
+      return;
+    }
     battle.charm = { id: charm.id, name: charm.name, used: false, chains: [], freeNext: false, free: 0, dodge: 0 };
     if (has(battle, 'charm_gamblers_die')) rollDie(battle, rng);
   }

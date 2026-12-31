@@ -331,7 +331,7 @@ group('effects', function () {
     assert(run(true, 'boss') === (NO_BOSS.indexOf(id) === -1), id + (NO_BOSS.indexOf(id) === -1 ? ': works against a boss' : ': nothing against a boss'));
     hero(id);
     assert(!start('arena').charm, id + ': battle.charm stays empty in the Colosseum');
-    if (NO_BOSS.indexOf(id) !== -1) { hero(id); assert(!start('boss').charm, id + ': no charm at a boss'); }
+    if (NO_BOSS.indexOf(id) !== -1) { hero(id); var atBoss = start('boss'); assert(!atBoss.charm, id + ': no charm at a boss'); assert(atBoss.log.some(function (l) { return /^Your .+ does nothing against a boss\.$/.test(l); }), id + ': the log says so'); }
   });
 });
 
