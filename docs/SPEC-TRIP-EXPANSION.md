@@ -200,9 +200,6 @@ Three in each of the 22 hunting areas, 66 in all, from level 1.
 - The merchant's rumour is about one thing the area still hides, drawn among: a Lair clue, a sign of the legend (one more in
   `wilds.signs`, also when this trip had one), a place (found right after the goodbye, also when this trip had one).
   The ware says which: "A rumour about a Lair / a legend / a hidden place".
-- **Journal, tab "Wilds":** one row for each hunting area from the hero's level down, highest first, and a line that counts the
-  areas still ahead. A row shows the area's preview picture, its name and levels, the three places (found: name, opens the text; not
-  found: "Not found yet"), and its beast (signs "1 of 3"; "Its track is known"; or trophy with portrait, name and text) or its
-  Lair (clues "1 of 3", or "Lair known"). "Known ground" is marked. On top: places found of 66, trophies of 10, and what
-  they give.
+- **Journal:** its own tab "Wilds" until v1.47; since v1.48 in the chapters of the tab Notes (`docs/SPEC-HUNTERS-NOTES.md`
+  section 7, user-directed).
 - The trip setup screen shows the start bonus when there is one.

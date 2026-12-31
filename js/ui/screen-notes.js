@@ -1,4 +1,5 @@
-// Hunter's Notes, the Journal's Notes tab (docs/SPEC-HUNTERS-NOTES.md): chapters, a chapter and a monster's page.
+// Hunter's Notes, the Journal's Notes tab (docs/SPEC-HUNTERS-NOTES.md): chapters, a chapter with its places, legend
+// or Lair (docs/SPEC-TRIP-EXPANSION.md section 11) and monsters, and a monster's page.
 
 var Game = window.Game || {};
 
@@ -79,10 +80,54 @@ var Game = window.Game || {};
     ]);
   }
 
+  function percentOf(share) {
+    return Math.round(share * 100) + '%';
+  }
+
+  // Places and trophies of the whole world, and what a trophy gives.
+  function wildsLine(c) {
+    var found = 0;
+    var total = 0;
+    Object.keys(Game.Data.places || {}).forEach(function (areaId) {
+      Game.Trip.placesOf(c, areaId).forEach(function (p) { total += 1; if (p.found) found += 1; });
+    });
+    return el('div', { class: 'smallfont mt4' }, [
+      el('b', {}, ['Places found: ' + found + ' of ' + total + '. Trophies: ' + Game.Trip.trophies(c).length + ' of ' + Game.Data.legends.length + '.']),
+      ' Each trophy adds ' + percentOf(BALANCE.TRIP_TROPHY_REWARD) + ' to the rewards every trip starts with.'
+    ]);
+  }
+
+  // The hero's newest land first, The Road last.
+  function ordered() {
+    function level(ch) { return ch.areaId ? Game.World.getArea(ch.areaId).minLevel : -1; }
+    return Game.Notes.chapters().map(function (ch, i) { return { ch: ch, i: i }; })
+      .sort(function (a, b) { return level(b.ch) - level(a.ch) || a.i - b.i; })
+      .map(function (x) { return x.ch; });
+  }
+
+  // "Places: 2 of 3. Legend: signs 1 of 3."
+  function landLine(c, area) {
+    var places = Game.Trip.placesOf(c, area.id);
+    var found = places.filter(function (p) { return p.found; }).length;
+    var line = 'Places: ' + found + ' of ' + places.length + '.';
+    var legend = Game.Trip.legendOf(area.id);
+    if (legend) {
+      var signs = Game.Trip.signsOf(c, area.id);
+      line += Game.Trip.trophies(c).indexOf(area.id) !== -1 ? ' Trophy won.'
+        : signs >= BALANCE.TRIP_LEGEND_SIGNS ? ' Legend: track known.'
+          : ' Legend: signs ' + signs + ' of ' + BALANCE.TRIP_LEGEND_SIGNS + '.';
+    } else if (area.lair) {
+      line += Game.Trip.lairFound(c, area.id) ? ' Lair known.'
+        : ' Lair: clues ' + Game.Trip.clues(c, area.id) + ' of ' + BALANCE.TRIP_LAIR_CLUES + '.';
+    }
+    return el('span', { class: 'notes-line' }, [line]);
+  }
+
   function chapterList(body, c) {
     body.appendChild(rankLine(c));
+    body.appendChild(wildsLine(c));
     var ahead = 0;
-    Game.Notes.chapters().forEach(function (ch) {
+    ordered().forEach(function (ch) {
       var done = Game.Notes.progress(c, ch);
       var area = ch.areaId && Game.World.getArea(ch.areaId);
       if (area && area.minLevel > c.level && !done.met) { ahead += 1; return; }
@@ -94,9 +139,12 @@ var Game = window.Game || {};
         art ? el('span', { class: 'notes-banner' }, [art]) : null,
         el('span', { class: 'notes-chapter-text' }, [
           el('b', {}, [ch.name]),
+          area && S.destLevelRange(area) ? el('span', { class: 'tinyfont' }, ['  ' + S.destLevelRange(area)]) : null,
           done.complete ? el('b', { class: 'notes-complete' }, [' Complete']) : null,
+          area && Game.Trip.knownGround(c, area.id) ? el('b', { class: 'notes-complete' }, [' Known ground']) : null,
           el('span', { class: 'notes-line' }, ['Pages full: ' + done.full + ' of ' + done.total + '. Mastered: ' + done.mastered]),
-          el('span', { class: 'notes-bar' }, [el('span', { style: 'width:' + Math.round(done.full / done.total * 100) + '%;' })])
+          el('span', { class: 'notes-bar' }, [el('span', { style: 'width:' + Math.round(done.full / done.total * 100) + '%;' })]),
+          area ? landLine(c, area) : null
         ])
       ]));
     });
@@ -124,9 +172,64 @@ var Game = window.Game || {};
     return wins;
   }
 
+  // The area's three places, and its legend or Lair.
+  function land(body, c, area) {
+    var known = Game.Trip.knownGround(c, area.id);
+    body.appendChild(el('div', { class: 'notes-head' }, ['Places']));
+    body.appendChild(el('div', { class: 'smallfont' }, known
+      ? [el('b', {}, ['Known ground: ']), 'trips here start with ' + percentOf(BALANCE.TRIP_KNOWN_REWARD) + ' more rewards.']
+      : ['Find all three and trips here start with ' + percentOf(BALANCE.TRIP_KNOWN_REWARD) + ' more rewards.']));
+    body.appendChild(el('div', { class: 'wild-places' }, Game.Trip.placesOf(c, area.id).map(function (place) {
+      if (!place.found) return el('span', { class: 'smallfont wild-unknown' }, ['Not found yet']);
+      return el('button', {
+        class: 'button wild-place',
+        onclick: function () {
+          Game.Infobox.openPanel(place.name, function (box) { box.appendChild(el('div', { class: 'smallfont mt4' }, [place.text])); });
+        }
+      }, [place.name]);
+    })));
+    var secret = legendLine(c, area) || lairLine(c, area);
+    if (!secret) return;
+    body.appendChild(el('div', { class: 'notes-head' }, [Game.Trip.legendOf(area.id) ? 'Legend' : 'Lair']));
+    body.appendChild(secret);
+  }
+
+  function legendLine(c, area) {
+    var legend = Game.Trip.legendOf(area.id);
+    if (!legend) return null;
+    if (Game.Trip.trophies(c).indexOf(area.id) !== -1) {
+      return el('div', { class: 'wild-trophy smallfont' }, [
+        Game.UI.icon(legend.monsterId, 48),
+        el('div', {}, [el('b', {}, [legend.trophy]), el('div', {}, ['From ' + Game.Battle.getMonsterDef(legend.monsterId).name + '.']),
+          el('div', {}, [legend.trophyText])])
+      ]);
+    }
+    var signs = Game.Trip.signsOf(c, area.id);
+    return el('div', { class: 'smallfont mt4' }, [
+      signs >= BALANCE.TRIP_LEGEND_SIGNS ? 'You know its track.' : 'Signs found: ' + signs + ' of ' + BALANCE.TRIP_LEGEND_SIGNS + '.',
+      signs ? el('button', { class: 'button wild-place wild-signs', onclick: function () {
+        Game.Infobox.openPanel('Signs of a legend', function (box) {
+          legend.signs.slice(0, signs).forEach(function (text) { box.appendChild(el('div', { class: 'smallfont mt4' }, [text])); });
+        });
+      } }, ['Read ' + (signs === 1 ? 'it' : 'them')]) : null
+    ]);
+  }
+
+  function lairLine(c, area) {
+    if (!area.lair) return null;
+    return el('div', { class: 'smallfont mt4' }, [Game.Trip.lairFound(c, area.id)
+      ? 'You know the way: ' + area.lair.name + '.'
+      : 'Clues found: ' + Game.Trip.clues(c, area.id) + ' of ' + BALANCE.TRIP_LAIR_CLUES + '.']);
+  }
+
   function chapterPage(body, c, ch) {
+    var area = ch.areaId && Game.World.getArea(ch.areaId);
     body.appendChild(back('All chapters', null));
     body.appendChild(el('div', { class: 'notes-title' }, [ch.name]));
+    if (area) {
+      land(body, c, area);
+      body.appendChild(el('div', { class: 'notes-head' }, ['Monsters']));
+    }
     body.appendChild(el('div', { class: 'smallfont' }, [
       'Fill every page for a gold reward. Every Mastered stamp counts towards your next hunter rank.'
     ]));
