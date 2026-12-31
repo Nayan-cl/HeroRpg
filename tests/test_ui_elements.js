@@ -54,7 +54,7 @@ global.confirm = global.window.confirm = function () { return true; };
   'data/quests', 'data/roadquests', 'data/classes', 'data/statinfo', 'data/companions', 'data/relics', 'data/trials', 'data/bounties',
   'data/codex', 'data/eidolons', 'data/elements', 'data/battlescenes', 'core/character',
   'core/inventory', 'core/battle', 'core/companion', 'core/world', 'core/trip', 'core/quests', 'core/classes',
-  'core/relics', 'core/bounties', 'core/codex', 'core/eidolons', 'core/elements', 'core/arena', 'core/save', 'ui/icons',
+  'core/relics', 'core/bounties', 'core/codex', 'core/eidolons', 'core/elements', 'core/effects', 'core/arena', 'core/save', 'ui/icons',
   'ui/battlescene'
 ].concat(require('./screen_files.js').map(function (f) { return f.slice(0, -3); }), [
   'ui/eidolons', 'ui/dragdrop', 'ui/infobox', 'ui/wiki'
@@ -158,7 +158,8 @@ var realElement = Game.UI.BattleScene.element;
   assert(b.coat === 'oil_fire' && [c.hitPoints, c.energy, b.monster.hp, b.round].join() === before,
     layout + ': coating takes no turn');
   assert(!rows('oil-row').length, layout + ': the list closes');
-  assert(rows('battle-coat').length === 1 && rows('battle-coat')[0].textContent.indexOf('Fire Oil ') === 0,
+  assert(rows('fx').filter(function (n) { return n.getAttribute('data-fx') === 'coat' && /^[+−]\d+(\.\d)?%$/.test(n.textContent); }).length === 1 &&
+    rows('fx-list')[rows('fx-list').length - 1].getAttribute('aria-label').indexOf('Fire Oil') !== -1,
     layout + ': the coat stands on the hero window');
   button(oilsLabel).click();
   var again = button('Coat', oilRow('Fire Oil'));

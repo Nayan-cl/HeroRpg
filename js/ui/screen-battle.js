@@ -313,6 +313,53 @@ var Game = window.Game || {};
     return next ? el('div', { class: 'smallfont next-move' }, ['Next: ' + next.text]) : null;
   }
 
+  // ---------- Status effects (docs/SPEC-STATUS-EFFECTS.md) ----------
+
+  var EFFECTS_SHOWN = 8, EFFECTS_SHOWN_FLAT = 3; // icons in a row, and on a low sideways phone (.fx-flat in css/theme.css)
+
+  function effectsOf(battle, side) {
+    return Game.Effects ? Game.Effects.list(battle)[side] : [];
+  }
+
+  function openEffects(title, list) {
+    Game.Infobox.openPanel(title, function (body) {
+      list.forEach(function (fx) {
+        body.appendChild(el('div', { class: 'fx-row' }, [
+          Game.UI.icon(fx.icon, 48),
+          el('div', {}, [
+            el('b', {}, [fx.name]),
+            el('div', { class: 'smallfont' }, [fx.text]),
+            el('div', { class: 'tinyfont fx-lasts' }, [fx.lasts])
+          ])
+        ]));
+      });
+    });
+  }
+
+  // The icons of one side ('hero' or 'monster'): one button that explains them all. Null when nothing is in effect.
+  function effectRow(battle, side) {
+    var all = effectsOf(battle, side);
+    var shown = all.filter(function (fx) { return !fx.bar; });
+    if (!shown.length) return null;
+    var title = side === 'hero' ? 'Effects on you' : 'Effects on ' + Game.Battle.theName(battle.monster, true);
+    function more(limit, cls) {
+      return shown.length > limit ? el('span', { class: 'fx-more ' + cls }, ['+' + (shown.length - limit)]) : null;
+    }
+    return el('button', {
+      class: 'fx-list',
+      title: title,
+      'aria-label': title + ': ' + shown.map(function (fx) {
+        return fx.name + (fx.turns !== null ? ', ' + fx.turns + (fx.turns === 1 ? ' turn' : ' turns') : fx.label.length > 1 ? ', ' + fx.label : '');
+      }).join('; '),
+      onclick: function () { openEffects(title, all); }
+    }, shown.slice(0, EFFECTS_SHOWN).map(function (fx, i) {
+      var label = fx.turns !== null ? String(fx.turns) : fx.label;
+      return el('span', { class: 'fx ' + (fx.good ? 'fx-good' : 'fx-bad') + (i >= EFFECTS_SHOWN_FLAT ? ' fx-wide' : ''), 'data-fx': fx.id }, [
+        Game.UI.icon(fx.icon), label ? el('b', {}, [label]) : null
+      ]);
+    }).concat(more(EFFECTS_SHOWN, 'fx-wide'), more(EFFECTS_SHOWN_FLAT, 'fx-flat')));
+  }
+
   // The stage with its plate filled in, or null for the old layout (also if anything goes wrong).
   function battleStage(battle, c) {
     try {
@@ -330,7 +377,7 @@ var Game = window.Game || {};
         battleBar('Energy', 'energy', m.energy, m.energyMax),
         arenaRoundLine(battle),
         nextMoveLine(battle),
-        weatherSign(battle)
+        el('div', { class: 'fx-line' }, [effectRow(battle, 'monster'), weatherSign(battle)])
       ]));
       return stage;
     } catch (e) {
@@ -453,7 +500,7 @@ var Game = window.Game || {};
     v.lists = lists;
   }
 
-  // The hero's name, bars and afflictions.
+  // The hero's name, bars and effects.
   function heroPanel(v) {
     var battle = v.battle, c = v.c, over = v.over, stage = v.stage, vit = v.vit;
     if (stage) vit.appendChild(el('div', { class: 'bscene-name' }, [el('b', {}, [c.name]), el('span', {}, ['Level ' + c.level])]));
@@ -467,7 +514,6 @@ var Game = window.Game || {};
     // would read as nonsense at the cap, so pass an explicit "MAX LEVEL" label instead.
     var xpBar = battleBar('XP', 'xp', xpInto, xpNeeded, c.level >= BALANCE.LEVEL_CAP ? 'MAX LEVEL' : null);
     if (!stage) vit.appendChild(xpBar);
-    if (!over && coatText(battle)) vit.appendChild(el('div', { class: 'smallfont mt4 battle-coat' }, [coatText(battle)]));
     // Yellow Fear bar only when feared (archived: New_Player_Guide.md "There may be a fourth
     // (yellow) bar which tells how much Fear you have").
     var fearLv = Game.Battle.fearLevels(battle);
@@ -486,11 +532,8 @@ var Game = window.Game || {};
       vit.appendChild(el('div', { class: 'smallfont mt4' }, [furyLine]));
     }
 
-    // Feature B (user-directed): afflictions shown in dark red on the "Your Vitality" panel (also
-    // shown on Status — see renderStatus in screen-status.js).
-    if (Game.Character && Game.Character.hasAffliction && Game.Character.hasAffliction(c, 'haunting')) {
-      vit.appendChild(el('div', { class: 'smallfont mt4 affliction-red' }, ['Haunted (magical/consumable healing halved)']));
-    }
+    var effects = effectRow(battle, 'hero');
+    if (effects) vit.appendChild(effects);
   }
 
   // The bound companion's bar and what it is doing.
@@ -514,13 +557,13 @@ var Game = window.Game || {};
       } else if (Game.Companion && Game.Companion.isSuppressed && Game.Companion.isSuppressed(battle)) {
         compNote = 'Overwhelmed — it cannot act while you are this outmatched.';
       } else if (Game.Companion && Game.Companion.tauntActive(battle)) {
-        compNote = "Guarding you — drawing the enemy's attacks onto itself.";
+        compNote = "Guarding you — drawing the enemy's attacks onto itself."; // an icon in the row of effects says it over a scene
       } else {
         var roleBlurb = { healer: 'mends your wounds', tank: 'shields you', support: 'sharpens your magic', dps: 'sears the enemy' };
         compNote = comp.def.element + ' elemental — ' + (roleBlurb[comp.def.role] || 'fights at your side') + ' each round.';
       }
       // Over a scene only what the picture can't show.
-      if (!stage || comp.hp <= 0 || /^(Overwhelmed|Guarding)/.test(compNote)) vit.appendChild(el('div', { class: 'tinyfont mt4' }, [compNote]));
+      if (!stage || comp.hp <= 0 || /^Overwhelmed/.test(compNote)) vit.appendChild(el('div', { class: 'tinyfont mt4' }, [compNote]));
     } else if (run && !over && run.companions > 0) {
       vit.appendChild(el('div', { class: 'tinyfont mt4' }, ['Your companion fell. You can bind a new one' + rebindCostText(run, c) + '.']));
     }
@@ -823,6 +866,8 @@ var Game = window.Game || {};
     field.appendChild(el('div', { class: 'smallfont mt4' }, [m.desc]));
     field.appendChild(el('div', { class: 'mt8' }, [battleBar('HP', 'hp', m.hp, m.hpMax)]));
     field.appendChild(battleBar('Energy', 'energy', m.energy, m.energyMax));
+    var effects = effectRow(battle, 'monster');
+    if (effects) field.appendChild(effects);
     var nextLine = nextMoveLine(battle);
     if (nextLine) field.appendChild(nextLine);
     monsterElementRows(m).forEach(function (row, i) {
@@ -1001,8 +1046,12 @@ var Game = window.Game || {};
       setSceneMode(true);
       // Upright, the messages start under the enemy's plate, whose name may take two lines.
       [layout, stage].forEach(function (n) {
-        if (n.style && n.style.setProperty) n.style.setProperty('--plate', stage.plateHost.offsetHeight + 'px');
+        if (!n.style || !n.style.setProperty) return;
+        n.style.setProperty('--plate', stage.plateHost.offsetHeight + 'px');
+        n.style.setProperty('--hero', v.vit.offsetHeight + 'px');
       });
+      // On a low sideways screen full windows leave no room between them for the charge warning.
+      if (window.innerHeight - stage.plateHost.offsetHeight - v.vit.offsetHeight < 84) stage.className += ' bscene-tight';
       fitBattleMessages();
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitBattleMessages); // the letters decide where lines break
       try { Game.UI.BattleScene.sync(battle); } catch (e) { /* the scene never breaks the screen */ }

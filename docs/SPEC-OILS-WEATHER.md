@@ -138,7 +138,7 @@ oilsAllowed(battle)             // { ok, message }: false at bosses, in the Colo
 ## 7. Screens
 
 - **Battle menu**: "Oils" opens a list like Items: icon, name, coatings left, what it does here ("+25%", "−50%", "no
-  effect"), Coat, and an Automatic switch. The coat shows on the hero's window ("Fire Oil +25%"). The button is only
+  effect"), Coat, and an Automatic switch. The coat shows on the hero's window (an icon with "+25%"). The button is only
   there when the hero has coatings; at a boss or in the Colosseum it is disabled with the reason.
 - **Battle scene**: weather is drawn in code between the backdrop and the figures (light over everything, rain and
   sparks in front). Underground areas (`under: true` in the table: kastengard_deep, ukai_undercaverns,

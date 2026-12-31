@@ -20,7 +20,7 @@ Game.UI.loadedIcons = { currency_gold: true, currency_xp: true, currency_ap: tru
 Game.UI.icon = function (id, size) {
   var img = document.createElement('img');
   img.className = size === 64 ? 'icon64' : size === 48 ? 'icon48' : 'icon32';
-  if (!Game.UI.loadedIcons[id]) img.loading = 'lazy'; // must be set before src
+  if (!Game.UI.loadedIcons[id] && id.indexOf('status_') !== 0) img.loading = 'lazy'; // must be set before src; a status effect shows at once
   img.onload = function () { Game.UI.loadedIcons[id] = true; };
   img.src = 'assets/icons/' + id + '.png';
   img.alt = '';

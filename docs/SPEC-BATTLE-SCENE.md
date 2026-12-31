@@ -28,7 +28,7 @@ window over the picture, all in one look (`.bscene-panel`): dark blue, a double 
 | Messages: the whole log, opened at this round's last five lines, scrolls in place; a tap opens it in a large window, with the Simple graphics checkbox | top left | under the plate |
 | Menu: Attack, Techniques, Items, Defend, the Limit Break when the class line has one, Escape | bottom left | bottom left |
 | List of the open menu line: techniques (3 sets, name, Energy, ⓘ) or items (one row per item, with the amount carried, in the Colosseum the supplies left) | beside the menu | above the menu |
-| Hero: name, level, HP, Energy, Fear, Fury, afflictions, companion | bottom right | bottom right |
+| Hero: name, level, HP, Energy, Fear, Fury, status effects (`docs/SPEC-STATUS-EFFECTS.md`), companion | bottom right | bottom right |
 | Outcome: rewards, loot, Continue; the menu is gone | middle | middle |
 
 - "Upright" is any window less wide than 1.05 times its height, the same limit in `css/theme.css` and `battlescene.js`.
@@ -41,7 +41,7 @@ window over the picture, all in one look (`.bscene-panel`): dark blue, a double 
 - Everyone stands low on the open ground, with a firm dark patch in whole art pixels under the feet, so no one seems to
   float (Nayan's playtest, 2026-12-26). On a wide screen the group has one fixed shape: companion and enemy stand a set
   number of art pixels from the hero, and the group stands midway between the menu and the hero's window.
-- The charge warning stands under the enemy plate; upright it stands beside the menu, over the hero's window.
+- The charge warning stands under the enemy plate, or beside it on a sideways phone without room there; upright it stands beside the menu, above the hero's window.
 - Letters and windows grow with the shorter side of the window. Menu lines are at least 36 px high, techniques 42 px.
 - The list stays open for the next round. After a technique it is away for about a second, so the blow can be seen.
   The menu itself never goes away (S1). Escape on the keyboard closes the list.

@@ -42,6 +42,7 @@ Run workflow. The run's page has a summary that says what failed, in words.
 | `quests` | Every quest from the Tavern to the reward |
 | `curses` | Every cursed item from putting it on to the purified one; taking one off; saying no |
 | `battles`, `elements`, `companions`, `motion` | Every command, class, technique, monster and Champion kind; oils, weather, companions; animations on |
+| `effects` | Status effects: a technique counting down, and everything at once on four screen sizes |
 | `eidolons`, `colosseum` | Finding, binding, walking, naming, the hunting choices, a rival; runs, Trials, Relics, Bounties, Codex |
 | `saves`, `offline` | Export, Import, damaged and newer saves, a save of every version since 8; no connection, a new version |
 | `pictures` | Every icon, scene and town picture, everything named in the wiki |
