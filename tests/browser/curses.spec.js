@@ -17,8 +17,7 @@ async function equip(game, id) {
 
 async function openShrine(game) {
   await goTo(game, TOWN);
-  await game.action('Spirit Shrine');
-  await expect(game.main).toContainText('back to all facilities');
+  await game.place('Spirit Shrine');
 }
 
 for (const curse of Data.curses) {

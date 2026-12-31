@@ -72,7 +72,7 @@ function page(storage) {
   document.getElementById = function (id) {
     return byRegistry(id) || find(document.body, function (n) { return n.id === id; });
   };
-  ['statusbars', 'navlist', 'mobiletabs', 'actionswrap', 'actionspanel', 'savepanel', 'maincontent', 'versionloglink']
+  ['statusbars', 'navlist', 'mobiletabs', 'savepanel', 'maincontent', 'versionloglink']
     .forEach(function (id) {
       var n = document.createElement('div');
       document.registerId(id, n);

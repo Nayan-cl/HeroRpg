@@ -44,7 +44,6 @@ Game.state = { character: null };
 Game.persist = function () { Game.Save.save(Game.state); };
 Game.renderNav = function () {};
 Game.renderStatusBars = function () {};
-Game.renderActions = function () {};
 Game.refreshCurrentScreen = function () { Game.Screens.navigate(Game.Screens.getCurrentScreen()); };
 
 // ---- Step 1: render creation, pick race ----

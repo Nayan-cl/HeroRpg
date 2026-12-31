@@ -168,7 +168,7 @@ Game.UI.TownMap = (function () {
     return frame;
   }
 
-  // The list and the Actions panel open a facility too: the hero then stands at that building on return.
+  // The list and the row of places open a facility too: the hero then stands at that building on return.
   function visited(townId, type) { stands = { town: townId, type: type }; }
 
   return { view: view, visited: visited, route: route };

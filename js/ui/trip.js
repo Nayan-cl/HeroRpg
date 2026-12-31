@@ -257,7 +257,7 @@ Game.UI.Trip = (function () {
     else S.scrollToTop();
   }
 
-  // From the Actions list of any screen: the running trip, or a new one.
+  // The running trip, or a new one.
   function open() {
     if (T().get()) S.navigate('explore');
     else setOut(false);

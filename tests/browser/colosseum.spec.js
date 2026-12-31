@@ -12,8 +12,7 @@ const relicRow = (game, name) => game.main.locator('.arena-relic')
 const summary = game => game.main.locator('.arena-summary');
 
 async function openColosseum(game) {
-  await game.go('Town');
-  await game.action('Colosseum');
+  await game.place('Colosseum');
   await expect(game.main).toContainText(/Honor/);
 }
 
@@ -55,13 +54,11 @@ async function back(game) {
 
 test('the gate stays closed below the highest level, and says why', async ({ game }) => {
   await game.hero({ level: 90, at: ARENA.id });
-  await game.go('Town');
-  await game.action('Colosseum');
+  await game.place('Colosseum');
   await expect(game.main.locator('.arena-panel')).toContainText(/gate requires Level 100 and the quest ".+" completed/);
   await expect(game.button('Enter the Colosseum')).toHaveCount(0);
   await game.hero({ level: 100, at: ARENA.id });
-  await game.go('Town');
-  await game.action('Colosseum');
+  await game.place('Colosseum');
   await expect(game.main.locator('.arena-panel')).toContainText(/gate requires the quest ".+" completed/);
   await expect(game.button('Enter the Colosseum')).toHaveCount(0);
 });

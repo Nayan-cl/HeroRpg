@@ -553,6 +553,12 @@ body {
   color: #1b2129;
 }
 
+.town-tabs { flex-wrap: wrap; }
+.town-tabs .infobox-tab { padding: 5px 10px; }
+@media (pointer: coarse) {
+  .town-tabs .infobox-tab { display: flex; align-items: center; min-height: 40px; box-sizing: border-box; }
+}
+
 .infobox-body {
   max-height: 60vh;
   overflow-y: auto;
@@ -753,37 +759,6 @@ body {
   max-width: none !important;
 }
 
-/* ===== Phase 8: Actions panel links (Explore/Hunt/Camp/facility quick links) ===== */
-
-.actions-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.actions-list li {
-  border-bottom: 1px solid #313131;
-}
-
-.actions-list li:last-child {
-  border-bottom: none;
-}
-
-.actions-list a {
-  display: block;
-  padding: 3px 8px;
-  color: #1b2129;
-}
-
-.actions-list a:hover {
-  background: #a9b4bb;
-}
-
-.actions-sub {
-  padding-left: 16px;
-  font-size: 9px;
-}
-
 /* ===== v1.4 Mobile M0: foundation hygiene (docs/SPEC-MOBILE-UI.md §4 M0) =====
    Appended per the spec's containment strategy: all mobile work lives at the end of this file;
    nothing above this line is edited. These three rules are visually inert on desktop. */
@@ -884,13 +859,8 @@ button, a { touch-action: manipulation; } /* kill the 300ms tap delay / double-t
     display: none;
   }
 
-  /* Design call (M1 report): the Actions chip row is contextual game content (Explore/Hunt/Camp/
-     quest tokens), not chrome, so it renders directly above #maincontent per SPEC-MOBILE-UI.md
-     §3. The Save panel (rarely used mid-session) is chrome, relocated BELOW #maincontent via
-     flex order rather than hidden, per the brief's fallback option (a 7th tab-bar slot was
-     rejected — §3/§4 both specify "6 equal slots" for the 6 NAV_ITEMS, and a 7th narrow slot for
-     "⚙ Save" would either break that 6-slot grid or squeeze every label under ~45px). */
-  #actionswrap { order: 1; }
+  /* The Save panel (rarely used mid-session) is chrome: it stands below #maincontent via flex order rather than
+     hidden. An extra tab-bar slot for it was rejected (docs/SPEC-MOBILE-UI.md §3). */
   #maincol { order: 2; }
   #savewrap { order: 3; }
 
@@ -916,37 +886,6 @@ button, a { touch-action: manipulation; } /* kill the 300ms tap delay / double-t
     display: inline-block;
     padding: 2px 4px 0 4px; /* drop the desktop 46px label-alignment indent */
     font-size: 9px;
-  }
-
-  /* Actions panel -> horizontal chip row, CSS re-flow only (same DOM, same render function). */
-  #actionswrap .tcat {
-    font-size: 9px;
-    padding: 2px 6px;
-  }
-  #actionspanel {
-    padding: 4px;
-  }
-  .actions-list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-  }
-  .actions-list li {
-    border-bottom: none;
-  }
-  .actions-list a {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 44px;
-    padding: 4px 10px;
-    border: 1px solid #313131;
-    background: #a9b4bb;
-    white-space: nowrap;
-    box-sizing: border-box;
-  }
-  .actions-sub {
-    padding-left: 0; /* indentation dropped on mobile (chips carry no hierarchy cue) */
   }
 
   /* Save panel: relocated (see above), buttons enlarged to thumb-sized full-width. */
@@ -1024,7 +963,7 @@ button, a { touch-action: manipulation; } /* kill the 300ms tap delay / double-t
 @media (pointer: coarse) {
 
   /* ---- Tap targets: ~44px minimum (audit A3) ---- */
-  .navlist a, .actions-list a, #mobiletabs a {
+  .navlist a, #mobiletabs a {
     min-height: 44px;
     display: flex;
     align-items: center;
@@ -1069,7 +1008,7 @@ button, a { touch-action: manipulation; } /* kill the 300ms tap delay / double-t
 
   /* ---- Hover-only cues have no touch equivalent (audit A7): add :active feedback, and give
      castable tech slots a static outline so castability reads without ever hovering. ---- */
-  .navlist a:active, .actions-list a:active {
+  .navlist a:active {
     background: #a9b4bb;
   }
 
@@ -1886,8 +1825,8 @@ button, a { touch-action: manipulation; } /* kill the 300ms tap delay / double-t
   }
 
   #leftcol > div { flex: 0 0 auto; }
-  #leftcol, #leftcol .smallfont, #leftcol .actions-sub, #leftcol .button { font-size: 12px; }
-  #leftcol .navlist a, #leftcol .actions-list a { padding: 4px 10px; }
+  #leftcol, #leftcol .smallfont, #leftcol .button { font-size: 12px; }
+  #leftcol .navlist a { padding: 4px 10px; }
   #leftcol .nav-sub { display: block; }
   #leftcol .nav-sub a { padding: 3px 10px 3px 26px; }
   .nav-sub a.nav-here { font-weight: bold; background: #a9b4bb; }
