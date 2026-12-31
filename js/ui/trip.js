@@ -219,7 +219,7 @@ Game.UI.Trip = (function () {
 
   function systemNote(w) {
     if (!notifyOn()) return;
-    var options = { body: 'Your hunting trip waits for you.', tag: TAG };
+    var options = { body: w.kind === 'news' ? w.text : 'Your hunting trip waits for you.', tag: TAG };
     if (w.monsterId) options.icon = Game.UI.icon(w.monsterId, 48).src;
     worker().then(function (reg) {
       // Phones only allow notifications of a service worker.
@@ -294,6 +294,7 @@ Game.UI.Trip = (function () {
     }
     last = 0;
     S.refreshExplore();
+    show('huntwaiting', 'nearest'); // an answer can bring the next thing to read
     sync();
   }
 
@@ -690,6 +691,9 @@ Game.UI.Trip = (function () {
         return [choice.questId, choice.label, true];
       });
       return { text: event.text, note: missing.join(' '), answers: answers.concat([['leave', 'Walk on']]) };
+    },
+    news: function (w) {
+      return { text: w.text, gain: w.note, answers: [['leave', 'Walk on']] };
     },
     place: function (w) {
       return { text: w.text, gain: w.found, answers: [['leave', 'Walk on']] };

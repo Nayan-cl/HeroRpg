@@ -53,8 +53,11 @@ async function takeOnTheRoad(game, q) {
   });
   await expect(game.main.locator('#huntwaiting'), q.name).toContainText(event.text);
   await game.button(new RegExp('^' + choice.label)).click();
+  const story = game.main.locator('#huntwaiting');
+  await expect(story, q.name + ': the story stays on screen').toContainText(q.intro);
+  await expect(story).toContainText('Quest accepted: ' + q.name + '.');
+  await game.button('Walk on').click();
   await expect(game.main.locator('.trip-log'), q.name + ': the story in the log').toContainText(q.intro);
-  await expect(game.main.locator('.trip-log')).toContainText('Quest accepted: ' + q.name + '.');
   await game.button('Go back').click();
   await goTo(game, q.giver.areaId);
 }

@@ -600,6 +600,7 @@ try {
   assert(document.getElementById('maincontent').textContent.indexOf('Weathered Standing Stone') !== -1, 'Explore shows it');
   document.getElementById('maincontent').queryAllByTag('button').filter(function (b) { return b.textContent === 'Touch it'; })[0].click();
   assert(c13.quests['standing_stones'].progress.touched['plains_of_averast'] === true, 'Touch marks the stone');
+  document.getElementById('maincontent').queryAllByTag('button').filter(function (b) { return b.textContent === 'Walk on'; })[0].click();
   assert(Game.Trip.openTouch(c13, 'plains_of_averast') === null && Game.Trip.get().phase === 'walk', 'and the trip goes on without it');
   Game.Trip.stop();
 } catch (e) { failures++; console.error('FAIL: explore touch link threw: ' + e.stack); }
