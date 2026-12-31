@@ -312,12 +312,13 @@ assert(wikiItems.indexOf('Synthesized') !== -1 && wikiItems.indexOf("Recipe inpu
   'wiki names synthesis output');
 assert(/classes\.js/.test(fs.readFileSync(path.join(repoRoot, 'wiki.html'), 'utf8')), 'wiki page loads the class data');
 
-// No archive file names in anything a player can read (`cite` keys are provenance, never shown).
+// No source notes in anything a player can read (`cite` keys are provenance, never shown).
+var SOURCE_NOTE = /\.md\b|DESIGN|reference\/|\b[Aa]rchived\b|\b[Ff]orum\b|[Ww]ayback/;
 var leaks = [];
 var seen = [];
 (function walk(value, where) {
   if (typeof value === 'string') {
-    if (/\.md\b|DESIGN|reference\//.test(value)) leaks.push(where + ': ' + value);
+    if (SOURCE_NOTE.test(value)) leaks.push(where + ': ' + value);
     return;
   }
   if (!value || typeof value !== 'object' || seen.indexOf(value) !== -1) return;
@@ -325,6 +326,41 @@ var seen = [];
   Object.keys(value).forEach(function (k) { if (k !== 'cite') walk(value[k], where + '.' + k); });
 })(Game.Data, 'Data');
 assert(leaks.length === 0, 'no archive references in data text: ' + leaks.join(' | '));
+
+// The same for the messages written in the code itself.
+var codeLeaks = [];
+['js/core', 'js/ui'].forEach(function (dir) {
+  fs.readdirSync(path.join(repoRoot, dir)).forEach(function (file) {
+    var code = fs.readFileSync(path.join(repoRoot, dir, file), 'utf8');
+    // Comments are matched first, so that quotes inside them are skipped.
+    (code.match(/\/\/[^\n]*|\/\*[\s\S]*?\*\/|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"/g) || []).forEach(function (token) {
+      if (token[0] !== '/' && SOURCE_NOTE.test(token)) codeLeaks.push(file + ': ' + token);
+    });
+  });
+});
+assert(codeLeaks.length === 0, 'no archive references in game messages: ' + codeLeaks.join(' | '));
+
+// Class ability texts: every number is the real one, and no notes from development.
+var STAT_WORDS = {
+  damage_pct: '% weapon Damage', armor_flat: ' Armor', magic_armor_flat: ' Magic Armor', hp_max_flat: ' max HP',
+  energy_max_flat: ' max Energy', gold_pct: '% Gold', double_attack_flat: '% chance of a Double Attack',
+  dodge_pct: '% more effective', spell_power_flat: ' Spell Power', luck_flat: ' Luck', crit_chance_flat: '% chance to land a critical',
+  crit_damage_flat: '% Critical Strike Damage', accuracy_flat: '% less likely to dodge', armor_pen_flat: '% of an enemy', block_flat: '% chance to block'
+};
+Game.Data.classes.forEach(function (cls) {
+  cls.abilities.forEach(function (a) {
+    if (/retuned|tuned|nuke|-oriented|\btier\b|provisional|class technique|\bflat\b/i.test(a.desc)) assert(false, a.id + ' reads like a development note: ' + a.desc);
+    if (a.kind !== 'passive') return;
+    [a].concat(a.bonusEffects || []).forEach(function (e) {
+      var words = STAT_WORDS[e.effect];
+      var number = words && words[0] === '%' ? Math.round(e.power * 1000) / 10 : e.power;
+      if (!words || !new RegExp('(^|[^\\d.])' + String(number).replace('.', '\\.') + words).test(a.desc)) {
+        assert(false, a.id + ' should say ' + number + (words || ' ' + e.effect) + ': ' + a.desc);
+      }
+    });
+  });
+});
+assert(true, 'class ability texts checked');
 
 // ---------------------------------------------------------------------------
 finished = true;

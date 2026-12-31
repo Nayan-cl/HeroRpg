@@ -154,7 +154,7 @@ function area(id) { return W.getArea(id); }
   rng(0.99);
   var b = T.engage();
   eq([T.advance(TURN * 50).length, T.get().phase], [0, 'fight'], 'also during the fight');
-  b.phase = 'fled';
+  b.phase = 'monsterFled';
   Bt.endBattle();
   eq([T.get().phase, T.get().turns, T.get().progress], ['walk', 5, 0], 'and starts again afterwards');
   var stopped = T.stop();
@@ -321,7 +321,7 @@ function area(id) { return W.getArea(id); }
     t.sinceEvent = 0;
     assert(turn([0.98, 0, 0.99]).kind === 'fight', 'bait: a fight');
     rng(0.99);
-    T.engage().phase = 'fled';
+    T.engage().phase = 'monsterFled';
     Bt.endBattle();
     T.get();
   }
@@ -393,8 +393,8 @@ function area(id) { return W.getArea(id); }
   eq(b.monster.hpMax, Math.round(def.hp * BALANCE.CHAMPION_HP_MULT), 'without the danger of the trip');
   assert(b.monster.tripReward > 0, 'with its rewards');
   eq(t.track, null, 'the tracks end there');
-  b.phase = 'fled'; Bt.endBattle();
-  assert(/so are its tracks/.test(T.get().log.join('|')), 'fleeing loses the beast');
+  b.phase = 'monsterFled'; Bt.endBattle();
+  assert(/so are its tracks/.test(T.get().log.join('|')), 'a beast that runs off is lost');
 
   // Tracking finds signs sooner while stalking
   function signs(stance) {
@@ -814,7 +814,8 @@ var LAIR = Game.Data.areas.filter(function (a) { return a.lair; })[0];
 function goldOf(c) { return Game.Character.goldTotalAsGold(c); }
 function skill(c, name, level) { c.skills[name].level = level; }
 function quietTurn(t, draw) { t.sinceEvent = 0; return turn(draw); }
-function flee() { Game.state.battle.phase = 'fled'; Bt.endBattle(); return T.get(); }
+// The foe runs off by itself: the trip goes on.
+function flee() { Game.state.battle.phase = 'monsterFled'; Bt.endBattle(); return T.get(); }
 
 (function unlocks() {
   eq(Object.keys(BALANCE.TRIP_UNLOCKS), Object.keys(Game.Data.tripUnlocks), 'every unlock has its line');
@@ -986,6 +987,31 @@ function flee() { Game.state.battle.phase = 'fled'; Bt.endBattle(); return T.get
   flee();
 })();
 
+// Escaping ends the trip, whatever the fight (docs/SPEC-HUNTING-TRIPS.md section 2).
+(function escaping() {
+  ['monster', 'beast', 'hideout', 'leader', 'boss', 'legend'].forEach(function (kind) {
+    var c = hero(12, PLAINS);
+    c.wilds.signs[PLAINS] = 3;
+    var t = start();
+    t.turns = 9;
+    t.finds = { provision_trail_rations: 1 };
+    if (kind === 'hideout' || kind === 'leader') t.hideout = { step: 1, stolen: 50 };
+    if (kind === 'beast') t.track = { monsterId: T.beastId(W.currentArea()), signs: 3 };
+    waitFor({ kind: 'fight', fight: kind, monsterId: T.beastId(W.currentArea()) });
+    rng(0.99);
+    var b = T.engage();
+    Bt.flee();
+    assert(b.phase === 'active' && T.get() === t, kind + ': a failed escape changes nothing');
+    b.player.hitPoints = b.player.hitPointsMax;
+    rng(0);
+    Bt.flee();
+    assert(b.phase === 'fled', kind + ': escaped');
+    Bt.endBattle();
+    eq([T.get(), c.wilds.signs[PLAINS]], [null, 3], kind + ': the trip is over, the signs stay');
+    assert(T.start({ stance: 'balanced' }).ok && T.get().turns === 0, kind + ': a new trip starts from nothing');
+  });
+})();
+
 (function slipping() {
   function fightTurn(t) {
     var w = quietTurn(t, [0, 0, 0.99]);
@@ -1109,7 +1135,7 @@ function robbed() {
     rng(0.99);
     T.engage();
     t = flee();
-    eq([t.hideout, t.thief, t.phase], [null, null, 'walk'], 'running from step ' + step + ' ends it');
+    eq([t.hideout, t.thief, t.phase], [null, null, 'walk'], 'a thief who runs off at step ' + step + ' ends it');
   });
 
   m = robbed(); c = m[0]; T.answer('follow');
@@ -1300,7 +1326,8 @@ function at(t, turns, draws_) {
     whitemaw: 'anima_scarred_frostwalker', unsealed: 'anima_scarred_excavator', subject_nine: 'anima_horror_stalker',
     first_initiate: 'moon_anima_stalker'
   };
-  var art = fs.readFileSync(path.join(base, 'data', 'battlescenes.js'), 'utf8');
+  vm.runInThisContext(fs.readFileSync(path.join(base, 'data', 'battlescenes.js'), 'utf8'));
+  var art = Game.Data.battleScenes.monsters;
   legends.forEach(function (l) {
     var m = Bt.getMonsterDef(l.monsterId);
     var like = Bt.getMonsterDef(SOURCE[l.monsterId.slice(7)]);
@@ -1316,7 +1343,7 @@ function at(t, turns, draws_) {
     var own = Game.Data.ownElement(m);
     eq(m.drops.some(function (d) { return d.itemId === 'essence_' + String(own).toLowerCase(); }), !!own && own !== 'Wind', l.monsterId + ': its essence');
     m.techs.forEach(function (id) { assert(!!Bt.getTech(id), l.monsterId + ': ' + id); });
-    assert(art.indexOf(l.monsterId + ": { file: '" + l.monsterId + ".png'") !== -1, l.monsterId + ': has art');
+    assert(art[l.monsterId] && art[l.monsterId].file === l.monsterId + '.png', l.monsterId + ': has art');
     ['.png', '_hit.png'].forEach(function (end) {
       assert(fs.existsSync(path.join(root, 'assets', 'scenes', l.monsterId + end)), l.monsterId + end);
     });
@@ -1431,10 +1458,10 @@ function at(t, turns, draws_) {
   waitFor({ kind: 'fight', fight: 'legend', monsterId: legend.monsterId });
   rng(0.99);
   b = T.engage();
-  b.phase = 'fled';
+  b.phase = 'monsterFled';
   Bt.endBattle();
   t = T.get();
-  eq([t.track, t.log[0], at(t, 30, [0.99]), T.signsOf(c, PLAINS), T.trophies(c)], [null, legend.monsterId && beast.name + ' is gone.', null, 3, []], 'fled');
+  eq([t.track, t.log[0], at(t, 30, [0.99]), T.signsOf(c, PLAINS), T.trophies(c)], [null, legend.monsterId && beast.name + ' is gone.', null, 3, []], 'it runs off');
   t = start();
   waitFor({ kind: 'fight', fight: 'legend', monsterId: legend.monsterId });
   rng(0.99);

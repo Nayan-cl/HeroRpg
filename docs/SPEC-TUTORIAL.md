@@ -54,7 +54,7 @@ First match wins, in this order. "Fight" means an active battle outside the Colo
 | id | When | targets → doneBy | Text |
 |---|---|---|---|
 | `heal` | Fight, HP under 50%, a healing item in the pack | `use-heal`, `item` → `use-heal` | **You are getting hurt.** Open Item and use a healing potion. It takes your turn, so don't wait until the last moment. |
-| `escape` | Fight, HP under 25%, no healing item | `escape` → same | **This may go wrong.** You can try to escape. It can fail, but dying costs some of the gold you carry. |
+| `escape` | Fight, HP under 25%, no healing item | `escape` → same | **This may go wrong.** You can try to escape. It can fail and it ends your trip, but dying costs some of the gold you carry. |
 | `wand` | Fight, wand equipped | `tech-attack`, else `tech-menu` → `tech-attack` | **Cast your spell.** Your wand is made for spells and hits weakly by itself. Tap a spell to cast it. |
 | `attack` | Fight | `attack` → same | **Watch your Energy.** Attack hits with your weapon for {attackCost} Energy. Energy doesn't refill during a fight, and at 0 you can only try to escape. |
 | `defend` | Fight, once the monster has acted or is charging | `defend` → same | **Block a heavy blow.** Defend halves the next hit and costs only {defendCost} Energy. Use it when a monster gathers strength for a big attack. |

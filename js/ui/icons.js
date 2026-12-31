@@ -14,7 +14,8 @@ var Game = window.Game || {};
 
 Game.UI = Game.UI || {};
 
-Game.UI.loadedIcons = {}; // id -> true
+// id -> true. The four amounts are on nearly every screen, so they never wait.
+Game.UI.loadedIcons = { currency_gold: true, currency_xp: true, currency_ap: true, currency_shard: true };
 
 Game.UI.icon = function (id, size) {
   var img = document.createElement('img');
@@ -25,6 +26,37 @@ Game.UI.icon = function (id, size) {
   img.alt = '';
   img.onerror = function () { img.style.display = 'none'; };
   return img;
+};
+
+// The four amounts a hero collects (docs/SPEC-ICONS.md, "Gold, XP, AP and Anima Shards"). The picture is
+// decoration only: the amount always stands beside it in words.
+Game.UI.amountIcon = function (kind) { // 'gold' | 'xp' | 'ap' | 'shard'
+  var img = Game.UI.icon('currency_' + kind);
+  img.className = 'amount-icon';
+  return img;
+};
+
+// A text with the right icon before every amount in it: "Rest for 12 gold", "35g", "1 AP", "6 more shards".
+// "Relic Shards" and percentages ("+2% XP") are something else and get none.
+Game.UI.amountText = function (text) {
+  var out = document.createElement('span');
+  var amount = /\+?\d+(?:g\b|(?: more)? (gold|experience|XP|AP|Advantage Points?|Anima Shards?|shards?)\b)/g;
+  var from = 0;
+  var hit;
+  text = String(text);
+  while ((hit = amount.exec(text))) {
+    if (hit.index > from) out.appendChild(document.createTextNode(text.slice(from, hit.index)));
+    var word = hit[1] || 'gold';
+    var kind = word === 'gold' ? 'gold' : /^(XP|exp)/.test(word) ? 'xp' : /^A(P|dv)/.test(word) ? 'ap' : 'shard';
+    var part = document.createElement('span');
+    part.className = 'amount';
+    part.appendChild(Game.UI.amountIcon(kind));
+    part.appendChild(document.createTextNode(hit[0]));
+    out.appendChild(part);
+    from = hit.index + hit[0].length;
+  }
+  if (from < text.length) out.appendChild(document.createTextNode(text.slice(from)));
+  return out;
 };
 
 // A Relic's effects at a rank, in words (docs/SPEC-ENDGAME-LOOP.md section 6). js/ui/wiki.js

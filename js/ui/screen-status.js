@@ -116,7 +116,7 @@ var Game = window.Game || {};
     // 0/0 division.
     var atCap = c.level >= BALANCE.LEVEL_CAP;
     var xpPct = atCap ? 100 : Math.max(0, Math.min(100, Math.round((xpInto / xpNeeded) * 100)));
-    top.appendChild(el('div', { class: 'mt8' }, [el('b', {}, ['Level Progress'])]));
+    top.appendChild(el('div', { class: 'mt8' }, [Game.UI.amountIcon('xp'), el('b', {}, ['Level Progress'])]));
     top.appendChild(el('div', { class: 'statbar-track status-xp' }, [
       el('div', { class: 'statbar-fill xp', style: 'width:' + xpPct + '%;' }),
       el('div', { class: 'statbar-text' }, [atCap ? 'MAX LEVEL' : (xpInto + ' / ' + xpNeeded + ' XP')])
@@ -136,11 +136,14 @@ var Game = window.Game || {};
       ]));
     }
 
-    var wealth = el('div', { class: 'mt8' }, [
-      el('b', {}, ['Gold: ']), formatMoney(c.platinum, c.gold), '   ',
-      el('b', {}, ['Anima Shards: ']), String(c.animaShards), '   ',
+    function purse(kind, label, value) {
+      return el('span', {}, [Game.UI.amountIcon(kind), el('b', {}, [label + ': ']), String(value)]);
+    }
+    var wealth = el('div', { class: 'mt8 purse' }, [
+      purse('gold', 'Gold', formatMoney(c.platinum, c.gold)),
+      purse('shard', 'Anima Shards', c.animaShards),
       // v1.4 P2 (G1): Advantage Points, a kills-only currency spent at a town's AA Exchange.
-      el('b', {}, ['Advantage Points: ']), String(c.ap || 0)
+      purse('ap', 'Advantage Points', c.ap || 0)
     ]);
     top.appendChild(wealth);
 

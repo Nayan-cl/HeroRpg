@@ -95,13 +95,15 @@ Game.Trip = (function () {
     if (t.hero !== c || c.currentLocation !== t.areaId) return drop();
     if (t.phase === 'fight' && Game.state.battle !== t.battle) {
       var phase = t.battle.phase;
-      if (phase === 'lost') return drop();
+      // Escaping ends the trip like losing does (docs/SPEC-HUNTING-TRIPS.md section 2). A foe that runs off by itself does not.
+      if (phase === 'fled' && Game.Elements) Game.Elements.tick(c); // the fight was a turn all the same
+      if (phase === 'lost' || phase === 'fled') return drop();
       if (phase !== 'won' && t.battle.trip.kind === 'beast') say(t, 'The beast is gone, and so are its tracks.');
       if (phase !== 'won' && t.battle.trip.kind === 'legend') say(t, t.battle.monster.name + ' is gone.');
       if (phase !== 'won' && ['hideout', 'leader'].indexOf(t.battle.trip.kind) !== -1) {
         t.hideout = null;
         t.thief = null;
-        say(t, 'You break off. The thief is gone, and your gold with them.');
+        say(t, 'The thief slips away, and your gold with them.');
       }
       t.battle = null;
       walkOn(t);

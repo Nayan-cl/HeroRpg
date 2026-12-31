@@ -2805,6 +2805,15 @@ var itemRows64 = mc.queryAllByClass('stat-row').filter(function (row) {
   return row.queryAllByTag('button').some(function (b) { return b.textContent === 'Use'; });
 });
 assert(itemRows64.length > 0, 'expanded item list renders at least one combat-usable item row');
+var usable64 = c64.inventory.filter(function (id) { return Game.Inventory.getItem(id).combatUsable; });
+var kinds64 = usable64.filter(function (id, i) { return usable64.indexOf(id) === i; });
+assert(kinds64.length < usable64.length, 'sanity: the bag holds more than one of some item');
+assert(itemRows64.length === kinds64.length, 'one row per kind of item, got ' + itemRows64.length + ' for ' + kinds64.length);
+kinds64.forEach(function (id, i) {
+  var n = usable64.filter(function (x) { return x === id; }).length;
+  var name = Game.Inventory.getItem(id).name;
+  assert(itemRows64[i].textContent.indexOf(name + (n > 1 ? ' x' + n : '')) === 0, name + ' shows its amount, ' + n);
+});
 var itemInfoBtn = itemRows64[0].queryAllByClass('info-btn')[0];
 assert(!!itemInfoBtn, 'item row carries an ⓘ info affordance');
 var energyBeforeItemInfo = c64.energy;

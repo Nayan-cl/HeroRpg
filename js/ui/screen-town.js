@@ -154,8 +154,8 @@ var Game = window.Game || {};
     var usable = Game.Inventory.canUse(c, item);
     var lowLevel = item.levelReq && c.level < item.levelReq;
     var actions = [
-      el('span', { class: 'tinyfont' }, [price]),
-      shortfall ? el('span', { class: 'tinyfont req-bad' }, [shortfall]) : null,
+      el('span', { class: 'tinyfont' }, [Game.UI.amountText(price)]),
+      shortfall ? el('span', { class: 'tinyfont req-bad' }, [Game.UI.amountText(shortfall)]) : null,
       itemButton('Buy', onBuy, { disabled: shortfall ? 'disabled' : null, title: shortfall || null }),
       itemButton('Info', function () { Game.Infobox.open(item, c); })
     ];
@@ -205,7 +205,7 @@ var Game = window.Game || {};
       var isIrreplaceable = (item.tags && item.tags.indexOf('unique') !== -1) ||
         (itemId.indexOf('quest_') === 0 && !isSpentQuestMaterial(c, itemId));
       var actions = [
-        el('span', { class: 'tinyfont' }, [price + 'g' + (stack.count > 1 ? ' each' : '')]),
+        el('span', { class: 'tinyfont' }, [Game.UI.amountText(price + 'g' + (stack.count > 1 ? ' each' : ''))]),
         itemButton('Sell', function () {
           if (isIrreplaceable && !window.confirm('Sell ' + item.name + ' forever? This item cannot be bought back.')) return;
           var res = Game.World.sell(itemId);
@@ -215,7 +215,7 @@ var Game = window.Game || {};
       ];
       if (stack.count > 1) {
         var total = price * stack.count;
-        actions.push(itemButton('Sell all (' + total + 'g)', function () {
+        actions.push(itemButton(Game.UI.amountText('Sell all (' + total + 'g)'), function () {
           var question = 'Sell all ' + stack.count + ' x ' + item.name + ' for ' + total + ' gold?' +
             (isIrreplaceable ? ' They cannot be bought back.' : '');
           if (!window.confirm(question)) return;
@@ -241,7 +241,7 @@ var Game = window.Game || {};
   // items bought here are ordinary inventory items sellable for gold at any shop like any other).
   function renderExchangePanel(body, c, area, exchangeFacility) {
     body.appendChild(el('div', { class: 'tcat2' }, ['Buy with Advantage Points']));
-    body.appendChild(el('div', { class: 'smallfont mt4 mb4' }, ['You have ' + (c.ap || 0) + ' Advantage Points.']));
+    body.appendChild(el('div', { class: 'smallfont mt4 mb4' }, [Game.UI.amountText('You have ' + (c.ap || 0) + ' Advantage Points.')]));
     var stock = [];
     (exchangeFacility.stock || []).forEach(function (entry) {
       var item = Game.Inventory.getItem(entry.itemId);
@@ -295,8 +295,8 @@ var Game = window.Game || {};
     if (entry.missing) why.push('Missing ingredients.');
     if (entry.short > 0) why.push('Need ' + entry.short + 'g more.');
     var actions = [
-      el('span', { class: 'tinyfont' }, [recipe.gold + 'g']),
-      entry.short > 0 ? el('span', { class: 'tinyfont req-bad' }, ['Need ' + entry.short + 'g more']) : null,
+      el('span', { class: 'tinyfont' }, [Game.UI.amountText(recipe.gold + 'g')]),
+      entry.short > 0 ? el('span', { class: 'tinyfont req-bad' }, [Game.UI.amountText('Need ' + entry.short + 'g more')]) : null,
       itemButton('Synthesize', function () {
         var res = Game.World.synthesize(recipe.id);
         if (!res.ok) notify(res.message);
@@ -363,8 +363,9 @@ var Game = window.Game || {};
     var fee = Game.World.innFee(c);
     body.appendChild(el('div', { class: 'stat-row' }, [
       el('span', { class: 'stat-name' }, ['Rest Fee']),
-      el('span', {}, [(fee === 0 || (Game.UI.Eidolons && Game.UI.Eidolons.gift(c, 'freeInn')) ? 'Free' : fee + ' gold') +
-        ' — full HP/Energy restore, Fury reset'])
+      el('span', {}, [Game.UI.amountText(
+        (fee === 0 || (Game.UI.Eidolons && Game.UI.Eidolons.gift(c, 'freeInn')) ? 'Free' : fee + ' gold') +
+        ' — full HP/Energy restore, Fury reset')])
     ]));
     // Contrast cue vs. the risky, free Camp option (js/core/world.js camp()) — the Inn is safe
     // lodging: no robbery or ambush chance.
@@ -389,11 +390,11 @@ var Game = window.Game || {};
     Game.Inventory.ensureFields(c);
     body.appendChild(el('div', { class: 'stat-row' }, [
       el('span', { class: 'stat-name' }, ['Your Gold']),
-      el('span', {}, [formatMoney(c.platinum, c.gold)])
+      el('span', {}, [Game.UI.amountIcon('gold'), formatMoney(c.platinum, c.gold)])
     ]));
     body.appendChild(el('div', { class: 'stat-row' }, [
       el('span', { class: 'stat-name' }, ['Vault Gold']),
-      el('span', {}, [formatMoney(c.vault.platinum, c.vault.gold)])
+      el('span', {}, [Game.UI.amountIcon('gold'), formatMoney(c.vault.platinum, c.vault.gold)])
     ]));
     // v1.8.1 (feedback #3): the deposit/withdraw fields were always gold-denominated with
     // automatic platinum conversion (js/core/world.js depositGold/withdrawGold) — say so.
@@ -531,7 +532,7 @@ var Game = window.Game || {};
     renderCursedItems(body, c); // above the long buff list: the Journal sends the player here
     body.appendChild(el('div', { class: 'stat-row' }, [
       el('span', { class: 'stat-name' }, ['Anima Shards']),
-      el('span', {}, [String(c.animaShards)])
+      el('span', {}, [Game.UI.amountIcon('shard'), String(c.animaShards)])
     ]));
 
     body.appendChild(el('div', { class: 'tcat2 mt8' }, ['Buffs']));
@@ -539,7 +540,7 @@ var Game = window.Game || {};
       var afford = c.animaShards >= buff.shardCost;
       var row = el('div', { class: 'stat-row wrap-row alt' + (idx % 2) }, [
         el('span', { class: 'stat-name', style: 'width:150px; flex:0 0 150px;' }, [buff.name]),
-        el('span', { class: 'tinyfont' }, [buff.shardCost + ' shards']),
+        el('span', { class: 'tinyfont' }, [Game.UI.amountText(buff.shardCost + ' shards')]),
         el('button', {
           class: 'button',
           disabled: afford ? null : 'disabled',
@@ -551,7 +552,8 @@ var Game = window.Game || {};
           }
         }, ['Buy']),
         afford ? null : el('span', { class: 'tinyfont why-not' }, [
-          'Need ' + (buff.shardCost - c.animaShards) + ' more shard' + (buff.shardCost - c.animaShards === 1 ? '' : 's') + '.'
+          Game.UI.amountText('Need ' + (buff.shardCost - c.animaShards) + ' more shard' +
+            (buff.shardCost - c.animaShards === 1 ? '' : 's') + '.')
         ]),
         el('span', { class: 'tinyfont' }, [buff.desc])
       ]);
@@ -580,7 +582,7 @@ var Game = window.Game || {};
       var affordCleanse = Game.Character.goldTotalAsGold(c) >= fee;
       body.appendChild(el('div', { class: 'stat-row wrap-row' }, [
         el('span', { class: 'stat-name affliction-red', style: 'width:150px; flex:0 0 150px;' }, ['Haunted']),
-        el('span', { class: 'tinyfont' }, [fee + ' gold']),
+        el('span', { class: 'tinyfont' }, [Game.UI.amountText(fee + ' gold')]),
         el('button', {
           class: 'button',
           disabled: affordCleanse ? null : 'disabled',
@@ -591,7 +593,7 @@ var Game = window.Game || {};
           }
         }, ['Cleanse']),
         affordCleanse ? null : el('span', { class: 'tinyfont why-not' }, [
-          'Need ' + (fee - Game.Character.goldTotalAsGold(c)) + 'g more.'
+          Game.UI.amountText('Need ' + (fee - Game.Character.goldTotalAsGold(c)) + 'g more.')
         ]),
         el('span', { class: 'tinyfont' }, ['Removes the Haunting affliction (halved magical/consumable healing).'])
       ]));
@@ -607,13 +609,13 @@ var Game = window.Game || {};
       body.appendChild(el('div', { class: 'stat-row wrap-row alt' + (rows++ % 2) }, [
         Game.UI.icon(item.id, 48),
         el('span', { class: 'stat-name' }, [label]),
-        cost ? el('span', { class: 'tinyfont' }, [cost + ' gold']) : null,
+        cost ? el('span', { class: 'tinyfont' }, [Game.UI.amountText(cost + ' gold')]) : null,
         el('button', {
           class: 'button',
           disabled: gold >= cost ? null : 'disabled',
           onclick: act
         }, [buttonText]),
-        gold >= cost ? null : el('span', { class: 'tinyfont why-not' }, ['Need ' + (cost - gold) + 'g more.']),
+        gold >= cost ? null : el('span', { class: 'tinyfont why-not' }, [Game.UI.amountText('Need ' + (cost - gold) + 'g more.')]),
         note ? el('span', { class: 'tinyfont' }, [note]) : null
       ]));
     }

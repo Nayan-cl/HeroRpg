@@ -400,11 +400,8 @@ var Game = window.Game || {};
 
     var r = battle.rewards;
     if (battle.phase === 'won' && r) {
-      line('Class XP: ' + r.classXp + ', +' + r.ap + ' AP');
-      var skills = Object.keys(r.skillXp || {});
-      if (skills.length) {
-        line('Skill XP: ' + skills.map(function (n) { return n + ' +' + r.skillXp[n]; }).join(', '), 'tinyfont mt4');
-      }
+      outcome.appendChild(S.rewardRow([['xp', r.classXp, 'Class XP'], ['ap', r.ap, 'AP']]));
+      S.appendSkillXp(outcome, r.skillXp);
     }
 
     if (!finished) {

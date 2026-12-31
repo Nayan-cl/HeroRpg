@@ -12,6 +12,41 @@ Game.Data = Game.Data || {};
 Game.Data.changelog = [
 
   {
+    version: 'v1.44.0',
+    date: '2026-12-31',
+    title: 'Coins and Stars',
+    saveVersion: 20,
+    highlights: [
+      'Gold, XP, Advantage Points and Anima Shards each have their own icon. You see it beside every amount: after a fight, in shops, at the Shrine, on trips and on the Status screen.',
+      'After a fight, Skill XP is a tidy list with one skill per line, so you can see at a glance which skills grew.'
+    ]
+  },
+
+  {
+    version: 'v1.43.0',
+    date: '2026-12-31',
+    title: 'Cut and Run',
+    saveVersion: 20,
+    highlights: [
+      'Escaping from a battle now ends your hunting trip. The rewards you built up and the tracks you followed are gone, but you keep your finds and gold.',
+      'This goes for every fight on a trip, also with a beast, a thief or the boss of a Lair. If your foe runs off by itself, the trip goes on.',
+      'The Items list in battle shows each item once, with the amount you carry.'
+    ]
+  },
+
+  {
+    version: 'v1.42.1',
+    date: '2026-12-31',
+    title: 'Plain Words',
+    saveVersion: 20,
+    highlights: [
+      'Every class ability description is checked and cleaned up. They now say what the ability does, without notes about how the game was made.',
+      'Bonuses that only count for weapon attacks now say so: "weapon Damage" instead of "Damage".',
+      'The message after a camp robbery no longer mentions old notes about the original game.'
+    ]
+  },
+
+  {
     version: 'v1.42.0',
     date: '2026-12-31',
     title: 'Known Ground',

@@ -95,7 +95,7 @@ When a thief makes off with gold (`robbed` waits): follow the trail, or let them
   normal numbers), one turn of walking, then the leader: `road_thief_leader`, the same numbers with 1.25 × HP and damage
   (`TRIP_LEADER_MULT`). None of the trip's danger in both fights. No other event comes between the two fights.
 - Beating the leader gives back the gold, plus a chest: the gold of three average fights (`TRIP_CHEST_FIGHTS`) and one find.
-- Running from either fight ends it; the thief is gone for this trip.
+- Escaping from either fight ends the trip (v1.43), and a foe that runs off by itself ends the chase: the gold is gone.
 - `road_thief_leader` is `roaming: true`, has the Road Thief's level, element and drops.
 
 Simulated (6 classes, 80% HP at the start, no potions): both fights won in 89% at area level +2, 96% at +4.
@@ -159,7 +159,7 @@ One in each of the ten hunting areas without a Lair, for heroes from level 5 (`T
 - **The hunt.** With three signs, every trip there brings its track by turn 8 (`TRIP_LEGEND_TRACK_BY`), once a trip and only
   while no other track or hideout is followed. It is followed like any track (`t.track` with `legend: true`): two more
   signs, then the fight, kind `legend`. No danger, no Champion, no trait, never slipped past. The beast cannot be picked with
-  Tracking 10. Leaving it, running or losing only ends it for this trip.
+  Tracking 10. Leaving it ends it for this trip; escaping or losing ends the trip. The signs stay.
 - **Trophy.** The first win sets `wilds.beasts[areaId]`: +1% reward level at the start of every trip (`TRIP_TROPHY_REWARD`),
   above the 40% cap. The battle's result names the trophy. The trophy shows the beast's portrait.
 
