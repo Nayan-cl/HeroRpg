@@ -53,6 +53,23 @@ test('a fight opens by itself and the trip goes on after it', { tag: '@phone' },
   await expect(panel(game)).toContainText('You beat');
 });
 
+test('escaping a fight ends the trip', { tag: '@phone' }, async ({ game }) => {
+  await game.hero({ level: 30, stats: 5000, at: place, items: ['hunters_bait'] });
+  await game.go('Explore');
+  await game.button(/^Stalk/).click();
+  await game.button('Set out').click();
+  await game.button(/^Hunter/).click();
+  await expect(game.page.locator('.bscene')).toBeVisible({ timeout: 9000 });
+  const escape = game.page.getByRole('button', { name: /^Escape/ });
+  await expect(escape).toContainText('ends trip');
+  await game.page.evaluate(() => { Game.Battle._rng = () => 0; });
+  await escape.click();
+  await expect(game.page.locator('.bscene-outcome')).toContainText('Your trip is over');
+  await game.leaveBattle();
+  await expect(game.page.getByText('You escaped, and your trip is over')).toBeVisible();
+  await expect(game.button('Set out')).toBeVisible();
+});
+
 test('every choice can be read and answered', { tag: '@phone' }, async ({ game }) => {
   await game.hero({ level: 30, stats: 5000, at: place, gold: 1000 });
   await game.go('Explore');

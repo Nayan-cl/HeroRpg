@@ -10,7 +10,7 @@ Game.Data.tutorial = [
     text: 'Open Item and use a healing potion. It takes your turn, so don\'t wait until the last moment.',
     targets: ['use-heal', 'item'], doneBy: ['use-heal'] },
   { id: 'escape', title: 'This may go wrong.',
-    text: 'You can try to escape. It can fail, but dying costs some of the gold you carry.',
+    text: 'You can try to escape. It can fail and it ends your trip, but dying costs some of the gold you carry.',
     targets: ['escape'], doneBy: ['escape'] },
   { id: 'wand', title: 'Cast your spell.',
     text: 'Your wand is made for spells and hits weakly by itself. Tap a spell to cast it.',

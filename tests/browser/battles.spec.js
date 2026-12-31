@@ -145,7 +145,7 @@ test.describe('commands', () => {
     }
     await expect(game.page.locator('.bscene-outcome')).toContainText('You escaped.');
     await game.leaveBattle();
-    await expect(game.main.locator('.trip-panel')).toBeVisible();
+    await expect(game.main.locator('.trip-ended')).toContainText('You escaped, and your trip is over');
   });
 
   test('a won fight gives rewards, the loot can be taken and Continue goes back to Explore', { tag: '@phone' }, async ({ game }) => {

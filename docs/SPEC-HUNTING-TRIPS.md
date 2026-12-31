@@ -23,7 +23,8 @@ does not exist. The random find follows the area's own table, as in v1.4 (`docs/
   ended after three or four fights.
 - **Rewards** grow by 2% a turn up to 40%: gold and drop chance, not experience. A drop chance never passes 95%.
 - **Danger** grows by 1% a turn up to 30%: HP and damage of ordinary monsters and thieves.
-- **The end**: going back, camping, travelling, or losing a fight. Tracks are lost (the screen asks first); finds and Lair
+- **The end**: going back, camping, travelling, losing a fight, or escaping from one (any fight, a Lair's boss too; v1.43,
+  asked for by the player: the lost rewards and tracks are the price of escaping). A foe that runs off by itself doesn't end it. Tracks are lost (the screen asks first); finds and Lair
   clues stay. A foe that has seen the hero must be fought: going back, camping and travelling are refused until then.
 
 ## 3. Stances, areas and skills
@@ -58,7 +59,7 @@ Later releases add events and items: `docs/SPEC-TRIP-EXPANSION.md`.
 
 The first sign names the beast, the strongest monster of the area, and warns when it is above the hero's level. Two more
 signs follow, each turn with 50% chance. Then the beast stands there: a Champion with a random trait (never Hoarder),
-double pay as every Champion, three times the drop chance, and none of the trip's danger. Fleeing loses it.
+double pay as every Champion, three times the drop chance, and none of the trip's danger. It is gone when it runs off by itself, and escaping ends the trip.
 
 Because tracks give Champions, a random fight is one in 3% of the cases, not 8% (`CHAMPION_CHANCE`).
 

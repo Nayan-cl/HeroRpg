@@ -162,7 +162,7 @@ assert(rows('trip-foe').length === 1, 'the foe is in the picture');
 rng(0.99);
 meet();
 assert(Game.state.battle && Game.Screens.getCurrentScreen() === 'battle', 'there the fight opens after a moment');
-Game.state.battle.phase = 'fled';
+Game.state.battle.phase = 'monsterFled';
 Game.Battle.endBattle();
 go('explore');
 assert(Game.Trip.get().phase === 'walk' && rows('trip-panel').length === 1, 'and the trip goes on');
@@ -182,7 +182,7 @@ Game.UI.Trip.sync();
 rng(0.99);
 meet();
 assert(!!Game.state.battle, 'and opens when they are back');
-Game.state.battle.phase = 'fled';
+Game.state.battle.phase = 'monsterFled';
 Game.Battle.endBattle();
 go('explore');
 

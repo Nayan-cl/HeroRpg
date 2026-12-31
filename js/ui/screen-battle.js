@@ -571,14 +571,14 @@ var Game = window.Game || {};
         // Feature A (user-directed): Escape can fail — the title shows the live percentage
         // (fleeChance is always attemptable, even at 0 Energy — Energy.md).
         'data-tip': 'escape',
-        title: 'Escape (' + Math.round(Game.Battle.fleeChance(battle) * 100) + '%)' + (run ? ' — ends your Colosseum run' : ''),
+        title: 'Escape (' + Math.round(Game.Battle.fleeChance(battle) * 100) + '%)' + (run ? ' — ends your Colosseum run' : battle.trip ? ' — ends your trip' : ''),
         disabled: over ? 'disabled' : null,
         onclick: function () {
           Game.Battle.flee();
           Game.persist();
           refreshBattleScreen();
         }
-      }, [(stage ? '' : '🌪 ') + 'Escape (' + Math.round(Game.Battle.fleeChance(battle) * 100) + '%)' + (run ? ' — ends run' : '')])
+      }, [(stage ? '' : '🌪 ') + 'Escape (' + Math.round(Game.Battle.fleeChance(battle) * 100) + '%)' + (run ? ' — ends run' : battle.trip ? ' — ends trip' : '')])
     ];
     v.outOfEnergyMsg = outOfEnergyMsg;
     v.actionNodes = actionNodes;
@@ -941,7 +941,7 @@ var Game = window.Game || {};
         outcome.appendChild(el('div', { class: 'smallfont mt4' }, ['Its energy was spent and it fled the battle. You gain nothing.']));
       } else { // 'fled'
         outcome.appendChild(el('div', {}, [el('b', {}, ['You escaped.'])]));
-        outcome.appendChild(el('div', { class: 'smallfont mt4' }, ['You live to fight another day. Your Fury has reset.']));
+        outcome.appendChild(el('div', { class: 'smallfont mt4' }, ['You live to fight another day. Your Fury has reset.' + (battle.trip ? ' Your trip is over, but you keep what you found.' : '')]));
       }
       continueButton(outcome, v);
       if (dropList) outcome.appendChild(dropList);

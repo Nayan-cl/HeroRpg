@@ -12,6 +12,17 @@ Game.Data = Game.Data || {};
 Game.Data.changelog = [
 
   {
+    version: 'v1.43.0',
+    date: '2026-12-31',
+    title: 'Cut and Run',
+    saveVersion: 20,
+    highlights: [
+      'Escaping from a battle now ends your hunting trip. The rewards you built up and the tracks you followed are gone, but you keep your finds and gold.',
+      'This goes for every fight on a trip, also with a beast, a thief or the boss of a Lair. If your foe runs off by itself, the trip goes on.'
+    ]
+  },
+
+  {
     version: 'v1.42.0',
     date: '2026-12-31',
     title: 'Known Ground',

@@ -33,6 +33,7 @@ Game.UI.Trip = (function () {
   var meetTimer = null;
   var called = null;          // the waiting thing the player was called for
   var ended = null;           // the finished trip, shown until the next one
+  var fighting = null;        // the trip whose fight was opened last: an escape from it ends it
   var picking = false;        // the list of monsters for Marked Bait is open
   var bar = null;
   var pressing = false;       // a redraw between press and release would swallow the click
@@ -245,6 +246,7 @@ Game.UI.Trip = (function () {
     var res = T().start({ stance: stance, lair: !!toLair });
     if (!res.ok) { notify(res.message); return; }
     ended = null;
+    fighting = null;
     picking = false;
     last = Date.now();
     Game.persist();
@@ -285,6 +287,7 @@ Game.UI.Trip = (function () {
     var res = T().answer(key);
     if (!res.ok) { notify(res.message); return; }
     if (res.battle) {
+      fighting = T().get();
       stopMeeting();
       S.setBattleReturnScreen('explore');
       S.navigate('battle');
@@ -360,9 +363,11 @@ Game.UI.Trip = (function () {
   // Before a trip. rows: what stands between the monsters and Camp (an Eidolon's rival).
   function homePanel(c, here) {
     var box = el('div', {});
+    var escaped = fighting && fighting.battle && fighting.battle.phase === 'fled';
+    if (escaped) ended = fighting;
     if (ended) {
       box.appendChild(el('div', { class: 'trip-ended' }, [
-        el('b', {}, ['Back from the hunt']),
+        el('b', {}, [escaped ? 'You escaped, and your trip is over' : 'Back from the hunt']),
         el('div', { class: 'smallfont' }, ['You were out for ' + ended.turns + (ended.turns === 1 ? ' turn' : ' turns') + '.']),
         findsRow(ended)
       ]));
@@ -791,7 +796,7 @@ Game.UI.Trip = (function () {
     reply: reply,
     tick: tick,
     sync: sync,
-    forgetEnded: function () { ended = null; },
+    forgetEnded: function () { ended = fighting = null; },
     notifyOn: notifyOn
   };
 })();
