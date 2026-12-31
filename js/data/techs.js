@@ -915,7 +915,7 @@ Game.Data.techs = [
     effect: 'damage',
     classOnly: true,
     classId: 'warrior',
-    desc: 'A heavy, telegraphed weapon blow that trades finesse for raw physical damage. Warrior class technique.'
+    desc: 'A heavy weapon blow that trades finesse for raw physical damage. Warrior class technique.'
   },
   {
     id: 'tech_anima_surge',
@@ -929,7 +929,7 @@ Game.Data.techs = [
     effect: 'damage',
     classOnly: true,
     classId: 'magician',
-    desc: 'A modest nuke of raw, uncategorized Anima. Magician class technique.'
+    desc: 'A burst of raw Star-grade Anima. Magician class technique.'
   },
   {
     id: 'tech_quick_stab',
@@ -1004,7 +1004,8 @@ Game.Data.techs = [
     effect: 'damage',
     classOnly: true,
     classId: 'wizard',
-    desc: 'A graded nuke of raw, uncategorized Anima far beyond anything a common Academy teaches. Wizard class technique.'
+    desc: 'A storm of raw Star-grade Anima, far beyond anything a common Academy teaches. Wizard class ' +
+      'technique.'
   },
   {
     id: 'tech_greater_mending',
@@ -1047,7 +1048,8 @@ Game.Data.techs = [
     effect: 'damage',
     classOnly: true,
     classId: 'runeblade_of_kuraan',
-    desc: 'A hybrid Light-and-Dark strike that cleaves through both flesh and ward alike. Runeblade of Kuraan class technique.'
+    desc: 'A strike of Light and Dark that cleaves through flesh and ward alike. It counts as Light ' +
+      'Anima. Runeblade of Kuraan class technique.'
   },
   {
     id: 'tech_runic_severance_blade',
@@ -1117,7 +1119,8 @@ Game.Data.techs = [
     effect: 'damage',
     classOnly: true,
     classId: 'gambit',
-    desc: 'A thrown blade gambled on a roll of the dice — no finesse, just a bigger swing than a careful strike would risk. Gambit class technique.'
+    desc: 'A blade thrown on nerve alone, hitting far harder than a careful strike would. Gambit class ' +
+      'technique.'
   },
   {
     id: 'tech_vault_reckoning',
@@ -1160,7 +1163,8 @@ Game.Data.techs = [
     effect: 'damage',
     classOnly: true,
     classId: 'heir_of_the_echo',
-    desc: 'A judgment cast in Eidas\' own hybrid Light-and-Dark Anima, echoing a founder\'s long-silent verdict onto the battlefield. Heir of the Echo class technique.'
+    desc: 'A judgment cast in Eidas\' own Light and Dark, echoing a founder\'s long-silent verdict onto ' +
+      'the battlefield. It counts as Light Anima. Heir of the Echo class technique.'
   },
   {
     id: 'tech_echoing_judgment_blade',
@@ -1201,7 +1205,7 @@ Game.Data.techs = [
     effect: 'damage',
     classOnly: true,
     classId: 'berserker',
-    desc: 'A reckless, all-or-nothing flurry of blows that abandons any pretense of defense for raw physical damage. Berserker class technique.'
+    desc: 'One reckless swing with every ounce of strength behind it. Berserker class technique.'
   },
   {
     id: 'tech_paladin_smite',
@@ -1297,7 +1301,7 @@ Game.Data.techs = [
     effect: 'damage',
     classOnly: true,
     classId: 'ranger',
-    desc: 'Two quick, ranged-leaning strikes loosed in close succession. Ranger class technique.'
+    desc: 'Two quick strikes loosed in close succession. Ranger class technique.'
   },
   {
     id: 'tech_dragoon_leap',
@@ -3481,7 +3485,8 @@ Game.Data.techs = [
     effect: 'summon',
     classOnly: true,
     classId: 'conjurer',
-    desc: 'Bind a Gale Sylph — a swift striker whose winds sharpen your own magic. Replaces any companion already bound.'
+    desc: 'Bind a Gale Sylph to your side — a swift striker that cuts the foe with razor winds. ' +
+      'Replaces any companion already bound.'
   },
 
   {

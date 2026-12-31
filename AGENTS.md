@@ -220,6 +220,12 @@ build/ship from a tree with red suites.
 Escaping a battle ends the hunting trip (`docs/SPEC-HUNTING-TRIPS.md` section 2, user-directed). No save change.
 - `fled` drops the trip in `Game.Trip.get()`; `monsterFled` does not.
 
+## Released (2026-12-31) — v1.42.1 "Plain Words" (save 20)
+
+Class ability texts cleaned up, source notes removed from player text. No rule, number or save change.
+- A passive's text names its number and its stat; `damage_pct` is "weapon Damage" (`tests/test_ui_build.js`).
+- Provenance ("archived", forum or file names) goes in code comments, never in a string a player reads (`tests/test_ui_build.js`).
+
 ## Released (2026-12-31) — v1.42.0 "Known Ground" (save 20)
 
 Trip expansion release 3, `docs/SPEC-TRIP-EXPANSION.md`: legendary beasts, places, known ground, Journal tab Wilds.

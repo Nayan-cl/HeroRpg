@@ -24,6 +24,18 @@ Game.Data.changelog = [
   },
 
   {
+    version: 'v1.42.1',
+    date: '2026-12-31',
+    title: 'Plain Words',
+    saveVersion: 20,
+    highlights: [
+      'Every class ability description is checked and cleaned up. They now say what the ability does, without notes about how the game was made.',
+      'Bonuses that only count for weapon attacks now say so: "weapon Damage" instead of "Damage".',
+      'The message after a camp robbery no longer mentions old notes about the original game.'
+    ]
+  },
+
+  {
     version: 'v1.42.0',
     date: '2026-12-31',
     title: 'Known Ground',
