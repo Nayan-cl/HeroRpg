@@ -266,8 +266,8 @@ b.charm = null;
   assert(icon('monster', 'burn').className.indexOf('fx-bad') !== -1, layout + ': the enemy burns');
   assert(/%$/.test(icon('hero', 'coat').textContent), layout + ': the coat shows its strength');
   var heroRow = rows('fx-list').filter(function (r) { return r.title === 'Effects on you'; })[0];
-  assert(heroRow.queryAllByClass('fx').length === 8 && heroRow.queryAllByClass('fx-flat')[0].textContent === '+6',
-    layout + ': at most eight icons, three on a low screen, and the rest as a number: ' + heroRow.textContent);
+  assert(heroRow.queryAllByClass('fx').length === 7 && heroRow.queryAllByClass('fx-more')[0].textContent === '+2' && heroRow.queryAllByClass('fx-flat')[0].textContent === '+6',
+    layout + ': at most eight places, three on a low screen, and the rest as a number: ' + heroRow.textContent);
   assert(heroRow.getAttribute('aria-label').indexOf('Poison, 2 turns; ') !== -1, layout + ': readable for a screen reader');
   heroRow.click();
   assert(lastWindow().indexOf('Stoneskin') !== -1 && lastWindow().indexOf('Haunted') !== -1 && lastWindow().indexOf('2 turns left') !== -1, layout + ': the window explains all of them');

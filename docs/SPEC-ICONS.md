@@ -35,7 +35,7 @@ Dungeon Crawl tiles for every item, player technique and Relic. Presentation onl
   alone. The word or the "g" always stays: the picture is silent for screen readers and new players don't know it yet.
   Relic Shards and Honor have none. The battle log and the browser's own confirm windows stay plain text.
 - Status effects in battle (`status_*`, user-directed, 2026-12-31): drawn on the same 24×24 grid, shown at 20 to 32 px
-  (`docs/SPEC-STATUS-EFFECTS.md`).
+  (`docs/SPEC-STATUS-EFFECTS.md`). A violet subject on magenta loses its colour in the cutter: turn the background green first.
 - Making new ones: a generated sheet of 4 by 4 pictures on flat magenta (green for purple subjects), cut with
   `tools/cut_icons.py`. Credit in `assets/CREDITS.md`. `tests/test_icons.js` checks that every id has a file of
   the right size.

@@ -342,6 +342,7 @@ var Game = window.Game || {};
     var shown = all.filter(function (fx) { return !fx.bar; });
     if (!shown.length) return null;
     var title = side === 'hero' ? 'Effects on you' : 'Effects on ' + Game.Battle.theName(battle.monster, true);
+    var wide = shown.length > EFFECTS_SHOWN ? EFFECTS_SHOWN - 1 : EFFECTS_SHOWN; // the number takes a place too
     function more(limit, cls) {
       return shown.length > limit ? el('span', { class: 'fx-more ' + cls }, ['+' + (shown.length - limit)]) : null;
     }
@@ -352,12 +353,12 @@ var Game = window.Game || {};
         return fx.name + (fx.turns !== null ? ', ' + fx.turns + (fx.turns === 1 ? ' turn' : ' turns') : fx.label.length > 1 ? ', ' + fx.label : '');
       }).join('; '),
       onclick: function () { openEffects(title, all); }
-    }, shown.slice(0, EFFECTS_SHOWN).map(function (fx, i) {
+    }, shown.slice(0, wide).map(function (fx, i) {
       var label = fx.turns !== null ? String(fx.turns) : fx.label;
       return el('span', { class: 'fx ' + (fx.good ? 'fx-good' : 'fx-bad') + (i >= EFFECTS_SHOWN_FLAT ? ' fx-wide' : ''), 'data-fx': fx.id }, [
         Game.UI.icon(fx.icon), label ? el('b', {}, [label]) : null
       ]);
-    }).concat(more(EFFECTS_SHOWN, 'fx-wide'), more(EFFECTS_SHOWN_FLAT, 'fx-flat')));
+    }).concat(more(wide, 'fx-wide'), more(EFFECTS_SHOWN_FLAT, 'fx-flat')));
   }
 
   // The stage with its plate filled in, or null for the old layout (also if anything goes wrong).

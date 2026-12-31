@@ -12,7 +12,7 @@ Before this, poison, curses, bleeding, burning, boosts and reductions were only 
   without either lasts until something ends it.
 - The frame is green when it helps the side that has it and red when it hurts that side.
 - The whole row is one button. It opens a window with every effect of that side: name, what it does in numbers, how long.
-- At most eight icons, then "+N". On a low sideways phone (340 px high or less) three, so the row stays one line. The window
+- At most eight places; with more effects the last one says "+N". On a low sideways phone (340 px high or less) three, so the row stays one line. The window
   always has all of them.
 - After the fight the rows are gone. The plain battle page (no scene) has the same rows.
 
