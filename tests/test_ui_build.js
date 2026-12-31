@@ -340,6 +340,28 @@ var codeLeaks = [];
 });
 assert(codeLeaks.length === 0, 'no archive references in game messages: ' + codeLeaks.join(' | '));
 
+// Class ability texts: every number is the real one, and no notes from development.
+var STAT_WORDS = {
+  damage_pct: '% weapon Damage', armor_flat: ' Armor', magic_armor_flat: ' Magic Armor', hp_max_flat: ' max HP',
+  energy_max_flat: ' max Energy', gold_pct: '% Gold', double_attack_flat: '% chance of a Double Attack',
+  dodge_pct: '% more effective', spell_power_flat: ' Spell Power', luck_flat: ' Luck', crit_chance_flat: '% chance to land a critical',
+  crit_damage_flat: '% Critical Strike Damage', accuracy_flat: '% less likely to dodge', armor_pen_flat: '% of an enemy', block_flat: '% chance to block'
+};
+Game.Data.classes.forEach(function (cls) {
+  cls.abilities.forEach(function (a) {
+    if (/retuned|tuned|nuke|-oriented|\btier\b|provisional|class technique|\bflat\b/i.test(a.desc)) assert(false, a.id + ' reads like a development note: ' + a.desc);
+    if (a.kind !== 'passive') return;
+    [a].concat(a.bonusEffects || []).forEach(function (e) {
+      var words = STAT_WORDS[e.effect];
+      var number = words && words[0] === '%' ? Math.round(e.power * 1000) / 10 : e.power;
+      if (!words || !new RegExp('(^|[^\\d.])' + String(number).replace('.', '\\.') + words).test(a.desc)) {
+        assert(false, a.id + ' should say ' + number + (words || ' ' + e.effect) + ': ' + a.desc);
+      }
+    });
+  });
+});
+assert(true, 'class ability texts checked');
+
 // ---------------------------------------------------------------------------
 finished = true;
 console.log('\n' + passes + ' passed, ' + failures + ' failed');

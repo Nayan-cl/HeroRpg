@@ -17,7 +17,9 @@ Game.Data.changelog = [
     title: 'Plain Words',
     saveVersion: 20,
     highlights: [
-      'The message after a camp robbery and three class ability descriptions no longer mention old notes about the original game.'
+      'Every class ability description is checked and cleaned up. They now say what the ability does, without notes about how the game was made.',
+      'Bonuses that only count for weapon attacks now say so: "weapon Damage" instead of "Damage".',
+      'The message after a camp robbery no longer mentions old notes about the original game.'
     ]
   },
 

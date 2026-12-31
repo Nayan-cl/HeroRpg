@@ -221,7 +221,8 @@ build/ship from a tree with red suites.
 
 ## Released (2026-12-31) — v1.42.1 "Plain Words" (save 20)
 
-Source notes removed from player text. No rule, number or save change.
+Class ability texts cleaned up, source notes removed from player text. No rule, number or save change.
+- A passive's text names its number and its stat; `damage_pct` is "weapon Damage" (`tests/test_ui_build.js`).
 - Provenance ("archived", forum or file names) goes in code comments, never in a string a player reads (`tests/test_ui_build.js`).
 
 ## Released (2026-12-31) — v1.42.0 "Known Ground" (save 20)

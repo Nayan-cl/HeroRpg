@@ -107,7 +107,7 @@ Game.Data.classes = [
         effect: 'armor_flat',
         power: 4,
         classLevelCost: 2,
-        desc: 'Years of taking hits toughen the skin and temper — flat +4 Armor.'
+        desc: 'Years of taking hits toughen the skin and temper — +4 Armor.'
       },
       {
         id: 'warrior_brutal_strikes',
@@ -116,7 +116,7 @@ Game.Data.classes = [
         effect: 'damage_pct',
         power: 0.06,
         classLevelCost: 3,
-        desc: 'Every swing lands with a touch more weight — +6% Damage.'
+        desc: 'Every swing lands with a touch more weight — +6% weapon Damage.'
       },
       {
         id: 'warrior_crushing_blow',
@@ -124,8 +124,7 @@ Game.Data.classes = [
         kind: 'tech',
         techId: 'tech_crushing_blow',
         classLevelCost: 3,
-        desc: 'A heavy, telegraphed blow that trades finesse for raw physical damage — modest at ' +
-          'this tier, retuned from its old level-30-oriented power for a level-5 first calling.'
+        desc: 'A heavy blow that trades finesse for raw physical damage.'
       }
     ]
   },
@@ -146,7 +145,7 @@ Game.Data.classes = [
         effect: 'energy_max_flat',
         power: 15,
         classLevelCost: 2,
-        desc: 'A deeper well of Energy to draw spells from — flat +15 max Energy.'
+        desc: 'A deeper well of Energy to draw spells from — +15 max Energy.'
       },
       {
         id: 'magician_spellweave',
@@ -163,8 +162,7 @@ Game.Data.classes = [
         kind: 'tech',
         techId: 'tech_anima_surge',
         classLevelCost: 3,
-        desc: 'A modest nuke of raw, uncategorized Anima — the first spell taught beyond a common ' +
-          'Academy curriculum, retuned down from its old level-30-oriented power for a level-5 first calling.'
+        desc: 'A burst of raw Star-grade Anima, the first spell taught beyond the Academy\'s common lessons.'
       }
     ]
   },
@@ -187,7 +185,7 @@ Game.Data.classes = [
         effect: 'dodge_pct',
         power: 0.10, // invented: SPEC-ROGUE-BOSS-COST §2.2 (multiplier on Dexterity dodge; 2.5x the old flat value)
         classLevelCost: 2,
-        desc: 'Light feet and a wary eye — your Dexterity turns aside 10% more blows.'
+        desc: 'Light feet and a wary eye — your dodge is 10% more effective.'
       },
       {
         id: 'thief_silver_tongue',
@@ -236,7 +234,7 @@ Game.Data.classes = [
         effect: 'damage_pct',
         power: 0.11, // revised: Phase balance-sanity pass — kept the level-30 combo within +25% of prior power
         classLevelCost: 2,
-        desc: 'Arena-honed aggression behind every blow — +11% Damage.'
+        desc: 'Arena-honed aggression behind every blow — +11% weapon Damage.'
       },
       {
         id: 'gladiator_relentless_assault',
@@ -245,7 +243,7 @@ Game.Data.classes = [
         effect: 'double_attack_flat',
         power: 0.05, // revised: Phase balance-sanity pass — kept the level-30 combo within +25% of prior power
         classLevelCost: 3,
-        desc: 'A Gladiator rarely lets an opening go to waste — flat +5% chance of a Double Attack.'
+        desc: 'A Gladiator rarely lets an opening go to waste — +5% chance of a Double Attack.'
       },
       {
         id: 'gladiator_battle_hardened',
@@ -254,7 +252,7 @@ Game.Data.classes = [
         effect: 'armor_flat',
         power: 10,
         classLevelCost: 3,
-        desc: 'Enough scars to know how to take a hit while dealing three more — flat +10 Armor.'
+        desc: 'Enough scars to know how to take a hit while dealing three more — +10 Armor.'
       },
       {
         id: 'gladiator_execution_blow',
@@ -284,7 +282,7 @@ Game.Data.classes = [
         effect: 'armor_flat',
         power: 14,
         classLevelCost: 2,
-        desc: 'A Crusader plants like a wall others break against — flat +14 Armor.'
+        desc: 'A Crusader plants like a wall others break against — +14 Armor.'
       },
       {
         id: 'crusader_iron_vitality',
@@ -302,7 +300,7 @@ Game.Data.classes = [
         effect: 'magic_armor_flat',
         power: 10,
         classLevelCost: 3,
-        desc: 'A standing shimmer of protective Anima, blessed at the Shrine — flat +10 Magic Armor.'
+        desc: 'A standing shimmer of protective Anima — +10 Magic Armor.'
       },
       {
         id: 'crusader_radiant_smite',
@@ -311,8 +309,8 @@ Game.Data.classes = [
         techId: 'tech_radiant_smite',
         classLevelCost: 4,
         // archived: reference/manual/Recent_Updates.md ("Healing spells use the Light grade")
-        desc: 'The Crusader calls on Light-grade Anima, the grade of every healing spell, to mend ' +
-          'their own wounds mid-battle. It heals more with the higher of Strength and Intelligence.'
+        desc: 'The Crusader calls on Light-grade Anima to mend their own wounds mid-battle. It heals more ' +
+          'with the higher of Strength and Intelligence.'
       }
     ]
   },
@@ -347,7 +345,7 @@ Game.Data.classes = [
         effect: 'energy_max_flat',
         power: 30,
         classLevelCost: 3,
-        desc: 'A cavernous well of Energy built to feed the biggest spells — flat +30 max Energy.'
+        desc: 'A cavernous well of Energy built to feed the biggest spells — +30 max Energy.'
       },
       {
         id: 'wizard_mind_over_matter',
@@ -356,7 +354,8 @@ Game.Data.classes = [
         effect: 'magic_armor_flat',
         power: 12,
         classLevelCost: 3,
-        desc: 'A disciplined mind turns aside hostile Anima as readily as it channels its own — flat +12 Magic Armor.'
+        desc: 'A disciplined mind turns aside hostile Anima as readily as it channels its own — +12 Magic ' +
+          'Armor.'
       },
       {
         id: 'wizard_arcane_cataclysm',
@@ -364,7 +363,7 @@ Game.Data.classes = [
         kind: 'tech',
         techId: 'tech_arcane_cataclysm',
         classLevelCost: 4,
-        desc: 'A graded nuke of raw, uncategorized Anima far beyond anything a common Academy teaches.'
+        desc: 'A storm of raw Star-grade Anima, far beyond anything a common Academy teaches.'
       }
     ]
   },
@@ -395,7 +394,7 @@ Game.Data.classes = [
         effect: 'energy_max_flat',
         power: 30,
         classLevelCost: 3,
-        desc: 'An unusually deep reserve of Energy, drawn on for long, sustaining casts — flat +30 max Energy.'
+        desc: 'An unusually deep reserve of Energy, drawn on for long, sustaining casts — +30 max Energy.'
       },
       {
         id: 'sage_wardskin',
@@ -404,7 +403,7 @@ Game.Data.classes = [
         effect: 'magic_armor_flat',
         power: 12,
         classLevelCost: 3,
-        desc: 'A standing shimmer of protective Anima — flat +12 Magic Armor.'
+        desc: 'A standing shimmer of protective Anima — +12 Magic Armor.'
       },
       {
         id: 'sage_greater_mending',
@@ -448,7 +447,8 @@ Game.Data.classes = [
         // docs/SPEC-SECONDARY-STATS.md §2.9 [invented]: bonusEffects add-on (D3).
         bonusEffects: [{ effect: 'crit_chance_flat', power: 0.06 }],
         classLevelCost: 3,
-        desc: 'A Rogue always finds the gap in an opponent\'s guard — +12% Damage and +6% chance to land a critical strike.'
+        desc: 'A Rogue always finds the gap in an opponent\'s guard — +12% weapon Damage and +6% chance to ' +
+          'land a critical strike.'
       },
       {
         id: 'rogue_light_frame',
@@ -487,7 +487,7 @@ Game.Data.classes = [
         effect: 'damage_pct',
         power: 0.10,
         classLevelCost: 2,
-        desc: 'Paid work sharpens a plain, reliable swing — +10% Damage.'
+        desc: 'Paid work sharpens a plain, reliable swing — +10% weapon Damage.'
       },
       {
         id: 'mercenary_battle_tested',
@@ -496,7 +496,7 @@ Game.Data.classes = [
         effect: 'armor_flat',
         power: 10,
         classLevelCost: 3,
-        desc: 'A Mercenary who survives one contract survives the next — flat +10 Armor.'
+        desc: 'A Mercenary who survives one contract survives the next — +10 Armor.'
       },
       {
         id: 'mercenary_quick_pockets',
@@ -574,7 +574,7 @@ Game.Data.classes = [
         effect: 'magic_armor_flat',
         power: 12, // invented: +20% over Crusader's Wardskin (10)
         classLevelCost: 3,
-        desc: 'A smoldering, draconic-flame ward of protective Anima — flat +12 Magic Armor.'
+        desc: 'A smoldering ward of dragon\'s flame — +12 Magic Armor.'
       },
       {
         id: 'shadowknight_shadow_blade',
@@ -582,8 +582,8 @@ Game.Data.classes = [
         kind: 'tech',
         techId: 'tech_shadow_blade',
         classLevelCost: 5,
-        desc: 'A blade wreathed in living shadow, driven home with the full weight of the ' +
-          'Shadowknight\'s dark training — the signature that gives the class its name.'
+        desc: 'A blade wreathed in living shadow, driven home with the full weight of the Shadowknight\'s ' +
+          'dark training.'
       }
     ]
   },
@@ -619,7 +619,7 @@ Game.Data.classes = [
         effect: 'energy_max_flat',
         power: 36, // invented: +20% over Wizard/Sage's Overcharged Reserves/Deep Wellspring (30)
         classLevelCost: 3,
-        desc: 'A well of Energy deeper than either the Wizard\'s or the Sage\'s — flat +36 max Energy.'
+        desc: 'A well of Energy deeper than either the Wizard\'s or the Sage\'s — +36 max Energy.'
       },
       {
         id: 'magus_anima_reckoning',
@@ -673,8 +673,7 @@ Game.Data.classes = [
         kind: 'tech',
         techId: 'tech_dice_throw',
         classLevelCost: 5,
-        desc: 'The Gambit\'s signature — a thrown blade gambled on a ' +
-          'roll of the dice, hitting far harder than a careful strike ever could when the roll goes well.'
+        desc: 'A blade thrown on nerve alone, hitting far harder than a careful strike would.'
       }
     ]
   },
@@ -701,7 +700,7 @@ Game.Data.classes = [
         effect: 'damage_pct',
         power: 0.16, // invented: provisional (docs/SPEC-TIER3-EXPANSION.md Part B) — top of the Tier-3 damage_pct band (0.13-0.19); Berserker leans hardest into offense of any Tier-3 class, paid for by carrying no defensive passive at all. Pending lead's P5 balance-sanity sim.
         classLevelCost: 3,
-        desc: 'Every wound taken only feeds the rage — +16% Damage.'
+        desc: 'A rage that never cools — +16% weapon Damage.'
       },
       {
         id: 'berserker_frenzied_pace',
@@ -710,7 +709,7 @@ Game.Data.classes = [
         effect: 'double_attack_flat',
         power: 0.06, // invented: +20% over Gladiator's Relentless Assault (0.05), within the tier's ≤+25% discipline
         classLevelCost: 3,
-        desc: 'A whirlwind of blows with no thought spared for guard — flat +6% chance of a Double Attack.'
+        desc: 'A whirlwind of blows with no thought spared for guard — +6% chance of a Double Attack.'
       },
       {
         id: 'berserker_frenzy',
@@ -718,7 +717,7 @@ Game.Data.classes = [
         kind: 'tech',
         techId: 'tech_berserker_frenzy',
         classLevelCost: 5,
-        desc: 'A reckless, all-or-nothing flurry of blows that abandons any pretense of defense for raw physical damage. Berserker class technique.'
+        desc: 'One reckless swing with every ounce of strength behind it.'
       }
     ]
   },
@@ -744,7 +743,7 @@ Game.Data.classes = [
         effect: 'armor_flat',
         power: 16, // invented: +~14% over Crusader's Bulwark (14) — modest since Righteous Fury below also spends part of this class's Tier-3 budget on damage_pct. Provisional (Part B), pending lead's P5 sim.
         classLevelCost: 3,
-        desc: 'Light-blessed plate turns aside blows a common Crusader\'s armor could not — flat +16 Armor.'
+        desc: 'Light-blessed plate turns aside blows a common Crusader\'s armor could not — +16 Armor.'
       },
       {
         id: 'paladin_righteous_fury',
@@ -753,7 +752,7 @@ Game.Data.classes = [
         effect: 'damage_pct',
         power: 0.10, // invented: new stat line — Crusader's own tier-2 kit has no damage_pct — set at the low end of the Tier-3 damage_pct band (0.13-0.19) since Holy Bulwark above already carries this class's armor weight. Provisional (Part B), pending lead's P5 sim.
         classLevelCost: 3,
-        desc: 'Devotion sharpened into a weapon — +10% Damage.'
+        desc: 'Devotion sharpened into a weapon — +10% weapon Damage.'
       },
       {
         id: 'paladin_smite',
@@ -761,7 +760,8 @@ Game.Data.classes = [
         kind: 'tech',
         techId: 'tech_paladin_smite',
         classLevelCost: 5,
-        desc: 'A weapon blow called down on an enemy with the full weight of the Crusader\'s faith and Light behind it. Paladin class technique.'
+        desc: 'A weapon blow called down on an enemy with the full weight of the Crusader\'s faith and ' +
+          'Light behind it.'
       }
     ]
   },
@@ -789,7 +789,8 @@ Game.Data.classes = [
         // nothing without a shield equipped (§2.5) — the desc says so.
         bonusEffects: [{ effect: 'block_flat', power: 0.05 }],
         classLevelCost: 3,
-        desc: 'A standing barrier of protective Anima — flat +12 Magic Armor, and +5% chance to block while a shield is equipped.'
+        desc: 'A standing barrier of protective Anima — +12 Magic Armor, and +5% chance to block while a ' +
+          'shield is equipped.'
       },
       {
         id: 'warden_stalwart_frame',
@@ -806,7 +807,7 @@ Game.Data.classes = [
         kind: 'tech',
         techId: 'tech_warden_bulwark',
         classLevelCost: 5,
-        desc: 'A weapon blow driven through the Warden\'s own barrier, turning defense briefly into attack. Warden class technique.'
+        desc: 'A weapon blow driven through the Warden\'s own barrier, turning defense briefly into attack.'
       }
     ]
   },
@@ -842,7 +843,8 @@ Game.Data.classes = [
         effect: 'energy_max_flat',
         power: 36, // [archived-carried] unchanged from the pre-redesign Conjurer — invented: +20% over Wizard's Overcharged Reserves (30), matches Magus's own Overflowing Wellspring (36). Provisional, pending the lead's sim.
         classLevelCost: 3,
-        desc: 'A deeper well of Energy, kept full for binding and commanding your elemental — flat +36 max Energy.'
+        desc: 'A deeper well of Energy, kept full for binding and commanding your elemental — +36 max ' +
+          'Energy.'
       },
       {
         id: 'conjurer_warding_sigil',
@@ -851,7 +853,8 @@ Game.Data.classes = [
         effect: 'magic_armor_flat',
         power: 12, // [archived-carried] unchanged from the pre-redesign Conjurer — invented: matches Wizard's own Mind Over Matter (12). Provisional, pending the lead's sim.
         classLevelCost: 3,
-        desc: 'A standing sigil of protective Anima, kept from the same discipline that binds your elemental — flat +12 Magic Armor.'
+        desc: 'A standing sigil of protective Anima, kept from the same discipline that binds your ' +
+          'elemental — +12 Magic Armor.'
       },
       {
         id: 'conjurer_pact_fire',
@@ -883,7 +886,8 @@ Game.Data.classes = [
         kind: 'tech',
         techIds: ['tech_summon_wind', 'tech_cmd_tailwind'], // [invented] docs/SPEC-COMPANION-SYSTEM.md §2.5
         classLevelCost: 3,
-        desc: 'Bind the Gale Sylph and learn its Tailwind — a swift striker whose winds sharpen your magic.'
+        desc: 'Bind the Gale Sylph and learn its Tailwind — a swift striker whose rising wind strengthens ' +
+          'your techniques on command.'
       }
     ]
 
@@ -919,7 +923,8 @@ Game.Data.classes = [
         effect: 'energy_max_flat',
         power: 36, // invented: +20% over Sage's Deep Wellspring (30), matching Magus/Conjurer's own energy_max_flat step. Provisional (Part B), pending lead's P5 sim.
         classLevelCost: 3,
-        desc: 'A well of Energy deep enough to keep mending wounds long after a common Sage runs dry — flat +36 max Energy.'
+        desc: 'A well of Energy deep enough to keep mending wounds long after a common Sage runs dry — +36 ' +
+          'max Energy.'
       },
       {
         id: 'cleric_greater_restoration',
@@ -927,7 +932,7 @@ Game.Data.classes = [
         kind: 'tech',
         techId: 'tech_greater_restoration',
         classLevelCost: 5,
-        desc: 'A Light-grade restoration deeper than even a Sage\'s Greater Mending. Cleric class technique.'
+        desc: 'A Light-grade restoration deeper than even a Sage\'s Greater Mending.'
       }
     ]
   },
@@ -959,7 +964,8 @@ Game.Data.classes = [
         effect: 'energy_max_flat',
         power: 30, // invented: matches Sage's own Deep Wellspring (30) rather than exceeding it — this class's Tier-3 "step up" is concentrated in Foresight's new dodge_flat line and its Seer's Ward tech instead. FLAGGED for the lead's sign-off (T0 numbers lock).
         classLevelCost: 3,
-        desc: 'A calm, steady well of Energy, undisturbed by what a Seer already saw coming — flat +30 max Energy.'
+        desc: 'A calm, steady well of Energy, undisturbed by what a Seer already saw coming — +30 max ' +
+          'Energy.'
       },
       {
         id: 'seer_seers_ward',
@@ -967,7 +973,8 @@ Game.Data.classes = [
         kind: 'tech',
         techId: 'tech_seers_ward',
         classLevelCost: 5,
-        desc: 'A moment of foresight woven into a battle-chant, sharpening your casting and adding to Spell Power for a few turns. Seer class technique.'
+        desc: 'A moment of foresight woven into a battle-chant, sharpening your casting and adding to ' +
+          'Spell Power for a few turns.'
       }
     ]
   },
@@ -994,7 +1001,8 @@ Game.Data.classes = [
         // docs/SPEC-SECONDARY-STATS.md §2.9 [invented]: bonusEffects add-on (D3).
         bonusEffects: [{ effect: 'crit_damage_flat', power: 0.25 }],
         classLevelCost: 3,
-        desc: 'Every strike aimed at the fastest way to end the fight — +15% Damage, and critical strikes deal +25% more.'
+        desc: 'Every strike aimed at the fastest way to end the fight — +15% weapon Damage and +25% ' +
+          'Critical Strike Damage.'
       },
       {
         id: 'assassin_predators_speed',
@@ -1003,7 +1011,8 @@ Game.Data.classes = [
         effect: 'double_attack_flat',
         power: 0.06, // invented: new stat line — Rogue's own tier-2 kit has no double_attack_flat — matches Gladiator/Berserker's own double_attack_flat scale (0.05-0.06). Provisional (Part B), pending lead's P5 sim.
         classLevelCost: 3,
-        desc: 'A second strike arrives before the first opening even closes — flat +6% chance of a Double Attack.'
+        desc: 'A second strike arrives before the first opening even closes — +6% chance of a Double ' +
+          'Attack.'
       },
       {
         id: 'assassin_lethal_strike',
@@ -1011,7 +1020,7 @@ Game.Data.classes = [
         kind: 'tech',
         techId: 'tech_lethal_strike',
         classLevelCost: 5,
-        desc: 'A precise, brutal strike aimed at ending the fight in a single opening. Assassin class technique.'
+        desc: 'A precise, brutal strike aimed at ending the fight in a single opening.'
       }
     ]
   },
@@ -1038,7 +1047,8 @@ Game.Data.classes = [
         // docs/SPEC-SECONDARY-STATS.md §2.9 [invented]: bonusEffects add-on (D3).
         bonusEffects: [{ effect: 'accuracy_flat', power: 0.05 }],
         classLevelCost: 3,
-        desc: 'A trained eye finds the opening a plain Mercenary\'s swing would miss — +27% Damage, and enemies are 5% less likely to dodge your weapon strikes.'
+        desc: 'A trained eye finds the opening a plain Mercenary\'s swing would miss — +27% weapon Damage, ' +
+          'and enemies are 5% less likely to dodge your weapon strikes.'
       },
       {
         id: 'ranger_woodland_step',
@@ -1055,7 +1065,7 @@ Game.Data.classes = [
         kind: 'tech',
         techId: 'tech_ranger_volley',
         classLevelCost: 5,
-        desc: 'Two quick, ranged-leaning strikes loosed in close succession. Ranger class technique.'
+        desc: 'Two quick strikes loosed in close succession.'
       }
     ]
   },
@@ -1082,7 +1092,8 @@ Game.Data.classes = [
         // docs/SPEC-SECONDARY-STATS.md §2.9 [invented]: bonusEffects add-on (D3).
         bonusEffects: [{ effect: 'armor_pen_flat', power: 0.08 }],
         classLevelCost: 3,
-        desc: 'Old dragon-sworn discipline behind every swing — +27% Damage, and your blows ignore 8% of an enemy\'s Armor.'
+        desc: 'Old dragon-sworn discipline behind every swing — +27% weapon Damage, and your blows ignore ' +
+          '8% of an enemy\'s Armor.'
       },
       {
         id: 'dragoon_scaled_plating',
@@ -1091,7 +1102,7 @@ Game.Data.classes = [
         effect: 'armor_flat',
         power: 14, // invented: +40% over Mercenary's Battle-Tested (10) — a touch above the usual per-effect step since Dragoon is the roster's heavy-hybrid option. Provisional (Part B), pending lead's P5 sim.
         classLevelCost: 3,
-        desc: 'Dragon-scale-patterned plate, heavier than a common Mercenary would carry — flat +14 Armor.'
+        desc: 'Dragon-scale-patterned plate, heavier than a common Mercenary would carry — +14 Armor.'
       },
       {
         id: 'dragoon_leap',
@@ -1099,7 +1110,7 @@ Game.Data.classes = [
         kind: 'tech',
         techId: 'tech_dragoon_leap',
         classLevelCost: 5,
-        desc: 'A heavy, leaping strike that lands with the full weight of Dragoon plate behind it. Dragoon class technique.'
+        desc: 'A heavy, leaping strike that lands with the full weight of Dragoon plate behind it.'
       }
     ]
   },
@@ -1130,7 +1141,7 @@ Game.Data.classes = [
         effect: 'magic_armor_flat',
         power: 10,
         classLevelCost: 2,
-        desc: 'The old runes shield their bearer from hostile Anima — flat +10 Magic Armor.'
+        desc: 'The old runes shield their bearer from hostile Anima — +10 Magic Armor.'
       },
       {
         id: 'runeblade_runic_might',
@@ -1139,7 +1150,7 @@ Game.Data.classes = [
         effect: 'damage_pct',
         power: 0.12,
         classLevelCost: 3,
-        desc: 'Runes etched along the blade\'s edge amplify every strike — +12% Damage.'
+        desc: 'Runes etched along the blade\'s edge amplify every strike — +12% weapon Damage.'
       },
       {
         id: 'runeblade_ancestral_vigor',
@@ -1156,8 +1167,9 @@ Game.Data.classes = [
         kind: 'tech',
         techIds: ['tech_runic_severance', 'tech_runic_severance_blade'], // docs/SPEC-MELEE-CLASS-TECHS.md §2.3: spell form + weapon twin (Severing Edge)
         classLevelCost: 5,
-        desc: 'A hybrid Light-and-Dark strike that cleaves through both flesh and ward alike. Grants two forms: the spell, ' +
-          'and Severing Edge, the same rune carried down the steel of your weapon.'
+        desc: 'A strike of Light and Dark that cleaves through flesh and ward alike. It counts as Light ' +
+          'Anima. Grants two forms: the spell, and Severing Edge, the same rune carried down the steel ' +
+          'of your weapon.'
       }
     ]
   },
@@ -1189,7 +1201,7 @@ Game.Data.classes = [
         effect: 'damage_pct',
         power: 0.15, // invented: "a touch above" tier 3's damage_pct band (0.13-0.19)
         classLevelCost: 2,
-        desc: 'The resolve to end two guardians burns undiminished in a third fight — +15% Damage.'
+        desc: 'The resolve to end two guardians burns undiminished in a third fight — +15% weapon Damage.'
       },
       {
         id: 'vaultbreaker_vault_forged_plating',
@@ -1198,7 +1210,7 @@ Game.Data.classes = [
         effect: 'armor_flat',
         power: 19, // invented: ~+20% over Crusader's Bulwark (14, the highest tier-2 armor_flat) x1.2, then a touch above tier 3
         classLevelCost: 3,
-        desc: 'Custodian-grade plate, quenched in the Leviathan\'s own deep water — flat +19 Armor.'
+        desc: 'Custodian-grade plate, quenched in the Leviathan\'s own deep water — +19 Armor.'
       },
       {
         id: 'vaultbreaker_deep_current_ward',
@@ -1207,7 +1219,7 @@ Game.Data.classes = [
         effect: 'magic_armor_flat',
         power: 14, // invented: a touch above Shadowknight's Dragon's Fire (12)
         classLevelCost: 3,
-        desc: 'A standing ward drawn from both a sealed vault and a drowned shoal — flat +14 Magic Armor.'
+        desc: 'A standing ward drawn from both a sealed vault and a drowned shoal — +14 Magic Armor.'
       },
       {
         id: 'vaultbreaker_reckoning',
@@ -1254,7 +1266,7 @@ Game.Data.classes = [
         effect: 'energy_max_flat',
         power: 40, // invented: a touch above Magus's Overflowing Wellspring (36)
         classLevelCost: 3,
-        desc: 'A well of Energy as deep as the Skyspire once flew high — flat +40 max Energy.'
+        desc: 'A well of Energy as deep as the Skyspire once flew high — +40 max Energy.'
       },
       {
         id: 'heir_echo_step',
@@ -1271,8 +1283,9 @@ Game.Data.classes = [
         kind: 'tech',
         techIds: ['tech_echoing_judgment', 'tech_echoing_judgment_blade'], // docs/SPEC-MELEE-CLASS-TECHS.md §2.3: spell form + weapon twin (Echo of the Blade)
         classLevelCost: 5,
-        desc: 'A judgment cast in Eidas\' own hybrid Light-and-Dark Anima, echoing a founder\'s ' +
-          'long-silent verdict onto the battlefield. Grants two forms: the spell, and Echo of the Blade, struck through your weapon.'
+        desc: 'A judgment cast in Eidas\' own Light and Dark, echoing a founder\'s long-silent verdict onto ' +
+          'the battlefield. It counts as Light Anima. Grants two forms: the spell, and Echo of the ' +
+          'Blade, struck through your weapon.'
       }
     ]
   }
