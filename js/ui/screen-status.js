@@ -102,6 +102,8 @@ var Game = window.Game || {};
       levelRow.appendChild(makeInfoRow('Companion', compStatusText));
     }
     levelRow.appendChild(makeInfoRow('Monster Kills', String(c.monsterKills)));
+    var hunterRank = Game.Notes && Game.Notes.rank(c);
+    if (hunterRank) levelRow.appendChild(makeInfoRow('Hunter rank', hunterRank));
     levelRow.appendChild(makeInfoRow('Deaths', String(c.deaths)));
     if (Game.Arena && (c.honor > 0 || c.ascensionHigh > 0)) {
       levelRow.appendChild(makeInfoRow('Colosseum', (Game.Arena.title(c) || 'No title yet') +

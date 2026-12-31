@@ -417,6 +417,7 @@ Game.Battle = (function () {
     }
 
     Game.state.battle = battle;
+    if (Game.Notes && !battle.arena) Game.Notes.meet(c, monsterCopy.id); // docs/SPEC-HUNTERS-NOTES.md section 1
 
     // First strike: if the monster is faster (or this is a camp ambush), it acts once before the
     // player's first action.
@@ -2249,6 +2250,8 @@ Game.Battle = (function () {
   function settleWin(battle) {
     var c = battle.player;
     persistCompanionOnBattleEnd(battle); // v1.9: a win still writes back/disperses the companion
+    // docs/SPEC-HUNTERS-NOTES.md section 5: the loot is decided by now; shown on the victory panel, not in the log
+    if (Game.Notes) battle.notesNews = Game.Notes.onWin(battle);
     // Phase 4: Spirit Shrine buffs tick down once per battle-end; win/loss/flee all count (spec).
     if (Game.World && Game.World.tickShrineBuffsOnBattleEnd) Game.World.tickShrineBuffsOnBattleEnd(c);
     eidolonsAfterWin(battle);

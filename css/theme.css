@@ -1975,3 +1975,43 @@ button, a { touch-action: manipulation; } /* kill the 300ms tap delay / double-t
   .button.trip-stance, .trip-choice > .button { min-height: 44px; }
 }
 @media (max-height: 480px) { .trip-scene.company { height: 40vh; } }
+
+/* ===== Journal, Hunter's Notes (docs/SPEC-HUNTERS-NOTES.md) ===== */
+.notes-chapter, .notes-cell { display: block; box-sizing: border-box; width: 100%; min-width: 0; padding: 0; border: 1px solid #313131;
+  background: #34404b; color: #bec7cc; font: inherit; font-size: 12px; cursor: pointer; }
+.notes-chapter:hover, .notes-cell:hover { background: #4a5a68; }
+.notes-chapter b, .notes-cell b { color: #fff; }
+.notes-chapter { margin-top: 8px; text-align: left; }
+.notes-banner { display: block; position: relative; height: 112px; overflow: hidden; background: #14181d; }
+.notes-chapter-text { display: block; padding: 6px 8px 8px; }
+.notes-line { display: block; overflow-wrap: break-word; }
+.notes-chapter b.notes-complete, .notes-cell .notes-gold { color: #e0d560; }
+.notes-bar { display: block; height: 8px; margin-top: 4px; background: #14181d; }
+.notes-bar span { display: block; height: 100%; background: #c4bb4b; }
+.notes-ahead { margin-top: 8px; padding: 10px; background: #34404b; color: #bec7cc; }
+.button.notes-back-button { font-size: 12px; min-height: 36px; white-space: normal; }
+.notes-title { font-size: 17px; font-weight: bold; margin: 8px 0 4px; }
+.notes-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.notes-cell { text-align: center; padding-bottom: 6px; }
+.notes-scene { display: flex; position: relative; align-items: flex-end; justify-content: center; height: 116px; padding-bottom: 8px;
+  box-sizing: border-box; overflow: hidden; background: #14181d; }
+.notes-cell .notes-scene { margin-bottom: 4px; }
+.notes-back { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 70%; }
+.notes-figure, .notes-scene .icon48 { position: relative; max-width: 100%; height: auto; image-rendering: pixelated; }
+.notes-unmet { filter: brightness(0) opacity(0.8); }
+.notes-hero { position: relative; margin-top: 8px; border: 1px solid #313131; }
+.notes-hero .notes-scene { height: 230px; padding-bottom: 16px; }
+.notes-stamp { position: absolute; top: 10px; right: 10px; border: 3px solid #a8261c; background: #f1ead2; color: #a8261c;
+  font-size: 15px; font-weight: bold; padding: 3px 10px; transform: rotate(6deg); }
+.notes-page { font-size: 12px; line-height: 1.45; }
+.notes-page p { margin: 6px 0; }
+.notes-head { font-size: 13px; font-weight: bold; margin: 12px 0 4px; padding-bottom: 2px; border-bottom: 1px solid #6b7882; }
+.notes-drop { display: flex; align-items: center; gap: 8px; padding: 2px 0; }
+.notes-drop-name { flex: 1 1 auto; min-width: 0; }
+.notes-chance { flex: 0 0 auto; white-space: nowrap; }
+.notes-unknown { display: flex; flex: 0 0 32px; box-sizing: border-box; height: 32px; align-items: center; justify-content: center;
+  border: 2px dashed #6b7882; font-weight: bold; }
+.notes-dim { color: #3f4a54; }
+.notes-hint { border: 2px dashed #6b7882; padding: 8px; margin-top: 10px; }
+.notes-own { background: #f1ead2; padding: 10px 12px; font-style: italic; }
+

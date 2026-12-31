@@ -979,5 +979,24 @@ var BALANCE = {
   TUTORIAL_ESCAPE_FRACTION: 0.25, // invented, spec section 4: HP share under which "escape" shows
   TUTORIAL_REST_FRACTION: 0.5, // invented, spec section 4: HP or Energy share under which to rest
   TUTORIAL_TRAVEL_HOME_LEVEL: 5, // invented, spec section 4: from here "travel" names no area
-  TUTORIAL_END_LEVEL: 5 // invented, spec T7: from here the core tips are enough to end
+  TUTORIAL_END_LEVEL: 5, // invented, spec T7: from here the core tips are enough to end
+
+  // ==================== Hunter's Notes (docs/SPEC-HUNTERS-NOTES.md) ====================
+  NOTES_COMMON: 0.10, // invented: docs/SPEC-HUNTERS-NOTES.md section 3: listed drop chance from which a drop is common
+  NOTES_UNCOMMON: 0.03, // invented: docs/SPEC-HUNTERS-NOTES.md section 3: the same for uncommon; rare is less
+  NOTES_EARLY_LEVEL: 12, // invented: docs/SPEC-HUNTERS-NOTES.md section 3: regular monsters up to this level fill sooner
+  // invented: docs/SPEC-HUNTERS-NOTES.md section 3: wins for "How it fights", then [names, chances] of common, uncommon and rare drops
+  NOTES_STEPS: {
+    regular: { fights: 2, drops: [[4, 6], [8, 10], [12, 15]] },
+    early: { fights: 1, drops: [[2, 3], [4, 5], [6, 8]] },
+    short: { fights: 1, drops: [[1, 2], [2, 3], [3, 3]] } // bosses, legends and thieves
+  },
+  NOTES_MASTER_WINS: 25, // invented: docs/SPEC-HUNTERS-NOTES.md section 3
+  NOTES_MASTER_CHAMPIONS: 3, // invented: docs/SPEC-HUNTERS-NOTES.md section 3
+  NOTES_MASTER_SHORT: 3, // invented: docs/SPEC-HUNTERS-NOTES.md section 3: wins that master a boss, legend or thief
+  NOTES_CHAPTER_FIGHTS: 10, // invented: docs/SPEC-HUNTERS-NOTES.md section 4: gold of a full chapter, in average fights
+  HUNTER_RANKS: [ // invented: docs/SPEC-HUNTERS-NOTES.md section 4: by Mastered monsters; 'all' is every one
+    { count: 10, name: 'Tracker' }, { count: 30, name: 'Hunter' }, { count: 60, name: 'Master Hunter' },
+    { count: 'all', name: 'Legend of the Wilds' }
+  ]
 };

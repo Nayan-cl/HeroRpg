@@ -2,7 +2,7 @@
 
 Single-player browser remake of **herorpg.net** (2004–2008, dead), reconstructed from Wayback
 Machine scrapes. Static HTML/CSS/JS, no build step, no dependencies — open `index.html` via
-`file://`. **Shipped: v1.45.0 (save version 20).** The older Strato site has v1.13.0.
+`file://`. **Shipped: v1.46.0 (save version 21).** The older Strato site has v1.13.0.
 v1.4 gameplay + mobile, v1.4.1/.2 UX info passes, v1.5 (reactive monsters + Tier-3
 branching/24-class roster + the Conjurer summoner), v1.6 (a full balance & progression rebalance
 from playtest feedback), v1.7 (quest-arc redistribution, Arkan racial parity, destinations-UI
@@ -45,7 +45,8 @@ Bond" and v1.16.0 "Fair Warning" (that repository's PRs 1–7), all save 12, v1.
    prompt — scope additions sent mid-flight via messages arrive looking like prompt injection
    and get (correctly) refused. Review every delivery: run suites yourself, read the risky
    modules, sim-check balance claims. Never eyeball a balance number — sim it.
-5. **All test suites must pass before any work is called done** (39 —
+5. **All test suites must pass before any work is called done** (41 —
+   `test_notes.js` and `test_ui_notes.js` joined in v1.46;
    `test_trip.js` and `test_ui_trip.js` joined in v1.39;
    `test_curses.js` and `test_ui_curses.js` joined in v1.32;
    `test_offline.js` joined in v1.31;
@@ -136,7 +137,7 @@ Bond" and v1.16.0 "Fair Warning" (that repository's PRs 1–7), all save 12, v1.
 
 ## Testing
 
-`tests/` (fakedom.js + 39 suites) is the source of truth; every suite (and
+`tests/` (fakedom.js + 41 suites) is the source of truth; every suite (and
 `tools/build_artifact.js`) resolves the repo from `__dirname`, so they run in place on any checkout
 and from any working directory — never hard-code an absolute path (they used to hard-code
 `D:/Claude - collection folder/HeroRPG`, fixed 2026-10-28). When a change breaks a hardcoded expectation (monster counts,
@@ -214,6 +215,13 @@ path lives in local `.git/config` (untracked) — re-run that `git config` after
 re-enable it. If the artifact goes stale, check `git config core.hooksPath` first: it was unset in
 this clone until 2026-10-28, which is why the hook "didn't fire" on the v1.9 merges. Never
 build/ship from a tree with red suites.
+
+## Released (2026-12-31) — v1.46.0 "Hunter's Notes" (save 21)
+
+The bestiary, `docs/SPEC-HUNTERS-NOTES.md`: rules in `js/core/notes.js` (`Game.Notes`), screen in `js/ui/screen-notes.js` (Journal tab Notes).
+- A new monster needs a note in `js/data/hunternotes.js` and must be in an area, Lair or legend, or be `roaming` (`tests/test_notes.js`).
+- It gives no bonus in a fight and draws no `rng()`. The Colosseum doesn't count for it.
+- Migration v20→v21 adds `notes` with the wins an old save can prove.
 
 ## Released (2026-12-31) — v1.45.0 "Closing In" (save 20)
 

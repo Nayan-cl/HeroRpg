@@ -12,6 +12,20 @@ Game.Data = Game.Data || {};
 Game.Data.changelog = [
 
   {
+    version: 'v1.46.0',
+    date: '2026-12-31',
+    title: 'Hunter’s Notes',
+    saveVersion: 21,
+    highlights: [
+      'The Journal has a new tab: Hunter’s Notes, a bestiary with a page for all 104 monsters, in a chapter for each hunting area. A monster you have not met yet is a dark shape.',
+      'A page fills in as you win: first how the monster fights, then its common drops and their chances, then the uncommon and the rare ones. An item it drops for you is named at once.',
+      'Beat a monster 25 times, three of them as a Champion, and it is Mastered: its page gets a stamp and your own note about it. Bosses, legendary beasts and thieves take three wins.',
+      'Fill every page of a chapter for a gold reward. Mastered monsters earn you a hunter rank, from Tracker to Legend of the Wilds, which shows on the Status screen.',
+      'Your hero keeps the wins that finished and active quests, trophies and Legendary classes can prove. All other pages start empty.'
+    ]
+  },
+
+  {
     version: 'v1.45.0',
     date: '2026-12-31',
     title: 'Closing In',

@@ -5,7 +5,7 @@ var Game = window.Game || {};
 Game.Save = (function () {
 
   var STORAGE_KEY = 'herorpg_save';
-  var CURRENT_VERSION = 20;
+  var CURRENT_VERSION = 21;
 
   // Ids removed from js/data — kept here so old saves are cleaned on load
   // (docs/SPEC-LEGACY-CONJURER-CLEANUP.md section 2.1). An explicit table, never a generic
@@ -401,6 +401,65 @@ Game.Save = (function () {
     return out;
   }
 
+  // { monsters: { monsterId: { wins, champions, found: [itemId] } }, paid: { chapterId: true } }
+  function cleanNotes(old) {
+    var out = { monsters: {}, paid: {} };
+    function count(n) { return n > 0 && Math.floor(n) === n ? n : 0; }
+    if (isPlainObject(old.monsters)) {
+      Object.keys(old.monsters).forEach(function (id) {
+        var e = old.monsters[id];
+        if (!isPlainObject(e)) return;
+        var wins = count(e.wins);
+        var found = (Array.isArray(e.found) ? e.found : []).filter(function (itemId, at, list) {
+          return typeof itemId === 'string' && list.indexOf(itemId) === at;
+        });
+        out.monsters[id] = { wins: wins, champions: Math.min(count(e.champions), wins), found: found };
+      });
+    }
+    if (isPlainObject(old.paid)) {
+      Object.keys(old.paid).forEach(function (id) { if (old.paid[id] === true) out.paid[id] = true; });
+    }
+    return out;
+  }
+
+  // docs/SPEC-HUNTERS-NOTES.md section 6: the wins an older save proves. Per monster the highest count, never a sum.
+  function provenNotes(c) {
+    var out = { monsters: {}, paid: {} };
+    function prove(id, wins) {
+      if (!(wins > 0)) return;
+      var e = out.monsters[id] || (out.monsters[id] = { wins: 0, champions: 0, found: [] });
+      e.wins = Math.max(e.wins, Math.floor(wins));
+    }
+    // A quest or curse: its counters, and the whole count of each kill step once it is done.
+    function proveQuest(def, progress, done) {
+      var kills = (progress && progress.kills) || {};
+      Object.keys(kills).forEach(function (id) { prove(id, kills[id]); });
+      if (done && def) {
+        def.steps.forEach(function (step) { if (step.kind === 'kill') prove(step.monsterId, step.count); });
+      }
+    }
+    function byKey(list, key, value) {
+      return (list || []).filter(function (x) { return x[key] === value; })[0];
+    }
+    var data = Game.Data || {};
+    Object.keys(c.quests || {}).forEach(function (id) {
+      var e = c.quests[id];
+      if (e) proveQuest(byKey(data.quests, 'id', id), e.progress, e.status === 'completed');
+    });
+    Object.keys(c.curses || {}).forEach(function (itemId) {
+      var e = c.curses[itemId];
+      if (e) proveQuest(byKey(data.curses, 'itemId', itemId), e.progress, e.done === true);
+    });
+    (data.classes || []).forEach(function (classDef) {
+      var from = classDef.obtain;
+      if (classDef.legendary && from && from.kind === 'boss_kill' && c.classes && c.classes[classDef.id]) prove(from.monsterId, 1);
+    });
+    (data.legends || []).forEach(function (legend) {
+      if (c.wilds && c.wilds.beasts && c.wilds.beasts[legend.areaId]) prove(legend.monsterId, 1);
+    });
+    return out;
+  }
+
   // Upgrades a payload readText has already checked; appends player-facing notes to `notes`.
   function migrate(payload, notes) {
     var state = payload.state;
@@ -734,6 +793,16 @@ Game.Save = (function () {
     if (version === 19) {
       if (state && state.character) state.character.wilds = cleanWilds(state.character.wilds);
       version = 20;
+    }
+
+    // v20 -> v21: Hunter's Notes (docs/SPEC-HUNTERS-NOTES.md section 6). Keeps what is well formed of notes that are
+    // there; otherwise fills in what the save proves.
+    if (version === 20) {
+      if (state && state.character) {
+        var hunter = state.character;
+        hunter.notes = isPlainObject(hunter.notes) ? cleanNotes(hunter.notes) : provenNotes(hunter);
+      }
+      version = 21;
     }
 
     Array.prototype.push.apply(notes, sanitizeRetired(state).concat(grantAbilityTechs(state)));

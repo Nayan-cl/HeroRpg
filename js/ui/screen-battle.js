@@ -899,6 +899,11 @@ var Game = window.Game || {};
       outcome.appendChild(lootRow);
       dropList = renderLootRoom(outcome, battle, c);
     }
+    // docs/SPEC-HUNTERS-NOTES.md section 5: what this win added to the notes
+    if (battle.notesNews && battle.notesNews.length) {
+      outcome.appendChild(el('div', { class: 'smallfont mt4 notes-news' }, [el('b', {}, ['Hunter\'s Notes'])].concat(
+        battle.notesNews.map(function (line) { return el('div', {}, [Game.UI.amountText(line)]); }))));
+    }
     return dropList;
   }
 

@@ -163,12 +163,14 @@ Game.Screens = (function () {
 
   // Opens a screen as its entry in the menu does.
   function openFromMenu(screenName) {
+    var tabs = S.menuTabs[screenName];
+    if (tabs && tabs.fresh) tabs.fresh();
     if (screenName === 'town') openTownOverview();
     else navigate(screenName);
   }
 
   // Tabs that also have their own entry in the wide-window menu (docs/SPEC-WIDE-LAYOUT.md). A screen file fills in
-  // S.menuTabs[screen] = { list: [[key, label], ...], get: function, set: function }.
+  // S.menuTabs[screen] = { list: [[key, label], ...], get: function, set: function, fresh: optional, on opening from the menu }.
   S.menuTabs = {};
 
   function openTab(screenName, tab) {

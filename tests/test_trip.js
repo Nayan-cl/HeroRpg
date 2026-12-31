@@ -1631,13 +1631,13 @@ function at(t, turns, draws_) {
   var v1 = { race: 'Human', name: 'Old', gender: 'Male', level: 3, hitPoints: 20, hitPointsMax: 30, skills: { Swords: { level: 2, xp: 0 } } };
   store = { herorpg_save: JSON.stringify({ version: 1, state: { character: v1 } }) };
   var chain = Game.Save.load();
-  eq(chain && [chain.character.lairs, chain.character.skills.Tracking, chain.character.weather], [{}, { level: 0, xp: 0 }, { period: 0, left: 8 }], 'full v1 -> v20 chain');
+  eq(chain && [chain.character.lairs, chain.character.skills.Tracking, chain.character.weather], [{}, { level: 0, xp: 0 }, { period: 0, left: 8 }], 'full v1 -> v21 chain');
   chain.character.lairs = { estari_ruins: 2 };
   chain.character.wilds = { signs: { plains_of_averast: 2 }, beasts: { gares_riverbanks: true }, places: { estari_ruins: [1] } };
   var kept = chain.character.wilds;
   Game.Save.save(chain);
   eq(Game.Save.load().character.wilds, kept, 'wilds round trip');
-  eq([JSON.parse(store.herorpg_save).version, Game.Save.load().character.lairs], [20, { estari_ruins: 2 }], 'round trip');
+  eq([JSON.parse(store.herorpg_save).version, Game.Save.load().character.lairs], [21, { estari_ruins: 2 }], 'round trip');
 })();
 
 console.log(passes + ' passed, ' + failures + ' failed');
