@@ -12,6 +12,34 @@ Game.Data = Game.Data || {};
 Game.Data.changelog = [
 
   {
+    version: 'v1.47.0',
+    date: '2026-12-31',
+    title: 'Small Wonders',
+    saveVersion: 22,
+    highlights: [
+      'You can now wear a Charm: a small keepsake with one trick of its own. It gives no Armor and no Damage, and you can change it whenever you are not in a fight.',
+      'There are fifteen Charms, each for a goal the game already had: a hunter rank, places and Lairs found, trophies, Eidolons, broken curses, mastered classes, a rank IX technique, Tracking, Herb Lore or a Colosseum title.',
+      'The new Charms tab in your Inventory shows every goal and how far you are. What a Charm does stays a secret until you have earned it.',
+      'If your hero has already reached a goal, the Charm is yours at once.',
+      'Charms do nothing in the Colosseum, and a few of them do not work against bosses.'
+    ]
+  },
+
+  {
+    version: 'v1.46.0',
+    date: '2026-12-31',
+    title: 'Hunter’s Notes',
+    saveVersion: 21,
+    highlights: [
+      'The Journal has a new tab: Hunter’s Notes, a bestiary with a page for all 104 monsters, in a chapter for each hunting area. A monster you have not met yet is a dark shape.',
+      'A page fills in as you win: first how the monster fights, then its common drops and their chances, then the uncommon and the rare ones. An item it drops for you is named at once.',
+      'Beat a monster 25 times, three of them as a Champion, and it is Mastered: its page gets a stamp and your own note about it. Bosses, legendary beasts and thieves take three wins.',
+      'Fill every page of a chapter for a gold reward. Mastered monsters earn you a hunter rank, from Tracker to Legend of the Wilds, which shows on the Status screen.',
+      'Your hero keeps the wins that finished and active quests, trophies and Legendary classes can prove. All other pages start empty.'
+    ]
+  },
+
+  {
     version: 'v1.45.3',
     date: '2026-12-31',
     title: 'Read in Your Own Time',

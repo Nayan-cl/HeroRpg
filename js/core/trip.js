@@ -14,7 +14,7 @@
 //   hideout: null | { step, stolen },    // after them: 0 looking for their sign, 1 the thief, 2 walking, 3 the leader
 //   merchantMet, foundPending,           // the merchant came; their rumour showed the way to the Lair
 //   sold: { itemId: count },             // finds sold to them
-//   sinceEvent, sinceClue, sinceTouch, lairWalk: null | turns left, rested,
+//   sinceEvent, sinceClue, sinceTouch, lairWalk: null | turns left, rested, candleUsed,
 //   bonus,                               // rewards the trip starts with: trophies and known ground
 //   legendMet, placeMet,                 // a legend's sign or track, and a new place, came on this trip
 //   placeDue,                            // the merchant's rumour: a place is found after the goodbye
@@ -135,7 +135,7 @@ Game.Trip = (function () {
       sinceTrail: 0, roadPassed: {},
       sinceEvent: 0, sinceClue: 0, sinceTouch: 0,
       bonus: startBonus(c, here.id), legendMet: false, placeMet: false, placeDue: false,
-      lairWalk: null, rested: false,
+      lairWalk: null, rested: false, candleUsed: false,
       waiting: null, battle: null,
       log: [], finds: {}, gold: 0
     };

@@ -86,7 +86,10 @@ Game.Character = (function () {
       oils: { open: {}, auto: [] }, // open: oil id -> coatings left in the opened flask
       weather: { period: 0, left: BALANCE.WEATHER_TURNS_MIN }, // js/core/elements.js, save v19
       lairs: {}, // hunting area id -> clues found to its Lair (js/core/trip.js), save v19
+      charms: { owned: {}, worn: null }, // js/core/charms.js, save v22
       wilds: { signs: {}, beasts: {}, places: {} }, // legends and places found (js/core/trip.js), save v20
+
+      notes: { monsters: {}, paid: {} }, // Hunter's Notes (js/core/notes.js), save v21
 
       fury: 0, // archived: Recent_Updates.md 2007-08-11 "Fury Meter"; ticks, +1% XP each, resets on death/flee
 

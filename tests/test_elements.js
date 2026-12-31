@@ -597,11 +597,11 @@ function pen(c) { return Math.min(BALANCE.ARMOR_PEN_TOTAL_CAP, Game.Character.ge
   var v1 = { race: 'Human', name: 'Old', gender: 'Male', level: 3, hitPoints: 20, hitPointsMax: 30, skills: c.skills };
   store = { herorpg_save: JSON.stringify({ version: 1, state: { character: v1 } }) };
   var chain = Game.Save.load();
-  eq(chain && [chain.character.oils, chain.character.weather], [{ open: {}, auto: [] }, { period: 0, left: 8 }], 'full v1 -> v20 chain');
+  eq(chain && [chain.character.oils, chain.character.weather], [{ open: {}, auto: [] }, { period: 0, left: 8 }], 'full v1 -> v21 chain');
   chain.character.oils = { open: { oil_fire: 2 }, auto: ['oil_fire'] };
   chain.character.weather = { period: 4, left: 3 };
   Game.Save.save(chain);
-  eq(JSON.parse(store.herorpg_save).version, 20, 'resaves as 20');
+  eq(JSON.parse(store.herorpg_save).version, 22, 'resaves as 22');
   var back = Game.Save.load().character;
   eq([back.oils, back.weather], [{ open: { oil_fire: 2 }, auto: ['oil_fire'] }, { period: 4, left: 3 }], 'round trip');
 })();

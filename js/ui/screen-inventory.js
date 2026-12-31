@@ -20,6 +20,9 @@ var Game = window.Game || {};
     body: 'Body', legs: 'Legs', feet: 'Feet'
   };
 
+  var inventoryTab = 'items'; // 'items' | 'charms'
+  var TABS = [['items', 'Items'], ['charms', 'Charms']];
+
   function refreshInventoryScreen() {
     renderInventory(document.getElementById('maincontent'));
     Game.renderStatusBars();
@@ -48,6 +51,16 @@ var Game = window.Game || {};
     Game.Inventory.ensureFields(c);
 
     root.appendChild(el('div', { class: 'tcat' }, ['Inventory']));
+    if (Game.Charms) root.appendChild(el('div', { class: 'techset-tabs' }, TABS.map(function (pair) {
+      return el('span', {
+        class: 'infobox-tab' + (inventoryTab === pair[0] ? ' active' : ''),
+        onclick: function () { S.openTab('inventory', pair[0]); }
+      }, [pair[1]]);
+    })));
+    if (Game.Charms && inventoryTab === 'charms') {
+      S.renderCharms(root, c);
+      return;
+    }
 
     var top = el('div', { class: 'panel' });
     var weight = Game.Inventory.currentWeight(c);
@@ -103,6 +116,7 @@ var Game = window.Game || {};
 
       equipPanel.appendChild(row);
     });
+    if (Game.Charms) equipPanel.appendChild(S.charmRow(c, 'stat-row equip-row alt' + (Game.Inventory.EQUIP_SLOTS.length % 2)));
     root.appendChild(scrollX(equipPanel));
 
     // ---- Drop boxes: Auto-Equip / Unequip / Discard (New_Player_Guide.md) ----
@@ -189,6 +203,13 @@ var Game = window.Game || {};
   }
 
   S.renderInventory = renderInventory;
+  S.menuTabs.inventory = {
+    list: TABS,
+    get: function () { return inventoryTab; },
+    set: function (tab) { inventoryTab = tab; },
+    // The menu's Inventory button opens the items.
+    fresh: function () { inventoryTab = 'items'; }
+  };
 })();
 
 window.Game = Game;

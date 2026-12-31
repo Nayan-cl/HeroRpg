@@ -26,6 +26,7 @@ for (const name of Object.keys(HEROES)) {
       const tabs = game.main.locator('.infobox-tab');
       const count = await tabs.count();
       for (let i = 0; i < count; i++) {
+        await game.page.evaluate(name => window.Game.Screens.openFromMenu(name), screen.toLowerCase()); // a tab can take others away
         const label = await tabs.nth(i).innerText();
         await tabs.nth(i).click();
         await game.checkScreen(screen + ', tab ' + label);

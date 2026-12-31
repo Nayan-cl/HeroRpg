@@ -89,7 +89,7 @@ var Game = window.Game || {};
   function openAttackInfo(c, battle) {
     var lines = [
       'Strike the enemy with your equipped weapon.',
-      ['Energy Cost', String(BALANCE.ATTACK_ENERGY_COST)],
+      ['Energy Cost', String(Game.Battle.actionCost(battle, BALANCE.ATTACK_ENERGY_COST))],
       ['Scales with', "your weapon's Damage"],
       ['Damage', damageRangeText(Game.Character.getDamage(c))]
     ];
@@ -184,10 +184,10 @@ var Game = window.Game || {};
     }, [battle.env.name + ' ⓘ']);
   }
 
-  function openDefendInfo() {
+  function openDefendInfo(battle) {
     openActionInfo('Defend', [
       'Brace — halves the next incoming hit.',
-      ['Energy Cost', String(BALANCE.DEFEND_ENERGY_COST)]
+      ['Energy Cost', String(Game.Battle.actionCost(battle, BALANCE.DEFEND_ENERGY_COST))]
     ]);
   }
 
@@ -307,6 +307,12 @@ var Game = window.Game || {};
       : 'No element does more or less damage to it.'));
   }
 
+  // What Open Notebook tells about the monster's next action (docs/SPEC-CHARMS.md), or null.
+  function nextMoveLine(battle) {
+    var next = Game.Battle.nextMove(battle);
+    return next ? el('div', { class: 'smallfont next-move' }, ['Next: ' + next.text]) : null;
+  }
+
   // The stage with its plate filled in, or null for the old layout (also if anything goes wrong).
   function battleStage(battle, c) {
     try {
@@ -323,6 +329,7 @@ var Game = window.Game || {};
         battleBar('HP', 'hp', m.hp, m.hpMax),
         battleBar('Energy', 'energy', m.energy, m.energyMax),
         arenaRoundLine(battle),
+        nextMoveLine(battle),
         weatherSign(battle)
       ]));
       return stage;
@@ -524,7 +531,9 @@ var Game = window.Game || {};
     var battle = v.battle, c = v.c, over = v.over, canAct = v.canAct, run = v.run, stage = v.stage;
     // ---- Action icons: Attack (sword) / Item (bag) / Defend (shield) / Escape (tornado) —
     // original terminology plus Feature C's Defend action ----
-    var canDefend = !over && canAct && c.energy >= BALANCE.DEFEND_ENERGY_COST;
+    var attackCost = Game.Battle.actionCost(battle, BALANCE.ATTACK_ENERGY_COST);
+    var defendCost = Game.Battle.actionCost(battle, BALANCE.DEFEND_ENERGY_COST);
+    var canDefend = !over && canAct && c.energy >= defendCost;
     // Fix #6: canAct (js/core/battle.js) is just `energy > 0`; when it's false the core's "out of
     // Energy — you can only flee or fall" message (battle.js attack()/useItem()) never surfaces
     // because the disabled buttons prevent the calls that would log it. Reuse the exact wording
@@ -534,7 +543,7 @@ var Game = window.Game || {};
       el('button', {
         class: 'button battle-action',
         'data-tip': 'attack',
-        title: (!over && !canAct) ? outOfEnergyMsg : 'Attack with your equipped weapon (' + BALANCE.ATTACK_ENERGY_COST + ' Energy)',
+        title: (!over && !canAct) ? outOfEnergyMsg : 'Attack with your equipped weapon (' + attackCost + ' Energy)',
         disabled: (over || !canAct) ? 'disabled' : null,
         onclick: function () {
           Game.Battle.attack();
@@ -556,7 +565,7 @@ var Game = window.Game || {};
       el('button', {
         class: 'button battle-action',
         'data-tip': 'defend',
-        title: 'Halve the next hit (' + BALANCE.DEFEND_ENERGY_COST + ' Energy)',
+        title: 'Halve the next hit (' + defendCost + ' Energy)',
         disabled: !canDefend ? 'disabled' : null,
         onclick: function () {
           Game.Battle.defend();
@@ -564,7 +573,7 @@ var Game = window.Game || {};
           refreshBattleScreen();
         }
       }, [stage ? 'Defend' : '🛡 Defend']),
-      actionInfoGlyph(function () { openDefendInfo(); }, 'About Defend'),
+      actionInfoGlyph(function () { openDefendInfo(battle); }, 'About Defend'),
       el('button', {
         class: 'button battle-action',
         // Feature A (user-directed): Escape can fail — the title shows the live percentage
@@ -814,6 +823,8 @@ var Game = window.Game || {};
     field.appendChild(el('div', { class: 'smallfont mt4' }, [m.desc]));
     field.appendChild(el('div', { class: 'mt8' }, [battleBar('HP', 'hp', m.hp, m.hpMax)]));
     field.appendChild(battleBar('Energy', 'energy', m.energy, m.energyMax));
+    var nextLine = nextMoveLine(battle);
+    if (nextLine) field.appendChild(nextLine);
     monsterElementRows(m).forEach(function (row, i) {
       field.appendChild(el('div', { class: 'tinyfont' + (i ? '' : ' mt4') }, [row[0] + ': ' + row[1]]));
     });
@@ -897,6 +908,11 @@ var Game = window.Game || {};
       }, ['Loot']));
       outcome.appendChild(lootRow);
       dropList = renderLootRoom(outcome, battle, c);
+    }
+    // docs/SPEC-HUNTERS-NOTES.md section 5: what this win added to the notes
+    if (battle.notesNews && battle.notesNews.length) {
+      outcome.appendChild(el('div', { class: 'smallfont mt4 notes-news' }, [el('b', {}, ['Hunter\'s Notes'])].concat(
+        battle.notesNews.map(function (line) { return el('div', {}, [Game.UI.amountText(line)]); }))));
     }
     return dropList;
   }

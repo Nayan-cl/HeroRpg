@@ -1,4 +1,4 @@
-// Journal screen: quests and story.
+// Journal screen: quests, story, wilds and Hunter's Notes.
 
 var Game = window.Game || {};
 
@@ -15,7 +15,7 @@ var Game = window.Game || {};
   // Journal works' / 'Quests can now be canceled via the Journal'; Story tab invented as the
   // reader for the archived Prelude/Chapter I prose + invented Chapter II) ----------
 
-  var journalTab = 'active'; // 'active' | 'completed' | 'story' | 'wilds'
+  var journalTab = 'active'; // 'active' | 'completed' | 'story' | 'wilds' | 'notes'
   var journalStoryChapter = null; // chapter id currently open in the Story tab
 
   function refreshJournalScreen() {
@@ -38,7 +38,7 @@ var Game = window.Game || {};
     // BALANCE.MAX_ACTIVE_QUESTS (never hardcode the number).
     var activeLabel = 'Active (' + Game.Quests.activeQuestCount(c) + '/' + BALANCE.MAX_ACTIVE_QUESTS + ')';
     var tabs = el('div', { class: 'techset-tabs' });
-    [['active', activeLabel], ['completed', 'Completed'], ['story', 'Story'], ['wilds', 'Wilds']].forEach(function (pair) {
+    [['active', activeLabel], ['completed', 'Completed'], ['story', 'Story'], ['wilds', 'Wilds'], ['notes', 'Notes']].forEach(function (pair) {
       tabs.appendChild(el('span', {
         class: 'infobox-tab' + (journalTab === pair[0] ? ' active' : ''),
         onclick: function () { S.openTab('journal', pair[0]); }
@@ -50,7 +50,8 @@ var Game = window.Game || {};
     if (journalTab === 'active') renderJournalActive(body, c);
     else if (journalTab === 'completed') renderJournalCompleted(body, c);
     else if (journalTab === 'story') renderJournalStory(body);
-    else renderJournalWilds(body, c);
+    else if (journalTab === 'wilds') renderJournalWilds(body, c);
+    else S.renderNotes(body, c); // js/ui/screen-notes.js
     panel.appendChild(scrollX(body)); // v1.4 Mobile M2 (audit A9): wide quest rows scroll-x
 
     root.appendChild(panel);
@@ -384,9 +385,11 @@ var Game = window.Game || {};
 
   S.renderJournal = renderJournal;
   S.menuTabs.journal = {
-    list: [['active', 'Active Quests'], ['completed', 'Completed Quests'], ['story', 'Story'], ['wilds', 'Wilds']],
+    list: [['active', 'Active Quests'], ['completed', 'Completed Quests'], ['story', 'Story'], ['wilds', 'Wilds'], ['notes', 'Hunter\'s Notes']],
     get: function () { return journalTab; },
-    set: function (tab) { journalTab = tab; }
+    set: function (tab) { journalTab = tab; if (tab === 'notes') S.resetNotes(); },
+    // opened from the menu: the Notes start at the chapter list
+    fresh: function () { S.resetNotes(); }
   };
 })();
 

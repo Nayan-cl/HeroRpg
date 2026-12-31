@@ -979,5 +979,44 @@ var BALANCE = {
   TUTORIAL_ESCAPE_FRACTION: 0.25, // invented, spec section 4: HP share under which "escape" shows
   TUTORIAL_REST_FRACTION: 0.5, // invented, spec section 4: HP or Energy share under which to rest
   TUTORIAL_TRAVEL_HOME_LEVEL: 5, // invented, spec section 4: from here "travel" names no area
-  TUTORIAL_END_LEVEL: 5 // invented, spec T7: from here the core tips are enough to end
+  TUTORIAL_END_LEVEL: 5, // invented, spec T7: from here the core tips are enough to end
+
+  // ==================== Hunter's Notes (docs/SPEC-HUNTERS-NOTES.md) ====================
+  NOTES_COMMON: 0.10, // invented: docs/SPEC-HUNTERS-NOTES.md section 3: listed drop chance from which a drop is common
+  NOTES_UNCOMMON: 0.03, // invented: docs/SPEC-HUNTERS-NOTES.md section 3: the same for uncommon; rare is less
+  NOTES_EARLY_LEVEL: 12, // invented: docs/SPEC-HUNTERS-NOTES.md section 3: regular monsters up to this level fill sooner
+  // invented: docs/SPEC-HUNTERS-NOTES.md section 3: wins for "How it fights", then [names, chances] of common, uncommon and rare drops
+  NOTES_STEPS: {
+    regular: { fights: 2, drops: [[4, 6], [8, 10], [12, 15]] },
+    early: { fights: 1, drops: [[2, 3], [4, 5], [6, 8]] },
+    short: { fights: 1, drops: [[1, 2], [2, 3], [3, 3]] } // bosses, legends and thieves
+  },
+  NOTES_MASTER_WINS: 25, // invented: docs/SPEC-HUNTERS-NOTES.md section 3
+  NOTES_MASTER_CHAMPIONS: 3, // invented: docs/SPEC-HUNTERS-NOTES.md section 3
+  NOTES_MASTER_SHORT: 3, // invented: docs/SPEC-HUNTERS-NOTES.md section 3: wins that master a boss, legend or thief
+  NOTES_CHAPTER_FIGHTS: 10, // invented: docs/SPEC-HUNTERS-NOTES.md section 4: gold of a full chapter, in average fights
+  HUNTER_RANKS: [ // invented: docs/SPEC-HUNTERS-NOTES.md section 4: by Mastered monsters; 'all' is every one
+    { count: 10, name: 'Tracker' }, { count: 30, name: 'Hunter' }, { count: 60, name: 'Master Hunter' },
+    { count: 'all', name: 'Legend of the Wilds' }
+  ],
+
+  // ==================== Charms (docs/SPEC-CHARMS.md) ====================
+  // Goals, chosen by the user on 2026-12-31. The hunter ranks and the Colosseum title have their own tables.
+  CHARM_PLACES: 33, // [invented] SPEC-CHARMS section 2: of 66
+  CHARM_TROPHIES: 5, // [invented] SPEC-CHARMS section 2: of 10
+  CHARM_LAIRS: 3, // [invented] SPEC-CHARMS section 2: of 12
+  CHARM_EIDOLONS: 6, // [invented] SPEC-CHARMS section 2: of 12
+  CHARM_CURSES: 3, // [invented] SPEC-CHARMS section 2: of 7
+  CHARM_SKILL_LEVEL: 25, // [invented] SPEC-CHARMS section 2: Tracking and Herb Lore
+  // Effects, simulated in SPEC-CHARMS section 5.
+  CHARM_BELL_ENERGY: 0.15, // [invented] SPEC-CHARMS section 3: share of maximum Energy
+  CHARM_HOURGLASS_ROUND: 5, // [invented] SPEC-CHARMS sections 3 and 5: few fights reach 10
+  CHARM_HOURGLASS_CUT: 0.25, // [invented] SPEC-CHARMS section 3: rounded in the hero's favour
+  CHARM_FEAR_MIN: 2, // [invented] SPEC-CHARMS section 3: from 5 levels up nothing helps against Fear
+  CHARM_FEAR_MAX: 4, // [invented] SPEC-CHARMS section 3
+  CHARM_BRAID_TECHS: 3, // [invented] SPEC-CHARMS section 3
+  CHARM_BANNER_KEEP: 0.5, // [invented] SPEC-CHARMS section 3
+  CHARM_DIE_ENERGY: 0.10, // [invented] SPEC-CHARMS section 3: face 1
+  CHARM_DIE_DODGE: 0.05, // [invented] SPEC-CHARMS section 3: face 4, under DODGE_CAP
+  CHARM_DIE_FREE_ACTIONS: 2 // [invented] SPEC-CHARMS section 3: face 5
 };

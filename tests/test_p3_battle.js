@@ -639,7 +639,7 @@ assert(loaded.character.fury === 0, 'migration adds fury=0');
 Game.state = loaded;
 Game.persist();
 var resaved = JSON.parse(localStorageStore['herorpg_save']);
-assert(resaved.version === 20, 'resave stamps current version 20 (v1.9 companion migration on top), got ' + resaved.version);
+assert(resaved.version === 22, 'resave stamps current version 22 (v1.9 companion migration on top), got ' + resaved.version);
 
 
 // v1 chain still works end-to-end (v1 -> v2 -> v3 -> v4)
@@ -688,7 +688,7 @@ assert(loadedV9.character.equipment.offhand === null, 'v8->v9 migration backfill
 Game.state = loadedV9;
 Game.persist();
 var resavedV9 = JSON.parse(localStorageStore['herorpg_save']);
-assert(resavedV9.version === 20, 'resave stamps CURRENT_VERSION 20, got ' + resavedV9.version);
+assert(resavedV9.version === 22, 'resave stamps CURRENT_VERSION 22, got ' + resavedV9.version);
 
 
 // v1 -> v9 full chain also ends up with equipment.offhand present (SPEC-V1.2.md Phase 1 #5).

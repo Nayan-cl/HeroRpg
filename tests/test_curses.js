@@ -280,7 +280,7 @@ var chain = Game.Save.load();
 assert(chain && JSON.stringify(chain.character.curses) === '{}' && chain.character.hitPointsMax === 50, 'full v1 -> v18 chain');
 Game.state = chain;
 Game.Save.save(chain);
-assert(JSON.parse(store.herorpg_save).version === 20, 'resaves as 20');
+assert(JSON.parse(store.herorpg_save).version === 22, 'resaves as 22');
 
 assert(draws > 0, 'sanity: the battles above drew');
 var drawn = draws;
