@@ -177,6 +177,13 @@ var Game = window.Game || {};
         buttons.appendChild(el('span', {}, [' ']));
       }
 
+      var story = Game.Quests.textFor(quest, c, 'intro');
+      if (story) {
+        buttons.appendChild(el('button', { class: 'button', style: 'margin-right:4px;', onclick: function () {
+          Game.Infobox.openPanel(quest.name, function (box) { box.appendChild(el('div', { class: 'smallfont mt4' }, [story])); });
+        } }, ['Read the story']));
+      }
+
       // Cancel via the Journal (archived). The Standing Stones cancel confirm carries the
       // archived reset warning (Recent_Updates.md 2007-05-09); other quests get a plain confirm.
       // A road quest's places are no stones: plain warning (docs/SPEC-TRIP-EXPANSION.md section 2).
@@ -356,8 +363,16 @@ var Game = window.Game || {};
       ]);
     }
     var signs = Game.Trip.signsOf(c, area.id);
-    return el('div', { class: 'smallfont mt4' }, [signs >= BALANCE.TRIP_LEGEND_SIGNS
-      ? 'A legend: its track is known.' : 'A legend: signs ' + signs + ' of ' + BALANCE.TRIP_LEGEND_SIGNS + '.']);
+    var line = signs >= BALANCE.TRIP_LEGEND_SIGNS
+      ? 'A legend: its track is known.' : 'A legend: signs ' + signs + ' of ' + BALANCE.TRIP_LEGEND_SIGNS + '.';
+    return el('div', { class: 'smallfont mt4' }, [
+      line,
+      signs ? el('button', { class: 'button wild-place wild-signs', onclick: function () {
+        Game.Infobox.openPanel('Signs of a legend', function (box) {
+          legend.signs.slice(0, signs).forEach(function (text) { box.appendChild(el('div', { class: 'smallfont mt4' }, [text])); });
+        });
+      } }, ['Read ' + (signs === 1 ? 'it' : 'them')]) : null
+    ]);
   }
 
   function lairLine(c, area) {

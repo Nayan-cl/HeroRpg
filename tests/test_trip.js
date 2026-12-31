@@ -466,6 +466,9 @@ function area(id) { return W.getArea(id); }
   waitFor({ kind: 'touch', title: 'x', touch: T.openTouch(c, PLAINS) });
   T.answer('touch');
   assert(c.quests.standing_stones.progress.touched[PLAINS] === true && T.openTouch(c, PLAINS) === null, 'touched');
+  eq([t.waiting.kind, t.waiting.title, t.waiting.text.indexOf('You touch the ')], ['news', 'Weathered Standing Stone', 0], 'what happened stays');
+  T.answer('leave');
+  eq(t.phase, 'walk', 'until it is read');
 })();
 
 // ---------------- Lairs ----------------
@@ -740,7 +743,10 @@ function roadHero(level, areaId) {
   turn();
   eq(T.get().waiting.kind, 'road', 'but on a later trip');
   T.answer(first);
-  eq([c.quests[first].status, T.get().phase], ['active', 'walk'], 'taken');
+  eq([c.quests[first].status, T.get().phase], ['active', 'choice'], 'taken');
+  eq([T.get().waiting.kind, T.get().waiting.text], ['news', Game.Quests.getQuest(first).intro], 'its story stays until it is read');
+  T.answer('leave');
+  eq(T.get().phase, 'walk', 'then the trip goes on');
   assert(Game.Quests.cancel(first).ok && T.openRoad(c, event.areaId).id === event.id, 'cancelling opens it again');
 
   // a special event below turn 10
@@ -1379,8 +1385,13 @@ function at(t, turns, draws_) {
   eq(at(t, 8, [0.99]), null, 'not overdue before turn 9');
   eq(T.signsOf(c, PLAINS), 0, 'no sign yet');
   at(t, 9, [0.99]);
-  eq([T.signsOf(c, PLAINS), t.legendMet, t.phase], [1, true, 'walk'], 'a sign by turn 9, a quiet turn');
-  eq(t.log[0], T.legendOf(PLAINS).signs[0] + ' Sign 1 of 3 of a legend.', 'told as written');
+  eq([T.signsOf(c, PLAINS), t.legendMet, t.phase], [1, true, 'choice'], 'a sign by turn 9');
+  var story = T.legendOf(PLAINS).signs[0];
+  eq([t.waiting.kind, t.waiting.text, t.waiting.note.indexOf('Sign 1 of 3 of a legend.')], ['news', story, 0], 'told as written');
+  eq([T.advance(TURN * 5), t.waiting.text], [[], story], 'and it stays until it is read');
+  assert(T.answer('fight').ok === false && t.phase === 'choice', 'only one answer');
+  T.answer('leave');
+  eq([t.phase, t.waiting, t.log[1]], ['walk', null, story], 'then the trip goes on, and the log keeps it');
   at(t, 30, [0.99]);
   eq(T.signsOf(c, PLAINS), 1, 'one a trip');
 
@@ -1388,7 +1399,8 @@ function at(t, turns, draws_) {
   t = start(); t.legendMet = false; t.sinceEvent = 9; c.gold = 0;
   t.merchantMet = true; t.track = { monsterId: T.beastId(area(PLAINS)), signs: 1 };
   turn([0.99, 0, 0]);
-  eq([T.signsOf(c, PLAINS), t.log[0].indexOf('Sign 2 of 3') !== -1], [2, true], 'also by chance');
+  eq([T.signsOf(c, PLAINS), t.waiting.note.indexOf('Sign 2 of 3')], [2, 0], 'also by chance');
+  T.answer('leave');
   assert(c.wilds.signs[PLAINS] === 2, 'kept between trips');
 
   var low = fresh(4, PLAINS);

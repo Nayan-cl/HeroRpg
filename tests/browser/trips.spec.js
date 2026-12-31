@@ -194,10 +194,41 @@ test('a quest that begins on the road goes into the Journal', { tag: '@phone' },
   await expect(waiting(game)).toContainText(event.text);
   await game.checkScreen('road event');
   await game.button(event.choices[0].label).click();
-  await expect(panel(game)).toContainText('Quest accepted: ' + q.name + '.');
+  await expect(waiting(game)).toContainText('Quest accepted: ' + q.name + '.');
+  await expect(waiting(game)).toContainText(q.intro);
+  await game.checkScreen('the story of the quest');
+  await game.button('Walk on').click();
   await game.go('Journal');
   await expect(game.main).toContainText(q.name);
   await expect(game.main).toContainText(q.giver.npc);
+  await game.button('Read the story').click();
+  await expect(game.window).toContainText(q.intro);
+  await game.closeWindow();
+});
+
+test('a sign of a legend stays until it is read', { tag: '@phone' }, async ({ game }) => {
+  const legend = Data.legends[0];
+  await game.hero({ level: 30, stats: 5000, at: legend.areaId });
+  await game.go('Explore');
+  await game.button('Set out').click();
+  await game.page.evaluate(() => { const t = window.Game.Trip.get(); t.merchantMet = t.placeMet = true; t.turns = 8; });
+  await turn(game);
+  await game.page.evaluate(() => window.Game.Trip.setPaused(false));
+  await game.go('Inventory');
+  const call = game.page.locator('#tripcall');
+  await expect(call).toContainText('A sign of a legend');
+  await game.checkScreen('call for a sign');
+  await call.getByRole('button', { name: 'Go there' }).click();
+  await expect(waiting(game)).toContainText(legend.signs[0]);
+  await expect(waiting(game)).toContainText('Sign 1 of 3');
+  await game.checkScreen('a sign of a legend');
+  await game.button('Walk on').click();
+  await expect(waiting(game)).toHaveCount(0);
+  await game.go('Journal');
+  await game.main.locator('.infobox-tab', { hasText: 'Wilds' }).click();
+  await game.button('Read it').click();
+  await expect(game.window).toContainText(legend.signs[0]);
+  await game.closeWindow();
 });
 
 test('Marked Bait brings fights with the chosen monster', { tag: '@phone' }, async ({ game }) => {
