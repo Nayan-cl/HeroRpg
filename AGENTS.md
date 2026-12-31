@@ -234,6 +234,17 @@ The bestiary, `docs/SPEC-HUNTERS-NOTES.md`: rules in `js/core/notes.js` (`Game.N
 - It gives no bonus in a fight and draws no `rng()`. The Colosseum doesn't count for it.
 - Migration v20→v21 adds `notes` with the wins an old save can prove.
 
+## Released (2026-12-31) — v1.45.3 "Read in Your Own Time" (save 20)
+
+One-time messages on a trip stay until they are read, `docs/SPEC-HUNTING-TRIPS.md` section 12 (user-directed). No number or save change.
+- A text the player sees only once goes through `news()` in `js/core/trip.js`, never through `say()` or `quiet()` alone.
+
+## Released (2026-12-31) — v1.45.2 "Room for One More" (save 20)
+
+Four quests can be active at once, was three: `BALANCE.MAX_ACTIVE_QUESTS` (DESIGN §7, user-directed). No save change.
+- Curse quests and Bounties use no place; road quests do.
+- A road event is met with a full Journal too, with its quests disabled (`Game.Quests.isFull`, `docs/SPEC-TRIP-EXPANSION.md` section 2).
+
 ## Released (2026-12-31) — v1.45.1 "One Panel Less" (save 20)
 
 The Actions panel is gone (DESIGN §8, user-directed). No rule, number or save change.

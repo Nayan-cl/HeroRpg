@@ -80,6 +80,7 @@ async function doStep(game, step, rules) {
       });
       await expect(game.main.locator('#huntwaiting'), token.label).toContainText(token.label);
       await game.button(token.verb || 'Touch it').click();
+      await game.button('Walk on').click(); // what happened there stays until it is read
       await expect(game.main.locator('#huntwaiting'), token.label + ' touched').toHaveCount(0);
       await game.button('Go back').click();
     }

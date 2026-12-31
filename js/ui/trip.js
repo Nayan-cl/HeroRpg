@@ -219,7 +219,7 @@ Game.UI.Trip = (function () {
 
   function systemNote(w) {
     if (!notifyOn()) return;
-    var options = { body: 'Your hunting trip waits for you.', tag: TAG };
+    var options = { body: w.kind === 'news' ? w.text : 'Your hunting trip waits for you.', tag: TAG };
     if (w.monsterId) options.icon = Game.UI.icon(w.monsterId, 48).src;
     worker().then(function (reg) {
       // Phones only allow notifications of a service worker.
@@ -294,6 +294,7 @@ Game.UI.Trip = (function () {
     }
     last = 0;
     S.refreshExplore();
+    show('huntwaiting', 'nearest'); // an answer can bring the next thing to read
     sync();
   }
 
@@ -679,16 +680,20 @@ Game.UI.Trip = (function () {
     },
     road: function (w, here, c) {
       var event = Game.Data.roadEvents.filter(function (e) { return e.id === w.eventId; })[0];
-      var missing = [];
+      var full = Game.Quests.isFull(c);
+      var missing = full ? [Game.Quests.fullText(c) + ' Cancel a quest in your Journal to make room, or walk on. You can meet this again on a later trip.'] : [];
       var answers = event.choices.map(function (choice) {
-        if (!choice.needs) return [choice.questId, choice.label];
+        if (!choice.needs) return [choice.questId, choice.label, full];
         var id = T().carried(c, choice.needs);
-        if (id) return [choice.questId, choice.label + ' (hand over ' + Game.Inventory.getItem(id).name + ')'];
+        if (id) return [choice.questId, choice.label + ' (hand over ' + Game.Inventory.getItem(id).name + ')', full];
         var healing = choice.needs.every(function (n) { return Game.Inventory.getItem(n).heal; });
         missing.push('You carry no ' + (healing ? 'healing potion' : Game.Inventory.getItem(choice.needs[0]).name) + '.');
         return [choice.questId, choice.label, true];
       });
       return { text: event.text, note: missing.join(' '), answers: answers.concat([['leave', 'Walk on']]) };
+    },
+    news: function (w) {
+      return { text: w.text, gain: w.note, answers: [['leave', 'Walk on']] };
     },
     place: function (w) {
       return { text: w.text, gain: w.found, answers: [['leave', 'Walk on']] };

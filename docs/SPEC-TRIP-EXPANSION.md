@@ -29,14 +29,16 @@ slowest tenth 57.2 before, 33.2 after.
 
 Data: `js/data/roadquests.js`: `Game.Data.roadEvents` and two quests per event, which join `Game.Data.quests`.
 
-- An event is **open** (`openRoad(c, areaId)`) when the hero has its level, has neither of its quests (active or completed),
-  and has room in the Journal (`MAX_ACTIVE_QUESTS`).
+- An event is **open** (`openRoad(c, areaId)`) when the hero has its level, and has neither of its quests (active or completed).
+- With a full Journal (`MAX_ACTIVE_QUESTS`) it is met as well (v1.45.2, user-directed 2026-12-31): the quests are shown
+  but cannot be chosen, and a note says why. Then it comes only as a special event, never forced by turn 10.
 - Special event with weight 30 (`road`), at the latest on turn 10 of a trip (`TRIP_ROAD_BY_TURN: 10`).
 - The choice names both quests; the third answer is to walk on, after which it can come back on a later trip, not on this one.
 - A choice with `needs` hands over the first of those items the hero carries. Without one it is shown, but cannot be chosen,
   and says what is missing.
 - `Game.Quests.accept(id, { road: true })` skips the place of the giver and nothing else. Without that option a quest with `road` is
   refused, and no tavern lists it: neither before nor after it is accepted.
+- After the choice the quest's `intro` waits on the screen until it is read (`docs/SPEC-HUNTING-TRIPS.md` section 12).
 - Cancelling works as for every quest and opens the event again. What was handed over is not returned.
 - Fairness: both quests of an event have the same reward; no Training Points, no equipment.
 - A `touch` token can carry `verb` (the button) and `text` (what happens). Without them the texts of the Standing Stones stay.
@@ -155,7 +157,7 @@ One in each of the ten hunting areas without a Lair, for heroes from level 5 (`T
   twice, `behavior` none. `roaming: true, legend: true`.
 - Drops: the same table as that monster (without its quest materials), and the drop chance of a beast (`TRIP_BEAST_DROP_MULT`).
 - **Signs.** At most one a trip, three in all, kept between trips (`wilds.signs`). Event `legend`, weight 30; by turn 9
-  (`TRIP_LEGEND_BY_TURN`) for certain. The sign is a quiet line: the text of `signs[n]` and "Sign n of 3 of a legend."
+  (`TRIP_LEGEND_BY_TURN`) for certain. The sign waits until it is read (`docs/SPEC-HUNTING-TRIPS.md` section 12; a quiet line before v1.45.3): the text of `signs[n]` and "Sign n of 3 of a legend."
 - **The hunt.** With three signs, every trip there brings its track by turn 8 (`TRIP_LEGEND_TRACK_BY`), once a trip and only
   while no other track or hideout is followed. It is followed like any track (`t.track` with `legend: true`): two more
   signs, then the fight, kind `legend`. No danger, no Champion, no trait, never slipped past. The beast cannot be picked with

@@ -1868,6 +1868,7 @@ button, a { touch-action: manipulation; } /* kill the 300ms tap delay / double-t
 .wild-text { flex: 1 1 auto; min-width: 0; }
 .wild-places { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 4px; }
 .button.wild-place { font-size: 12px; min-height: 30px; white-space: normal; }
+.button.wild-signs { margin-left: 6px; }
 .wild-unknown { color: #4a5660; border: 1px dashed #6b7882; padding: 3px 6px; }
 .wild-trophy { display: flex; align-items: flex-start; gap: 6px; margin-top: 6px; }
 .wild-trophy > img { flex: 0 0 auto; }

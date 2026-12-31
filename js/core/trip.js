@@ -236,6 +236,14 @@ Game.Trip = (function () {
     return { kind: 'ask', message: waiting.title };
   }
 
+  // A message the player has to see: it waits like a choice, so it stays until it is read and the popup and the
+  // notification call for it. The log keeps the text too. docs/SPEC-HUNTING-TRIPS.md section 12.
+  function news(t, title, text, note) {
+    say(t, text);
+    if (note) say(t, note);
+    return ask(t, { kind: 'news', title: title, text: text, note: note || '' });
+  }
+
   function quiet(t, text) {
     say(t, text);
     walkOn(t);
@@ -302,7 +310,7 @@ Game.Trip = (function () {
     if (touch && t.sinceTouch >= BALANCE.TRIP_TOUCH_BY_TURN) return askTouch(t, touch);
     if (clue && t.sinceClue >= BALANCE.TRIP_CLUE_BY_TURN) return findClue(t, here);
     if (want && t.sinceTrail >= BALANCE.TRIP_TRAIL_BY_TURN) return askTrail(t, want);
-    if (road && t.turns >= BALANCE.TRIP_ROAD_BY_TURN) return askRoad(t, road);
+    if (road && t.turns >= BALANCE.TRIP_ROAD_BY_TURN && !Game.Quests.isFull(c)) return askRoad(t, road);
     if (legend && t.turns >= (legend === 'track' ? BALANCE.TRIP_LEGEND_TRACK_BY : BALANCE.TRIP_LEGEND_BY_TURN)) {
       return meetLegend(t, here, legend);
     }
@@ -603,16 +611,20 @@ Game.Trip = (function () {
     return t.track || t.hideout ? null : 'track';
   }
 
-  // One more sign of the area's legend. Returns the line.
+  // One more sign of the area's legend. Returns { text, note }: its story, and how many there are now.
   function addSign(c, areaId) {
     var n = signsOf(c, areaId);
     record(c, 'signs')[areaId] = n + 1;
-    return legendOf(areaId).signs[n] + ' Sign ' + (n + 1) + ' of ' + BALANCE.TRIP_LEGEND_SIGNS + ' of a legend.';
+    return { text: legendOf(areaId).signs[n], note: 'Sign ' + (n + 1) + ' of ' + BALANCE.TRIP_LEGEND_SIGNS + ' of a legend.' };
   }
 
   function meetLegend(t, here, what) {
     t.legendMet = true;
-    if (what === 'sign') return quiet(t, addSign(t.hero, here.id));
+    if (what === 'sign') {
+      var sign = addSign(t.hero, here.id);
+      return news(t, 'A sign of a legend', sign.text, sign.note + (signsOf(t.hero, here.id) < BALANCE.TRIP_LEGEND_SIGNS
+        ? ' With all of them you can track it down.' : ' On your next trip here you can follow its tracks.'));
+    }
     var id = legendOf(here.id).monsterId;
     var m = monsterDef(id);
     return ask(t, { kind: 'track', title: 'Tracks of a legend', monsterId: id, legend: true, above: Math.max(0, m.level - t.hero.level) });
@@ -713,9 +725,9 @@ Game.Trip = (function () {
 
   // ---------------- Road events (docs/SPEC-TRIP-EXPANSION.md section 2) [invented] ----------------
 
-  // The event of this area the hero can meet, or null.
+  // The event of this area the hero can meet, or null. A full Journal does not hide it: the hero sees what waits here.
   function openRoad(c, areaId) {
-    if (!Game.Quests || Game.Quests.activeQuestCount(c) >= BALANCE.MAX_ACTIVE_QUESTS) return null;
+    if (!Game.Quests) return null;
     return (Game.Data.roadEvents || []).filter(function (event) {
       return event.areaId === areaId && c.level >= event.levelMin &&
         !event.choices.some(function (choice) { return Game.Quests.entry(c, choice.questId); });
@@ -791,7 +803,10 @@ Game.Trip = (function () {
     {
       kind: 'legend',
       open: signOpen,
-      tell: function (t, here) { return addSign(t.hero, here.id); }
+      tell: function (t, here) {
+        var sign = addSign(t.hero, here.id);
+        return sign.text + ' ' + sign.note;
+      }
     },
     {
       kind: 'place',
@@ -1064,8 +1079,9 @@ Game.Trip = (function () {
       var res = Game.Quests.accept(key, { road: true });
       if (!res.ok) return res;
       if (item) c.inventory.splice(c.inventory.indexOf(item), 1);
-      say(t, Game.Quests.textFor(Game.Quests.getQuest(key), c, 'intro')); // no tavern tells it
-      return carryOn(t, res.message + ' It is in your Journal.');
+      var quest = Game.Quests.getQuest(key);
+      news(t, quest.name, Game.Quests.textFor(quest, c, 'intro'), res.message + ' It is in your Journal.'); // no tavern tells it
+      return { ok: true, message: res.message };
     },
     thief: function (t, w, key) {
       var c = t.hero;
@@ -1141,7 +1157,12 @@ Game.Trip = (function () {
       if (key !== 'touch') return null;
       var touch = w.touch;
       var res = touch.questId ? Game.Quests.touch(touch.questId, touch.index) : Game.Curses.touch(touch.curseId, touch.index);
-      return carryOn(t, res.message);
+      if (!res.ok) return carryOn(t, res.message);
+      news(t, touch.label, res.message);
+      return { ok: true, message: res.message };
+    },
+    news: function (t, w, key) {
+      return key === 'leave' ? carryOn(t) : null;
     },
     found: function (t, w, key) {
       if (key !== 'go' && key !== 'later') return null;

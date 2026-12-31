@@ -74,7 +74,7 @@ got away can come back on the same trip; beating them returns the gold.
 ## 7. Quest places
 
 A stone or shrine that an active quest or a worn cursed item needs turns up as an event, at the latest on turn 8. It used
-to be a link on the Explore screen. Walking on keeps it open.
+to be a link on the Explore screen. Walking on keeps it open. What happens there stays on the screen until it is read (section 12).
 
 ## 8. Weather
 
@@ -127,6 +127,11 @@ drops `weatherTurn`. Nothing else changes.
   takes the controls away, and a click or key ends it at once. The blocks stay shut until the battle's pictures are there,
   at most 0.5 seconds. A foe that strikes first waits until it can be seen. With reduced motion it is a fade of 0.14 seconds
   each way, and in a hidden page nothing is shown. Camp ambushes and an Eidolon's rival open the same way; the Colosseum does not.
+- **Messages that stay** (v1.45.3, user-directed; form `[invented]`): a text that comes only once waits like a choice
+  (`kind: 'news'`, answer "Walk on"), so it stays until it is read and the calls below work for it. These are a sign of a
+  legend, the story of a road quest after the choice, and what happens at a quest place. Its notification carries the
+  text. The log keeps it as well. Routine lines (finds, tracks, Lair clues, whose count stays on the screen) never stop the trip.
+  To read back: the Journal has "Read the story" at each active quest and the found signs in its tab Wilds.
 - **On another screen** a bar at the top says what waits, with "Go there". **In a hidden tab** the title and icon change.
 - **Browser notifications** are off until the player switches them on during a trip; the setting belongs to the browser,
   not to the save. They need a web address with https, so the single-file game does not offer them. The service worker

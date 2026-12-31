@@ -40,6 +40,29 @@ Game.Data.changelog = [
   },
 
   {
+    version: 'v1.45.3',
+    date: '2026-12-31',
+    title: 'Read in Your Own Time',
+    saveVersion: 20,
+    highlights: [
+      'The signs of a legendary beast, the story of a quest you take on the road and what happens at a quest place now stay on the screen until you have read them. The trip waits meanwhile.',
+      'If you are on another screen or in another tab, the game calls you for them, just as it does for a choice or a fight.',
+      'You can read them again in the Journal: every active quest has a Read the story button, and the Wilds tab shows the signs you have found.'
+    ]
+  },
+
+  {
+    version: 'v1.45.2',
+    date: '2026-12-31',
+    title: 'Room for One More',
+    saveVersion: 20,
+    highlights: [
+      'You can now have four quests active at once, one more than before.',
+      'On a hunting trip you now also meet people and places that offer a quest when your journal is full. A note says so, and you can meet them again on a later trip.'
+    ]
+  },
+
+  {
     version: 'v1.45.1',
     date: '2026-12-31',
     title: 'One Panel Less',

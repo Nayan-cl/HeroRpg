@@ -130,7 +130,7 @@ c.inventory.push(CIRCLET);
 Game.Inventory.equip(c, CIRCLET);
 go('journal');
 assert(!has('No active quests.') && has('Cursed items') && has('A Crown Without a House') && has(NAME), 'a cursed block');
-assert(has('Active (0/3)'), 'not counted');
+assert(has('Active (0/4)'), 'not counted');
 assert(has('Ridge Hounds slain: 0/5') || has('slain: 0/5'), 'kill line');
 assert(has('[ ] Kneeling Stone of the Guard') && has('(after the rest)'), 'waiting touch lines');
 assert(!button('Cancel'), 'no Cancel');

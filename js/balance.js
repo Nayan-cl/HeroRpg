@@ -446,7 +446,7 @@ var BALANCE = {
   //    out of this fix's scope).
 
   // ==================== v1.4 P1: G5 quest pacing (docs/SPEC-V1.4-GAMEPLAY.md §2) ====================
-  MAX_ACTIVE_QUESTS: 3, // [revised] user-directed pacing override (docs/SPEC-V1.4-GAMEPLAY.md §2, 2026-07-11); the original documents no cap
+  MAX_ACTIVE_QUESTS: 4, // [revised] user-directed pacing override (docs/SPEC-V1.4-GAMEPLAY.md §2, 2026-07-11: 3; 2026-12-31: 4, more quests to choose from); the original documents no cap
 
   // ==================== v1.4 P2: G1 Advantage Points + the AA exchange (docs/SPEC-V1.4-GAMEPLAY.md §3) ====================
   // [archived] kills-as-currency (reference/forum/t-827.md "you can now spend kills to get

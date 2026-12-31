@@ -35,7 +35,7 @@ var Game = window.Game || {};
     // ---- Tabs ----
     // NEW (v1.4 P1, G5 active-quest cap, docs/SPEC-V1.4-GAMEPLAY.md §2): the Active tab's own
     // label carries the "n/MAX" count so the cap is visible at a glance, built from
-    // BALANCE.MAX_ACTIVE_QUESTS (never hardcode the 3).
+    // BALANCE.MAX_ACTIVE_QUESTS (never hardcode the number).
     var activeLabel = 'Active (' + Game.Quests.activeQuestCount(c) + '/' + BALANCE.MAX_ACTIVE_QUESTS + ')';
     var tabs = el('div', { class: 'techset-tabs' });
     [['active', activeLabel], ['completed', 'Completed'], ['story', 'Story'], ['wilds', 'Wilds'], ['notes', 'Notes']].forEach(function (pair) {
@@ -176,6 +176,13 @@ var Game = window.Game || {};
           'Return to ' + quest.giver.npc + ' in ' + (giverArea ? giverArea.name : quest.giver.areaId) + ' to turn in.'
         ]));
         buttons.appendChild(el('span', {}, [' ']));
+      }
+
+      var story = Game.Quests.textFor(quest, c, 'intro');
+      if (story) {
+        buttons.appendChild(el('button', { class: 'button', style: 'margin-right:4px;', onclick: function () {
+          Game.Infobox.openPanel(quest.name, function (box) { box.appendChild(el('div', { class: 'smallfont mt4' }, [story])); });
+        } }, ['Read the story']));
       }
 
       // Cancel via the Journal (archived). The Standing Stones cancel confirm carries the
@@ -357,8 +364,16 @@ var Game = window.Game || {};
       ]);
     }
     var signs = Game.Trip.signsOf(c, area.id);
-    return el('div', { class: 'smallfont mt4' }, [signs >= BALANCE.TRIP_LEGEND_SIGNS
-      ? 'A legend: its track is known.' : 'A legend: signs ' + signs + ' of ' + BALANCE.TRIP_LEGEND_SIGNS + '.']);
+    var line = signs >= BALANCE.TRIP_LEGEND_SIGNS
+      ? 'A legend: its track is known.' : 'A legend: signs ' + signs + ' of ' + BALANCE.TRIP_LEGEND_SIGNS + '.';
+    return el('div', { class: 'smallfont mt4' }, [
+      line,
+      signs ? el('button', { class: 'button wild-place wild-signs', onclick: function () {
+        Game.Infobox.openPanel('Signs of a legend', function (box) {
+          legend.signs.slice(0, signs).forEach(function (text) { box.appendChild(el('div', { class: 'smallfont mt4' }, [text])); });
+        });
+      } }, ['Read ' + (signs === 1 ? 'it' : 'them')]) : null
+    ]);
   }
 
   function lairLine(c, area) {

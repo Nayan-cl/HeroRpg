@@ -727,8 +727,8 @@ lore (Estari ruins, Anima excavation taboo, Majiku raids, Skyspire mythology).
   Journal and dumped multi-part storylines (the Arkan line, Rennick's cipher line) on the player
   all at once. Fixed with two mechanisms, both **[revised]/[invented]** (user-directed, no
   archived cap or chain data survives):
-  - **`BALANCE.MAX_ACTIVE_QUESTS = 3` [revised]** — accepting a new quest is refused once the
-    Journal holds 3 `active` entries ("Your journal is full — finish or abandon a quest first."),
+  - **`BALANCE.MAX_ACTIVE_QUESTS = 4` [revised]** (3 until v1.45.2, user-directed 2026-12-31) — accepting a new quest is refused once the
+    Journal holds 4 `active` entries ("Your journal is full — finish or abandon a quest first."),
     surfaced in the Tavern as a greyed-out offer with that reason (the same `{eligible, reason}`
     record pattern already used for level-window gates). Backward compatible: a save already
     above the cap keeps its existing actives — the cap only blocks new accepts — and the
@@ -754,7 +754,7 @@ lore (Estari ruins, Anima excavation taboo, Majiku raids, Skyspire mythology).
   quest (`the_oruk`, levelMin 6/levelMax 10, archived band, `Recent_Updates.md` 2007-04-06), but
   `js/core/quests.js` `turnIn()` re-ran the SAME level-band check used at accept — so a hero who
   accepted inside the band (level 6-9) and then leveled past 10 before returning to Militia
-  Captain Dorwen could never turn it in again, a permanent soft-lock that could clog the 3-slot
+  Captain Dorwen could never turn it in again, a permanent soft-lock that could clog a place in the
   Journal forever (only `cancel()` escaped it, discarding the quest's own progress). Fixed by
   giving `levelCheck(c, quest, ignoreMax)` an `ignoreMax` flag: `accept()` and `availableAt()`
   (the Tavern's offer-list gate) still call it with the default `false` — a hero still cannot
@@ -843,7 +843,7 @@ Of the original's pets only a login page (`heropet.php`) survived. See `docs/SPE
      6 new AP-exclusive items); **champion affixes** (5, one per champion fight) and **data-driven
      boss scripts** on all 11 bosses (§4); class-line **Limit Breaks** off the existing Fury
      streak (§4); **Foraging** as a second camp action across all 21 hunting areas plus 4
-     **Provisions** items (§6); quest-journal **active cap of 3** + **28 `requiresQuest` chain
+     **Provisions** items (§6); quest-journal **active cap of 3** (4 since v1.45.2) + **28 `requiresQuest` chain
      edges** (§7); Town screen master→detail (§8). Save v9→v10 (AP only). Balance gated by a
      dedicated P0 simulation (below).
    - **v1.5 actual — reactive monsters + Tier-3 branching** (`docs/SPEC-V1.5-MONSTER-AI.md`,
