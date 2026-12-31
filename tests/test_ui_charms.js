@@ -48,7 +48,6 @@ Game.state = { character: null };
 Game.persist = function () { if (Game.UI.charmNews) Game.UI.charmNews(); Game.Save.save(Game.state); };
 Game.renderNav = function () {};
 Game.renderStatusBars = function () {};
-Game.renderActions = function () {};
 Game.UI.toast = function (m) { toasts.push(String(m)); };
 Game.UI.BattleScene.preload = function () {};
 

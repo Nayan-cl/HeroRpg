@@ -80,7 +80,6 @@ Game.persist = function () { Game.Save.save(Game.state); };
 Game.refreshCurrentScreen = function () { Game.Screens.navigate(Game.Screens.getCurrentScreen()); };
 Game.renderNav = function () {};
 Game.renderStatusBars = function () {};
-Game.renderActions = function () {};
 
 var failures = 0;
 function assert(cond, msg) {

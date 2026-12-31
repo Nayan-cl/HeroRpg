@@ -238,6 +238,12 @@ The bestiary, `docs/SPEC-HUNTERS-NOTES.md`: rules in `js/core/notes.js` (`Game.N
 - It gives no bonus in a fight and draws no `rng()`. The Colosseum doesn't count for it.
 - Migration v20→v21 adds `notes` with the wins an old save can prove.
 
+## Released (2026-12-31) — v1.45.1 "One Panel Less" (save 20)
+
+The Actions panel is gone (DESIGN §8, user-directed). No rule, number or save change.
+- Don't add a list of links beside the screens again: a command stands on its own screen, a place of the town in `facilityTabs` (`js/ui/screen-town.js`).
+- A tutorial tip whose command is on another screen names that screen's menu entry as its last target.
+
 ## Released (2026-12-31) — v1.45.0 "Closing In" (save 20)
 
 The way into a fight, `docs/SPEC-HUNTING-TRIPS.md` section 12, in `js/ui/transition.js`. No rule, number or save change.

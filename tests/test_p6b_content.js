@@ -94,7 +94,6 @@ Game.persist = function () { Game.Save.save(Game.state); };
 Game.refreshCurrentScreen = function () {};
 Game.renderNav = function () {};
 Game.renderStatusBars = function () {};
-Game.renderActions = function () {};
 
 var failures = 0;
 var passes = 0;

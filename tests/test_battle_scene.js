@@ -74,7 +74,6 @@ Game.state = { character: null };
 Game.persist = function () {};
 Game.renderNav = function () {};
 Game.renderStatusBars = function () {};
-Game.renderActions = function () {};
 var Scene = Game.UI.BattleScene;
 var data = Game.Data.battleScenes;
 

@@ -46,7 +46,6 @@ Game.state = { character: null };
 Game.persist = function () { Game.Save.save(Game.state); };
 Game.renderNav = function () {};
 Game.renderStatusBars = function () {};
-Game.renderActions = function () {};
 Game.UI.toast = function () {};
 Game.UI.BattleScene.preload = function () {};
 

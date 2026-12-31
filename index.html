@@ -21,12 +21,6 @@
           <ul class="navlist" id="navlist"></ul>
         </div>
       </div>
-      <div id="actionswrap">
-        <div class="tcat">.: Actions</div>
-        <div class="panel" id="actionspanel">
-          <span class="smallfont">&nbsp;</span>
-        </div>
-      </div>
       <div id="savewrap">
         <div class="tcat">.: Game</div>
         <div class="panel" id="savepanel"></div>
@@ -365,71 +359,6 @@
     goldRow.appendChild(Game.UI.amountIcon('gold'));
     goldRow.appendChild(document.createTextNode('Gold: ' + Game.UI.formatMoney(c)));
     wrap.appendChild(goldRow);
-  };
-
-  // ---------- Actions panel (Phase 8) ----------
-  // archived layout (New_Player_Guide.md §5.1-5.2): the original had Explore/Hunt/Camp as LINKS
-  // UNDER THE ACTIONS PANEL ("click the Explore link under the Actions panel", "Click the 'Hunt'
-  // link under the Actions panel", "you must click the 'Camp' link under the 'Hunt' link").
-  // Mirrors that: Explore always shown; Set out+Camp in a hunting area; one quick-link per present facility in a town. Hidden during battle/creation (nav
-  // itself locks during battle — New_Player_Guide.md "once you've started a battle, you cannot
-  // access your inventory or techniques").
-  var ACTIONS_FACILITY_LABELS = {
-    shop: 'Shop', synthesis: 'Synthesis', inn: 'Inn',
-    vault: 'Vault', academy: 'Academy', shrine: 'Spirit Shrine', tavern: 'Tavern',
-    exchange: 'AA Exchange', // v1.4 P2 (G1): the AA Exchange facility (js/data/areas.js)
-    colosseum: 'Colosseum'
-  };
-  var ACTIONS_FACILITY_ORDER = ['shop', 'exchange', 'synthesis', 'inn', 'vault', 'academy', 'shrine', 'tavern', 'colosseum'];
-
-  Game.renderActions = function () {
-    var wrap = document.getElementById('actionswrap');
-    var panel = document.getElementById('actionspanel');
-    if (!wrap || !panel) return;
-    panel.innerHTML = '';
-
-    var c = Game.state.character;
-    var screen = Game.Screens.getCurrentScreen();
-    if (!c || Game.state.battle || screen === 'creation') {
-      wrap.style.display = 'none';
-      return;
-    }
-    wrap.style.display = '';
-
-    var list = document.createElement('ul');
-    list.className = 'actions-list';
-
-    function addLink(label, onClick, sub, tip) {
-      var li = document.createElement('li');
-      if (sub) li.className = 'actions-sub';
-      var a = document.createElement('a');
-      a.href = '#';
-      a.textContent = label;
-      if (tip) a.setAttribute('data-tip', tip);
-      a.addEventListener('click', function (ev) {
-        ev.preventDefault();
-        onClick();
-      });
-      li.appendChild(a);
-      list.appendChild(li);
-    }
-
-    addLink('Explore', function () { Game.Screens.navigate('explore'); }, false, 'explore');
-
-    var area = Game.World.currentArea();
-    if (area && area.type === 'hunting') {
-      addLink(Game.Trip.get() ? 'Your trip' : 'Set out', function () { Game.UI.Trip.open(); }, true, 'hunt');
-      addLink('Camp', function () { Game.Screens.performCamp(); }, true, 'camp');
-    } else if (area && area.type === 'town') {
-      var present = {};
-      (area.facilities || []).forEach(function (f) { present[f.type] = true; });
-      ACTIONS_FACILITY_ORDER.forEach(function (type) {
-        if (!present[type]) return;
-        addLink(ACTIONS_FACILITY_LABELS[type], function () { Game.Screens.openTownFacility(type); }, true, type);
-      });
-    }
-
-    panel.appendChild(list);
   };
 
   // v1.4 Mobile M3 (SPEC-MOBILE-UI.md §4 M3, audit A8): Export modal body (also used to copy

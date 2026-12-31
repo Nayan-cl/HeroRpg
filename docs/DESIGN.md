@@ -768,7 +768,7 @@ lore (Estari ruins, Anima excavation taboo, Majiku raids, Skyspire mythology).
 - Authentic 2008 theme extracted to `reference/site/theme_inline.css`: near-black `#1b2127`
   background, panel `#3d5056`, headers `#34404b`, gold text `#c4bb4b`, light panels `#bec7cc`,
   10px Verdana, table-panel layout, battlefield `#0B0F15`.
-- Layout: left nav (Status / Inventory / Techs / Explore / Town / Journal + Actions panel), main
+- Layout: left nav (Status / Inventory / Techs / Explore / Town / Journal; the original's Actions panel was dropped, see below), main
   content panel, status bars top-left (HP red, Energy green, XP purple, Fear yellow, weight icon).
 - Drag-and-drop inventory (Auto-Equip / Unequip / Discard drop boxes), double-click item/tech info
   windows — all described in `New_Player_Guide.md`.
@@ -777,9 +777,14 @@ lore (Estari ruins, Anima excavation taboo, Majiku raids, Skyspire mythology).
 - **v1.4 — Town screen master→detail [revised]**, user-directed: the Town screen previously
   stacked an accordion of every facility present in the town, duplicating the Actions panel's own
   quick-link list. It now shows either a plain facility directory (nothing selected) or only the
-  selected facility's panel with a back row — reached from the directory or from an Actions
-  quick-link. A facility selected in one town that isn't present in the next (e.g. the Shrine)
+  selected facility's panel — reached from the directory,
+  the picture or the row of places. A facility selected in one town that isn't present in the next (e.g. the Shrine)
   resets to the directory rather than rendering empty.
+
+- **No Actions panel [revised]**, user-directed 2026-12-31: it overrides the original's links under an Actions panel
+  (`New_Player_Guide.md` §5.1-5.2). Every link in it also stood on a screen: Explore in the menu, Set out and Camp on the
+  Explore screen, the facilities on the Town screen. An open facility has a row with every place of the town above it,
+  and Explore shows its commands before the list of monsters.
 
 - **Drawn battle scene [revised]**, user-directed 2026-12-24: where both the area and the monster
   have art (every hunting area), the battle screen shows a painted scene that plays the battle

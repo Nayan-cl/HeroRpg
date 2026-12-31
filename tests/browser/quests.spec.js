@@ -20,8 +20,7 @@ function heroFor(q) {
 }
 
 async function openTavern(game) {
-  await game.action('Tavern');
-  await expect(game.main).toContainText('back to all facilities');
+  await game.place('Tavern');
 }
 
 // The classes a quest offers to the hero of heroFor().

@@ -30,7 +30,6 @@ var Game = window.Game || {};
   function refreshBattleScreen() {
     renderBattle(document.getElementById('maincontent'));
     Game.renderStatusBars();
-    if (Game.renderActions) Game.renderActions();
   }
 
   function battleBar(label, cls, value, max, text) {

@@ -111,8 +111,15 @@ class GamePage {
     await expect(this.main.locator('.place-here .place-name')).toHaveText(name);
   }
 
-  // A line in the Actions panel: Set out, Camp, Shop, ...
-  async action(name) { await this.page.locator('#actionspanel').getByText(name, { exact: true }).click(); }
+  // Opens a place in town (Shop, Synthesis Shop, ...) from any screen: the menu, then the list of facilities.
+  async place(name) {
+    await this.go('Town');
+    await this.main.locator('.facility-name').getByText('▸ ' + name, { exact: true }).click();
+    await expect(this.openPlace).toBeVisible();
+  }
+  // The place that is open, in the row of places over it, and the way back to the town.
+  get openPlace() { return this.main.locator('.town-tabs .active'); }
+  get backToTown() { return this.main.locator('.town-tabs').getByText('◂ Town'); }
 
   // The next turn of a trip, without waiting for it: a fight. The trip pauses, so nothing else happens meanwhile.
   // watch: come back while the blocks still cover the screen.

@@ -26,7 +26,6 @@ var Game = window.Game || {};
   function refreshInventoryScreen() {
     renderInventory(document.getElementById('maincontent'));
     Game.renderStatusBars();
-    if (Game.renderActions) Game.renderActions();
   }
 
   // The one way an item goes on from this screen. A cursed item asks first (docs/SPEC-CURSED-QUESTS.md section 1),
