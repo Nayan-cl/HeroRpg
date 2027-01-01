@@ -606,6 +606,7 @@ Game.Wiki = (function () {
 
   function techDetailText(tech) {
     var parts = [];
+    if (tech.buildUp) parts.push('+' + tech.buildUp + ' for each normal attack before it, up to ' + BALANCE.BUILD_UP_MAX);
     if (tech.effect === 'buff' && tech.statKind) {
       var buffLabel = WIKI_STAT_KIND_LABEL[tech.statKind] || tech.statKind;
       var buffDuration = tech.buffDuration || 3;

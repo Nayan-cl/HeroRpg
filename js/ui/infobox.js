@@ -285,6 +285,11 @@ Game.Infobox = (function () {
     if (tech.weaponTech) {
       body.appendChild(e('div', { class: 'stat-row' }, [e('span', { class: 'stat-name' }, ['Scales with']), e('span', {}, ["your weapon's Damage (follows the weapon's governing stat)"])]));
       body.appendChild(e('div', { class: 'stat-row' }, [e('span', { class: 'stat-name' }, ['Power Multiplier']), e('span', {}, ['x' + tech.powerMult])]));
+      if (tech.buildUp) { // docs/SPEC-CRUSHING-BLOW.md
+        var fullMult = Math.round((tech.powerMult + tech.buildUp * BALANCE.BUILD_UP_MAX) * 100) / 100;
+        body.appendChild(e('div', { class: 'stat-row' }, [e('span', { class: 'stat-name' }, ['Build-up']), e('span', {},
+          ['+' + tech.buildUp + ' for each normal attack before it, up to x' + fullMult + ' after ' + BALANCE.BUILD_UP_MAX])]));
+      }
       if (tech.armorPierce) {
         body.appendChild(e('div', { class: 'stat-row' }, [e('span', { class: 'stat-name' }, ['Armor Pierce']), e('span', {}, [Math.round(tech.armorPierce * 100) + '%'])]));
       }
@@ -292,7 +297,9 @@ Game.Infobox = (function () {
         body.appendChild(e('div', { class: 'stat-row' }, [e('span', { class: 'stat-name' }, ['Hits']), e('span', {}, [String(tech.hits)])]));
       }
       if (character && Game.Character && Game.Character.getDamage) {
-        var weaponEffective = Math.round(Game.Character.getDamage(character) * (tech.powerMult || 1)) * (tech.hits || 1);
+        var liveBattle = Game.state && Game.state.battle;
+        var mult = Game.Battle.techPowerMult(liveBattle && liveBattle.player === character ? liveBattle : null, tech);
+        var weaponEffective = Math.round(Game.Character.getDamage(character) * mult) * (tech.hits || 1);
         var wLo = Math.round(weaponEffective * (1 - BALANCE.DAMAGE_VARIANCE));
         var wHi = Math.round(weaponEffective * (1 + BALANCE.DAMAGE_VARIANCE));
         body.appendChild(e('div', { class: 'stat-row' }, [e('span', { class: 'stat-name' }, ['Effective Damage']), e('span', {}, [wLo + '–' + wHi + (tech.hits > 1 ? ' (total, ' + tech.hits + ' hits)' : '') + ' (before enemy defenses)'])]));

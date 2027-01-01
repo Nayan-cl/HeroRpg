@@ -4057,6 +4057,60 @@ assert(magusSim.avgHpSpent >= 0.35 || magusSim.avgConsumed >= 3, 'society_anima_
 assert(magusSim.avgConsumed <= 0.5 * magusSim.stock, 'society_anima_horror is not ruinous for a Magus with class techs (avg ' + magusSim.avgConsumed.toFixed(1) + ' of ' + magusSim.stock + ')');
 assert(magusSim.avgCasts > 0, 'the techs policy actually casts the Magus class techs (avg ' + magusSim.avgCasts.toFixed(1) + ' per win)');
 
+// =================== Crushing Blow's build-up (docs/SPEC-CRUSHING-BLOW.md) ===================
+console.log('\n=== SPEC-CRUSHING-BLOW: normal attacks make the next Crushing Blow stronger ===');
+(function () {
+  var tech = Game.Battle.getTech('tech_crushing_blow');
+  var c = makeCharacter({ name: 'BuildUp' });
+  c.level = 12; c.dexterity = 999;
+  function start(monsterId) {
+    setRng(fixedRng(0.5)); // no dodge, no double attack, no crit, neutral variance
+    Game.state.battle = null;
+    var b = Game.Battle.start(monsterId || 'gares_torrent_naga');
+    b.monster.hp = b.monster.hpMax = 1e6; b.monster.damage = 0;
+    c.hitPoints = c.hitPointsMax = 9999; c.energy = c.energyMax = 9999;
+    return b;
+  }
+  function blow(b) { var hp = b.monster.hp; Game.Battle.useTech(tech.id); return hp - b.monster.hp; }
+  function expected(b, mult) {
+    var fear = Game.Battle.fearMultiplier(b);
+    return Math.max(1, Math.round((Game.Character.getDamage(c) * fear - b.monster.armor) * mult));
+  }
+  var b = start();
+  Game.Battle.attack();
+  assert(!b.buildUp, 'a hero without the technique builds nothing up');
+  c.lineage.tier1 = 'warrior'; c.techs.push(tech.id); c.techSets[0][1] = tech.id;
+  for (var n = 0; n <= 4; n++) {
+    b = start();
+    for (var i = 0; i < n; i++) Game.Battle.attack();
+    var want = expected(b, 1.3 + 0.6 * Math.min(n, 3)), got = blow(b);
+    assert(got === want, n + ' normal attacks: the blow does ' + want + ', got ' + got);
+    assert(b.buildUp === 0, 'and the build-up is used');
+  }
+  b = start(); Game.Battle.attack(); Game.Battle.attack();
+  setRng(fixedRng(0)); // dodged
+  assert(blow(b) === 0 && b.buildUp === 2, 'a dodged blow keeps the build-up');
+  Game.Battle.attack();
+  assert(b.buildUp === 3, 'a dodged normal attack counts');
+  Game.Battle.defend();
+  assert(b.buildUp === 3, 'Defend keeps it');
+  b.monster.affix = 'warded';
+  assert(blow(b) === 0 && b.buildUp === 3, 'a ward keeps it');
+  setRng(fixedRng(0.5));
+  b = start();
+  assert(!b.buildUp, 'a new fight starts without it');
+  b.monster.level = c.level + 2; Game.Battle.attack();
+  assert(Math.abs(Game.Battle.techPowerMult(b, tech) - (1.3 + 0.6 * Game.Battle.fearMultiplier(b))) < 1e-9, 'Fear weakens the build-up');
+  b.monster.level = c.level + 5;
+  assert(Game.Battle.techPowerMult(b, tech) === 1.3, 'and removes it from five levels up');
+  b.monster.level = c.level + 0;
+  var calls = 0; setRng(function () { calls++; return 0.5; });
+  Game.Battle.attack(); var withTech = calls;
+  c.techSets[0][1] = null; calls = 0; Game.Battle.attack();
+  assert(calls === withTech, 'the build-up rolls nothing');
+  Game.state.battle = null;
+})();
+
 // =================== Test 104: melee class techs strike with the weapon (SPEC-MELEE-CLASS-TECHS) ===================
 console.log('\n=== Test 104: SPEC-MELEE-CLASS-TECHS — the warrior/thief class techs are weapon techs; damage = getDamage x powerMult - Armor ===');
 (function () {

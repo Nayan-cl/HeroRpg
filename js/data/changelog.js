@@ -12,6 +12,18 @@ Game.Data = Game.Data || {};
 Game.Data.changelog = [
 
   {
+    version: 'v1.51.0',
+    date: '2027-01-01',
+    title: 'Three and Crush',
+    saveVersion: 22,
+    highlights: [
+      'The Warrior\u2019s Crushing Blow has a role of its own: every normal attack you make first makes it stronger, up to three. After three it hits for more than twice as much as before.',
+      'The build-up stays until the blow hits, also when you defend, use another technique or the enemy dodges. An icon at your health bar shows how far it is.',
+      'Crushing Blow costs 12 Energy, was 14.'
+    ]
+  },
+
+  {
     version: 'v1.50.1',
     date: '2027-01-01',
     title: 'Light Steps',

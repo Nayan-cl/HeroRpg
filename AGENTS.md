@@ -218,6 +218,11 @@ re-enable it. If the artifact goes stale, check `git config core.hooksPath` firs
 this clone until 2026-10-28, which is why the hook "didn't fire" on the v1.9 merges. Never
 build/ship from a tree with red suites.
 
+## Next (2027-01-01) — v1.51.0 "Three and Crush" (save 22)
+
+Normal attacks build up the Warrior's Crushing Blow (`docs/SPEC-CRUSHING-BLOW.md`, user-directed). No save change.
+- A technique with `buildUp` gets its multiplier from `Game.Battle.techPowerMult(battle, tech)`, also on the screen; never read `powerMult` alone for it.
+
 ## Next (2027-01-01) — v1.50.1 "Light Steps" (save 22)
 
 Sneak shifts the chance of a fight by -7% (`docs/SPEC-HUNTING-TRIPS.md` section 3, user-directed). No save change.

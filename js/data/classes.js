@@ -124,7 +124,7 @@ Game.Data.classes = [
         kind: 'tech',
         techId: 'tech_crushing_blow',
         classLevelCost: 3,
-        desc: 'A heavy blow that trades finesse for raw physical damage.'
+        desc: 'A heavy blow that grows stronger with every normal attack you make before it, up to three.'
       }
     ]
   },

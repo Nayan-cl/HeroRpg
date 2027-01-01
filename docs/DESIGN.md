@@ -535,6 +535,8 @@ class-levels-buy-abilities idea carry over):
   2007-04-06). Techs cost Energy; crystals restore it, spheres restore HP. Shard-cost enhancement
   techs (`shardCost`) spend Anima Shards on cast (`Anima_Shards.md`).
 - Concrete tech list: **[invented]** (~5 chains per magic school + weapon techs).
+- Crushing Blow (Warrior) builds up: each normal attack makes the next one stronger, up to three **[invented]**
+  (`docs/SPEC-CRUSHING-BLOW.md`, v1.51.0).
 - **No locked schools (v1.32.1) — [revised]** (user-directed 2026-12-29: "make lifetap and shadowlash learnable at skill
   level 0"). A magic school gains skill XP only from casting its own techniques, and creation gives at most 3 points
   in a skill. Absorption and Conjuration had no technique below skill level 4, so a hero who didn't start with

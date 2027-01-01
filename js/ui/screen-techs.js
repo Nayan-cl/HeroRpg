@@ -281,6 +281,7 @@ var Game = window.Game || {};
   function techEffectSummary(tech) {
     if (!tech) return '';
     var parts = [];
+    if (tech.buildUp) parts.push('stronger with every normal attack before it, up to ' + BALANCE.BUILD_UP_MAX);
     if (tech.effect === 'buff' && tech.statKind) {
       var buffLabel = UI_STAT_KIND_LABEL[tech.statKind] || tech.statKind;
       var buffDuration = tech.buffDuration || 3;

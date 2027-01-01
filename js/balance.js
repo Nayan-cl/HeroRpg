@@ -511,6 +511,8 @@ var BALANCE = {
   // Game.World.camp(). Numbers [invented].
   FORAGE_SECOND_ITEM: 0.30, // invented: chance of a SECOND item
 
+  BUILD_UP_MAX: 3, // invented (docs/SPEC-CRUSHING-BLOW.md): most normal attacks that count for Crushing Blow
+
   // ==================== v1.5 P1: Monster telegraph core + Interrupt (docs/SPEC-V1.5-MONSTER-AI.md §2, §2a) ====================
   // Intent [archived]: reference/site/homepage_2006.md (Hero 6.5 plan) "Revamped Monster AI:
   // Scripted abilities ... status effects, item usage; Intelligent reactions based on hero

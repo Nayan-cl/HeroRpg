@@ -911,11 +911,12 @@ Game.Data.techs = [
     grade: null, // physical weapon tech: Armor mitigates, never Magic Armor (Feature C convention)
     weaponTech: true,
     powerMult: 1.3, // invented: T1 anchor (docs/SPEC-MELEE-CLASS-TECHS.md §2.2: caster-band anchors T1 1.3 / T2 1.5 / T3 1.7 x shipped power ratio; was a non-weapon Int-scaled tech)
-    energyCost: 14,
+    buildUp: 0.6, // invented (docs/SPEC-CRUSHING-BLOW.md): added to powerMult for every normal attack since the last one that landed
+    energyCost: 12,
     effect: 'damage',
     classOnly: true,
     classId: 'warrior',
-    desc: 'A heavy weapon blow that trades finesse for raw physical damage. Warrior class technique.'
+    desc: 'A heavy weapon blow that needs a run-up. Every normal attack you make first makes it stronger, up to three, and the build-up lasts until the blow hits. Warrior class technique.'
   },
   {
     id: 'tech_anima_surge',

@@ -95,7 +95,7 @@ Every value `[invented]` (rule above, anchors T1 1.3 / T2 1.5 / T3 1.7 / twins 1
 
 | Tech | Class | Energy (unchanged) | Hits | Shipped power | **powerMult** | Notes |
 |---|---|---|---|---|---|---|
-| `tech_crushing_blow` | Warrior | 14 | 1 | 16 | **1.3** | anchor |
+| `tech_crushing_blow` | Warrior | 14 | 1 | 16 | **1.3** | anchor; build-up and 12 Energy since `docs/SPEC-CRUSHING-BLOW.md` |
 | `tech_quick_stab` | Thief | 14 | 1 | 16 | **1.3** | |
 | `tech_execution_blow` | Gladiator | 26 | 1 | 55 | **1.5** | anchor |
 | `tech_shadowstep_strike` | Rogue | 18 | 2 | 16 | **0.65** per hit | floor (ratio gave 0.44) |
