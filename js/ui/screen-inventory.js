@@ -38,7 +38,7 @@ var Game = window.Game || {};
       'or pay a Spirit Shrine ' + Game.Curses.fee(item) + ' gold to take it off. While you wear it, your maximum HP is ' +
       Math.round(Game.Curses.hpCost(item) * 100) + '% lower. Put it on?')) return;
     var starts = cursed && Game.Curses.defFor(itemId) && !Game.Curses.progress(c, itemId);
-    var result = Game.Inventory.equip(c, itemId);
+    var result = S.withGearNotice(c, function () { return Game.Inventory.equip(c, itemId); });
     if (!result.ok) { notify('Cannot equip: ' + result.failures.join('; ')); return; }
     Game.persist();
     refreshInventoryScreen();
@@ -90,7 +90,7 @@ var Game = window.Game || {};
         row.appendChild(el('button', {
           class: 'button',
           onclick: function () {
-            var result = Game.Inventory.unequip(c, slot);
+            var result = S.withGearNotice(c, function () { return Game.Inventory.unequip(c, slot); });
             if (!result.ok) { notify(result.message); return; }
             Game.persist();
             refreshInventoryScreen();
@@ -136,7 +136,7 @@ var Game = window.Game || {};
       Game.Inventory.EQUIP_SLOTS.forEach(function (s) { if (c.equipment[s] === droppedId) slot = s; });
       // Fix #8: dropping a non-equipped item on the Unequip box used to fail silently.
       if (!slot) { notify('That item is not currently equipped.'); return; }
-      var result = Game.Inventory.unequip(c, slot);
+      var result = S.withGearNotice(c, function () { return Game.Inventory.unequip(c, slot); });
       if (!result.ok) { notify(result.message); return; }
       Game.persist();
       refreshInventoryScreen();

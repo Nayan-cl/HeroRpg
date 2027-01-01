@@ -74,6 +74,12 @@ var BALANCE = {
   // reference/forum/t-449.md; Tracking: [invented]. docs/SPEC-HUNTING-TRIPS.md section 3.
   TRAVEL_SKILLS: ['Tracking', 'Herb Lore'],
 
+  // [revised], user-directed 2027-01-01 (docs/SPEC-MATCHING-WEAPONS.md): the weapon skills, each with how a player
+  // reads the weapon that its techniques need in the main hand. A technique governed by one of them needs that weapon.
+  TECH_WEAPON_NEEDED: {
+    'Swords': 'a sword', 'Polearms': 'a polearm', 'Knives': 'a knife', 'Rods': 'a rod', 'Hand to Hand': 'a hand-to-hand weapon'
+  },
+
   RACES: ['Human', 'Arkan'], // archived: New_Player_Guide.md Step 1, DESIGN.md §1/§3
 
   // ---------------- Phase 3: Battle engine (DESIGN.md §4, §5) ----------------

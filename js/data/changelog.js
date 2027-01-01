@@ -12,6 +12,20 @@ Game.Data = Game.Data || {};
 Game.Data.changelog = [
 
   {
+    version: 'v1.52.0',
+    date: '2027-01-01',
+    title: 'Right Tool for the Job',
+    saveVersion: 22,
+    highlights: [
+      'A technique of a weapon skill now needs that weapon in your main hand: sword techniques need a sword, and the same goes for polearms, knives, rods and hand-to-hand weapons. Before, any weapon would do.',
+      'Class techniques, such as Crushing Blow, still work with every weapon.',
+      'The Techs screen and the list in battle show which techniques don\'t fit your gear and what they need. Changing gear tells you when a technique in your sets stops working.',
+      'Tip: you have three technique sets, so you can keep one for each weapon you use.',
+      'A new hero always starts with a technique that fits the starting weapon.'
+    ]
+  },
+
+  {
     version: 'v1.51.0',
     date: '2027-01-01',
     title: 'Three and Crush',

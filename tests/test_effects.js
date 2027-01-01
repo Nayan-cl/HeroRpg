@@ -130,6 +130,8 @@ assert(rows('fx-list').length === 0, 'and no icons');
 var techs = Game.Data.techs;
 function add(tech) { // casts it whatever it asks for
   var real = Game.Battle._rng;
+  var item = Game.Data.items.filter(function (i) { return i.slot === 'weapon' && i.skill === tech.skill; })[0];
+  if (item) c.equipment.weapon = item.id;
   c.techs.push(tech.id); c.techSets[0][0] = tech.id; c.energy = c.energyMax = 9999;
   BALANCE.SKILLS.forEach(function (s) { if (c.skills[s]) c.skills[s].level = 90; });
   Game.Battle._rng = function () { return tech.weaponDebuff ? 0.99 : 0; }; // not dodged, or not resisted
@@ -155,8 +157,6 @@ var seen = {};
   })[0];
   b = fight(c, 'gares_shellback'); b.monster.hp = b.monster.hpMax = 1e6;
   b.monster.armor = 50; b.monster.damage = 90;
-  var item = Game.Data.items.filter(function (i) { return i.slot === 'weapon' && i.skill === tech.skill; })[0];
-  if (item) c.equipment.weapon = item.id;
   add(tech);
   var e = find('monster', kind === 'bleed' ? 'bleed' : kind + '_down');
   assert(e && !e.good && e.turns === b.monster.statuses[0].turnsLeft, tech.name + ' shows on the monster');

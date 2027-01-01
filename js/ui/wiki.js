@@ -622,6 +622,7 @@ Game.Wiki = (function () {
         ? ('Bleed ' + tech.power + '/turn (' + debuffDuration + ' turns)')
         : ('Weakens enemy ' + (WIKI_DEBUFF_KIND_LABEL[tech.debuffKind] || tech.debuffKind) + ' (' + debuffDuration + ' turns)'));
     }
+    if (!tech.classOnly && !tech.monsterOnly && BALANCE.TECH_WEAPON_NEEDED[tech.skill]) parts.push('Requires ' + BALANCE.TECH_WEAPON_NEEDED[tech.skill]);
     if (tech.requiresShield) parts.push('Requires Shield');
     if (tech.requiresOffhandWeapon) parts.push('Requires offhand weapon');
     if (tech.requiresArmorClass) parts.push('Requires ' + (WIKI_ARMOR_CLASS_LABEL[tech.requiresArmorClass] || tech.requiresArmorClass));

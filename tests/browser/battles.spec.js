@@ -362,6 +362,7 @@ test.describe('techniques', () => {
     ['a second weapon', t => t.requiresOffhandWeapon, /You need .*offhand/],
     ['a kind of armor', t => t.requiresArmorClass, /You need .*Armor/],
     ['a weapon', t => t.weaponTech, /no weapon equipped/],
+    ['a matching weapon', t => t.weaponTech && t.skill === 'Knives', /You need a knife in your main hand/],
     ['a companion', t => t.requiresCompanion, /requires a bound/],
     ['Anima Shards', t => t.effect === 'buff' && t.shardCost, /You need \d+ Anima Shards/]
   ];

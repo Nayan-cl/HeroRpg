@@ -175,6 +175,11 @@ function makeCharacter(opts) {
 // Starts a battle vs. the level-1 Field Rat, then applies monster-field overrides (level/hp/
 // damage/armor/energy/etc.) for deterministic per-test math. fixedRng(0.5) at start (before any
 // override) keeps the pre-battle first-strike roll harmless.
+// A technique of a weapon skill needs that weapon (docs/SPEC-MATCHING-WEAPONS.md).
+function hold(skill) {
+  Game.state.character.equipment.weapon = Game.Data.items.filter(function (i) { return i.slot === 'weapon' && i.skill === skill; })[0].id;
+}
+
 function freshBattle(overrides) {
   setRng(fixedRng(0.5));
   var b = Game.Battle.start('plains_field_rat');
@@ -396,6 +401,7 @@ console.log('\n=== Test 6: effect:debuff armor — floors at 0, reverts exactly 
 console.log('\n=== Test 7: debuffKind bleed — flat per-round tick, ignores armor, Fear still reduces it ===');
 (function () {
   var b = freshBattle({ armor: 99999 }); // huge armor: bleed must ignore it completely
+  hold('Knives');
   setRng(fixedRng(0.5)); // >= monster dodge chance -> weaponDebuff hit lands
   Game.Battle.useTech('tech_test_bleed'); // power 10
   var hpBefore = b.monster.hp;
@@ -425,6 +431,7 @@ console.log('\n=== Test 8: debuff hit-roll split — weaponDebuff forces a monst
 (function () {
   var b = freshBattle({ damage: 10 });
   var energyBefore = b.player.energy;
+  hold('Swords');
   setRng(fixedRng(0.001)); // well under monster dodge chance -> forced dodge
   Game.Battle.useTech('tech_test_weapon_debuff');
   assert(b.monster.statuses.length === 0, 'a dodged weaponDebuff applies no status');

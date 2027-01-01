@@ -363,6 +363,11 @@ Game.Infobox = (function () {
     // Crosscut is weaponTech with requiresOffhandWeapon; Fleetstep/Battle Harness/Ironroot are
     // statKind buffs with requiresArmorClass; Cutpurse Strike is a plain 'damage' tech with
     // goldSteal) — shown once here rather than duplicated per branch.
+    var weaponNeeded = !tech.classOnly && !tech.monsterOnly && BALANCE.TECH_WEAPON_NEEDED[tech.skill];
+    if (weaponNeeded) {
+      var missing = character && Game.Battle && Game.Battle.techGearMissing ? Game.Battle.techGearMissing(character, tech) : null;
+      body.appendChild(e('div', { class: 'stat-row' + (missing ? ' req-bad' : '') }, [e('span', { class: 'stat-name' }, ['Requires']), e('span', {}, [weaponNeeded + ' in your main hand'])]));
+    }
     if (tech.requiresShield) {
       body.appendChild(e('div', { class: 'stat-row' }, [e('span', { class: 'stat-name' }, ['Requires']), e('span', {}, ['a Shield equipped in your offhand'])]));
     }

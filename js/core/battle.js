@@ -1448,6 +1448,14 @@ Game.Battle = (function () {
   // refusal pattern in useTech — called BEFORE any Energy/shard deduction. Returns a friendly
   // description of what's missing (falsy = gate satisfied or tech has no gate at all).
   function equipmentGateRefusal(c, tech) {
+    // docs/SPEC-MATCHING-WEAPONS.md: a technique of a weapon skill needs that kind of weapon in the main hand.
+    // Class techniques have no such skill and work with any weapon.
+    var weaponNeeded = BALANCE.TECH_WEAPON_NEEDED[tech.skill];
+    if (weaponNeeded && !tech.classOnly) {
+      var mainId = c.equipment && c.equipment.weapon;
+      var mainItem = mainId ? Game.Inventory.getItem(mainId) : null;
+      if (!mainItem || mainItem.skill !== tech.skill) return weaponNeeded + ' in your main hand';
+    }
     if (tech.requiresShield) {
       var shieldId = c.equipment && c.equipment.offhand;
       var shieldItem = shieldId ? Game.Inventory.getItem(shieldId) : null;
@@ -1465,6 +1473,13 @@ Game.Battle = (function () {
       if (!bodyItem || bodyItem.skill !== wantSkill) return wantSkill + ' worn on your body';
     }
     return null;
+  }
+
+  // What the hero must put on before this technique works, or null. For the screens, so that they show the same
+  // needs a cast is refused for.
+  function techGearMissing(c, tech) {
+    return equipmentGateRefusal(c, tech) ||
+      (tech.weaponTech && !(c.equipment && c.equipment.weapon) ? 'a weapon in your main hand' : null);
   }
 
   // invented: Intelligence spell factors (DESIGN.md §4 "Intelligence factors spell damage";
@@ -1564,7 +1579,7 @@ Game.Battle = (function () {
     if (tech.weaponTech && !battle.player.equipment.weapon) {
       return 'You have no weapon equipped and cannot use ' + tech.name + '.';
     }
-    // v1.8 P1 (SPEC-TECH-POLARITY.md §2.0 item 5): optional equipment gates (requiresShield /
+    // v1.8 P1 (SPEC-TECH-POLARITY.md §2.0 item 5): equipment gates (the matching weapon, requiresShield /
     // requiresOffhandWeapon / requiresArmorClass), checked before any Energy/shard cost — same
     // ordering discipline as the weaponTech check just above.
     var gateMissing = equipmentGateRefusal(battle.player, tech);
@@ -2881,6 +2896,7 @@ Game.Battle = (function () {
     buildUpTech: buildUpTech,
     techPowerMult: techPowerMult,
     effectiveTechEnergyCost: effectiveTechEnergyCost,
+    techGearMissing: techGearMissing,
     actionCost: actionCost,
     nextMove: nextMove,
     statusTick: statusTick,

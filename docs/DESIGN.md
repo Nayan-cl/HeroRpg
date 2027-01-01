@@ -535,6 +535,10 @@ class-levels-buy-abilities idea carry over):
   2007-04-06). Techs cost Energy; crystals restore it, spheres restore HP. Shard-cost enhancement
   techs (`shardCost`) spend Anima Shards on cast (`Anima_Shards.md`).
 - Concrete tech list: **[invented]** (~5 chains per magic school + weapon techs).
+- **Matching weapons (v1.52.0) — [revised]** (user-directed 2027-01-01: "Require a matching weapon"; `docs/SPEC-MATCHING-WEAPONS.md`).
+  A technique governed by Swords, Polearms, Knives, Rods or Hand to Hand needs a weapon of that skill in the main hand, buffs and
+  debuffs included. Class techniques work with any weapon. Before, any weapon would do, and Flurry was the best technique for
+  every weapon.
 - Crushing Blow (Warrior) builds up: each normal attack makes the next one stronger, up to three **[invented]**
   (`docs/SPEC-CRUSHING-BLOW.md`, v1.51.0).
 - **No locked schools (v1.32.1) — [revised]** (user-directed 2026-12-29: "make lifetap and shadowlash learnable at skill
