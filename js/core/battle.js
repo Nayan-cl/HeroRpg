@@ -2272,7 +2272,7 @@ Game.Battle = (function () {
   // Credits the Advantage Points for this kill. Returns the amount.
   function awardAdvantagePoints(c, monster) {
     // v1.4 P2 (G1): Advantage Points — a kills-only currency, awarded on EVERY win, including a
-    // 5-level-cutoff win ("a kill is a kill" — computed and credited BEFORE the cutoff
+    // win past the XP/loot cutoff ("a kill is a kill" — computed and credited BEFORE the cutoff
     // early-return in onWin, same placement precedent as recordKill/the Legendary-class check).
     // [archived] reference/forum/t-827.md; curve [invented], locked by the P0 sim
     // (docs/SPEC-V1.4-GAMEPLAY.md P0 RESULTS item 5). Champion/boss multipliers mirror the
@@ -2330,12 +2330,12 @@ Game.Battle = (function () {
     if (Game.persist) Game.persist();
   }
 
-  // A win 5+ levels down: Advantage Points and quest materials only.
+  // A win at or past the XP/loot cutoff: Advantage Points and quest materials only.
   function winBeneathLevel(battle, apGain) {
     var c = battle.player;
     var monster = battle.monster;
     // v1.3.1 fix 2 [revised] (user-approved; docs/DESIGN.md §4): the loot cutoff in onWin otherwise
-    // permanently dead-ends any collect quest whose material source sits 5+ levels below the
+    // permanently dead-ends any collect quest whose material source sits past the cutoff below the
     // quest's own accept level (verified: trials_of_eldor, vaultbreakers_reckoning, and 5 lesser
     // collect quests) — a kill that can NEVER drop its own quest material makes the quest
     // uncompletable forever. Quest-material items (id prefix 'quest_') still roll on the drop
@@ -2500,9 +2500,8 @@ Game.Battle = (function () {
 
     var apGain = awardAdvantagePoints(c, monster);
 
-    // archived: Recent_Updates.md 2007-04-06 "The experience/loot cutoff for monsters is once
-    // again 5 levels" — a monster 5+ levels below you yields nothing at all (no XP, skill XP,
-    // gold, shards, or loot).
+    // archived rule (Recent_Updates.md 2007-04-06), [revised] range (docs/SPEC-XP-RANGE.md): a monster
+    // XP_LOOT_CUTOFF_LEVELS or more below you yields nothing at all (no XP, skill XP, gold, shards, or loot).
     if (levelDiff >= BALANCE.XP_LOOT_CUTOFF_LEVELS) {
       winBeneathLevel(battle, apGain);
       return;

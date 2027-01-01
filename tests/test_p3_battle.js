@@ -465,7 +465,7 @@ Game.Battle.endBattle();
 assert(c6.hitPoints === 1, 'player restored to 1 HP outside battle');
 assert(Game.state.battle === null, 'battle cleared');
 
-// =================== Test 7: 5-level cutoff ===================
+// =================== Test 7: XP/loot cutoff ===================
 console.log('\n=== Test 7: level-10 player vs level-1 monster -> zero rewards ===');
 var c7 = makeCharacter({ name: 'CutoffTest' });
 c7.level = 10;
@@ -484,7 +484,7 @@ assert(b7.phase === 'won', 'battle won');
 assert(b7.rewards.cutoff === true, 'rewards flagged as cutoff');
 assert(c7.xp === xpBefore7, 'zero combat XP');
 assert(c7.gold === goldBefore7 && c7.animaShards === shardsBefore7, 'zero gold/shards');
-// v1.4 P2 (G1): AP is awarded on EVERY win, including a 5-level-cutoff win ("a kill is a kill") —
+// v1.4 P2 (G1): AP is awarded on EVERY win, including a cutoff win ("a kill is a kill") —
 // XP/gold/shards/skill-XP are cut, but AP is not.
 assert(b7.rewards.ap === BALANCE.AP_PER_WIN(b7.monster.level), 'cutoff win still grants BALANCE.AP_PER_WIN(monster level), got ' + b7.rewards.ap);
 assert(c7.ap === b7.rewards.ap, 'character.ap credited even on a cutoff win');
@@ -494,10 +494,10 @@ assert(c7.monsterKills === 1, 'kill still counted');
 Game.Battle.endBattle();
 
 // =================== Test 7b (v1.3.1 fix 2): [revised] quest-material drops survive the cutoff ===================
-console.log('\n=== Test 7b: [revised] a quest_-prefixed drop still rolls under the 5-level cutoff; a non-quest drop does not ===');
+console.log('\n=== Test 7b: [revised] a quest_-prefixed drop still rolls under the cutoff; a non-quest drop does not ===');
 var c7g = makeCharacter({ name: 'CutoffQuestDropTest' });
-c7g.level = 9; // estari_loose_rubble is level 4 -> levelDiff 5, cutoff applies
-c7g.xp = BALANCE.XP_TO_LEVEL(9);
+c7g.level = 12; // estari_loose_rubble is level 4 -> levelDiff 8, cutoff applies
+c7g.xp = BALANCE.XP_TO_LEVEL(12);
 c7g.strength = 60;
 Game.Character.recalcDerived(c7g);
 c7g.hitPoints = c7g.hitPointsMax;
@@ -518,8 +518,8 @@ assert(claim7g.ok === true && c7g.inventory.indexOf('quest_animate_rubble_core')
 Game.Battle.endBattle();
 
 var c7h = makeCharacter({ name: 'CutoffNonQuestDropTest' });
-c7h.level = 9;
-c7h.xp = BALANCE.XP_TO_LEVEL(9);
+c7h.level = 12;
+c7h.xp = BALANCE.XP_TO_LEVEL(12);
 c7h.strength = 60;
 Game.Character.recalcDerived(c7h);
 c7h.hitPoints = c7h.hitPointsMax;
@@ -534,6 +534,35 @@ assert(b7h.rewards.cutoff === true, 'rewards flagged as cutoff');
 assert(c7h.xp === xpBefore7h && c7h.gold === goldBefore7h, 'zero XP/gold under the cutoff (non-quest-drop case)');
 assert(b7h.pendingLoot === null, 'v1.3.1 fix 2: a non-quest_ drop that hits under the cutoff is discarded, not granted, got pendingLoot=' + b7h.pendingLoot);
 Game.Battle.endBattle();
+
+// =================== Test 7d (docs/SPEC-XP-RANGE.md): where the cutoff lies ===================
+console.log('\n=== Test 7d: a monster 7 levels below still pays, 8 below does not, and a Lair opens with its area paying ===');
+function winFrom(level) {
+  var c = makeCharacter({ name: 'RangeTest' });
+  c.level = level;
+  c.xp = BALANCE.XP_TO_LEVEL(level);
+  c.strength = 60;
+  c.dexterity = 999;
+  Game.Character.recalcDerived(c);
+  c.hitPoints = c.hitPointsMax;
+  setRng(fixedRng(0.99));
+  var b = Game.Battle.start('estari_loose_rubble'); // level 4
+  b.monster.hp = 1;
+  Game.Battle.attack();
+  assert(b.phase === 'won', 'battle won at level ' + level);
+  Game.Battle.endBattle();
+  return b.rewards;
+}
+var paid7d = winFrom(11);
+assert(paid7d.cutoff === false && paid7d.xp > 0 && paid7d.gold > 0 && paid7d.skillXp['Swords'] > 0, '7 levels below: XP, gold and skill XP');
+var cut7d = winFrom(12);
+assert(cut7d.cutoff === true && cut7d.xp === 0 && cut7d.gold === 0, '8 levels below: nothing but Advantage Points');
+Game.Data.areas.filter(function (a) { return a.lair; }).forEach(function (a) {
+  var unpaid = a.monsters.filter(function (id) {
+    return a.lair.minLevel - Game.Battle.getMonsterDef(id).level >= BALANCE.XP_LOOT_CUTOFF_LEVELS;
+  });
+  assert(unpaid.length === 0, a.id + ': every monster still pays at level ' + a.lair.minLevel + ', when its Lair opens (unpaid: ' + unpaid.join(', ') + ')');
+});
 
 // =================== Test 7c (v1.3.1 fix 5): Fury still ticks on a kill that levels the player up ===================
 console.log('\n=== Test 7c: Fury ticks for an at-or-above-level kill even when that same kill levels the player up ===');
@@ -551,7 +580,7 @@ assert(c7i.level === 2, 'sanity: the kill leveled the player up to 2 (was exactl
 assert(c7i.fury === 1, 'v1.3.1 fix 5: Fury ticks for an at-or-above-level kill judged by the PRE-kill level, even though this very kill leveled the player up (got fury=' + c7i.fury + ')');
 Game.Battle.endBattle();
 
-// =================== Test 8: skill xp scales with monster level, then declines 1-4 levels above ===================
+// =================== Test 8: skill xp scales with monster level, then declines up to the cutoff ===================
 console.log('\n=== Test 8: skill XP scales with monster level, then declines when outleveling the monster ===');
 var c8 = makeCharacter({ name: 'DeclineTest' });
 // v1.6 P2 (PG-3, SPEC-V1.6-REBALANCE.md §6.2): skill-XP-per-use now scales with the monster's
@@ -560,7 +589,7 @@ var c8 = makeCharacter({ name: 'DeclineTest' });
 // test now uses a level-20 regular (juneros_riptide_hunter: no behavior/poison/curse, a clean
 // fixture) instead of plains_field_rat, to keep the archived decline (Recent_Updates.md
 // 2007-04-21) a real, visible effect on top of the level-scaled base.
-c8.level = 23; // 3 levels above the level-20 monster below -> decline factor 1 - 3/5 = 0.4
+c8.level = 23; // 3 levels above the level-20 monster below -> decline factor 1 - 3/8
 c8.xp = BALANCE.XP_TO_LEVEL(23);
 c8.strength = 60;
 c8.dexterity = 999; // act first regardless of the monster's effective dex (= its level, 20)

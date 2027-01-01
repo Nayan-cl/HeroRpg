@@ -218,6 +218,12 @@ re-enable it. If the artifact goes stale, check `git config core.hooksPath` firs
 this clone until 2026-10-28, which is why the hook "didn't fire" on the v1.9 merges. Never
 build/ship from a tree with red suites.
 
+## Next (2027-01-01) — v1.50.0 "Worth the Trouble" (save 22)
+
+The XP and loot cutoff is 8 levels, was the archived 5 (`docs/SPEC-XP-RANGE.md`, user-directed). No save change.
+- A new Lair may open at most 7 levels above the weakest monster of its area (`tests/test_p3_battle.js`, Test 7d).
+- The 5 levels of Fear, Overwhelmed and the companion are other constants and stay.
+
 ## Next (2027-01-01) — v1.49.1 "On Firm Ground" (save 22)
 
 Upright battle scene: the figures stand just above the menu and the backdrop's ground goes with them, `docs/SPEC-BATTLE-SCENE.md`

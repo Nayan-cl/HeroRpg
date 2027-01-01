@@ -12,6 +12,18 @@ Game.Data = Game.Data || {};
 Game.Data.changelog = [
 
   {
+    version: 'v1.50.0',
+    date: '2027-01-01',
+    title: 'Worth the Trouble',
+    saveVersion: 22,
+    highlights: [
+      'Monsters up to 7 levels below you now give experience, gold and loot. Before, only monsters up to 4 levels below you did.',
+      'You can keep hunting around a Lair while you look for its boss: when a Lair opens, every monster in its area is still worth fighting.',
+      'Skill experience against weaker monsters drops more slowly too.'
+    ]
+  },
+
+  {
     version: 'v1.49.1',
     date: '2027-01-01',
     title: 'On Firm Ground',

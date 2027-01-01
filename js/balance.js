@@ -80,7 +80,10 @@ var BALANCE = {
 
   FEAR_STAT_PENALTY_PER_LEVEL: 0.10, // archived: Fear.md ("lower your stats by 10% for each level you are under an enemy's level")
   FURY_XP_PER_TICK: 0.01, // archived: Recent_Updates.md 2007-08-11 ("Each tick on the meter is +1% more combat and skill experience")
-  XP_LOOT_CUTOFF_LEVELS: 5, // archived: Recent_Updates.md 2007-04-06 ("The experience/loot cutoff for monsters is once again 5 levels")
+  // [revised] user-directed 2027-01-01, docs/SPEC-XP-RANGE.md: 5 -> 8, so the monsters around a Lair still pay when it
+  // opens. Archived value: Recent_Updates.md 2007-04-06 ("The experience/loot cutoff for monsters is once again 5 levels").
+  // Skill XP declines over the same range. Not tied to the 5 levels of Fear (SECONDARY_FEAR_SUPPRESS_LEVELS).
+  XP_LOOT_CUTOFF_LEVELS: 8,
 
   ATTACK_ENERGY_COST: 5, // invented: flat Energy cost per battle action (attack/tech/item); DESIGN.md §4 leaves exact cost unspecified
   MONSTER_ATTACK_ENERGY_COST: 2, // invented: monsters pay less per basic attack than players, so "monster flees at 0 energy" (New_Player_Guide.md) stays a rare anti-turtling event instead of the default outcome — milestone-gate simulation showed 85-100% of fights ending in monsterFled at cost 5
@@ -452,7 +455,7 @@ var BALANCE = {
   // [archived] kills-as-currency (reference/forum/t-827.md "you can now spend kills to get
   // items"); the earn CURVE below is [invented] (no rate survived), locked by the P0 sim
   // (docs/SPEC-V1.4-GAMEPLAY.md P0 RESULTS item 5): 1 AP at L1-19, rising by 1 every 20 levels up
-  // to 6 AP at L100. Awarded on every battle victory, including 5-level-cutoff wins ("a kill is a
+  // to 6 AP at L100. Awarded on every battle victory, including wins past the XP/loot cutoff ("a kill is a
   // kill" — js/core/battle.js onWin places this ahead of the cutoff early-return, same placement
   // precedent as recordKill/the Legendary-class check above it); never on flee or loss.
   AP_PER_WIN: function (monsterLevel) { return 1 + Math.floor(monsterLevel / 20); },
@@ -805,8 +808,8 @@ var BALANCE = {
   // Fear interaction (D8, §2.1/§3.1): new secondary stats scale with fearMultiplier at 1-4 levels
   // below the enemy, same as every other archived stat (reference/manual/Fear.md — "lower your
   // stats by 10% for each level you are under an enemy's level"). At this many levels below they
-  // are suppressed to 0 instead, matching the archived XP/loot cutoff (BALANCE.
-  // XP_LOOT_CUTOFF_LEVELS). The RULE (Fear scales stats) is [archived]; the "suppress entirely at
+  // are suppressed to 0 instead, matching the archived XP/loot cutoff of
+  // 5 levels (BALANCE.XP_LOOT_CUTOFF_LEVELS, 8 since docs/SPEC-XP-RANGE.md). The RULE (Fear scales stats) is [archived]; the "suppress entirely at
   // 5+" threshold is [invented] (D8) — the P0 sim found new stats ignoring Fear widened the
   // 5-levels-down win rate above shipped levels; full suppression at 5+ restored it exactly.
   SECONDARY_FEAR_SUPPRESS_LEVELS: 5,

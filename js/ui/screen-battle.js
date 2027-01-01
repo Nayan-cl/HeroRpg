@@ -921,7 +921,7 @@ var Game = window.Game || {};
       appendSkillXp(outcome, r.skillXp);
     } else {
       // v1.4 P2 (G1): AP is a kills-only currency awarded on EVERY win, including a
-      // 5-level-cutoff win ("a kill is a kill") — shown here even though XP/gold/loot are cut.
+      // win past the XP/loot cutoff ("a kill is a kill") — shown here even though XP/gold/loot are cut.
       outcome.appendChild(el('div', { class: 'smallfont mt4' }, [Game.UI.amountText('This monster was too far below your level — no rewards.' +
         (r && r.ap ? ' +' + r.ap + ' AP' : ''))]));
     }

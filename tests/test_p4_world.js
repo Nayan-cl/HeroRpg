@@ -309,12 +309,15 @@ assert(reclamationCamp.minLevel === 44, 'Kuraan Reclamation Camp gates travel at
 ['shop', 'inn', 'vault', 'academy', 'tavern'].forEach(function (t) {
   assert(!!Game.World.getFacility(reclamationCamp, t), 'Kuraan Reclamation Camp has facility: ' + t);
 });
-// No gap wider than the archived ±5 XP/loot cutoff between the two hunting bands' monster levels.
+// Hunting bands follow each other within 5 levels: from 5 levels up a monster overwhelms the hero (Fear). The XP/loot
+// cutoff had the same size until docs/SPEC-XP-RANGE.md.
+var BAND_GAP = 5;
+// No gap wider than 5 levels between the two hunting bands' monster levels.
 var fringeLevels = fringeWoods.monsters.map(function (mid) { return Game.Battle.getMonsterDef(mid).level; });
 var deepLevels = deepKuraan.monsters.map(function (mid) { return Game.Battle.getMonsterDef(mid).level; });
 var maxFringeLevel = Math.max.apply(null, fringeLevels);
 var minDeepLevel = Math.min.apply(null, deepLevels);
-assert(minDeepLevel - maxFringeLevel < BALANCE.XP_LOOT_CUTOFF_LEVELS, 'no gap wider than the ±5 XP/loot cutoff between Kuraan Fringe Woods (max lvl ' + maxFringeLevel + ') and Deep Kuraan (min lvl ' + minDeepLevel + ')');
+assert(minDeepLevel - maxFringeLevel < BAND_GAP, 'no gap wider than 5 levels between Kuraan Fringe Woods (max lvl ' + maxFringeLevel + ') and Deep Kuraan (min lvl ' + minDeepLevel + ')');
 var campShop = Game.World.getFacility(reclamationCamp, 'shop');
 ['sword_kuraan_reclaimers_blade', 'shield_kuraan_wardbulwark', 'crystal_cclass_1', 'sphere_cclass_1', 'stone_energy_kuraan'].forEach(function (iid) {
   assert(campShop.stock.indexOf(iid) !== -1, 'Kuraan Reclamation Camp shop stocks Band A gear/consumable: ' + iid);
@@ -349,17 +352,17 @@ assert(borderSteppe.minLevel === 51, 'Majiku Border Steppe gates travel at minLe
 assert(!!warCamps && warCamps.type === 'hunting', 'Highland War-Camps exists as a hunting area');
 assert(warCamps.minLevel === 56, 'Highland War-Camps gates travel at minLevel 56');
 assert(!!warCamps.lair && warCamps.lair.monsterId === 'majiku_ridge_chieftain' && warCamps.lair.minLevel === 60, 'Highland War-Camps carries the majiku_ridge_chieftain lair gated at minLevel 60');
-// No gap wider than the archived ±5 XP/loot cutoff between the two hunting bands' monster levels.
+// No gap wider than 5 levels between the two hunting bands' monster levels.
 var steppeLevels = borderSteppe.monsters.map(function (mid) { return Game.Battle.getMonsterDef(mid).level; });
 var campsLevels = warCamps.monsters.map(function (mid) { return Game.Battle.getMonsterDef(mid).level; });
 var maxSteppeLevel = Math.max.apply(null, steppeLevels);
 var minCampsLevel = Math.min.apply(null, campsLevels);
-assert(minCampsLevel - maxSteppeLevel < BALANCE.XP_LOOT_CUTOFF_LEVELS, 'no gap wider than the ±5 XP/loot cutoff between Majiku Border Steppe (max lvl ' + maxSteppeLevel + ') and Highland War-Camps (min lvl ' + minCampsLevel + ')');
-// Also no gap wider than the cutoff versus the PRIOR band's top hunting area (Deep Kuraan,
+assert(minCampsLevel - maxSteppeLevel < BAND_GAP, 'no gap wider than 5 levels between Majiku Border Steppe (max lvl ' + maxSteppeLevel + ') and Highland War-Camps (min lvl ' + minCampsLevel + ')');
+// Also no gap wider than that versus the PRIOR band's top hunting area (Deep Kuraan,
 // max lvl 49), confirming continuous coverage across the Band A/B seam.
 var deepKuraanLevelsForGap = Game.World.getArea('deep_kuraan').monsters.map(function (mid) { return Game.Battle.getMonsterDef(mid).level; });
 var maxDeepKuraanLevel = Math.max.apply(null, deepKuraanLevelsForGap);
-assert(borderSteppe.monsters.map(function (mid) { return Game.Battle.getMonsterDef(mid).level; }).reduce(function (a, b) { return Math.min(a, b); }) - maxDeepKuraanLevel < BALANCE.XP_LOOT_CUTOFF_LEVELS, 'no gap wider than the ±5 XP/loot cutoff between Deep Kuraan (max lvl ' + maxDeepKuraanLevel + ') and Majiku Border Steppe');
+assert(borderSteppe.monsters.map(function (mid) { return Game.Battle.getMonsterDef(mid).level; }).reduce(function (a, b) { return Math.min(a, b); }) - maxDeepKuraanLevel < BAND_GAP, 'no gap wider than 5 levels between Deep Kuraan (max lvl ' + maxDeepKuraanLevel + ') and Majiku Border Steppe');
 // NO new settlement this band (per SPEC-ARC-BANDS.md) — Band B's gear/consumables are stocked at
 // the existing Kuraan Reclamation Camp instead of a new town.
 var campShopB = Game.World.getFacility(Game.World.getArea('kuraan_reclamation_camp'), 'shop');
@@ -406,18 +409,18 @@ frostholdExchange.stock.forEach(function (entry) {
   assert(!!Game.Inventory.getItem(entry.itemId), 'Frosthold Waystation exchange item exists: ' + entry.itemId);
   assert(typeof entry.costAp === 'number' && entry.costAp > 0, 'Frosthold Waystation exchange entry ' + entry.itemId + ' has a positive costAp');
 });
-// No gap wider than the archived ±5 XP/loot cutoff between the two hunting bands' monster levels.
+// No gap wider than 5 levels between the two hunting bands' monster levels.
 var glacialLevels = glacialApproach.monsters.map(function (mid) { return Game.Battle.getMonsterDef(mid).level; });
 var undercavernsLevels = ukaiUndercaverns.monsters.map(function (mid) { return Game.Battle.getMonsterDef(mid).level; });
 var maxGlacialLevel = Math.max.apply(null, glacialLevels);
 var minUndercavernsLevel = Math.min.apply(null, undercavernsLevels);
-assert(minUndercavernsLevel - maxGlacialLevel < BALANCE.XP_LOOT_CUTOFF_LEVELS, 'no gap wider than the ±5 XP/loot cutoff between Glacial Approach (max lvl ' + maxGlacialLevel + ') and Ukai Undercaverns (min lvl ' + minUndercavernsLevel + ')');
-// Also no gap wider than the cutoff versus the PRIOR band's top hunting area (Highland
+assert(minUndercavernsLevel - maxGlacialLevel < BAND_GAP, 'no gap wider than 5 levels between Glacial Approach (max lvl ' + maxGlacialLevel + ') and Ukai Undercaverns (min lvl ' + minUndercavernsLevel + ')');
+// Also no gap wider than that versus the PRIOR band's top hunting area (Highland
 // War-Camps, max lvl 59), confirming continuous coverage across the Band B/C seam.
 var warCampsLevelsForGap = Game.World.getArea('highland_war_camps').monsters.map(function (mid) { return Game.Battle.getMonsterDef(mid).level; });
 var maxWarCampsLevel = Math.max.apply(null, warCampsLevelsForGap);
 var minGlacialLevel = Math.min.apply(null, glacialLevels);
-assert(minGlacialLevel - maxWarCampsLevel < BALANCE.XP_LOOT_CUTOFF_LEVELS, 'no gap wider than the ±5 XP/loot cutoff between Highland War-Camps (max lvl ' + maxWarCampsLevel + ') and Glacial Approach (min lvl ' + minGlacialLevel + ')');
+assert(minGlacialLevel - maxWarCampsLevel < BAND_GAP, 'no gap wider than 5 levels between Highland War-Camps (max lvl ' + maxWarCampsLevel + ') and Glacial Approach (min lvl ' + minGlacialLevel + ')');
 // Frosthold Waystation's shop stocks Band C's tapered gear/consumables.
 var frostholdShop = Game.World.getFacility(frostholdWaystation, 'shop');
 ['sword_frosthold_vanguard_blade', 'shield_frosthold_bulwark', 'crystal_eclass_1', 'sphere_eclass_1', 'stone_energy_frosthold'].forEach(function (iid) {
@@ -459,18 +462,18 @@ assert(!!animaWellspring.lair && animaWellspring.lair.monsterId === 'estari_ward
 ['shop', 'inn', 'vault', 'academy', 'shrine', 'tavern'].forEach(function (t) {
   assert(!!Game.World.getFacility(frostholdWaystation, t), 'Frosthold Waystation still has facility: ' + t);
 });
-// No gap wider than the archived ±5 XP/loot cutoff between the two hunting bands' monster levels.
+// No gap wider than 5 levels between the two hunting bands' monster levels.
 var sublevelsLevels = estariSublevels.monsters.map(function (mid) { return Game.Battle.getMonsterDef(mid).level; });
 var wellspringLevels = animaWellspring.monsters.map(function (mid) { return Game.Battle.getMonsterDef(mid).level; });
 var maxSublevelsLevel = Math.max.apply(null, sublevelsLevels);
 var minWellspringLevel = Math.min.apply(null, wellspringLevels);
-assert(minWellspringLevel - maxSublevelsLevel < BALANCE.XP_LOOT_CUTOFF_LEVELS, 'no gap wider than the ±5 XP/loot cutoff between Estari Sublevels (max lvl ' + maxSublevelsLevel + ') and The Anima Wellspring (min lvl ' + minWellspringLevel + ')');
-// Also no gap wider than the cutoff versus the PRIOR band's top hunting area (Ukai Undercaverns,
+assert(minWellspringLevel - maxSublevelsLevel < BAND_GAP, 'no gap wider than 5 levels between Estari Sublevels (max lvl ' + maxSublevelsLevel + ') and The Anima Wellspring (min lvl ' + minWellspringLevel + ')');
+// Also no gap wider than that versus the PRIOR band's top hunting area (Ukai Undercaverns,
 // max lvl 69), confirming continuous coverage across the Band C/D seam.
 var undercavernsLevelsForGap = Game.World.getArea('ukai_undercaverns').monsters.map(function (mid) { return Game.Battle.getMonsterDef(mid).level; });
 var maxUndercavernsLevel = Math.max.apply(null, undercavernsLevelsForGap);
 var minSublevelsLevel = Math.min.apply(null, sublevelsLevels);
-assert(minSublevelsLevel - maxUndercavernsLevel < BALANCE.XP_LOOT_CUTOFF_LEVELS, 'no gap wider than the ±5 XP/loot cutoff between Ukai Undercaverns (max lvl ' + maxUndercavernsLevel + ') and Estari Sublevels (min lvl ' + minSublevelsLevel + ')');
+assert(minSublevelsLevel - maxUndercavernsLevel < BAND_GAP, 'no gap wider than 5 levels between Ukai Undercaverns (max lvl ' + maxUndercavernsLevel + ') and Estari Sublevels (min lvl ' + minSublevelsLevel + ')');
 // Frosthold Waystation's shop stocks Band D's tapered gear/consumables.
 var frostholdShopD = Game.World.getFacility(frostholdWaystation, 'shop');
 ['sword_estari_wardblade', 'shield_estari_bulwark', 'crystal_fclass_1', 'sphere_fclass_1', 'stone_energy_wellspring'].forEach(function (iid) {
@@ -515,18 +518,18 @@ assert(skyspireLanding.minLevel === 85, 'Skyspire Landing gates travel at minLev
   assert(!!Game.World.getFacility(skyspireLanding, t), 'Skyspire Landing has facility: ' + t);
   assert(!!Game.World.getFacility(frostholdWaystation, t), 'Frosthold Waystation still has facility: ' + t);
 });
-// No gap wider than the archived ±5 XP/loot cutoff between the two hunting bands' monster levels.
+// No gap wider than 5 levels between the two hunting bands' monster levels.
 var lowerSpansLevels = skyspireLowerSpans.monsters.map(function (mid) { return Game.Battle.getMonsterDef(mid).level; });
 var upperSpansLevels = skyspireUpperSpans.monsters.map(function (mid) { return Game.Battle.getMonsterDef(mid).level; });
 var maxLowerSpansLevel = Math.max.apply(null, lowerSpansLevels);
 var minUpperSpansLevel = Math.min.apply(null, upperSpansLevels);
-assert(minUpperSpansLevel - maxLowerSpansLevel < BALANCE.XP_LOOT_CUTOFF_LEVELS, 'no gap wider than the ±5 XP/loot cutoff between Skyspire Lower Spans (max lvl ' + maxLowerSpansLevel + ') and Skyspire Upper Spans (min lvl ' + minUpperSpansLevel + ')');
-// Also no gap wider than the cutoff versus the PRIOR band's top hunting area (The Anima
+assert(minUpperSpansLevel - maxLowerSpansLevel < BAND_GAP, 'no gap wider than 5 levels between Skyspire Lower Spans (max lvl ' + maxLowerSpansLevel + ') and Skyspire Upper Spans (min lvl ' + minUpperSpansLevel + ')');
+// Also no gap wider than that versus the PRIOR band's top hunting area (The Anima
 // Wellspring, max lvl 79), confirming continuous coverage across the Band D/E seam.
 var wellspringLevelsForGap = Game.World.getArea('anima_wellspring').monsters.map(function (mid) { return Game.Battle.getMonsterDef(mid).level; });
 var maxWellspringLevel = Math.max.apply(null, wellspringLevelsForGap);
 var minLowerSpansLevel = Math.min.apply(null, lowerSpansLevels);
-assert(minLowerSpansLevel - maxWellspringLevel < BALANCE.XP_LOOT_CUTOFF_LEVELS, 'no gap wider than the ±5 XP/loot cutoff between The Anima Wellspring (max lvl ' + maxWellspringLevel + ') and Skyspire Lower Spans (min lvl ' + minLowerSpansLevel + ')');
+assert(minLowerSpansLevel - maxWellspringLevel < BAND_GAP, 'no gap wider than 5 levels between The Anima Wellspring (max lvl ' + maxWellspringLevel + ') and Skyspire Lower Spans (min lvl ' + minLowerSpansLevel + ')');
 // v1.6 P4 CF-1: Skyspire Landing's shop stocks Band E's tapered gear/consumables (MOVED from
 // Frosthold Waystation, which no longer carries them — see Test 0f's Band C assertion above for
 // what Frosthold still stocks).
@@ -578,20 +581,20 @@ assert(!!eidasSanctum.lair && eidasSanctum.lair.monsterId === 'eidas_ascendant' 
 ['shop', 'inn', 'vault', 'academy', 'shrine', 'tavern'].forEach(function (t) {
   assert(!!Game.World.getFacility(skyspireLanding, t), 'Skyspire Landing still has facility: ' + t);
 });
-// No gap wider than the archived ±5 XP/loot cutoff between the two hunting bands' monster levels.
+// No gap wider than 5 levels between the two hunting bands' monster levels.
 var moonBridgeLevels = moonBridge.monsters.map(function (mid) { return Game.Battle.getMonsterDef(mid).level; });
 var eidasSanctumLevels = eidasSanctum.monsters.map(function (mid) { return Game.Battle.getMonsterDef(mid).level; });
 var maxMoonBridgeLevel = Math.max.apply(null, moonBridgeLevels);
 var minEidasSanctumLevel = Math.min.apply(null, eidasSanctumLevels);
-assert(minEidasSanctumLevel - maxMoonBridgeLevel < BALANCE.XP_LOOT_CUTOFF_LEVELS, 'no gap wider than the ±5 XP/loot cutoff between The Moon-Bridge (max lvl ' + maxMoonBridgeLevel + ') and Eidas\'s Sanctum (min lvl ' + minEidasSanctumLevel + ')');
-// Also no gap wider than the cutoff versus the PRIOR band's top hunting area (Skyspire Upper
+assert(minEidasSanctumLevel - maxMoonBridgeLevel < BAND_GAP, 'no gap wider than 5 levels between The Moon-Bridge (max lvl ' + maxMoonBridgeLevel + ') and Eidas\'s Sanctum (min lvl ' + minEidasSanctumLevel + ')');
+// Also no gap wider than that versus the PRIOR band's top hunting area (Skyspire Upper
 // Spans, max lvl 89), confirming continuous coverage across the Band E/F seam, and that Band F's
 // minLevel 91 stays within ±5 of Band E's top area (Skyspire Upper Spans, minLevel 86).
 var upperSpansLevelsForGap = Game.World.getArea('skyspire_upper_spans').monsters.map(function (mid) { return Game.Battle.getMonsterDef(mid).level; });
 var maxUpperSpansLevel = Math.max.apply(null, upperSpansLevelsForGap);
 var minMoonBridgeLevel = Math.min.apply(null, moonBridgeLevels);
-assert(minMoonBridgeLevel - maxUpperSpansLevel < BALANCE.XP_LOOT_CUTOFF_LEVELS, 'no gap wider than the ±5 XP/loot cutoff between Skyspire Upper Spans (max lvl ' + maxUpperSpansLevel + ') and The Moon-Bridge (min lvl ' + minMoonBridgeLevel + ')');
-assert(moonBridge.minLevel - skyspireUpperSpans.minLevel <= BALANCE.XP_LOOT_CUTOFF_LEVELS, 'Band F\'s Moon-Bridge minLevel (91) stays within the ±5 cutoff of Band E\'s top area minLevel (Skyspire Upper Spans, 86)');
+assert(minMoonBridgeLevel - maxUpperSpansLevel < BAND_GAP, 'no gap wider than 5 levels between Skyspire Upper Spans (max lvl ' + maxUpperSpansLevel + ') and The Moon-Bridge (min lvl ' + minMoonBridgeLevel + ')');
+assert(moonBridge.minLevel - skyspireUpperSpans.minLevel <= BAND_GAP, 'Band F\'s Moon-Bridge minLevel (91) stays within 5 levels of Band E\'s top area minLevel (Skyspire Upper Spans, 86)');
 // v1.6 P4 CF-1: Skyspire Landing's shop stocks Band F's tapered gear/consumables too (the last
 // stock refresh before the final push) — MOVED from Frosthold Waystation.
 ['sword_redmoon_blade', 'shield_redmoon_aegis', 'crystal_hclass_1', 'sphere_hclass_1', 'stone_energy_moonbridge'].forEach(function (iid) {
