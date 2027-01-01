@@ -528,7 +528,7 @@ Game.Data.areas = [
   // band past the L36-40 Skyspire/Eidas act-break, pushing the story north to reclaim the archived
   // Arkan homeland (Arkan.md: "they were forced to the Plains of Averast... they established the
   // city of Saratus") from the Majiku who displaced them (DESIGN.md §2). Two overlapping hunting
-  // bands (Kuraan Fringe Woods 41-44, Deep Kuraan 46-49; no gap wider than the archived ±5 XP/loot
+  // bands (Kuraan Fringe Woods 41-44, Deep Kuraan 46-49; no gap wider than the XP/loot
   // cutoff, BALANCE.XP_LOOT_CUTOFF_LEVELS) plus a new settlement, Kuraan Reclamation Camp.
   // Destinations are travel-reachable from anywhere once minLevel is met (js/ui/screen-explore.js
   // renderExplore lists ALL of Game.Data.areas as destinations, gated only by
@@ -635,7 +635,7 @@ Game.Data.areas = [
   // new settlement this band (per SPEC-ARC-BANDS.md — Kuraan Reclamation Camp, js/data/areas.js
   // above, is spec'd to cover the whole 41-60 range); quest givers and shop stock are added to
   // that existing camp instead. Two overlapping hunting bands (Majiku Border Steppe 51-54,
-  // Highland War-Camps 56-59; gap of 2 levels, under the archived ±5 XP/loot cutoff,
+  // Highland War-Camps 56-59; gap of 2 levels, under the XP/loot cutoff,
   // BALANCE.XP_LOOT_CUTOFF_LEVELS) plus the band's lair boss. Same travel-reachability note as
   // Band A: js/ui/screen-explore.js renderExplore lists ALL of Game.Data.areas as destinations, gated
   // only by Game.World.travelTo's level check — no separate adjacency graph to satisfy.
@@ -699,7 +699,7 @@ Game.Data.areas = [
   // cavernous home to think about anything else"). The Majiku host's remnants fled this far north
   // after Band B; the Ukai themselves, proud and territorial, will not simply let a column pass
   // into their undercaverns — passage has to be won. Two overlapping hunting bands (Glacial
-  // Approach 61-64, Ukai Undercaverns 66-69; gap of 2 levels, under the archived ±5 XP/loot
+  // Approach 61-64, Ukai Undercaverns 66-69; gap of 2 levels, under the XP/loot
   // cutoff, BALANCE.XP_LOOT_CUTOFF_LEVELS) plus the band's lair boss, and a new settlement,
   // Frosthold Waystation (the 2nd and last new settlement per SPEC-ARC-BANDS.md, serving the whole
   // 61-90 range). Same travel-reachability note as Bands A/B: js/ui/screen-explore.js renderExplore
@@ -836,7 +836,7 @@ Game.Data.areas = [
   // the planet, so the Council of Three banned it — archived, Prelude.md/Chapter I). The low-level
   // Estari Ruins (js/data/areas.js `estari_ruins`, level 4-5) were only the outer shell; these
   // sublevels are the real depth the archived lore gestures at. Two overlapping hunting bands
-  // (Estari Sublevels 71-74, The Anima Wellspring 76-79; gap of 2 levels, under the archived ±5
+  // (Estari Sublevels 71-74, The Anima Wellspring 76-79; gap of 2 levels, under the
   // XP/loot cutoff, BALANCE.XP_LOOT_CUTOFF_LEVELS) plus the band's lair boss. NO new settlement —
   // Frosthold Waystation (Band C) already serves the whole 61-90 range. Same travel-reachability
   // note as Bands A/B/C: js/ui/screen-explore.js renderExplore lists ALL of Game.Data.areas as
@@ -889,7 +889,7 @@ Game.Data.areas = [
   // archived, Prelude.md/Chapter I). Eidas is long gone, but the Society's last remnant never
   // left, and neither did whatever anima-horrors it built or awakened while its master's back was
   // turned. Two overlapping hunting bands (Skyspire Lower Spans 81-84, Skyspire Upper Spans
-  // 86-89; gap of 2 levels, under the archived ±5 XP/loot cutoff, BALANCE.XP_LOOT_CUTOFF_LEVELS)
+  // 86-89; gap of 2 levels, under the XP/loot cutoff, BALANCE.XP_LOOT_CUTOFF_LEVELS)
   // plus the band's lair boss, AND a new settlement, Skyspire Landing (v1.6 P4 CF-1,
   // docs/SPEC-V1.6-REBALANCE.md §3, REVIEW-2026-07-16.md CF-1) — Frosthold Waystation (Band C,
   // minLevel 65) had become the ONLY town for the entire L61-100 range, stocking Bands C/D/E/F's
@@ -1020,7 +1020,7 @@ Game.Data.areas = [
   // whatever bridged the gap between Exos and the red moon, Eidas built it, and it's still there
   // (DESIGN.md §2 lore: renegade runologist Eidas departed for the red moon to found a "divine
   // race" — archived, Prelude.md/Chapter I). Two overlapping hunting bands (The Moon-Bridge
-  // 91-94, Eidas's Sanctum 96-99; gap of 2 levels, under the archived ±5 XP/loot cutoff,
+  // 91-94, Eidas's Sanctum 96-99; gap of 2 levels, under the XP/loot cutoff,
   // BALANCE.XP_LOOT_CUTOFF_LEVELS) plus the arc's FINAL lair boss. NO new settlement of its own —
   // Skyspire Landing (Band E, v1.6 P4 CF-1) is the last hub before the final push (players stock
   // up there one last time; Frosthold Waystation remains the questline's command post — see

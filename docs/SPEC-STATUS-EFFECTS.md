@@ -19,7 +19,7 @@ Before this, poison, curses, bleeding, burning, boosts and reductions were only 
 | Side | Shown, in this order |
 |---|---|
 | Enemy | gathering force, raised guard, unused ward; bleeding, burning, Armor lowered, Damage lowered; lost footing (Dragon Kick); enraged, Frenzy, fortified |
-| Hero | Poison, Curse; boosts of techniques and Rage; guarded by the companion; weapon coat; a Charm that has something ready; Haunted; blessings |
+| Hero | Poison, Curse; boosts of techniques and Rage; Crushing Blow's build-up; guarded by the companion; weapon coat; a Charm that has something ready; Haunted; blessings |
 
 - Fear keeps its own bar and gets no icon. The window explains it.
 - The text lines for the weapon coat, for Haunted, and for a guarding companion (over a scene) are icons now, which saves their lines.

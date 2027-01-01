@@ -212,15 +212,11 @@ Game.Character = (function () {
         bestMagic = skillName;
       }
     }
-    var bestWeapon = null, bestWeaponPoints = 0;
-    for (var wSkillName in WEAPON_STARTER_TECH_BY_SKILL) {
-      if (!Object.prototype.hasOwnProperty.call(WEAPON_STARTER_TECH_BY_SKILL, wSkillName)) continue;
-      var wpts = (creationSkillPoints && creationSkillPoints[wSkillName]) || 0;
-      if (wpts > bestWeaponPoints) {
-        bestWeaponPoints = wpts;
-        bestWeapon = wSkillName;
-      }
-    }
+    // docs/SPEC-MATCHING-WEAPONS.md: only the technique of the weapon the hero starts with, or it could not be used.
+    // A Rod has none here: its hero gets an attack spell below.
+    var bestWeapon = WEAPON_STARTER_TECH_BY_SKILL[character.equippedWeaponSkill] ? character.equippedWeaponSkill : null;
+    var bestWeaponPoints = (bestWeapon && creationSkillPoints && creationSkillPoints[bestWeapon]) || 0;
+    if (!bestWeaponPoints) bestWeapon = null;
 
     // Higher investment wins; a TIE goes to magic (invented tie-break, per phase brief) —
     // strictly-greater comparison below means bestWeaponPoints must exceed bestMagicPoints to win.

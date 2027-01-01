@@ -273,10 +273,11 @@ function area(id) { return W.getArea(id); }
   var c = hero(30);
   var here = { fightChance: 0.6 };
   function all() { return T.STANCES.map(function (s) { return Math.round(T.fightChance(c, here, s) * 100); }); }
-  eq(all(), [75, 60, 45, 60], 'chance of a fight per stance');
+  eq(all(), [75, 60, 45, 53], 'chance of a fight per stance');
   c.skills.Tracking.level = 25;
   c.skills['Herb Lore'].level = 50;
-  eq(all(), [83, 60, 30, 60], 'skills widen them');
+  c.skills.Thievery.level = 20;
+  eq(all(), [83, 60, 30, 53], 'Tracking and Herb Lore widen them, Thievery leaves Sneak as it is');
   c.skills.Tracking.level = 500;
   here.fightChance = 0.8;
   eq(all()[0], 95, 'at most 95%');
@@ -348,6 +349,21 @@ function area(id) { return W.getArea(id); }
   t = start();
   t.sinceEvent = 2;
   eq(turn([0.23]), null, 'not above the chance');
+  // Sneak meets more: 30%, where the other stances have 22%
+  ['stalk', 'gather'].forEach(function (s) {
+    t = start(s);
+    t.sinceEvent = 2;
+    assert((turn([0.23]) || {}).kind !== 'track', s + ': the ordinary chance');
+  });
+  [0, 20].forEach(function (level) {
+    c.skills.Thievery.level = level;
+    t = start('sneak');
+    t.sinceEvent = 2;
+    eq(turn([0.29, 0]).kind, 'track', 'Sneak meets more');
+    t = start('sneak');
+    t.sinceEvent = 2;
+    assert((turn([0.31, 0]) || {}).kind !== 'track', 'up to 30%, whatever the Thievery');
+  });
   c.level = 4;
   t = start();
   t.sinceEvent = 9;

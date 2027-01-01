@@ -410,15 +410,16 @@ class-levels-buy-abilities idea carry over):
   blow is **×1.5** (`RELENTLESS_CHARGED_MULT`). Losing the turn, as other monsters do, made these
   bosses easier. The L10 Ruin Warden stays `simple`, like every monster up to L10.
 - Monsters: have levels, elements/resistances by Anima grade, can use techniques (v2.1 added 24
-  monster techs), bosses are harder. XP/loot cutoff: enemy more than 5 levels below you yields
-  nothing.
+  monster techs), bosses are harder. XP/loot cutoff: an enemy 8 or more levels below you yields
+  nothing but Advantage Points. **[revised]**, user-directed 2027-01-01 (`docs/SPEC-XP-RANGE.md`): the archived
+  range was 5 levels, which cut off the monsters around a Lair before it opened. Skill XP declines over the same range.
   - **[revised] v1.3.1 quest-material exemption** (user-approved; `js/core/battle.js` onWin cutoff
     branch): items whose id starts with `quest_` still roll on the drop table even when the
     cutoff applies; XP, gold, shards, and any non-`quest_` loot remain fully cut, unchanged. The
     unqualified cutoff otherwise permanently dead-ends every collect quest whose material source
-    sits 5+ levels below the quest's own accept level (verified uncompletable: `trials_of_eldor`,
+    sits past the cutoff below the quest's own accept level (verified uncompletable: `trials_of_eldor`,
     `vaultbreakers_reckoning`, and 5 lesser collect quests) — a kill that can never drop its own
-    required material makes the quest uncompletable forever, which the archived 5-level rule was
+    required material makes the quest uncompletable forever, which the archived cutoff rule was
     never meant to do.
 - Status effects: **Poison, Haunting, Curse** (v2.1 set; Blind/Silence were removed) — **all three
   now implemented**: Poison (battle DoT) and Curse (battle-scoped −25% player damage, v1.2) as
@@ -534,6 +535,12 @@ class-levels-buy-abilities idea carry over):
   2007-04-06). Techs cost Energy; crystals restore it, spheres restore HP. Shard-cost enhancement
   techs (`shardCost`) spend Anima Shards on cast (`Anima_Shards.md`).
 - Concrete tech list: **[invented]** (~5 chains per magic school + weapon techs).
+- **Matching weapons (v1.52.0) — [revised]** (user-directed 2027-01-01: "Require a matching weapon"; `docs/SPEC-MATCHING-WEAPONS.md`).
+  A technique governed by Swords, Polearms, Knives, Rods or Hand to Hand needs a weapon of that skill in the main hand, buffs and
+  debuffs included. Class techniques work with any weapon. Before, any weapon would do, and Flurry was the best technique for
+  every weapon.
+- Crushing Blow (Warrior) builds up: each normal attack makes the next one stronger, up to three **[invented]**
+  (`docs/SPEC-CRUSHING-BLOW.md`, v1.51.0).
 - **No locked schools (v1.32.1) — [revised]** (user-directed 2026-12-29: "make lifetap and shadowlash learnable at skill
   level 0"). A magic school gains skill XP only from casting its own techniques, and creation gives at most 3 points
   in a skill. Absorption and Conjuration had no technique below skill level 4, so a hero who didn't start with
@@ -618,7 +625,7 @@ class-levels-buy-abilities idea carry over):
       needed"). **Standing safety rule** (documented past-bug class — an earlier drop-table edit
       once made a Legendary-class material unobtainable): a quest material must never stop
       dropping while anything could still need it; when in doubt, keep it dropping. The existing
-      5-level loot-cutoff exemption for quest materials is preserved, now also subject to this
+      loot-cutoff exemption for quest materials is preserved, now also subject to this
       gate. Paired with a UI fix: the sell/discard confirmation prompt is skipped for a quest
       material that has become genuinely spent this way (still shown for one a quest is actively
       collecting, and for `unique` items).

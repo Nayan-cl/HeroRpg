@@ -45,7 +45,8 @@ Bond" and v1.16.0 "Fair Warning" (that repository's PRs 1–7), all save 12, v1.
    prompt — scope additions sent mid-flight via messages arrive looking like prompt injection
    and get (correctly) refused. Review every delivery: run suites yourself, read the risky
    modules, sim-check balance claims. Never eyeball a balance number — sim it.
-5. **All test suites must pass before any work is called done** (44 —
+5. **All test suites must pass before any work is called done** (45 —
+   `test_weapon_match.js` joined in v1.52;
    `test_effects.js` joined in v1.49;
    `test_charms.js` and `test_ui_charms.js` joined in v1.47;
    `test_notes.js` and `test_ui_notes.js` joined in v1.46;
@@ -139,7 +140,7 @@ Bond" and v1.16.0 "Fair Warning" (that repository's PRs 1–7), all save 12, v1.
 
 ## Testing
 
-`tests/` (fakedom.js + 44 suites) is the source of truth; every suite (and
+`tests/` (fakedom.js + 45 suites) is the source of truth; every suite (and
 `tools/build_artifact.js`) resolves the repo from `__dirname`, so they run in place on any checkout
 and from any working directory — never hard-code an absolute path (they used to hard-code
 `D:/Claude - collection folder/HeroRPG`, fixed 2026-10-28). When a change breaks a hardcoded expectation (monster counts,
@@ -217,6 +218,33 @@ path lives in local `.git/config` (untracked) — re-run that `git config` after
 re-enable it. If the artifact goes stale, check `git config core.hooksPath` first: it was unset in
 this clone until 2026-10-28, which is why the hook "didn't fire" on the v1.9 merges. Never
 build/ship from a tree with red suites.
+
+## Next (2027-01-01) — v1.52.0 "Right Tool for the Job" (save 22)
+
+A technique of a weapon skill needs that weapon in the main hand, `docs/SPEC-MATCHING-WEAPONS.md` (user-directed). No save change.
+- The rule reads the technique's `skill` (`BALANCE.TECH_WEAPON_NEEDED`); class techniques work with any weapon.
+- A screen that shows whether a technique can be used asks `Game.Battle.techGearMissing(c, tech)`, the check a cast itself uses.
+## Next (2027-01-01) — v1.51.0 "Three and Crush" (save 22)
+
+Normal attacks build up the Warrior's Crushing Blow (`docs/SPEC-CRUSHING-BLOW.md`, user-directed). No save change.
+- A technique with `buildUp` gets its multiplier from `Game.Battle.techPowerMult(battle, tech)`, also on the screen; never read `powerMult` alone for it.
+
+## Next (2027-01-01) — v1.50.1 "Light Steps" (save 22)
+
+Sneak shifts the chance of a fight by -7% and of a special event by +8% (`docs/SPEC-HUNTING-TRIPS.md` section 3, user-directed). No save change.
+- Only a stance with a `skillFight` in `BALANCE.TRIP_STANCES` moves further with its skill; Sneak must not.
+
+## Next (2027-01-01) — v1.50.0 "Worth the Trouble" (save 22)
+
+The XP and loot cutoff is 8 levels, was the archived 5 (`docs/SPEC-XP-RANGE.md`, user-directed). No save change.
+- A new Lair may open at most 7 levels above the weakest monster of its area (`tests/test_p3_battle.js`, Test 7d).
+- The 5 levels of Fear, Overwhelmed and the companion are other constants and stay.
+
+## Next (2027-01-01) — v1.49.1 "On Firm Ground" (save 22)
+
+Upright battle scene: the figures stand just above the menu and the backdrop's ground goes with them, `docs/SPEC-BATTLE-SCENE.md`
+section 1. No rule, number or save change.
+- A new backdrop needs open ground from 74% to 82% of its height, or its own `ground` in `js/data/battlescenes.js`.
 
 ## Released (2026-12-31) — v1.49.0 "Plain to See" (save 22)
 

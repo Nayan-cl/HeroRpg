@@ -1373,10 +1373,32 @@ Game.Battle = (function () {
     // v1.5 P1 (docs/SPEC-V1.5-MONSTER-AI.md §2a): Interrupt check — a no-op unless a telegraph
     // charge is pending.
     tryInterruptCharge(battle, totalDmgDealt, false);
+    addBuildUp(battle);
 
     if (checkEnd(battle)) return battle;
     finishRound(battle);
     return battle;
+  }
+
+  // docs/SPEC-CRUSHING-BLOW.md [invented]: the technique with `buildUp` that the hero can use in this fight, or null.
+  function buildUpTech(c) {
+    return (c.techs || []).map(getTech).filter(function (t) {
+      return t && t.buildUp && isTechEquipped(c, t.id) && (!Game.Classes || Game.Classes.isClassTechUsable(c, t));
+    })[0] || null;
+  }
+
+  // One step for every normal attack, also one that is dodged. It stays until the technique lands.
+  function addBuildUp(battle) {
+    if (buildUpTech(battle.player)) battle.buildUp = Math.min(BALANCE.BUILD_UP_MAX, (battle.buildUp || 0) + 1);
+  }
+
+  // A weapon technique's multiplier right now. Without a battle: as it is before any build-up.
+  function techPowerMult(battle, tech) {
+    var mult = tech.powerMult || 1;
+    if (!tech.buildUp || !battle || !battle.buildUp) return mult;
+    // Fear weakens the build-up like a secondary stat: with the multiplier, and to nothing from 5 levels up.
+    var fear = fearLevels(battle) >= BALANCE.SECONDARY_FEAR_SUPPRESS_LEVELS ? 0 : fearMultiplier(battle);
+    return mult + tech.buildUp * battle.buildUp * fear;
   }
 
   function isTechEquipped(c, techId) {
@@ -1426,6 +1448,14 @@ Game.Battle = (function () {
   // refusal pattern in useTech — called BEFORE any Energy/shard deduction. Returns a friendly
   // description of what's missing (falsy = gate satisfied or tech has no gate at all).
   function equipmentGateRefusal(c, tech) {
+    // docs/SPEC-MATCHING-WEAPONS.md: a technique of a weapon skill needs that kind of weapon in the main hand.
+    // Class techniques have no such skill and work with any weapon.
+    var weaponNeeded = BALANCE.TECH_WEAPON_NEEDED[tech.skill];
+    if (weaponNeeded && !tech.classOnly) {
+      var mainId = c.equipment && c.equipment.weapon;
+      var mainItem = mainId ? Game.Inventory.getItem(mainId) : null;
+      if (!mainItem || mainItem.skill !== tech.skill) return weaponNeeded + ' in your main hand';
+    }
     if (tech.requiresShield) {
       var shieldId = c.equipment && c.equipment.offhand;
       var shieldItem = shieldId ? Game.Inventory.getItem(shieldId) : null;
@@ -1443,6 +1473,13 @@ Game.Battle = (function () {
       if (!bodyItem || bodyItem.skill !== wantSkill) return wantSkill + ' worn on your body';
     }
     return null;
+  }
+
+  // What the hero must put on before this technique works, or null. For the screens, so that they show the same
+  // needs a cast is refused for.
+  function techGearMissing(c, tech) {
+    return equipmentGateRefusal(c, tech) ||
+      (tech.weaponTech && !(c.equipment && c.equipment.weapon) ? 'a weapon in your main hand' : null);
   }
 
   // invented: Intelligence spell factors (DESIGN.md §4 "Intelligence factors spell damage";
@@ -1542,7 +1579,7 @@ Game.Battle = (function () {
     if (tech.weaponTech && !battle.player.equipment.weapon) {
       return 'You have no weapon equipped and cannot use ' + tech.name + '.';
     }
-    // v1.8 P1 (SPEC-TECH-POLARITY.md §2.0 item 5): optional equipment gates (requiresShield /
+    // v1.8 P1 (SPEC-TECH-POLARITY.md §2.0 item 5): equipment gates (the matching weapon, requiresShield /
     // requiresOffhandWeapon / requiresArmorClass), checked before any Energy/shard cost — same
     // ordering discipline as the weaponTech check just above.
     var gateMissing = equipmentGateRefusal(battle.player, tech);
@@ -1816,13 +1853,15 @@ Game.Battle = (function () {
     else if (tech.weaponTech) raw *= weaponMult(battle);
     // §2.3 (C1): weapon techs multiply the post-armor remainder: round((hit - armor) x powerMult), floor 1.
     var dmg = tech.weaponTech
-      ? Math.max(1, Math.round((raw - power.mitigation) * (tech.powerMult || 1)))
+      ? Math.max(1, Math.round((raw - power.mitigation) * techPowerMult(battle, tech)))
       : Math.max(1, Math.round(raw - power.mitigation));
     // v1.5 P3 (docs/SPEC-V1.5-MONSTER-AI.md §3 'guardian'): a pending guard halves THIS
     // action's final damage-to-monster per hit, floored at 1 (same as attack()'s main hit).
     if (guarding) dmg = Math.max(1, Math.round(dmg * (1 - BALANCE.GUARDIAN_REDUCTION)));
     battle.monster.hp = Math.max(0, battle.monster.hp - dmg);
-    log(battle, (tech.weaponTech ? 'You strike with ' : 'You cast ') + tech.name + (hvTech.crit ? ' (critical)' : (glancing ? ' (glancing)' : '')) + ' for ' + dmg + ' damage.' + (guarding ? ' (blunted by the guard)' : ''));
+    log(battle, (tech.weaponTech ? 'You strike with ' : 'You cast ') + tech.name + (hvTech.crit ? ' (critical)' : (glancing ? ' (glancing)' : '')) + ' for ' + dmg + ' damage.' + (guarding ? ' (blunted by the guard)' : '') +
+      (tech.buildUp && battle.buildUp ? ' (build-up ' + battle.buildUp + ')' : ''));
+    if (tech.buildUp) battle.buildUp = 0;
 
     if (tech.effect === 'drain') {
       var drained = Math.round(dmg * 0.5); // invented: Absorption drains return half the damage as HP
@@ -2272,7 +2311,7 @@ Game.Battle = (function () {
   // Credits the Advantage Points for this kill. Returns the amount.
   function awardAdvantagePoints(c, monster) {
     // v1.4 P2 (G1): Advantage Points — a kills-only currency, awarded on EVERY win, including a
-    // 5-level-cutoff win ("a kill is a kill" — computed and credited BEFORE the cutoff
+    // win past the XP/loot cutoff ("a kill is a kill" — computed and credited BEFORE the cutoff
     // early-return in onWin, same placement precedent as recordKill/the Legendary-class check).
     // [archived] reference/forum/t-827.md; curve [invented], locked by the P0 sim
     // (docs/SPEC-V1.4-GAMEPLAY.md P0 RESULTS item 5). Champion/boss multipliers mirror the
@@ -2330,12 +2369,12 @@ Game.Battle = (function () {
     if (Game.persist) Game.persist();
   }
 
-  // A win 5+ levels down: Advantage Points and quest materials only.
+  // A win at or past the XP/loot cutoff: Advantage Points and quest materials only.
   function winBeneathLevel(battle, apGain) {
     var c = battle.player;
     var monster = battle.monster;
     // v1.3.1 fix 2 [revised] (user-approved; docs/DESIGN.md §4): the loot cutoff in onWin otherwise
-    // permanently dead-ends any collect quest whose material source sits 5+ levels below the
+    // permanently dead-ends any collect quest whose material source sits past the cutoff below the
     // quest's own accept level (verified: trials_of_eldor, vaultbreakers_reckoning, and 5 lesser
     // collect quests) — a kill that can NEVER drop its own quest material makes the quest
     // uncompletable forever. Quest-material items (id prefix 'quest_') still roll on the drop
@@ -2500,9 +2539,8 @@ Game.Battle = (function () {
 
     var apGain = awardAdvantagePoints(c, monster);
 
-    // archived: Recent_Updates.md 2007-04-06 "The experience/loot cutoff for monsters is once
-    // again 5 levels" — a monster 5+ levels below you yields nothing at all (no XP, skill XP,
-    // gold, shards, or loot).
+    // archived rule (Recent_Updates.md 2007-04-06), [revised] range (docs/SPEC-XP-RANGE.md): a monster
+    // XP_LOOT_CUTOFF_LEVELS or more below you yields nothing at all (no XP, skill XP, gold, shards, or loot).
     if (levelDiff >= BALANCE.XP_LOOT_CUTOFF_LEVELS) {
       winBeneathLevel(battle, apGain);
       return;
@@ -2855,7 +2893,10 @@ Game.Battle = (function () {
     canAct: canAct,
     isTechEquipped: isTechEquipped,
     techEffectivePower: techEffectivePower,
+    buildUpTech: buildUpTech,
+    techPowerMult: techPowerMult,
     effectiveTechEnergyCost: effectiveTechEnergyCost,
+    techGearMissing: techGearMissing,
     actionCost: actionCost,
     nextMove: nextMove,
     statusTick: statusTick,

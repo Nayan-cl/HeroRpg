@@ -33,11 +33,15 @@ Game.UI.BattleScene = (function () {
   // wide: the hero's height as a share of the screen's; the others in art pixels from the hero, so the group
   // keeps its shape on every screen. `middle` is the group's middle from the hero; it goes midway between the
   // menu and the hero's window.
-  // tall: shares of the screen's width and height.
+  // tall: shares of the screen's width; heights in art pixels from the hero, who stands just above the menu
+  // (size()), at most `low` of the screen's height down.
   var PLACES = {
     wide: { hero: 0.9, middle: 40, ally: [-62, -10], monster: [129, -13], boss: [132, 5] },
-    tall: { hero: [0.38, 0.66], ally: [0.14, 0.63], monster: [0.77, 0.61], boss: [0.62, 0.61] }
+    tall: { low: 0.8, hero: 0.38, ally: [0.14, -10], monster: [0.77, -13], boss: [0.62, -13] }
   };
+  // The row of the backdrop, as a share of its height, on which the hero stands. Every picture is open
+  // ground there, and as far up as the monster stands; an area whose ground lies elsewhere has its own `ground`, which counts on a wide screen too. [invented]
+  var GROUND = 0.8;
   // The part of the scene, in art pixels, that has to fit on the screen. [invented]
   var ROOM = { wide: [400, 250], flat: [560, 190], tall: [262, 330] };
   var FLAT = 340; // CSS pixels: a sideways phone with its browser bars open; the same limit in css/theme.css
@@ -209,6 +213,7 @@ Game.UI.BattleScene = (function () {
   // k: device pixels per art pixel. e: device pixels per unit of light, spark and shake.
   var cv = null, g = null, made = {}, W = 0, H = 0, dpr = 1, k = 1, e1 = 1, under = 0, wide = true;
   var partSeen = {}; // window -> its last measured width
+  var menuSeen = 0;  // the menu's last measured height, from the bottom of an upright screen
   var bg = { x: 0, y: 0, s: 1 }, still = false, clock = 0, sized = '';
   var sched = [], tweens = [], fx = [], nums = [];
   var st = { charge: false, guard: 0, shake: 0, monsterGone: 0, heroGone: 0, allyGone: 0 };
@@ -833,17 +838,19 @@ Game.UI.BattleScene = (function () {
     // Whole device pixels per art pixel keeps every pixel square and equal. A figure that would not
     // fit under the top of the screen moves the camera back.
     var boss = sc.monster.boss, foot = boss ? place.boss : place.monster;
+    var feet = Math.round(wide ? place.hero * H : Math.min(place.low * H, (menuTop(rect) - 6) * d)); // the hero's
     var tall = sc.monster.size[1] + (sc.monster.float || 0);
     // On a flat screen a giant's horns or wing tips may leave the picture, so that no one has to shrink.
-    var space = flat ? H * 1.02 : wide ? H * 0.92 - under * d * 0.5 : foot[1] * H - under * d;
-    k = Math.max(1, Math.min(Math.round(Math.min(W / room[0], H / room[1])), Math.floor(space / tall)));
+    var space = flat ? H * 1.02 : wide ? H * 0.92 - under * d * 0.5 : feet - under * d * (boss ? 0.8 : 1); // a giant reaches a little behind the plate
+    k = Math.max(1, Math.min(Math.round(Math.min(W / room[0], H / room[1])), Math.floor(space / (tall - (wide ? 0 : foot[1])))));
     e1 = k * 0.42;
     function stand(who, at, feet) {
       pose[who].x0 = Math.round(at[0] * W) - feet * k;
       pose[who].y0 = Math.round(at[1] * H);
     }
-    var spot = function (at) { return at; }, start = place.hero;
-    if (wide) {
+    var start, spot = function (at) { return [at[0], feet / H + at[1] * k / H]; };
+    if (!wide) start = [place.hero, feet / H];
+    else {
       var left = partWidth('.bscene-menu', 14.5) * d, right = W - partWidth('.bscene-hero', 13.5) * d;
       start = [(left + right) / 2 / W - place.middle * k / W, place.hero];
       spot = function (at) { return [start[0] + at[0] * k / W, start[1] + at[1] * k / H]; };
@@ -861,12 +868,22 @@ Game.UI.BattleScene = (function () {
     bg.s = s;
     bg.x = Math.min(0, Math.max(W - back.width * s, W / 2 - sc.area.centre * s));
     bg.y = (H - back.height * s) * 0.6;
+    var row = (sc.area.ground || GROUND) * back.height; // the backdrop's row under the hero's feet
+    var placed = !wide || !!sc.area.ground;
+    if (placed) {
+      // Upright the menu lifts the feet, so the picture goes up with them: half of the way by showing it smaller.
+      // Wide, only an area with its own ground needs this: the picture comes nearer until that row is under the feet.
+      s = bg.s = Math.max(W / back.width, wide ? feet / row : (feet / row + H / back.height) / 2);
+      bg.x = Math.min(0, Math.max(W - back.width * s, W / 2 - sc.area.centre * s));
+      bg.y = feet - row * s;
+    }
     // The visible part at stage size, drawn once: resizing the big picture was most of a frame's work.
     // The rim is for shaking.
     var rim = 4 * k;
     made.back = layer(W + rim * 2, H + rim * 2, function (c) {
       c.imageSmoothingEnabled = true;
-      c.drawImage(back, bg.x + rim, bg.y + rim, back.width * s, back.height * s);
+      if (!placed) c.drawImage(back, bg.x + rim, bg.y + rim, back.width * s, back.height * s);
+      else placedBackdrop(c, back, row, feet, rim);
       // Darker towards the edges, so the panels are easy to read.
       var q = c.createLinearGradient(0, 0, 0, H + rim * 2);
       q.addColorStop(0, 'rgba(6,8,18,.35)');
@@ -881,6 +898,33 @@ Game.UI.BattleScene = (function () {
     made.mix = layer(made.back.width, made.back.height, function () {});
     made.mixAt = null;
     weatherSprites(current.wx);
+  }
+
+  // The picture down to the hero's feet as it is. Below them its ground is drawn taller and taller, as ground
+  // that comes nearer, so it reaches the bottom of the screen behind the menu.
+  function placedBackdrop(c, back, row, feet, rim) {
+    var s = bg.s, w = back.width * s, left = back.height - row, more = Math.max(0, H + rim - feet - left * s), n = 32;
+    var top = Math.ceil(row);
+    c.drawImage(back, 0, 0, back.width, top, bg.x + rim, bg.y + rim, w, top * s);
+    for (var i = 0; i < n; i++) {
+      var a = i / n, b = (i + 1) / n;
+      var ya = Math.floor(rim + feet + left * s * a + more * a * a), yb = Math.ceil(rim + feet + left * s * b + more * b * b);
+      c.drawImage(back, 0, row + left * a, back.width, left / n, bg.x + rim, ya, w, yb - ya);
+    }
+  }
+
+  // CSS pixels from the top of the screen to the end of the messages.
+  function messagesEnd(rect) {
+    var box = current.node.parentNode, el = box && box.querySelector ? box.querySelector('.bscene-messages') : null;
+    return el && el.offsetHeight ? el.getBoundingClientRect().bottom - rect.top : 0;
+  }
+
+  // CSS pixels from the top of an upright screen to the menu. The menu is gone once the fight is over: then the
+  // last height counts, so nobody moves.
+  function menuTop(rect) {
+    var box = current.node.parentNode, el = box && box.querySelector ? box.querySelector('.bscene-menu') : null;
+    if (el && el.offsetHeight) menuSeen = rect.bottom - el.getBoundingClientRect().top;
+    return rect.height - (menuSeen || 270);
   }
 
   // CSS pixels a window takes from its side of the screen. The menu is gone once the fight is over: then
@@ -1055,7 +1099,8 @@ Game.UI.BattleScene = (function () {
     var rect = cv.getBoundingClientRect(), d = Math.min(3, window.devicePixelRatio || 1);
     if (!rect.width || !rect.height) return;
     var plate = current.node.plateHost.firstChild;
-    var key = rect.width + 'x' + rect.height + '@' + d + '/' + (plate ? plate.offsetHeight : 0);
+    var key = rect.width + 'x' + rect.height + '@' + d + '/' + (plate ? plate.offsetHeight : 0) +
+      (rect.width > rect.height * 1.05 ? '' : '/' + Math.round(menuTop(rect)));
     if (key !== sized) { sized = key; size(rect, d); }
     advance(dt);
 
@@ -1137,8 +1182,8 @@ Game.UI.BattleScene = (function () {
       g.font = '600 ' + Math.round(px * (0.7 + 0.3 * grow)) + 'px "Vollkorn SC", Georgia, serif';
       g.lineWidth = px * 0.2;
       g.strokeStyle = '#0c0f1b';
-      // Numbers stay below the plate and the charge warning under it, and inside the stage.
-      var warn = current.warn, low = st.charge && wide ? Math.max(under, warn.offsetTop + warn.offsetHeight || 0) : under;
+      // Numbers stay below the plate and the charge warning under it (upright: below the messages), and inside the stage.
+      var warn = current.warn, low = !wide ? Math.max(under, messagesEnd(rect)) : st.charge ? Math.max(under, warn.offsetTop + warn.offsetHeight || 0) : under;
       var ny = Math.max((low + 8) * dpr + px, n.y - (still ? 4 : life * 11) * k);
       var half = g.measureText ? g.measureText(n.s).width / 2 + px * 0.2 : 0;
       var nx = Math.min(W - half, Math.max(half, n.x));
@@ -1202,6 +1247,17 @@ Game.UI.BattleScene = (function () {
     sync: sync,
     // The way into a fight (js/ui/transition.js) still covers the scene when its first lines come.
     delayFirst: function (seconds) { lead = seconds; },
+    // Where the figures stand, in CSS pixels of the scene (tests/browser/battles.spec.js); empty before the first picture.
+    places: function () {
+      var out = {};
+      if (!sized) return out;
+      ['hero', 'monster', 'ally'].forEach(function (who) {
+        if (who === 'ally' && !allyShown()) return;
+        var d = part(who), p = pose[who];
+        out[who] = { left: p.x0 / dpr, right: (p.x0 + d.size[0] * k) / dpr, top: (p.y0 - (d.size[1] + (d.float || 0)) * k) / dpr, feet: p.y0 / dpr };
+      });
+      return out;
+    },
     // True when there is nothing to wait for: the fight's pictures are there, or it has none.
     settled: function () { return !current || !Game.state.battle || current.battle !== Game.state.battle || ready(); },
     isSimple: isSimple,

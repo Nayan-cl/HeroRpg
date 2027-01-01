@@ -130,6 +130,8 @@ assert(rows('fx-list').length === 0, 'and no icons');
 var techs = Game.Data.techs;
 function add(tech) { // casts it whatever it asks for
   var real = Game.Battle._rng;
+  var item = Game.Data.items.filter(function (i) { return i.slot === 'weapon' && i.skill === tech.skill; })[0];
+  if (item) c.equipment.weapon = item.id;
   c.techs.push(tech.id); c.techSets[0][0] = tech.id; c.energy = c.energyMax = 9999;
   BALANCE.SKILLS.forEach(function (s) { if (c.skills[s]) c.skills[s].level = 90; });
   Game.Battle._rng = function () { return tech.weaponDebuff ? 0.99 : 0; }; // not dodged, or not resisted
@@ -155,8 +157,6 @@ var seen = {};
   })[0];
   b = fight(c, 'gares_shellback'); b.monster.hp = b.monster.hpMax = 1e6;
   b.monster.armor = 50; b.monster.damage = 90;
-  var item = Game.Data.items.filter(function (i) { return i.slot === 'weapon' && i.skill === tech.skill; })[0];
-  if (item) c.equipment.weapon = item.id;
   add(tech);
   var e = find('monster', kind === 'bleed' ? 'bleed' : kind + '_down');
   assert(e && !e.good && e.turns === b.monster.statuses[0].turnsLeft, tech.name + ' shows on the monster');
@@ -172,6 +172,23 @@ var seen = {};
     assert(e.text.indexOf(' ' + (kind === 'armor' ? 50 - b.monster.armor : 90 - b.monster.damage) + ' lower') !== -1, tech.name + ' names what it takes');
   }
 });
+
+// ---- Crushing Blow's build-up ----
+c.lineage.tier1 = 'warrior'; c.techs.push('tech_crushing_blow'); c.techSets[0][0] = 'tech_crushing_blow'; c.equipment.weapon = 'worn_sword';
+b = fight(c, 'gares_shellback'); b.monster.hp = b.monster.hpMax = 1e6; c.energy = 9999;
+assert(!find('hero', 'build_up'), 'no build-up before the first attack');
+Game.Battle.attack();
+assert(find('hero', 'build_up').label === '1/3' && find('hero', 'build_up').text.indexOf('190%') !== -1, 'one normal attack shows as 1/3 with what the blow does');
+Game.Battle.attack(); Game.Battle.attack(); Game.Battle.attack();
+assert(find('hero', 'build_up').label === '3/3' && find('hero', 'build_up').text.indexOf('310%') !== -1, 'and it stops at three');
+Game.Screens.navigate('battle');
+assert(icon('hero', 'build_up').textContent === '3/3', 'on the icon too');
+b.monster.level = c.level + 5;
+assert(find('hero', 'build_up').text.indexOf('Fear') !== -1, 'Fear of a foe five levels up is named');
+b.monster.level = c.level;
+Game.Battle.useTech('tech_crushing_blow');
+assert(!find('hero', 'build_up'), 'gone after the blow');
+c.lineage.tier1 = null; c.techSets[0][0] = null; c.techs.pop();
 
 // ---- Poison and Curse on the hero ----
 b = fight(c, 'gares_shellback'); b.monster.hp = b.monster.hpMax = 1e6; b.monster.damage = 0;

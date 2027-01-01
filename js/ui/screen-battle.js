@@ -724,6 +724,11 @@ var Game = window.Game || {};
     if (battlePanel === 'oils' && !over && opens.oils) lists.appendChild(oilList(battle, c));
   }
 
+  // "a sword" for "a sword in your main hand": the list has little room, and the tooltip and message say it in full.
+  function shortNeed(missing) {
+    return missing.replace(/ (in your main hand|worn on your body)$/, '').replace('Shield equipped in your offhand', 'Shield');
+  }
+
   // The tabs and slots of the three technique sets.
   function techList(v) {
     var c = v.c, over = v.over, canAct = v.canAct, stage = v.stage, lists = v.lists, outOfEnergyMsg = v.outOfEnergyMsg;
@@ -751,7 +756,8 @@ var Game = window.Game || {};
         // useTech will actually charge, so "castable" and the shown cost never disagree with
         // what happens on click.
         var techCost = tech ? Game.Battle.effectiveTechEnergyCost(c, tech) : 0;
-        var castable = tech && !over && canAct && c.energy >= techCost;
+        var gearMissing = tech ? Game.Battle.techGearMissing(c, tech) : null; // docs/SPEC-MATCHING-WEAPONS.md
+        var castable = tech && !over && canAct && c.energy >= techCost && !gearMissing;
         // Fix #6: techs are also gated by canAct — explain why a tech is unusable when the
         // player is simply out of Energy, same wording as the Attack/Item buttons above.
         // v1.8 P4 (Task A, D2): techDisplayName disambiguates the Curse tech from the Curse
@@ -759,12 +765,14 @@ var Game = window.Game || {};
         // tooltip so a hovered battle-grid slot is self-explanatory without opening the infobox.
         var slotSummary = tech ? techEffectSummary(tech) : '';
         var slotTitle = tech
-          ? ((!over && !canAct) ? (techDisplayName(tech) + ' — ' + outOfEnergyMsg) : (techDisplayName(tech) + ' (' + techCost + ' energy)' + (slotSummary ? ' — ' + slotSummary : '')))
+          ? gearMissing ? (techDisplayName(tech) + ' — needs ' + gearMissing)
+          : ((!over && !canAct) ? (techDisplayName(tech) + ' — ' + outOfEnergyMsg) : (techDisplayName(tech) + ' (' + techCost + ' energy)' + (slotSummary ? ' — ' + slotSummary : '')))
           : 'Empty slot';
         if (stage && !tech) return; // the list over a scene has names, so it needs no empty places
         var slotChildren = [tech ? techIcon(tech) : el('span', { class: 'tinyfont' }, ['—'])];
         if (stage) {
-          slotChildren.push(el('span', { class: 'bscene-tech-name' }, [techDisplayName(tech)]));
+          slotChildren.push(el('span', { class: 'bscene-tech-name' }, [techDisplayName(tech),
+            gearMissing ? el('span', { class: 'bscene-tech-needs' }, ['needs ' + shortNeed(gearMissing)]) : null]));
           slotChildren.push(el('span', { class: 'bscene-tech-cost', title: 'Energy' }, [String(techCost)]));
         }
         if (tech) {
@@ -921,7 +929,7 @@ var Game = window.Game || {};
       appendSkillXp(outcome, r.skillXp);
     } else {
       // v1.4 P2 (G1): AP is a kills-only currency awarded on EVERY win, including a
-      // 5-level-cutoff win ("a kill is a kill") — shown here even though XP/gold/loot are cut.
+      // win past the XP/loot cutoff ("a kill is a kill") — shown here even though XP/gold/loot are cut.
       outcome.appendChild(el('div', { class: 'smallfont mt4' }, [Game.UI.amountText('This monster was too far below your level — no rewards.' +
         (r && r.ap ? ' +' + r.ap + ' AP' : ''))]));
     }

@@ -41,6 +41,11 @@ window over the picture, all in one look (`.bscene-panel`): dark blue, a double 
 - Everyone stands low on the open ground, with a firm dark patch in whole art pixels under the feet, so no one seems to
   float (Nayan's playtest, 2026-12-26). On a wide screen the group has one fixed shape: companion and enemy stand a set
   number of art pixels from the hero, and the group stands midway between the menu and the hero's window.
+- Upright the hero stands just above the menu, however many lines it has (`menuTop`), at most 80% down, and the others a set number
+  of art pixels farther back (Nayan's playtest, 2027-01-01: the hero stood behind the menu and the figures floated in front of the
+  hills). The backdrop goes up with them: its row at 80% of the height (`GROUND`, or `ground` of the area) is under the hero's feet,
+  and the ground below it is drawn taller towards the viewer until it fills the screen. An area with its own `ground` (the Moon-Bridge, whose lower part is
+  the side of the bridge) gets the same on a wide screen: the picture comes nearer until that row is under the feet. Numbers stay below the messages.
 - The charge warning stands under the enemy plate, or beside it on a sideways phone without room there; upright it stands beside the menu, above the hero's window.
 - Letters and windows grow with the shorter side of the window. Menu lines are at least 36 px high, techniques 42 px.
 - The list stays open for the next round. After a technique it is away for about a second, so the blow can be seen.
@@ -86,7 +91,8 @@ window over the picture, all in one look (`.bscene-panel`): dark blue, a double 
 
 Presentation constants, all `[invented]`; the file's header explains each field. The data file is the only list of values.
 
-- area: `file`, `light: [x, y]` and `centre: x` in backdrop pixels, `wet: true` (the floor shows a faint, rippling
+- area: `file`, `light: [x, y]` and `centre: x` in backdrop pixels, `ground` (the row the hero stands
+  on, as a share of the height; without it 0.8 upright and about 0.9 wide), `wet: true` (the floor shows a faint, rippling
   reflection of the figures; not with Simple graphics). Upright screens show the middle of the same picture.
 - monster: `size`, `feet` (the x that stands on its place), `eye`, `hit: [x, y above the ground]`, `numUp`, `waist`, optional
   `float`, `boss: true` (stands on the giants' place), `eyeGlow: true` (the eyes always glow a little, and brightly for a charge),

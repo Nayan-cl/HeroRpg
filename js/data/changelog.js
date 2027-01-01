@@ -12,6 +12,68 @@ Game.Data = Game.Data || {};
 Game.Data.changelog = [
 
   {
+    version: 'v1.52.0',
+    date: '2027-01-01',
+    title: 'Right Tool for the Job',
+    saveVersion: 22,
+    highlights: [
+      'A technique of a weapon skill now needs that weapon in your main hand: sword techniques need a sword, and the same goes for polearms, knives, rods and hand-to-hand weapons. Before, any weapon would do.',
+      'Class techniques, such as Crushing Blow, still work with every weapon.',
+      'The Techs screen and the list in battle show which techniques don\'t fit your gear and what they need. Changing gear tells you when a technique in your sets stops working.',
+      'Tip: you have three technique sets, so you can keep one for each weapon you use.',
+      'A new hero always starts with a technique that fits the starting weapon.'
+    ]
+  },
+
+  {
+    version: 'v1.51.0',
+    date: '2027-01-01',
+    title: 'Three and Crush',
+    saveVersion: 22,
+    highlights: [
+      'The Warrior\u2019s Crushing Blow has a role of its own: every normal attack you make first makes it stronger, up to three. After three it hits for more than twice as much as before.',
+      'The build-up stays until the blow hits, also when you defend, use another technique or the enemy dodges. An icon at your health bar shows how far it is.',
+      'Crushing Blow costs 12 Energy, was 14.'
+    ]
+  },
+
+  {
+    version: 'v1.50.1',
+    date: '2027-01-01',
+    title: 'Light Steps',
+    saveVersion: 22,
+    highlights: [
+      'Sneaking on a hunting trip now brings fewer fights and more finds: the chance of a fight is 7% lower than with Balanced. Gather still has the fewest fights and the most finds.',
+      'While you sneak you also meet more: tracks and other events come up more often, a 30% chance a turn instead of 22%.',
+      'Both are the same at every Thievery level. Thievery still keeps thieves away while you sneak.'
+    ]
+  },
+
+  {
+    version: 'v1.50.0',
+    date: '2027-01-01',
+    title: 'Worth the Trouble',
+    saveVersion: 22,
+    highlights: [
+      'Monsters up to 7 levels below you now give experience, gold and loot. Before, only monsters up to 4 levels below you did.',
+      'You can keep hunting around a Lair while you look for its boss: when a Lair opens, every monster in its area is still worth fighting.',
+      'Skill experience against weaker monsters drops more slowly too.'
+    ]
+  },
+
+  {
+    version: 'v1.49.1',
+    date: '2027-01-01',
+    title: 'On Firm Ground',
+    saveVersion: 22,
+    highlights: [
+      'On a phone held upright, your hero stands above the battle menu instead of behind it, and everyone stands on the ground of the picture, in every area.',
+      'On a computer, everyone at the Moon-Bridge stands on top of the bridge instead of in front of its side.',
+      'Damage numbers on an upright phone no longer go behind the battle messages.'
+    ]
+  },
+
+  {
     version: 'v1.49.0',
     date: '2026-12-31',
     title: 'Plain to See',

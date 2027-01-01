@@ -98,6 +98,37 @@ var Game = window.Game || {};
     set[slotIdx] = techId;
   }
 
+  // One line per piece of gear that techniques in this list need and the hero doesn't have on, such as
+  // "Cleave I and Sunder Guard I need a sword in your main hand."
+  function gearNeeds(c, techIds) {
+    var byNeed = {};
+    techIds.forEach(function (id) {
+      var tech = id ? getTechById(id) : null;
+      var missing = tech ? Game.Battle.techGearMissing(c, tech) : null;
+      if (!missing) return;
+      byNeed[missing] = byNeed[missing] || [];
+      if (byNeed[missing].indexOf(tech.name) === -1) byNeed[missing].push(tech.name);
+    });
+    return Object.keys(byNeed).map(function (missing) {
+      var names = byNeed[missing];
+      var last = names[names.length - 1];
+      return (names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + last + ' need ' : last + ' needs ') + missing + '.';
+    });
+  }
+
+  // Runs a change of gear and tells which techniques in the sets it made unusable, if any.
+  function withGearNotice(c, change) {
+    var slotted = [];
+    c.techSets.forEach(function (set) { slotted = slotted.concat(set.filter(Boolean)); });
+    var usable = slotted.filter(function (id) {
+      var tech = getTechById(id);
+      return tech && !Game.Battle.techGearMissing(c, tech);
+    });
+    var result = change();
+    gearNeeds(c, usable).forEach(function (line) { notify(line); });
+    return result;
+  }
+
   // Compared with the stored save, not a remembered copy: any autosave elsewhere also saves the
   // sets (docs/REVIEW-2026-07-11.md UX #18). Read-only; unreadable storage shows nothing.
   function techSetsUnsaved(c) {
@@ -154,6 +185,7 @@ var Game = window.Game || {};
         var selected = techsSelectedId === techId;
         var entry = entries.filter(function (e) { return e.shown === tech; })[0];
         var several = entry.ranks.length > 1;
+        var missing = Game.Battle.techGearMissing(c, tech);
         var inSet = entry.ranks.filter(function (t) { return c.techSets[techsActiveSet].indexOf(t.id) !== -1; });
         var row = el('div', {
           class: 'stat-row tech-row alt' + (idx % 2) + (selected ? ' selected' : ''),
@@ -172,7 +204,9 @@ var Game = window.Game || {};
             // from, so this readout never disagrees with battle.
             el('span', { class: 'tinyfont' }, ['(' + (tech.grade ? tech.grade + ', ' : '') + Game.Battle.effectiveTechEnergyCost(c, tech) + ' energy)']),
             inSet.length ? el('span', { class: 'in-set' }, [
-              several ? 'in set: ' + inSet.map(techRankLabel).join(', ') : 'in set']) : null
+              several ? 'in set: ' + inSet.map(techRankLabel).join(', ') : 'in set']) : null,
+            // docs/SPEC-MATCHING-WEAPONS.md: seen before a fight, only while the gear doesn't fit.
+            missing ? el('span', { class: 'tinyfont req-bad' }, ['needs ' + missing]) : null
           ]),
           el('button', {
             class: 'button',
@@ -205,9 +239,10 @@ var Game = window.Game || {};
       (function (slotIdx) {
         var slottedId = set[slotIdx];
         var slotted = slottedId ? getTechById(slottedId) : null;
+        var missing = slotted ? Game.Battle.techGearMissing(c, slotted) : null;
         var slot = el('div', {
-          class: 'tech-slot' + (slotted ? ' filled' : ''),
-          title: slotted ? slotted.name : 'Empty slot',
+          class: 'tech-slot' + (slotted ? ' filled' : '') + (missing ? ' gear-missing' : ''),
+          title: slotted ? slotted.name + (missing ? ' — needs ' + missing : '') : 'Empty slot',
           onclick: function () {
             if (techsSelectedId) {
               assignTech(set, slotIdx, techsSelectedId);
@@ -227,6 +262,9 @@ var Game = window.Game || {};
       })(s);
     }
     setsPanel.appendChild(grid);
+    gearNeeds(c, set).forEach(function (line) {
+      setsPanel.appendChild(el('div', { class: 'smallfont mt4' }, [line]));
+    });
 
     // Save Settings persists the sets (Techniques.md: "Now click the 'Save Settings' button
     // in order to save the current technique setup.")
@@ -281,6 +319,9 @@ var Game = window.Game || {};
   function techEffectSummary(tech) {
     if (!tech) return '';
     var parts = [];
+    var weaponNeeded = !tech.classOnly && BALANCE.TECH_WEAPON_NEEDED[tech.skill];
+    if (weaponNeeded) parts.push('Requires: ' + weaponNeeded);
+    if (tech.buildUp) parts.push('stronger with every normal attack before it, up to ' + BALANCE.BUILD_UP_MAX);
     if (tech.effect === 'buff' && tech.statKind) {
       var buffLabel = UI_STAT_KIND_LABEL[tech.statKind] || tech.statKind;
       var buffDuration = tech.buffDuration || 3;
@@ -385,6 +426,7 @@ var Game = window.Game || {};
   S.techIcon = techIcon;
   S.techDisplayName = techDisplayName;
   S.techEffectSummary = techEffectSummary;
+  S.withGearNotice = withGearNotice;
   S.techCategory = techCategory;
   S.techFilterBar = techFilterBar;
   S.appendBySkill = appendBySkill;

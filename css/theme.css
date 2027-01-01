@@ -646,6 +646,8 @@ body {
   border-color: #c4bb4b;
 }
 
+.tech-slot.gear-missing img { opacity: 0.35; }
+
 .tech-glyph {
   font-size: 16px;
   line-height: 1;
@@ -1544,6 +1546,7 @@ button, a { touch-action: manipulation; } /* kill the 300ms tap delay / double-t
 .bscene .tech-slot img { width: 2.5em; height: 2.5em; flex: none; }
 .bscene .tech-slot .tech-slot-info { position: static; }
 .bscene-tech-name { flex: 1 1 auto; min-width: 0; line-height: 1.05; overflow-wrap: anywhere; }
+.bscene-tech-needs { display: block; font-size: 0.8em; color: #ffc4c4; }
 .bscene-tech-cost { flex: none; color: #c4f59a; }
 @media (hover: hover) { .bscene .tech-slot.castable:hover { background: rgba(214, 160, 64, 0.35); } }
 .bscene-list > .smallfont, .bscene-list .techset-grid > .smallfont { grid-column: 1 / -1; padding: 0.8em; }

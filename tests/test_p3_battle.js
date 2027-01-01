@@ -465,7 +465,7 @@ Game.Battle.endBattle();
 assert(c6.hitPoints === 1, 'player restored to 1 HP outside battle');
 assert(Game.state.battle === null, 'battle cleared');
 
-// =================== Test 7: 5-level cutoff ===================
+// =================== Test 7: XP/loot cutoff ===================
 console.log('\n=== Test 7: level-10 player vs level-1 monster -> zero rewards ===');
 var c7 = makeCharacter({ name: 'CutoffTest' });
 c7.level = 10;
@@ -484,7 +484,7 @@ assert(b7.phase === 'won', 'battle won');
 assert(b7.rewards.cutoff === true, 'rewards flagged as cutoff');
 assert(c7.xp === xpBefore7, 'zero combat XP');
 assert(c7.gold === goldBefore7 && c7.animaShards === shardsBefore7, 'zero gold/shards');
-// v1.4 P2 (G1): AP is awarded on EVERY win, including a 5-level-cutoff win ("a kill is a kill") —
+// v1.4 P2 (G1): AP is awarded on EVERY win, including a cutoff win ("a kill is a kill") —
 // XP/gold/shards/skill-XP are cut, but AP is not.
 assert(b7.rewards.ap === BALANCE.AP_PER_WIN(b7.monster.level), 'cutoff win still grants BALANCE.AP_PER_WIN(monster level), got ' + b7.rewards.ap);
 assert(c7.ap === b7.rewards.ap, 'character.ap credited even on a cutoff win');
@@ -494,10 +494,10 @@ assert(c7.monsterKills === 1, 'kill still counted');
 Game.Battle.endBattle();
 
 // =================== Test 7b (v1.3.1 fix 2): [revised] quest-material drops survive the cutoff ===================
-console.log('\n=== Test 7b: [revised] a quest_-prefixed drop still rolls under the 5-level cutoff; a non-quest drop does not ===');
+console.log('\n=== Test 7b: [revised] a quest_-prefixed drop still rolls under the cutoff; a non-quest drop does not ===');
 var c7g = makeCharacter({ name: 'CutoffQuestDropTest' });
-c7g.level = 9; // estari_loose_rubble is level 4 -> levelDiff 5, cutoff applies
-c7g.xp = BALANCE.XP_TO_LEVEL(9);
+c7g.level = 12; // estari_loose_rubble is level 4 -> levelDiff 8, cutoff applies
+c7g.xp = BALANCE.XP_TO_LEVEL(12);
 c7g.strength = 60;
 Game.Character.recalcDerived(c7g);
 c7g.hitPoints = c7g.hitPointsMax;
@@ -518,8 +518,8 @@ assert(claim7g.ok === true && c7g.inventory.indexOf('quest_animate_rubble_core')
 Game.Battle.endBattle();
 
 var c7h = makeCharacter({ name: 'CutoffNonQuestDropTest' });
-c7h.level = 9;
-c7h.xp = BALANCE.XP_TO_LEVEL(9);
+c7h.level = 12;
+c7h.xp = BALANCE.XP_TO_LEVEL(12);
 c7h.strength = 60;
 Game.Character.recalcDerived(c7h);
 c7h.hitPoints = c7h.hitPointsMax;
@@ -534,6 +534,35 @@ assert(b7h.rewards.cutoff === true, 'rewards flagged as cutoff');
 assert(c7h.xp === xpBefore7h && c7h.gold === goldBefore7h, 'zero XP/gold under the cutoff (non-quest-drop case)');
 assert(b7h.pendingLoot === null, 'v1.3.1 fix 2: a non-quest_ drop that hits under the cutoff is discarded, not granted, got pendingLoot=' + b7h.pendingLoot);
 Game.Battle.endBattle();
+
+// =================== Test 7d (docs/SPEC-XP-RANGE.md): where the cutoff lies ===================
+console.log('\n=== Test 7d: a monster 7 levels below still pays, 8 below does not, and a Lair opens with its area paying ===');
+function winFrom(level) {
+  var c = makeCharacter({ name: 'RangeTest' });
+  c.level = level;
+  c.xp = BALANCE.XP_TO_LEVEL(level);
+  c.strength = 60;
+  c.dexterity = 999;
+  Game.Character.recalcDerived(c);
+  c.hitPoints = c.hitPointsMax;
+  setRng(fixedRng(0.99));
+  var b = Game.Battle.start('estari_loose_rubble'); // level 4
+  b.monster.hp = 1;
+  Game.Battle.attack();
+  assert(b.phase === 'won', 'battle won at level ' + level);
+  Game.Battle.endBattle();
+  return b.rewards;
+}
+var paid7d = winFrom(11);
+assert(paid7d.cutoff === false && paid7d.xp > 0 && paid7d.gold > 0 && paid7d.skillXp['Swords'] > 0, '7 levels below: XP, gold and skill XP');
+var cut7d = winFrom(12);
+assert(cut7d.cutoff === true && cut7d.xp === 0 && cut7d.gold === 0, '8 levels below: nothing but Advantage Points');
+Game.Data.areas.filter(function (a) { return a.lair; }).forEach(function (a) {
+  var unpaid = a.monsters.filter(function (id) {
+    return a.lair.minLevel - Game.Battle.getMonsterDef(id).level >= BALANCE.XP_LOOT_CUTOFF_LEVELS;
+  });
+  assert(unpaid.length === 0, a.id + ': every monster still pays at level ' + a.lair.minLevel + ', when its Lair opens (unpaid: ' + unpaid.join(', ') + ')');
+});
 
 // =================== Test 7c (v1.3.1 fix 5): Fury still ticks on a kill that levels the player up ===================
 console.log('\n=== Test 7c: Fury ticks for an at-or-above-level kill even when that same kill levels the player up ===');
@@ -551,7 +580,7 @@ assert(c7i.level === 2, 'sanity: the kill leveled the player up to 2 (was exactl
 assert(c7i.fury === 1, 'v1.3.1 fix 5: Fury ticks for an at-or-above-level kill judged by the PRE-kill level, even though this very kill leveled the player up (got fury=' + c7i.fury + ')');
 Game.Battle.endBattle();
 
-// =================== Test 8: skill xp scales with monster level, then declines 1-4 levels above ===================
+// =================== Test 8: skill xp scales with monster level, then declines up to the cutoff ===================
 console.log('\n=== Test 8: skill XP scales with monster level, then declines when outleveling the monster ===');
 var c8 = makeCharacter({ name: 'DeclineTest' });
 // v1.6 P2 (PG-3, SPEC-V1.6-REBALANCE.md §6.2): skill-XP-per-use now scales with the monster's
@@ -560,7 +589,7 @@ var c8 = makeCharacter({ name: 'DeclineTest' });
 // test now uses a level-20 regular (juneros_riptide_hunter: no behavior/poison/curse, a clean
 // fixture) instead of plains_field_rat, to keep the archived decline (Recent_Updates.md
 // 2007-04-21) a real, visible effect on top of the level-scaled base.
-c8.level = 23; // 3 levels above the level-20 monster below -> decline factor 1 - 3/5 = 0.4
+c8.level = 23; // 3 levels above the level-20 monster below -> decline factor 1 - 3/8
 c8.xp = BALANCE.XP_TO_LEVEL(23);
 c8.strength = 60;
 c8.dexterity = 999; // act first regardless of the monster's effective dex (= its level, 20)
@@ -4027,6 +4056,60 @@ assert(magusSim.winRate >= 0.85, 'a prepared Magus with class techs beats societ
 assert(magusSim.avgHpSpent >= 0.35 || magusSim.avgConsumed >= 3, 'society_anima_horror still costs a Magus with class techs (avg HP spent ' + (magusSim.avgHpSpent * 100).toFixed(0) + '%, want >= 35%, or >= 3 consumables)');
 assert(magusSim.avgConsumed <= 0.5 * magusSim.stock, 'society_anima_horror is not ruinous for a Magus with class techs (avg ' + magusSim.avgConsumed.toFixed(1) + ' of ' + magusSim.stock + ')');
 assert(magusSim.avgCasts > 0, 'the techs policy actually casts the Magus class techs (avg ' + magusSim.avgCasts.toFixed(1) + ' per win)');
+
+// =================== Crushing Blow's build-up (docs/SPEC-CRUSHING-BLOW.md) ===================
+console.log('\n=== SPEC-CRUSHING-BLOW: normal attacks make the next Crushing Blow stronger ===');
+(function () {
+  var tech = Game.Battle.getTech('tech_crushing_blow');
+  var c = makeCharacter({ name: 'BuildUp' });
+  c.level = 12; c.dexterity = 999;
+  function start(monsterId) {
+    setRng(fixedRng(0.5)); // no dodge, no double attack, no crit, neutral variance
+    Game.state.battle = null;
+    var b = Game.Battle.start(monsterId || 'gares_torrent_naga');
+    b.monster.hp = b.monster.hpMax = 1e6; b.monster.damage = 0;
+    c.hitPoints = c.hitPointsMax = 9999; c.energy = c.energyMax = 9999;
+    return b;
+  }
+  function blow(b) { var hp = b.monster.hp; Game.Battle.useTech(tech.id); return hp - b.monster.hp; }
+  function expected(b, mult) {
+    var fear = Game.Battle.fearMultiplier(b);
+    return Math.max(1, Math.round((Game.Character.getDamage(c) * fear - b.monster.armor) * mult));
+  }
+  var b = start();
+  Game.Battle.attack();
+  assert(!b.buildUp, 'a hero without the technique builds nothing up');
+  c.lineage.tier1 = 'warrior'; c.techs.push(tech.id); c.techSets[0][1] = tech.id;
+  for (var n = 0; n <= 4; n++) {
+    b = start();
+    for (var i = 0; i < n; i++) Game.Battle.attack();
+    var want = expected(b, 1.3 + 0.6 * Math.min(n, 3)), got = blow(b);
+    assert(got === want, n + ' normal attacks: the blow does ' + want + ', got ' + got);
+    assert(b.buildUp === 0, 'and the build-up is used');
+  }
+  b = start(); Game.Battle.attack(); Game.Battle.attack();
+  setRng(fixedRng(0)); // dodged
+  assert(blow(b) === 0 && b.buildUp === 2, 'a dodged blow keeps the build-up');
+  Game.Battle.attack();
+  assert(b.buildUp === 3, 'a dodged normal attack counts');
+  Game.Battle.defend();
+  assert(b.buildUp === 3, 'Defend keeps it');
+  b.monster.affix = 'warded';
+  assert(blow(b) === 0 && b.buildUp === 3, 'a ward keeps it');
+  setRng(fixedRng(0.5));
+  b = start();
+  assert(!b.buildUp, 'a new fight starts without it');
+  b.monster.level = c.level + 2; Game.Battle.attack();
+  assert(Math.abs(Game.Battle.techPowerMult(b, tech) - (1.3 + 0.6 * Game.Battle.fearMultiplier(b))) < 1e-9, 'Fear weakens the build-up');
+  b.monster.level = c.level + 5;
+  assert(Game.Battle.techPowerMult(b, tech) === 1.3, 'and removes it from five levels up');
+  b.monster.level = c.level + 0;
+  var calls = 0; setRng(function () { calls++; return 0.5; });
+  Game.Battle.attack(); var withTech = calls;
+  c.techSets[0][1] = null; calls = 0; Game.Battle.attack();
+  assert(calls === withTech, 'the build-up rolls nothing');
+  Game.state.battle = null;
+})();
 
 // =================== Test 104: melee class techs strike with the weapon (SPEC-MELEE-CLASS-TECHS) ===================
 console.log('\n=== Test 104: SPEC-MELEE-CLASS-TECHS — the warrior/thief class techs are weapon techs; damage = getDamage x powerMult - Armor ===');

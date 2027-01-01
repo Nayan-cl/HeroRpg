@@ -16,6 +16,7 @@ async function backpack(game, ids, options) {
     const c = window.Game.state.character;
     Object.keys(c.equipment).forEach(slot => { c.equipment[slot] = null; });
     c.inventory = ids;
+    c.techSets = [0, 1, 2].map(() => Array(8).fill(null)); // a technique in a set comments on the gear
     window.Game.Inventory.refreshWeaponBonus(c);
     window.Game.Character.recalcDerived(c);
     window.Game.persist();
@@ -250,6 +251,28 @@ async function scholar(game) {
   await game.go('Techs');
 }
 
+// A slot's title: the name, and what is missing when the gear doesn't fit.
+const named = name => new RegExp(exact(name).source.replace(/\$$/, '( — needs .*)?$'));
+
+test('changing weapons tells which techniques stop working', { tag: '@phone' }, async ({ game }) => {
+  const weapon = skill => wearable.find(i => i.slot === 'weapon' && i.skill === skill && !cursed(i));
+  const sword = weapon('Swords'), spear = weapon('Polearms');
+  await backpack(game, [sword.id, spear.id]);
+  await game.page.evaluate(() => {
+    const c = window.Game.state.character;
+    c.techs = ['tech_cleave_1', 'tech_impale_1'];
+    c.techSets[0] = c.techs.concat(Array(6).fill(null));
+  });
+  await game.button('Equip', row(game, sword.name)).click();
+  await game.button('Equip', row(game, spear.name)).click();
+  await expect(game.toast).toContainText('Cleave I needs a sword in your main hand.');
+  await game.go('Techs');
+  await expect(game.main.locator('.tech-row').filter({ hasText: 'Cleave' })).toContainText('needs a sword in your main hand');
+  await expect(game.main.locator('.tech-row').filter({ hasText: 'Impale' })).not.toContainText('needs');
+  await expect(game.main.locator('.tech-slot.gear-missing')).toHaveCount(1);
+  await game.checkScreen('Techs with the wrong weapon');
+});
+
 test('techniques go into all three sets, can be cleared, and are kept after a reload', async ({ game }) => {
   await scholar(game);
   const set = n => game.main.locator('.infobox-tab', { hasText: exact('Set ' + n) });
@@ -262,7 +285,7 @@ test('techniques go into all three sets, can be cleared, and are kept after a re
     for (let n = 0; n < 8; n++) {
       await selectTech(game, techs[s * 8 + n]);
       await slot(n).click();
-      await expect(slot(n), techs[s * 8 + n].name + ' in set ' + (s + 1)).toHaveAttribute('title', techs[s * 8 + n].name);
+      await expect(slot(n), techs[s * 8 + n].name + ' in set ' + (s + 1)).toHaveAttribute('title', named(techs[s * 8 + n].name));
     }
   }
   await slot(7).click();
@@ -279,7 +302,7 @@ test('techniques go into all three sets, can be cleared, and are kept after a re
     await set(s + 1).click();
     for (let n = 0; n < 8; n++) {
       const title = s === 2 && n === 7 ? 'Empty slot' : techs[s * 8 + n].name;
-      await expect(slot(n), 'set ' + (s + 1) + ' after the reload').toHaveAttribute('title', title);
+      await expect(slot(n), 'set ' + (s + 1) + ' after the reload').toHaveAttribute('title', named(title));
     }
   }
 });

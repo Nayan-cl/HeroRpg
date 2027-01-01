@@ -506,6 +506,8 @@ function fightOnce(Game, bossId, level, opts) {
         }
       }
       for (i = 0; i < known.damage.length; i++) {
+        // docs/SPEC-CRUSHING-BLOW.md: a build-up tech waits for its full build-up; the normal attacks below give it.
+        if (known.damage[i].buildUp && (battle.buildUp || 0) < BALANCE.BUILD_UP_MAX) continue;
         if (usableNow(known.damage[i]) && cast(known.damage[i])) return;
       }
     }

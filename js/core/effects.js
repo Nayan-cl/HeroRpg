@@ -122,6 +122,18 @@ Game.Effects = (function () {
     return [make('charm', battle.charm.name, battle.charm.id, true, now.text, { label: now.label || '', lasts: now.lasts || ALL_FIGHT })];
   }
 
+  // Crushing Blow's build-up, from the first normal attack on (docs/SPEC-CRUSHING-BLOW.md).
+  function buildUp(battle) {
+    var tech = battle.buildUp ? Game.Battle.buildUpTech(battle.player) : null;
+    if (!tech) return [];
+    var mult = Game.Battle.techPowerMult(battle, tech);
+    var more = mult === tech.powerMult ? 'Fear keeps the build-up from working.'
+      : battle.buildUp >= BALANCE.BUILD_UP_MAX ? 'It is at its strongest.' : 'Every normal attack makes it stronger.';
+    return [make('build_up', 'Build-up', tech.id, true,
+      'Your next ' + tech.name + ' does ' + Math.round(mult * 100) + '% of your weapon Damage. ' + more,
+      { label: battle.buildUp + '/' + BALANCE.BUILD_UP_MAX, lasts: 'Until ' + tech.name + ' hits' })];
+  }
+
   function blessings(c) {
     var list = Game.Data.shrine || [];
     return (c.shrineBuffs || []).map(function (entry) {
@@ -199,7 +211,7 @@ Game.Effects = (function () {
     if (!battle || battle.phase !== 'active') return { hero: [], monster: [] };
     var c = battle.player;
     return {
-      hero: [].concat(fear(battle), heroStatuses(battle), guarded(battle), coat(battle), charm(battle), haunted(c), blessings(c)),
+      hero: [].concat(fear(battle), heroStatuses(battle), buildUp(battle), guarded(battle), coat(battle), charm(battle), haunted(c), blessings(c)),
       monster: [].concat(intent(battle), monsterStatuses(battle), footing(battle.monster), monsterStrength(battle))
     };
   }

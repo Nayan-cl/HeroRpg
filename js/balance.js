@@ -74,13 +74,22 @@ var BALANCE = {
   // reference/forum/t-449.md; Tracking: [invented]. docs/SPEC-HUNTING-TRIPS.md section 3.
   TRAVEL_SKILLS: ['Tracking', 'Herb Lore'],
 
+  // [revised], user-directed 2027-01-01 (docs/SPEC-MATCHING-WEAPONS.md): the weapon skills, each with how a player
+  // reads the weapon that its techniques need in the main hand. A technique governed by one of them needs that weapon.
+  TECH_WEAPON_NEEDED: {
+    'Swords': 'a sword', 'Polearms': 'a polearm', 'Knives': 'a knife', 'Rods': 'a rod', 'Hand to Hand': 'a hand-to-hand weapon'
+  },
+
   RACES: ['Human', 'Arkan'], // archived: New_Player_Guide.md Step 1, DESIGN.md §1/§3
 
   // ---------------- Phase 3: Battle engine (DESIGN.md §4, §5) ----------------
 
   FEAR_STAT_PENALTY_PER_LEVEL: 0.10, // archived: Fear.md ("lower your stats by 10% for each level you are under an enemy's level")
   FURY_XP_PER_TICK: 0.01, // archived: Recent_Updates.md 2007-08-11 ("Each tick on the meter is +1% more combat and skill experience")
-  XP_LOOT_CUTOFF_LEVELS: 5, // archived: Recent_Updates.md 2007-04-06 ("The experience/loot cutoff for monsters is once again 5 levels")
+  // [revised] user-directed 2027-01-01, docs/SPEC-XP-RANGE.md: 5 -> 8, so the monsters around a Lair still pay when it
+  // opens. Archived value: Recent_Updates.md 2007-04-06 ("The experience/loot cutoff for monsters is once again 5 levels").
+  // Skill XP declines over the same range. Not tied to the 5 levels of Fear (SECONDARY_FEAR_SUPPRESS_LEVELS).
+  XP_LOOT_CUTOFF_LEVELS: 8,
 
   ATTACK_ENERGY_COST: 5, // invented: flat Energy cost per battle action (attack/tech/item); DESIGN.md §4 leaves exact cost unspecified
   MONSTER_ATTACK_ENERGY_COST: 2, // invented: monsters pay less per basic attack than players, so "monster flees at 0 energy" (New_Player_Guide.md) stays a rare anti-turtling event instead of the default outcome — milestone-gate simulation showed 85-100% of fights ending in monsterFled at cost 5
@@ -452,7 +461,7 @@ var BALANCE = {
   // [archived] kills-as-currency (reference/forum/t-827.md "you can now spend kills to get
   // items"); the earn CURVE below is [invented] (no rate survived), locked by the P0 sim
   // (docs/SPEC-V1.4-GAMEPLAY.md P0 RESULTS item 5): 1 AP at L1-19, rising by 1 every 20 levels up
-  // to 6 AP at L100. Awarded on every battle victory, including 5-level-cutoff wins ("a kill is a
+  // to 6 AP at L100. Awarded on every battle victory, including wins past the XP/loot cutoff ("a kill is a
   // kill" — js/core/battle.js onWin places this ahead of the cutoff early-return, same placement
   // precedent as recordKill/the Legendary-class check above it); never on flee or loss.
   AP_PER_WIN: function (monsterLevel) { return 1 + Math.floor(monsterLevel / 20); },
@@ -507,6 +516,8 @@ var BALANCE = {
   // the area's own forage table (js/data/areas.js `forage: [itemIds]`), hunting-areas-only, same as
   // Game.World.camp(). Numbers [invented].
   FORAGE_SECOND_ITEM: 0.30, // invented: chance of a SECOND item
+
+  BUILD_UP_MAX: 3, // invented (docs/SPEC-CRUSHING-BLOW.md): most normal attacks that count for Crushing Blow
 
   // ==================== v1.5 P1: Monster telegraph core + Interrupt (docs/SPEC-V1.5-MONSTER-AI.md §2, §2a) ====================
   // Intent [archived]: reference/site/homepage_2006.md (Hero 6.5 plan) "Revamped Monster AI:
@@ -805,8 +816,8 @@ var BALANCE = {
   // Fear interaction (D8, §2.1/§3.1): new secondary stats scale with fearMultiplier at 1-4 levels
   // below the enemy, same as every other archived stat (reference/manual/Fear.md — "lower your
   // stats by 10% for each level you are under an enemy's level"). At this many levels below they
-  // are suppressed to 0 instead, matching the archived XP/loot cutoff (BALANCE.
-  // XP_LOOT_CUTOFF_LEVELS). The RULE (Fear scales stats) is [archived]; the "suppress entirely at
+  // are suppressed to 0 instead, matching the archived XP/loot cutoff of
+  // 5 levels (BALANCE.XP_LOOT_CUTOFF_LEVELS, 8 since docs/SPEC-XP-RANGE.md). The RULE (Fear scales stats) is [archived]; the "suppress entirely at
   // 5+" threshold is [invented] (D8) — the P0 sim found new stats ignoring Fear widened the
   // 5-levels-down win rate above shipped levels; full suppression at 5+ restored it exactly.
   SECONDARY_FEAR_SUPPRESS_LEVELS: 5,
@@ -868,13 +879,14 @@ var BALANCE = {
   // ==================== Hunting trips (docs/SPEC-HUNTING-TRIPS.md) ====================
   // [revised] user-directed 2026-12-30: a trip replaces the archived Hunt command (New_Player_Guide.md "Hunting",
   // reference/forum/t-755.md) and the Forage and Lair buttons. The numbers are [invented] and simulated (section 10).
-  // fight: shift of the area's chance of a fight; danger: how fast danger grows; skill: what the stance trains, with
-  // xpPerAreaLevel for each turn (at least 1).
+  // fight: shift of the area's chance of a fight; skillFight: which way TRIP_SKILL_FIGHT moves it further;
+  // events: added to TRIP_EVENT_CHANCE; danger: how fast danger grows; skill: what the stance trains, with xpPerAreaLevel for each turn (at least 1).
   TRIP_STANCES: {
-    stalk: { seconds: 3, fight: 0.15, danger: 1, skill: 'Tracking', xpPerAreaLevel: 0.6 },
-    balanced: { seconds: 4, fight: 0, danger: 1, skill: null, xpPerAreaLevel: 0 },
-    gather: { seconds: 5, fight: -0.15, danger: 1, skill: 'Herb Lore', xpPerAreaLevel: 0.6 },
-    sneak: { seconds: 5, fight: 0, danger: 0.5, skill: 'Thievery', xpPerAreaLevel: 0 }
+    stalk: { seconds: 3, fight: 0.15, skillFight: 1, events: 0, danger: 1, skill: 'Tracking', xpPerAreaLevel: 0.6 },
+    balanced: { seconds: 4, fight: 0, skillFight: 0, events: 0, danger: 1, skill: null, xpPerAreaLevel: 0 },
+    gather: { seconds: 5, fight: -0.15, skillFight: -1, events: 0, danger: 1, skill: 'Herb Lore', xpPerAreaLevel: 0.6 },
+    // Sneak's -0.07 (between Balanced and Gather) and its 0.08 are [revised], user-directed 2027-01-01; the same at every Thievery level
+    sneak: { seconds: 5, fight: -0.07, skillFight: 0, events: 0.08, danger: 0.5, skill: 'Thievery', xpPerAreaLevel: 0 }
   },
   TRIP_SKILL_FULL_LEVEL: { 'Tracking': 50, 'Herb Lore': 50, 'Thievery': 20 }, // [invented] section 3: Thievery's other effects are full at 20 to 25 too
   TRIP_SKILL_FIGHT: 0.15, // [invented] section 3: what a full skill adds to a stance's shift
