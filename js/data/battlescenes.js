@@ -2,7 +2,8 @@
 // pictures (assets/scenes/). Presentation only — no combat number lives here.
 // [invented] docs/SPEC-BATTLE-SCENE.md §4: every constant below.
 //
-// area:    file, light [x, y], centre x, all in backdrop pixels; wet (floor reflects).
+// area:    file, light [x, y], centre x, all in backdrop pixels; wet (floor reflects);
+//          ground (upright: the row the hero stands on, as a share of the height; GROUND in js/ui/battlescene.js without it).
 // monster: file, size [w, h], feet (x that stands on its place), eye [x, y], hit [x, y above the
 //          ground], numUp (damage numbers above hit), waist (the part above it breathes), float
 //          (pixels above the ground), all in sprite pixels; boss (stands on the giants' place);
@@ -41,7 +42,7 @@ Game.Data.battleScenes = {
     anima_wellspring: { file: 'anima_wellspring.webp', light: [932, 120], centre: 900, wet: true },
     skyspire_lower_spans: { file: 'skyspire_lower_spans.webp', light: [906, 158], centre: 860, wet: true },
     skyspire_upper_spans: { file: 'skyspire_upper_spans.webp', light: [872, 155], centre: 860, wet: true },
-    moon_bridge: { file: 'moon_bridge.webp', light: [891, 72], centre: 880 },
+    moon_bridge: { file: 'moon_bridge.webp', light: [891, 72], centre: 880, ground: 0.73 },
     eidas_sanctum: { file: 'eidas_sanctum.webp', light: [838, 177], centre: 838 }
   },
   monsters: {

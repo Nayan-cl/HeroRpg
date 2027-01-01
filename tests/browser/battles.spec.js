@@ -515,3 +515,48 @@ test.describe('camp', () => {
     });
   });
 });
+
+// The figures of the scene, in CSS pixels, and the windows around them.
+test.describe('an upright phone', () => {
+  const bosses = Data.monsters.filter(m => m.boss);
+
+  async function standing(game, what, ally) {
+    await expect.poll(() => game.page.evaluate(() => Object.keys(window.Game.UI.BattleScene.places()).length), what).toBe(ally ? 3 : 2);
+    const places = await game.page.evaluate(() => window.Game.UI.BattleScene.places());
+    const top = async s => (await game.page.locator(s).boundingBox()).y;
+    const menu = await top('.bscene-menu');
+    for (const who of Object.keys(places)) {
+      expect(places[who].feet, what + ': the feet of the ' + who + ' are above the menu').toBeLessThanOrEqual(menu);
+      expect(places[who].feet, what + ': the ' + who + ' stands near the menu').toBeGreaterThan(menu - 60);
+    }
+    const plate = await game.page.locator('.bscene-plate').boundingBox();
+    expect(places.hero.top, what + ': the hero is below the plate').toBeGreaterThan(plate.y + plate.height);
+  }
+
+  for (const [width, height] of [[360, 560], [360, 624], [390, 844], [480, 832]]) {
+    test('everyone stands above the menu at ' + width + ' by ' + height, async ({ game }) => {
+      await game.page.setViewportSize({ width, height });
+      const foe = nearest(15), boss = bosses[0];
+      for (const id of [foe.id, boss.id]) {
+        const area = Data.areas.find(a => JSON.stringify(a).indexOf('"' + id + '"') !== -1);
+        await game.hero({ level: 20, stats: 500, at: area.id, classes: ['warrior'], more: { fury: 30 } });
+        await fight(game, id, null, true);
+        await sceneDrawn(game, id);
+        await expect(command(game, 'Attack')).toBeVisible();
+        await standing(game, id);
+        await command(game, 'Attack').click();
+        await standing(game, id + ' after a blow');
+      }
+    });
+  }
+
+  test('the companion stands above the menu too', async ({ game }) => {
+    await game.page.setViewportSize({ width: 360, height: 624 });
+    const bind = Data.techs.find(t => t.summonKind);
+    await game.hero({ level: 60, at: huntingFor(weakest.id).id, classes: ['magician', 'wizard', 'conjurer'], abilities: true, techs: [bind.id] });
+    await fight(game, weakest.id, null, true);
+    await command(game, 'Techniques').click();
+    await game.page.locator('.bscene-list .tech-slot', { hasText: bind.name }).click();
+    await standing(game, bind.name, true);
+  });
+});

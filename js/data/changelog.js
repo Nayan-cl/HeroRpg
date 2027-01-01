@@ -12,6 +12,17 @@ Game.Data = Game.Data || {};
 Game.Data.changelog = [
 
   {
+    version: 'v1.49.1',
+    date: '2027-01-01',
+    title: 'On Firm Ground',
+    saveVersion: 22,
+    highlights: [
+      'On a phone held upright, your hero stands above the battle menu instead of behind it, and everyone stands on the ground of the picture, in every area.',
+      'Damage numbers on an upright phone no longer go behind the battle messages.'
+    ]
+  },
+
+  {
     version: 'v1.49.0',
     date: '2026-12-31',
     title: 'Plain to See',

@@ -222,6 +222,12 @@ re-enable it. If the artifact goes stale, check `git config core.hooksPath` firs
 this clone until 2026-10-28, which is why the hook "didn't fire" on the v1.9 merges. Never
 build/ship from a tree with red suites.
 
+## Next (2027-01-01) — v1.49.1 "On Firm Ground" (save 22)
+
+Upright battle scene: the figures stand just above the menu and the backdrop's ground goes with them, `docs/SPEC-BATTLE-SCENE.md`
+section 1. No rule, number or save change.
+- A new backdrop needs open ground from 74% to 82% of its height, or its own `ground` in `js/data/battlescenes.js`.
+
 ## Released (2026-12-31) — v1.49.0 "Plain to See" (save 22)
 
 Status effects on the battle screen, `docs/SPEC-STATUS-EFFECTS.md`: list in `js/core/effects.js` (`Game.Effects`). No rule, number or save change.
