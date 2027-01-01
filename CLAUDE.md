@@ -222,6 +222,11 @@ re-enable it. If the artifact goes stale, check `git config core.hooksPath` firs
 this clone until 2026-10-28, which is why the hook "didn't fire" on the v1.9 merges. Never
 build/ship from a tree with red suites.
 
+## Next (2027-01-01) — v1.50.1 "Light Steps" (save 22)
+
+Sneak shifts the chance of a fight by -7% (`docs/SPEC-HUNTING-TRIPS.md` section 3, user-directed). No save change.
+- Only a stance with a `skillFight` in `BALANCE.TRIP_STANCES` moves further with its skill; Sneak must not.
+
 ## Next (2027-01-01) — v1.50.0 "Worth the Trouble" (save 22)
 
 The XP and loot cutoff is 8 levels, was the archived 5 (`docs/SPEC-XP-RANGE.md`, user-directed). No save change.

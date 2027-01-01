@@ -12,6 +12,17 @@ Game.Data = Game.Data || {};
 Game.Data.changelog = [
 
   {
+    version: 'v1.50.1',
+    date: '2027-01-01',
+    title: 'Light Steps',
+    saveVersion: 22,
+    highlights: [
+      'Sneaking on a hunting trip now brings fewer fights and more finds: the chance of a fight is 7% lower than with Balanced. Gather still has the fewest fights and the most finds.',
+      'This is the same at every Thievery level. Thievery still keeps thieves away while you sneak.'
+    ]
+  },
+
+  {
     version: 'v1.50.0',
     date: '2027-01-01',
     title: 'Worth the Trouble',

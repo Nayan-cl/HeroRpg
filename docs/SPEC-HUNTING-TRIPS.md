@@ -34,9 +34,11 @@ does not exist. The random find follows the area's own table, as in v1.4 (`docs/
 | Stalk | 3 s | fights +15% | Tracking | fights +30%, signs of a track sooner (+30%) |
 | Balanced | 4 s | none | none | |
 | Gather | 5 s | finds +15% | Herb Lore | finds +30%, second item +30% |
-| Sneak | 5 s | danger +0.5% a turn, 60% of the thieves miss | Thievery | half of the remaining thieves miss too |
+| Sneak | 5 s | finds +7% (v1.50.1), danger +0.5% a turn, 60% of the thieves miss | Thievery | half of the remaining thieves miss too |
 
 - The chance of a fight is the area's `fightChance` plus the stance's shift, held between 15% and 95%. The rest are finds.
+- Sneak had no shift before v1.50.1. [revised], user-directed 2027-01-01: fewer fights than Balanced, more than Gather, and
+  the same at every Thievery level. Simulated in section 10.
 - `fightChance` is 0.40 at riverbanks and springs, 0.50 to 0.60 on plains and in woods, 0.65 to 0.75 in ruins, camps and
   deep places. The full table is in `js/data/areas.js`.
 - Tracking and Herb Lore are new and start at 0, for old heroes too. They stand in `BALANCE.TRAVEL_SKILLS`, apart from the
@@ -104,6 +106,23 @@ Built code, 6 classes at the area's level +2, 19 areas, 15 trips each, going bac
 | Fights lost | 1.5% | 1.8% | 2.3% | 1.4% | |
 | Beasts beaten | 93% | 93% | 90% | 94% | |
 
+- **Sneak at -7% (v1.50.1)**, same fixture, all on the code of v1.50.1. Walking income is gold of fights plus the sale value of
+  finds, in average fights of the area, per minute of walking; time in fights is not in it. A full Herb Lore needs level 100,
+  so "with skill" means Tracking and Herb Lore at half the hero's level.
+
+  | | Balanced | Sneak before | Sneak now | Gather |
+  |---|---|---|---|---|
+  | Turns per trip | 12.9 | 15.3 | 16.9 | 16.7 |
+  | Fights per trip | 6.6 | 7.5 | 7.3 | 6.5 |
+  | Finds per trip | 3.4 | 4.0 | 5.2 | 6.3 |
+  | Finds per trip, with skill | 3.4 | 4.1 | 5.4 | 8.2 |
+  | Income per trip | 13.9 | 16.4 | 18.3 | 18.9 |
+  | Income per trip, with skill | 15.4 | 18.5 | 20.9 | 26.3 |
+  | Walking income | 16.2 | 12.8 | 13.0 | 13.6 |
+  | Walking income, with skill | 18.1 | 14.3 | 14.6 | 16.6 |
+  | Fights lost | 1.7% | 1.5% | 1.6% | 1.8% |
+
+  Gather stays ahead in finds and income, Balanced in income for the time.
 - Full skills: Stalk loses 1.4% in 8 turns, Gather brings 7.9 finds in 17 turns.
 - At an area's lowest level 9 to 12% of the fights are lost and under half of the beasts are beaten; four levels above it
   under 1% and nearly all. The hardest areas stay at or under what they were.

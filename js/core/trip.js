@@ -189,7 +189,7 @@ Game.Trip = (function () {
   // Share of the ordinary turns that brings a fight, for this stance.
   function fightChance(c, here, stance) {
     var s = BALANCE.TRIP_STANCES[stance];
-    var shift = s.fight + (s.fight > 0 ? 1 : s.fight < 0 ? -1 : 0) * BALANCE.TRIP_SKILL_FIGHT * skillShare(c, stance);
+    var shift = s.fight + s.skillFight * BALANCE.TRIP_SKILL_FIGHT * skillShare(c, stance);
     return Math.max(BALANCE.TRIP_FIGHT_MIN, Math.min(BALANCE.TRIP_FIGHT_MAX, here.fightChance + shift));
   }
 

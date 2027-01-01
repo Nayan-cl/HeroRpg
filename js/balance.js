@@ -871,13 +871,14 @@ var BALANCE = {
   // ==================== Hunting trips (docs/SPEC-HUNTING-TRIPS.md) ====================
   // [revised] user-directed 2026-12-30: a trip replaces the archived Hunt command (New_Player_Guide.md "Hunting",
   // reference/forum/t-755.md) and the Forage and Lair buttons. The numbers are [invented] and simulated (section 10).
-  // fight: shift of the area's chance of a fight; danger: how fast danger grows; skill: what the stance trains, with
-  // xpPerAreaLevel for each turn (at least 1).
+  // fight: shift of the area's chance of a fight; skillFight: which way TRIP_SKILL_FIGHT moves it further;
+  // danger: how fast danger grows; skill: what the stance trains, with xpPerAreaLevel for each turn (at least 1).
   TRIP_STANCES: {
-    stalk: { seconds: 3, fight: 0.15, danger: 1, skill: 'Tracking', xpPerAreaLevel: 0.6 },
-    balanced: { seconds: 4, fight: 0, danger: 1, skill: null, xpPerAreaLevel: 0 },
-    gather: { seconds: 5, fight: -0.15, danger: 1, skill: 'Herb Lore', xpPerAreaLevel: 0.6 },
-    sneak: { seconds: 5, fight: 0, danger: 0.5, skill: 'Thievery', xpPerAreaLevel: 0 }
+    stalk: { seconds: 3, fight: 0.15, skillFight: 1, danger: 1, skill: 'Tracking', xpPerAreaLevel: 0.6 },
+    balanced: { seconds: 4, fight: 0, skillFight: 0, danger: 1, skill: null, xpPerAreaLevel: 0 },
+    gather: { seconds: 5, fight: -0.15, skillFight: -1, danger: 1, skill: 'Herb Lore', xpPerAreaLevel: 0.6 },
+    // Sneak's -0.07 is [revised], user-directed 2027-01-01: between Balanced and Gather, the same at every Thievery level
+    sneak: { seconds: 5, fight: -0.07, skillFight: 0, danger: 0.5, skill: 'Thievery', xpPerAreaLevel: 0 }
   },
   TRIP_SKILL_FULL_LEVEL: { 'Tracking': 50, 'Herb Lore': 50, 'Thievery': 20 }, // [invented] section 3: Thievery's other effects are full at 20 to 25 too
   TRIP_SKILL_FIGHT: 0.15, // [invented] section 3: what a full skill adds to a stance's shift
