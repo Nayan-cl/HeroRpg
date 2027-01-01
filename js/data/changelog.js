@@ -30,7 +30,8 @@ Game.Data.changelog = [
     saveVersion: 22,
     highlights: [
       'Sneaking on a hunting trip now brings fewer fights and more finds: the chance of a fight is 7% lower than with Balanced. Gather still has the fewest fights and the most finds.',
-      'This is the same at every Thievery level. Thievery still keeps thieves away while you sneak.'
+      'While you sneak you also meet more: tracks and other events come up more often, a 30% chance a turn instead of 22%.',
+      'Both are the same at every Thievery level. Thievery still keeps thieves away while you sneak.'
     ]
   },
 

@@ -34,11 +34,12 @@ does not exist. The random find follows the area's own table, as in v1.4 (`docs/
 | Stalk | 3 s | fights +15% | Tracking | fights +30%, signs of a track sooner (+30%) |
 | Balanced | 4 s | none | none | |
 | Gather | 5 s | finds +15% | Herb Lore | finds +30%, second item +30% |
-| Sneak | 5 s | finds +7% (v1.50.1), danger +0.5% a turn, 60% of the thieves miss | Thievery | half of the remaining thieves miss too |
+| Sneak | 5 s | finds +7%, special events +8% (v1.50.1), danger +0.5% a turn, 60% of the thieves miss | Thievery | half of the remaining thieves miss too |
 
 - The chance of a fight is the area's `fightChance` plus the stance's shift, held between 15% and 95%. The rest are finds.
 - Sneak had no shift before v1.50.1. [revised], user-directed 2027-01-01: fewer fights than Balanced, more than Gather, and
-  the same at every Thievery level. Simulated in section 10.
+  the same at every Thievery level. Its special events (section 4) come at 30% instead of 22% a turn (`events`), also
+  user-directed; this covers every kind, tracks most of all, and thieves still miss. Simulated in section 10.
 - `fightChance` is 0.40 at riverbanks and springs, 0.50 to 0.60 on plains and in woods, 0.65 to 0.75 in ruins, camps and
   deep places. The full table is in `js/data/areas.js`.
 - Tracking and Herb Lore are new and start at 0, for old heroes too. They stand in `BALANCE.TRAVEL_SKILLS`, apart from the
@@ -50,7 +51,7 @@ does not exist. The random find follows the area's own table, as in v1.4 (`docs/
 
 Later releases add events and items: `docs/SPEC-TRIP-EXPANSION.md`.
 
-- After two ordinary turns, each turn has a chance of a special event (16% in v1.39; now `TRIP_EVENT_CHANCE`). Weights:
+- After two ordinary turns, each turn has a chance of a special event (16% in v1.39; now `TRIP_EVENT_CHANCE`, more while sneaking). Weights:
   tracks 55, a quest place 40, a Lair clue 30, a thief 25; what cannot happen now does not count.
 - Tracks and thieves come from level 5, where Fear starts too (`docs/SPEC-FIRST-LEVELS.md`).
 - **Hunter's Bait**: the next three ordinary turns bring a fight. **Herb Pouch**: the next three finds count double. Both are
@@ -122,7 +123,10 @@ Built code, 6 classes at the area's level +2, 19 areas, 15 trips each, going bac
   | Walking income, with skill | 18.1 | 14.3 | 14.6 | 16.6 |
   | Fights lost | 1.7% | 1.5% | 1.6% | 1.8% |
 
-  Gather stays ahead in finds and income, Balanced in income for the time.
+  Gather stays ahead in finds and income, Balanced in income for the time. This table is without the extra events below.
+- **Sneak with +8% special events (v1.50.1)**, 30 trips each, without and with: choices met per trip 2.3 → 2.6, beasts met
+  0.91 → 1.08, Champions among fights 14.2 → 16.4%, finds 5.6 → 5.3, income per trip 19.1 → 18.8 (with skill 21.7 → 20.8),
+  fights lost 1.5 → 1.6%. Events take the place of ordinary turns, so Sneak meets more and earns no more.
 - Full skills: Stalk loses 1.4% in 8 turns, Gather brings 7.9 finds in 17 turns.
 - At an area's lowest level 9 to 12% of the fights are lost and under half of the beasts are beaten; four levels above it
   under 1% and nearly all. The hardest areas stay at or under what they were.

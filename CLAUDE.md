@@ -229,7 +229,7 @@ Normal attacks build up the Warrior's Crushing Blow (`docs/SPEC-CRUSHING-BLOW.md
 
 ## Next (2027-01-01) — v1.50.1 "Light Steps" (save 22)
 
-Sneak shifts the chance of a fight by -7% (`docs/SPEC-HUNTING-TRIPS.md` section 3, user-directed). No save change.
+Sneak shifts the chance of a fight by -7% and of a special event by +8% (`docs/SPEC-HUNTING-TRIPS.md` section 3, user-directed). No save change.
 - Only a stance with a `skillFight` in `BALANCE.TRIP_STANCES` moves further with its skill; Sneak must not.
 
 ## Next (2027-01-01) — v1.50.0 "Worth the Trouble" (save 22)
