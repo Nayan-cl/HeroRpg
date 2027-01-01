@@ -3,7 +3,7 @@
 // [invented] docs/SPEC-BATTLE-SCENE.md §4: every constant below.
 //
 // area:    file, light [x, y], centre x, all in backdrop pixels; wet (floor reflects);
-//          ground (upright: the row the hero stands on, as a share of the height; GROUND in js/ui/battlescene.js without it).
+//          ground (the row the hero stands on, as a share of the height; without it, upright: GROUND in js/ui/battlescene.js, wide: 0.9).
 // monster: file, size [w, h], feet (x that stands on its place), eye [x, y], hit [x, y above the
 //          ground], numUp (damage numbers above hit), waist (the part above it breathes), float
 //          (pixels above the ground), all in sprite pixels; boss (stands on the giants' place);

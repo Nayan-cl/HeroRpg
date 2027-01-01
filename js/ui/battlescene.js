@@ -39,8 +39,8 @@ Game.UI.BattleScene = (function () {
     wide: { hero: 0.9, middle: 40, ally: [-62, -10], monster: [129, -13], boss: [132, 5] },
     tall: { low: 0.8, hero: 0.38, ally: [0.14, -10], monster: [0.77, -13], boss: [0.62, -13] }
   };
-  // Upright: the row of the backdrop, as a share of its height, on which the hero stands. Every picture is open
-  // ground there, and as far up as the monster stands; an area whose ground lies elsewhere has its own `ground`. [invented]
+  // The row of the backdrop, as a share of its height, on which the hero stands. Every picture is open
+  // ground there, and as far up as the monster stands; an area whose ground lies elsewhere has its own `ground`, which counts on a wide screen too. [invented]
   var GROUND = 0.8;
   // The part of the scene, in art pixels, that has to fit on the screen. [invented]
   var ROOM = { wide: [400, 250], flat: [560, 190], tall: [262, 330] };
@@ -838,7 +838,7 @@ Game.UI.BattleScene = (function () {
     // Whole device pixels per art pixel keeps every pixel square and equal. A figure that would not
     // fit under the top of the screen moves the camera back.
     var boss = sc.monster.boss, foot = boss ? place.boss : place.monster;
-    var feet = wide ? 0 : Math.round(Math.min(place.low * H, (menuTop(rect) - 6) * d)); // the hero's, upright
+    var feet = Math.round(wide ? place.hero * H : Math.min(place.low * H, (menuTop(rect) - 6) * d)); // the hero's
     var tall = sc.monster.size[1] + (sc.monster.float || 0);
     // On a flat screen a giant's horns or wing tips may leave the picture, so that no one has to shrink.
     var space = flat ? H * 1.02 : wide ? H * 0.92 - under * d * 0.5 : feet - under * d * (boss ? 0.8 : 1); // a giant reaches a little behind the plate
@@ -868,10 +868,12 @@ Game.UI.BattleScene = (function () {
     bg.s = s;
     bg.x = Math.min(0, Math.max(W - back.width * s, W / 2 - sc.area.centre * s));
     bg.y = (H - back.height * s) * 0.6;
-    var row = (sc.area.ground || GROUND) * back.height; // upright: the backdrop's row under the hero's feet
-    if (!wide) {
-      // The menu lifts the feet, so the picture goes up with them: half of the way by showing it smaller.
-      s = bg.s = Math.max(W / back.width, (feet / row + H / back.height) / 2);
+    var row = (sc.area.ground || GROUND) * back.height; // the backdrop's row under the hero's feet
+    var placed = !wide || !!sc.area.ground;
+    if (placed) {
+      // Upright the menu lifts the feet, so the picture goes up with them: half of the way by showing it smaller.
+      // Wide, only an area with its own ground needs this: the picture comes nearer until that row is under the feet.
+      s = bg.s = Math.max(W / back.width, wide ? feet / row : (feet / row + H / back.height) / 2);
       bg.x = Math.min(0, Math.max(W - back.width * s, W / 2 - sc.area.centre * s));
       bg.y = feet - row * s;
     }
@@ -880,8 +882,8 @@ Game.UI.BattleScene = (function () {
     var rim = 4 * k;
     made.back = layer(W + rim * 2, H + rim * 2, function (c) {
       c.imageSmoothingEnabled = true;
-      if (wide) c.drawImage(back, bg.x + rim, bg.y + rim, back.width * s, back.height * s);
-      else uprightBackdrop(c, back, row, feet, rim);
+      if (!placed) c.drawImage(back, bg.x + rim, bg.y + rim, back.width * s, back.height * s);
+      else placedBackdrop(c, back, row, feet, rim);
       // Darker towards the edges, so the panels are easy to read.
       var q = c.createLinearGradient(0, 0, 0, H + rim * 2);
       q.addColorStop(0, 'rgba(6,8,18,.35)');
@@ -900,7 +902,7 @@ Game.UI.BattleScene = (function () {
 
   // The picture down to the hero's feet as it is. Below them its ground is drawn taller and taller, as ground
   // that comes nearer, so it reaches the bottom of the screen behind the menu.
-  function uprightBackdrop(c, back, row, feet, rim) {
+  function placedBackdrop(c, back, row, feet, rim) {
     var s = bg.s, w = back.width * s, left = back.height - row, more = Math.max(0, H + rim - feet - left * s), n = 32;
     var top = Math.ceil(row);
     c.drawImage(back, 0, 0, back.width, top, bg.x + rim, bg.y + rim, w, top * s);

@@ -18,6 +18,7 @@ Game.Data.changelog = [
     saveVersion: 22,
     highlights: [
       'On a phone held upright, your hero stands above the battle menu instead of behind it, and everyone stands on the ground of the picture, in every area.',
+      'On a computer, everyone at the Moon-Bridge stands on top of the bridge instead of in front of its side.',
       'Damage numbers on an upright phone no longer go behind the battle messages.'
     ]
   },
