@@ -349,6 +349,21 @@ function area(id) { return W.getArea(id); }
   t = start();
   t.sinceEvent = 2;
   eq(turn([0.23]), null, 'not above the chance');
+  // Sneak meets more: 30%, where the other stances have 22%
+  ['stalk', 'gather'].forEach(function (s) {
+    t = start(s);
+    t.sinceEvent = 2;
+    assert((turn([0.23]) || {}).kind !== 'track', s + ': the ordinary chance');
+  });
+  [0, 20].forEach(function (level) {
+    c.skills.Thievery.level = level;
+    t = start('sneak');
+    t.sinceEvent = 2;
+    eq(turn([0.29, 0]).kind, 'track', 'Sneak meets more');
+    t = start('sneak');
+    t.sinceEvent = 2;
+    assert((turn([0.31, 0]) || {}).kind !== 'track', 'up to 30%, whatever the Thievery');
+  });
   c.level = 4;
   t = start();
   t.sinceEvent = 9;

@@ -331,7 +331,7 @@ Game.Trip = (function () {
     }
     if (t.trail && !after && t.trail.signs < BALANCE.TRIP_TRAIL_SIGNS && rng() < soon) return trailSign(t);
 
-    if (t.sinceEvent > BALANCE.TRIP_EVENT_GAP && rng() < BALANCE.TRIP_EVENT_CHANCE) {
+    if (t.sinceEvent > BALANCE.TRIP_EVENT_GAP && rng() < BALANCE.TRIP_EVENT_CHANCE + BALANCE.TRIP_STANCES[t.stance].events) {
       t.sinceEvent = 0;
       var special = specialEvent(t, here, touch, clue, want, road, legend, place);
       if (special) return special;

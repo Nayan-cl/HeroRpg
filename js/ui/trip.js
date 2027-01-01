@@ -24,7 +24,7 @@ Game.UI.Trip = (function () {
     stalk: { name: 'Stalk', text: 'More fights' },
     balanced: { name: 'Balanced', text: 'As it comes' },
     gather: { name: 'Gather', text: 'More finds' },
-    sneak: { name: 'Sneak', text: 'Less danger, fewer thieves and fights' }
+    sneak: { name: 'Sneak', text: 'Less danger, fewer fights, more tracks' }
   };
 
   var stance = 'balanced';    // the one to set out with
